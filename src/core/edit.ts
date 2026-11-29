@@ -1,0 +1,104 @@
+// Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
+// remove images, set a focus point. Every action is a rewrite of the source, so these are what
+// the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
+import { findEmbedSpans, type EmbedSpan } from "./params.ts";
+
+/** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
+export function locateQuoteBlock(lines: string[], headerLine: number): { start: number; end: number } | null {
+  if (headerLine < 0 || headerLine >= lines.length || !/^\s*>/.test(lines[headerLine])) return null;
+  let end = headerLine;
+  while (end + 1 < lines.length && /^\s*>/.test(lines[end + 1])) end++;
+  return { start: headerLine, end };
+}
+
+/** Swap the text of the a-th and b-th image embeds in a block of text. */
+export function swapEmbeds(text: string, a: number, b: number): string {
+  if (a === b) return text;
+  const spans = findEmbedSpans(text);
+  if (a < 0 || b < 0 || a >= spans.length || b >= spans.length) return text;
+  const [lo, hi] = a < b ? [spans[a], spans[b]] : [spans[b], spans[a]];
+  return text.slice(0, lo.from) + hi.text + text.slice(lo.to, hi.from) + lo.text + text.slice(hi.to);
+}
+
+/** Move the image embed at index `from` so it ends up at index `to` (the others shift along). */
+export function moveEmbed(text: string, from: number, to: number): string {
+  if (from === to) return text;
+  const spans = findEmbedSpans(text);
+  if (from < 0 || to < 0 || from >= spans.length || to >= spans.length) return text;
+  // Re-slot the embed texts into the same positions in the new order.
+  const order = spans.map((_, i) => i);
+  const [moved] = order.splice(from, 1);
+  order.splice(to, 0, moved);
+  let out = "";
+  let at = 0;
+  spans.forEach((span, slot) => {
+    out += text.slice(at, span.from) + spans[order[slot]].text;
+    at = span.to;
+  });
+  return out + text.slice(at);
+}
+
+/**
+ * Remove the i-th image embed. If that leaves its line with nothing but a quote marker, the whole
+ * line goes too, so no empty `>` line is left behind.
+ */
+export function removeEmbed(text: string, i: number): string {
+  const spans = findEmbedSpans(text);
+  if (i < 0 || i >= spans.length) return text;
+  const { from, to } = spans[i];
+  const removed = text.slice(0, from) + text.slice(to);
+  const lineStart = removed.lastIndexOf("\n", from - 1) + 1;
+  const nl = removed.indexOf("\n", from);
+  const lineEnd = nl === -1 ? removed.length : nl;
+  const line = removed.slice(lineStart, lineEnd);
+  if (/^[\s>]*$/.test(line)) {
+    // Drop the line and one adjoining newline.
+    return lineStart > 0
+      ? removed.slice(0, lineStart - 1) + removed.slice(lineEnd)
+      : removed.slice(lineEnd + (nl === -1 ? 0 : 1));
+  }
+  return removed;
+}
+
+const HEADER = /^(\s*>\s*\[!)collage(?:-[a-z0-9_-]+)?(\][+-]?.*)$/i;
+
+/** Set a collage callout's template id (null means auto), keeping any fold marker and title. */
+export function setTemplateId(headerLine: string, id: string | null): string {
+  const m = HEADER.exec(headerLine);
+  if (!m) return headerLine;
+  return `${m[1]}collage${id ? `-${id}` : ""}${m[2]}`;
+}
+
+/**
+ * Add, replace or remove a `pw:` parameter on one image embed, leaving the link itself untouched.
+ * value null removes it; "" writes a bare flag (`pw:solo`); anything else writes `pw:key=value`.
+ */
+export function setEmbedParam(embed: string, key: string, value: string | null): string {
+  const isParam = (seg: string) => new RegExp(`^\\s*pw:${key}(=|\\s*$)`, "i").test(seg);
+  const apply = (segments: string[]): string[] => {
+    const kept = segments.filter((seg) => !isParam(seg));
+    if (value !== null) kept.push(value === "" ? `pw:${key}` : `pw:${key}=${value}`);
+    return kept;
+  };
+  const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
+  if (wiki) {
+    const segs = wiki[2] ? wiki[2].slice(1).split("|") : [];
+    const next = apply(segs);
+    return `![[${wiki[1]}${next.length ? "|" + next.join("|") : ""}]]`;
+  }
+  const md = /^!\[([^\]]*)\]\(([\s\S]*)\)$/.exec(embed);
+  if (md) {
+    const segs = md[1] ? md[1].split("|") : [];
+    const next = apply(segs);
+    return `![${next.join("|")}](${md[2]})`;
+  }
+  return embed;
+}
+
+/** Apply setEmbedParam to the i-th image embed of a block of text. */
+export function setParamOnEmbed(text: string, i: number, key: string, value: string | null): string {
+  const spans: EmbedSpan[] = findEmbedSpans(text);
+  if (i < 0 || i >= spans.length) return text;
+  const { from, to, text: old } = spans[i];
+  return text.slice(0, from) + setEmbedParam(old, key, value) + text.slice(to);
+}

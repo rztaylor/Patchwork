@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  locateQuoteBlock, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+} from "../src/core/edit.ts";
+import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
+
+const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
+
+test("findEmbedSpans: finds wikilink and markdown embeds with positions, skips non-images", () => {
+  const spans = findEmbedSpans("text ![[a.jpg]] and ![x](b.png) ![[note]] [link](c.png)");
+  assert.deepEqual(spans.map((s) => s.text), ["![[a.jpg]]", "![x](b.png)"]);
+  assert.equal(spans[0].from, 5);
+});
+
+test("locateQuoteBlock", () => {
+  const lines = ["intro", "> [!collage]", "> ![[a.jpg]]", ">", "> ![[b.jpg]]", "", "after"];
+  assert.deepEqual(locateQuoteBlock(lines, 1), { start: 1, end: 4 });
+  assert.equal(locateQuoteBlock(lines, 0), null);
+  assert.equal(locateQuoteBlock(lines, 99), null);
+});
+
+test("swapEmbeds swaps the embed text and keeps everything around it", () => {
+  assert.equal(
+    swapEmbeds(block, 0, 2),
+    "> [!collage-3b]\n> ![c](img/c.png)\n> ![[b.jpg|Caption]]\n> ![[a.jpg]]",
+  );
+  assert.equal(swapEmbeds(block, 2, 0), swapEmbeds(block, 0, 2)); // order of arguments does not matter
+  assert.equal(swapEmbeds(block, 1, 1), block);
+  assert.equal(swapEmbeds(block, 0, 9), block); // out of range: unchanged
+});
+
+test("swapEmbeds works on embeds sharing a line", () => {
+  assert.equal(swapEmbeds("![[a.jpg]] ![[b.jpg]]", 0, 1), "![[b.jpg]] ![[a.jpg]]");
+});
+
+test("moveEmbed shifts the others", () => {
+  assert.equal(moveEmbed("![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]", 0, 2), "![[b.jpg]]\n![[c.jpg]]\n![[a.jpg]]");
+  assert.equal(moveEmbed("![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]", 2, 0), "![[c.jpg]]\n![[a.jpg]]\n![[b.jpg]]");
+  assert.equal(moveEmbed("![[a.jpg]]\n![[b.jpg]]", 1, 1), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("removeEmbed removes the embed and its now-empty quote line", () => {
+  assert.equal(removeEmbed(block, 1), "> [!collage-3b]\n> ![[a.jpg]]\n> ![c](img/c.png)");
+  assert.equal(removeEmbed(block, 0), "> [!collage-3b]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)");
+  assert.equal(removeEmbed(block, 2), "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]");
+});
+
+test("removeEmbed keeps a line that still has other content", () => {
+  assert.equal(removeEmbed("> words ![[a.jpg]] more", 0), "> words  more");
+  assert.equal(removeEmbed("![[a.jpg]] ![[b.jpg]]", 0), " ![[b.jpg]]");
+});
+
+test("setTemplateId changes only the type, keeping fold marker and title", () => {
+  assert.equal(setTemplateId("> [!collage-3b]", "4a"), "> [!collage-4a]");
+  assert.equal(setTemplateId("> [!collage-3b]- My trip", "5e"), "> [!collage-5e]- My trip");
+  assert.equal(setTemplateId("> [!collage]+", "2a"), "> [!collage-2a]+");
+  assert.equal(setTemplateId("> [!collage-3b]", null), "> [!collage]");
+  assert.equal(setTemplateId("> [!note]", "2a"), "> [!note]"); // not a collage: unchanged
+});
+
+test("setEmbedParam adds, replaces and removes a parameter without touching the link", () => {
+  assert.equal(setEmbedParam("![[a.jpg]]", "focus", "30,20"), "![[a.jpg|pw:focus=30,20]]");
+  assert.equal(setEmbedParam("![[a.jpg|Cap]]", "focus", "30,20"), "![[a.jpg|Cap|pw:focus=30,20]]");
+  assert.equal(setEmbedParam("![[a.jpg|Cap|pw:focus=1,2]]", "focus", "50,60"), "![[a.jpg|Cap|pw:focus=50,60]]");
+  assert.equal(setEmbedParam("![[a.jpg|Cap|pw:focus=1,2]]", "focus", null), "![[a.jpg|Cap]]");
+  assert.equal(setEmbedParam("![[a.jpg|pw:focus=1,2]]", "focus", null), "![[a.jpg]]");
+  assert.equal(setEmbedParam("![[a.jpg]]", "solo", ""), "![[a.jpg|pw:solo]]");
+  assert.equal(setEmbedParam("![[a.jpg|pw:solo]]", "solo", null), "![[a.jpg]]");
+});
+
+test("setEmbedParam on a Markdown image puts the parameter in the alt text", () => {
+  assert.equal(setEmbedParam("![alt](img/a.png)", "focus", "10,90"), "![alt|pw:focus=10,90](img/a.png)");
+  assert.equal(setEmbedParam("![](img/a.png)", "focus", "10,90"), "![pw:focus=10,90](img/a.png)");
+  assert.equal(setEmbedParam("![alt|pw:focus=1,1](img/a.png)", "focus", null), "![alt](img/a.png)");
+});
+
+test("setEmbedParam leaves other pw: params alone and the result parses back", () => {
+  const out = setEmbedParam("![[a.jpg|pw:solo]]", "focus", "25,75");
+  assert.equal(out, "![[a.jpg|pw:solo|pw:focus=25,75]]");
+  const p = parseAlt("pw:solo|pw:focus=25,75");
+  assert.equal(p.solo, true);
+  assert.deepEqual(p.focus, { x: 25, y: 75 });
+});
+
+test("setParamOnEmbed edits one embed inside a block", () => {
+  assert.equal(
+    setParamOnEmbed(block, 1, "focus", "40,10"),
+    "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption|pw:focus=40,10]]\n> ![c](img/c.png)",
+  );
+});

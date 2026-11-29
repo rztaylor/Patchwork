@@ -1,4 +1,7 @@
 import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
+import { EditorView } from "@codemirror/view";
+import { locateQuoteBlock, swapEmbeds } from "./core/edit";
+import { debugLog } from "./debug";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage } from "./collage/render";
@@ -81,6 +84,29 @@ export default class PatchworkPlugin extends Plugin {
         const dt = new DataTransfer();
         dt.items.add(new File([blob], "image.png", { type: "image/png" }));
         document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+    });
+    // Spike (debug): from a rendered collage, find its place in the note and swap its first two
+    // images with one editor transaction. Proves DOM -> document mapping and writing back.
+    this.addCommand({
+      id: "debug-swap-first-two",
+      name: "Debug: swap first two images in the first collage",
+      callback: () => {
+        const callout = document.querySelector<HTMLElement>(".cm-editor .pthwk-collage-callout");
+        const dom = callout?.closest<HTMLElement>(".cm-editor");
+        const view = dom ? EditorView.findFromDOM(dom) : null;
+        if (!callout || !view) { new Notice("No collage found in an editor"); return; }
+        const pos = view.posAtDOM(callout);
+        const doc = view.state.doc;
+        const line = doc.lineAt(pos);
+        const lines = doc.toString().split("\n");
+        const block = locateQuoteBlock(lines, line.number - 1);
+        debugLog(`swap: pos=${pos} line=${line.number} text=${JSON.stringify(line.text)} block=${JSON.stringify(block)}`);
+        if (!block) { new Notice("Could not locate the collage block"); return; }
+        const from = doc.line(block.start + 1).from;
+        const to = doc.line(block.end + 1).to;
+        const before = doc.sliceString(from, to);
+        view.dispatch({ changes: { from, to, insert: swapEmbeds(before, 0, 1) } });
       },
     });
     // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can

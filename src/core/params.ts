@@ -68,7 +68,7 @@ export function parseAlt(alt: string): EmbedParams {
 const WIKI_EMBED = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]/;
 const MD_EMBED = /^!\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/;
 
-function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } | null {
+export function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } | null {
   let m = WIKI_EMBED.exec(s);
   if (m) {
     const target = m[1].trim();
@@ -189,4 +189,24 @@ export function groupRuns(solo: boolean[]): [number, number][] {
   });
   close(solo.length - 1);
   return runs;
+}
+
+export interface EmbedSpan { from: number; to: number; text: string; embed: ImageEmbed }
+
+/** Every image embed in a piece of text, with its position. Non-image embeds and plain links are skipped. */
+export function findEmbedSpans(text: string): EmbedSpan[] {
+  const out: EmbedSpan[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === "!" && text[i + 1] === "[") {
+      const hit = matchEmbedAt(text.slice(i));
+      if (hit) {
+        out.push({ from: i, to: i + hit.length, text: text.slice(i, i + hit.length), embed: hit.embed });
+        i += hit.length;
+        continue;
+      }
+    }
+    i++;
+  }
+  return out;
 }

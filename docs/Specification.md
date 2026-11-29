@@ -168,6 +168,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Writes the callout block at the cursor. Works on mobile.
 
 ### 6.3 Editing an existing collage (Live Preview)
+- Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to the note with `EditorView.findFromDOM` and `posAtDOM`, which returns the callout's header line. Every edit is one editor transaction that rewrites the block's text, so it is a single undo step. All text rewriting lives in pure, tested helpers (`src/core/edit.ts`): change template id, swap or move or remove an image embed, set or clear a `pw:` parameter. The UI only chooses which action to apply.
 - Hover button: change layout (reopens the thumbnail picker; images reflow in order; extras are not deleted).
 - Drag one cell onto another to swap. Writes the new line order via the editor API. Desktop only.
 - Tap one cell then tap another to swap. Works on touch devices.

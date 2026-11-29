@@ -520,11 +520,11 @@ export class EditPanel {
   /** Shape (width / height) of image i's cell: its template cell in a collage, 3:2 for a gallery row. */
   private cellAspectFor(b: Block, i: number): number {
     if (b.kind !== "collage") {
-      // A gallery tile's shape comes from the justified row it lands in: lay the rows out at a typical
-      // note width with the real settings, and take this image's width over its row's height.
+      // A gallery tile's shape comes from the justified row it lands in: lay the rows out at the note's
+      // real width with the real settings, and take this image's width over its row's height.
       const st = this.getSettings();
       const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
-      const rows = layoutRows(aspects, { width: GALLERY_PREVIEW_WIDTH, gap: st.gap, targetHeight: st.targetHeight, maxPerRow: st.maxPerRow });
+      const rows = layoutRows(aspects, { width: this.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, targetHeight: st.targetHeight, maxPerRow: st.maxPerRow });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
@@ -756,7 +756,7 @@ export class EditPanel {
   }
 }
 
-/** Width used to estimate gallery tile shapes in the editor (a typical note width). */
+/** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */
 const GALLERY_PREVIEW_WIDTH = 700;
 
 /** Owns the single open panel. */

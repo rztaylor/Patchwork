@@ -1,9 +1,10 @@
-import { MarkdownRenderChild, Notice, Plugin } from "obsidian";
+import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage } from "./collage/render";
 import { closeLightbox, handleImageClick } from "./lightbox/lightbox";
 import { setDebugSink } from "./debug";
+import { InsertCollageModal } from "./ui/insertCollage";
 import { describeCalloutDom, galleryField } from "./livePreview/gallery";
 import { DEFAULT_GALLERY_SETTINGS, type GallerySettings } from "./gallery/layout";
 import { processGalleries } from "./gallery/reading";
@@ -54,6 +55,13 @@ export default class PatchworkPlugin extends Plugin {
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
     // Debug: write the first collage callout's DOM to the vault so it can be inspected.
+    this.addCommand({
+      id: "insert-collage",
+      name: "Insert collage",
+      editorCallback: (editor, view) => {
+        if (view instanceof MarkdownView) new InsertCollageModal(this.app, this.templates, editor, view).open();
+      },
+    });
     // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can
     // be exercised when a real mouse click is not available (automated checks).
     this.addCommand({

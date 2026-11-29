@@ -13,13 +13,13 @@ test("valid values are kept; partial saves fill in the rest", () => {
   const s = sanitizeSettings({ gap: 10, lightbox: false });
   assert.equal(s.gap, 10);
   assert.equal(s.lightbox, false);
-  assert.equal(s.rowHeight, DEFAULT_SETTINGS.rowHeight);
+  assert.equal(s.maxPerRow, DEFAULT_SETTINGS.maxPerRow);
 });
 
 test("numbers are clamped to their range and rounded to their step", () => {
-  assert.equal(sanitizeSettings({ rowHeight: 9999 }).rowHeight, SETTING_RANGES.rowHeight[1]);
-  assert.equal(sanitizeSettings({ rowHeight: 0 }).rowHeight, SETTING_RANGES.rowHeight[0]);
-  assert.equal(sanitizeSettings({ rowHeight: 1.34 }).rowHeight, 1.3);
+  assert.equal(sanitizeSettings({ maxPerRow: 9999 }).maxPerRow, SETTING_RANGES.maxPerRow[1]);
+  assert.equal(sanitizeSettings({ maxPerRow: 0 }).maxPerRow, SETTING_RANGES.maxPerRow[0]);
+  assert.equal(sanitizeSettings({ collageHeight: 1.34 }).collageHeight, 1.3);
   assert.equal(sanitizeSettings({ maxPerRow: 3.6 }).maxPerRow, 4);
   assert.equal(sanitizeSettings({ gap: -5 }).gap, 0);
 });

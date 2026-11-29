@@ -37,7 +37,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const key = `${width}|${aspects.join(",")}`;
     if (key === lastKey) return false; // only a width or aspect change needs a relayout
     lastKey = key;
-    const rows = layoutGalleryRows(aspects, { width, gap: s.gap, maxPerRow: s.maxPerRow, rowHeight: s.rowHeight });
+    const rows = layoutGalleryRows(aspects, { width, gap: s.gap, maxPerRow: s.maxPerRow });
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
     wrap.style.height = `${total}px`; // explicit, so content can never change the block's size by itself
     wrap.replaceChildren(
@@ -77,7 +77,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   if (o.hideUntilLaidOut) {
     wrap.style.visibility = "hidden";
-    wrap.style.height = `${ROW_TARGET_PX * s.rowHeight}px`;
+    wrap.style.height = `${ROW_TARGET_PX}px`;
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));

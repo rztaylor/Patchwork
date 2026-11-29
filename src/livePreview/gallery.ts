@@ -30,7 +30,7 @@ class GalleryWidget extends WidgetType {
     private embeds: ImageEmbed[],
   ) {
     super();
-    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.rowHeight, settings.maxPerRow, settings.gap, settings.radius]);
+    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.maxPerRow, settings.gap, settings.radius]);
   }
 
   eq(o: GalleryWidget) {

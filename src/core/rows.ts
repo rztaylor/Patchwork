@@ -103,19 +103,11 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
 /** The row height the justified layout aims for before the user's multiplier is applied (px). */
 export const ROW_TARGET_PX = 240;
 
-/** Scale every row's height, keeping the widths so each row still fills the width exactly. */
-export function scaleRowHeights(rows: Row[], multiplier: number): Row[] {
-  if (!(multiplier > 0) || multiplier === 1) return rows;
-  return rows.map((r) => ({ ...r, height: r.height * multiplier, cropped: true }));
-}
-
 /**
- * The gallery layout the page uses: justified rows at the standard target height, then every row's
- * height multiplied by `rowHeight` (below 1 is shorter, above 1 taller; pictures are cropped to fit).
+ * The gallery layout the page uses: justified rows at the standard target height. Row height is not a
+ * setting: it follows from how many images share a row and the width, so the controls are the most
+ * images per row and the gap.
  */
-export function layoutGalleryRows(
-  aspects: number[],
-  o: { width: number; gap: number; maxPerRow: number; rowHeight: number },
-): Row[] {
-  return scaleRowHeights(layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: ROW_TARGET_PX }), o.rowHeight);
+export function layoutGalleryRows(aspects: number[], o: { width: number; gap: number; maxPerRow: number }): Row[] {
+  return layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: ROW_TARGET_PX });
 }

@@ -100,17 +100,9 @@ test("empty input and zero width", () => {
   assert.deepEqual(layoutRows([1, 1], { ...base, width: 0 }), []);
 });
 
-test("layoutGalleryRows: the multiplier scales heights, never widths, and works at every step", () => {
-  const aspects = [1.5, 0.67, 1.5, 1.5, 0.67];
+test("layoutGalleryRows: rows fill the width exactly with no setting for their height", () => {
   const o = { width: 800, gap: 6, maxPerRow: 4 };
-  const base = layoutGalleryRows(aspects, { ...o, rowHeight: 1 });
-  for (const m of [0.5, 0.8, 1.3, 1.7, 2]) {
-    const scaled = layoutGalleryRows(aspects, { ...o, rowHeight: m });
-    assert.equal(scaled.length, base.length);
-    scaled.forEach((r, i) => {
-      assert.ok(Math.abs(r.height - base[i].height * m) < 1e-6);
-      assert.deepEqual(r.widths, base[i].widths);
-      assert.ok(Math.abs(r.widths.reduce((a, b) => a + b, 0) + o.gap * (r.widths.length - 1) - o.width) < 1e-6);
-    });
+  for (const r of layoutGalleryRows([1.5, 0.67, 1.5, 1.5, 0.67], o)) {
+    assert.ok(Math.abs(r.widths.reduce((a, b) => a + b, 0) + o.gap * (r.widths.length - 1) - o.width) < 1e-6);
   }
 });

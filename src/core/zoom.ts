@@ -1,0 +1,59 @@
+// Pure maths for the lightbox: zoom about a point, pan limits, swipe classification, stepping.
+// No DOM, no Obsidian imports.
+
+export interface Point { x: number; y: number }
+export interface Size { w: number; h: number }
+
+export const MIN_SCALE = 1;
+export const MAX_SCALE = 6;
+
+export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/**
+ * New translation after changing scale from s1 to s2 so that the image point under `p`
+ * stays under `p`. `t` and `p` are measured from the centre of the viewport, and the image
+ * is scaled about its own centre.
+ */
+export function zoomAt(t: Point, s1: number, s2: number, p: Point): Point {
+  const k = s2 / s1;
+  return { x: p.x - k * (p.x - t.x), y: p.y - k * (p.y - t.y) };
+}
+
+/** Keep the scaled image covering the viewport; an image smaller than the viewport stays centred. */
+export function clampPan(t: Point, scale: number, img: Size, view: Size): Point {
+  const maxX = Math.max(0, (img.w * scale - view.w) / 2);
+  const maxY = Math.max(0, (img.h * scale - view.h) / 2);
+  // `+ 0` turns a possible -0 into 0.
+  return { x: clamp(t.x, -maxX, maxX) + 0, y: clamp(t.y, -maxY, maxY) + 0 };
+}
+
+/** Scale after a wheel event. Pinch gestures on a trackpad arrive as ctrl+wheel and need a larger factor. */
+export function scaleFromWheel(scale: number, deltaY: number, pinch: boolean): number {
+  const k = pinch ? 0.01 : 0.0015;
+  return clamp(scale * Math.exp(-deltaY * k), MIN_SCALE, MAX_SCALE);
+}
+
+export type SwipeResult = "next" | "prev" | "close" | null;
+
+/** Decide what a finished single-finger drag means. Only applies when not zoomed in. */
+export function classifySwipe(dx: number, dy: number, dtMs: number, scale: number): SwipeResult {
+  if (scale > 1.01 || dtMs > 700) return null;
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax >= 60 && ax >= 1.5 * ay) return dx < 0 ? "next" : "prev";
+  if (dy >= 100 && ay >= 1.5 * ax) return "close";
+  return null;
+}
+
+/** Index after stepping by dir (+1 / -1), or null at either end (no wrap-around). */
+export function stepIndex(i: number, dir: 1 | -1, n: number): number | null {
+  const j = i + dir;
+  return j >= 0 && j < n ? j : null;
+}
+
+export function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+export function midpoint(a: Point, b: Point): Point {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}

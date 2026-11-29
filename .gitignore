@@ -9,3 +9,4 @@ test-vault/.obsidian/plugins/pthwk/styles.css
 test-vault/debug-*
 test-vault/.obsidian/plugins/editor-width-slider/
 test-vault/debug-loaded.txt
+test-vault/debug-log.txt

@@ -2,6 +2,8 @@ import { MarkdownRenderChild, Notice, Plugin } from "obsidian";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage } from "./collage/render";
+import { closeLightbox, handleImageClick } from "./lightbox/lightbox";
+import { setDebugSink } from "./debug";
 import { DEFAULT_GALLERY_SETTINGS, describeCalloutDom, galleryField, type GallerySettings } from "./livePreview/gallery";
 
 export default class PatchworkPlugin extends Plugin {
@@ -26,8 +28,24 @@ export default class PatchworkPlugin extends Plugin {
         ctx.addChild(child);
       });
     });
+    setDebugSink((msg) => { this.app.vault.adapter.append("debug-log.txt", `${new Date().toISOString()} ${msg}\n`).catch(() => {}); });
+    this.register(() => setDebugSink(null));
+    // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
+    this.registerDomEvent(document, "click", handleImageClick, true);
+    this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
     // Debug: write the first collage callout's DOM to the vault so it can be inspected.
+    // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can
+    // be exercised when a real mouse click is not available (automated checks).
+    this.addCommand({
+      id: "debug-click-first-image",
+      name: "Debug: click first gallery or collage image",
+      callback: () => {
+        const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".pthwk-gallery img, .pthwk-collage-callout img"));
+        const target = imgs.find((i) => i.getBoundingClientRect().height > 0);
+        target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, view: window }));
+      },
+    });
     this.addCommand({
       id: "debug-dump-callout-html",
       name: "Debug: dump collage callout HTML",

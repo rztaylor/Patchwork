@@ -159,6 +159,8 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Next/previous (arrows, swipe, keyboard left/right), Escape or tap background to close, pinch/scroll zoom.
 - Navigates within the same gallery or collage. Shows the caption if there is one.
 - Pure DOM, no library. Must work on mobile.
+- Opens only for images inside our galleries and collages. It replaces Obsidian's built-in in-place image zoom for those images (which has no next/previous); other images keep Obsidian's behaviour. Images wrapped in links are left alone.
+- In Live Preview a click opens the lightbox, so each auto-gallery has a small `</>` button (shown on hover, always on touch) that reveals the source for editing.
 
 ### 6.2 Insert collage command
 - Command palette: "Insert collage".
@@ -234,7 +236,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
 8. **Insert collage command and template picker.**
 9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
-10. **Polish.** Settings, template import/export, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and removing the dev aids: the "Debug" commands and the `debug-loaded.txt` marker written on load).
+10. **Polish.** Settings, template import/export, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and removing the dev aids: the "Debug" commands, `src/debug.ts` and the `debug-loaded.txt` / `debug-log.txt` files written into the vault).
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 

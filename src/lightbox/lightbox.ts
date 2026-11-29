@@ -1,0 +1,280 @@
+// Slim lightbox for images inside our galleries and collages. Plain DOM, no dependencies.
+// Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
+// buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
+// the background closes it.
+import { parseAlt } from "../core/params";
+import { debugLog } from "../debug";
+import {
+  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
+  type Point,
+} from "../core/zoom";
+
+/** Elements whose images open the lightbox (and whose images form the navigation set). */
+const GROUP = ".pthwk-gallery, .pthwk-collage-callout";
+const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
+
+interface Entry { src: string; caption?: string }
+
+let open: Lightbox | null = null;
+
+function captionOf(img: HTMLImageElement): string | undefined {
+  const direct = img.dataset.pthwkCaption;
+  if (direct) return direct;
+  const alt = img.closest("span.internal-embed")?.getAttribute("alt") ?? img.alt;
+  const caption = alt ? parseAlt(alt).caption : undefined;
+  return caption && !FILENAME.test(caption) ? caption : undefined;
+}
+
+/**
+ * Capture-phase click handler. Returns without doing anything for images that are not in one of
+ * our groups, so Obsidian's own behaviour is untouched there.
+ */
+export function handleImageClick(e: MouseEvent): void {
+  try {
+    const target = e.target as Element | null;
+    debugLog(`click button=${e.button} target=${(target as HTMLElement | null)?.tagName}.${(target as HTMLElement | null)?.className} at ${e.clientX},${e.clientY}`);
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!target?.closest) return;
+    const img = target instanceof HTMLImageElement
+      ? target
+      : (target.closest(".pthwk-cell, .pthwk-collage-cell")?.querySelector("img") ?? null);
+    if (!img) return;
+    const group = img.closest(GROUP);
+    if (!group || img.closest("a")) return;
+    const imgs = Array.from(group.querySelectorAll("img"));
+    const index = imgs.indexOf(img);
+    if (index < 0) return;
+    e.preventDefault();
+    e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
+    e.stopImmediatePropagation();
+    open?.close();
+    open = new Lightbox(
+      img.ownerDocument,
+      imgs.map((i) => ({ src: i.currentSrc || i.src, caption: captionOf(i) })),
+      index,
+      () => { open = null; },
+    );
+  } catch (err) {
+    debugLog(`lightbox error: ${(err as Error)?.stack ?? err}`);
+    console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
+  }
+}
+
+export function closeLightbox(): void { open?.close(); }
+
+class Lightbox {
+  private root: HTMLElement;
+  private stage: HTMLElement;
+  private img: HTMLImageElement;
+  private prevBtn: HTMLButtonElement;
+  private nextBtn: HTMLButtonElement;
+  private counter: HTMLElement;
+  private captionEl: HTMLElement;
+  private previousFocus: Element | null;
+
+  private i: number;
+  private scale = 1;
+  private t: Point = { x: 0, y: 0 };
+
+  // Pointer gesture state
+  private pointers = new Map<number, Point>();
+  private dragStart: { p: Point; t: Point; time: number } | null = null;
+  private pinch: { dist: number; scale: number; mid: Point; t: Point } | null = null;
+  private moved = false;
+  private lastTap = 0;
+
+  constructor(private doc: Document, private entries: Entry[], index: number, private onClose: () => void) {
+    this.i = index;
+    this.previousFocus = doc.activeElement;
+
+    const el = (tag: string, cls: string) => { const n = doc.createElement(tag); n.className = cls; return n; };
+    const button = (cls: string, label: string, text: string, fn: () => void) => {
+      const b = el("button", `pthwk-lb-btn ${cls}`) as HTMLButtonElement;
+      b.type = "button";
+      b.setAttribute("aria-label", label);
+      b.textContent = text;
+      b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+      b.addEventListener("pointerdown", (e) => e.stopPropagation());
+      return b;
+    };
+
+    this.root = el("div", "pthwk-lightbox");
+    this.root.tabIndex = -1;
+    this.root.setAttribute("role", "dialog");
+    this.root.setAttribute("aria-modal", "true");
+    this.root.setAttribute("aria-label", "Image viewer");
+    this.stage = el("div", "pthwk-lb-stage");
+    this.img = el("img", "pthwk-lb-img") as HTMLImageElement;
+    this.img.draggable = false;
+    this.img.alt = "";
+    this.stage.appendChild(this.img);
+    this.prevBtn = button("pthwk-lb-prev", "Previous image", "‹", () => this.step(-1));
+    this.nextBtn = button("pthwk-lb-next", "Next image", "›", () => this.step(1));
+    const closeBtn = button("pthwk-lb-close", "Close", "×", () => this.close());
+    this.counter = el("div", "pthwk-lb-counter");
+    this.captionEl = el("div", "pthwk-lb-caption");
+    this.root.append(this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
+
+    this.root.addEventListener("wheel", this.onWheel, { passive: false });
+    this.root.addEventListener("click", this.onBackgroundClick);
+    this.root.addEventListener("dblclick", this.onDoubleClick);
+    this.stage.addEventListener("pointerdown", this.onPointerDown);
+    this.stage.addEventListener("pointermove", this.onPointerMove);
+    this.stage.addEventListener("pointerup", this.onPointerUp);
+    this.stage.addEventListener("pointercancel", this.onPointerUp);
+    doc.addEventListener("keydown", this.onKey, true);
+    this.img.addEventListener("load", () => this.apply());
+
+    doc.body.appendChild(this.root);
+    this.root.focus({ preventScroll: true });
+    this.render();
+  }
+
+  close(): void {
+    if (!this.root.isConnected) return;
+    this.doc.removeEventListener("keydown", this.onKey, true);
+    this.root.remove();
+    if (this.previousFocus instanceof HTMLElement) this.previousFocus.focus({ preventScroll: true });
+    this.onClose();
+  }
+
+  // --- navigation -------------------------------------------------------------------------
+
+  private step(dir: 1 | -1): void {
+    const j = stepIndex(this.i, dir, this.entries.length);
+    if (j === null) return;
+    this.i = j;
+    this.render();
+  }
+
+  private render(): void {
+    const entry = this.entries[this.i];
+    this.scale = 1;
+    this.t = { x: 0, y: 0 };
+    this.img.src = entry.src;
+    this.apply();
+    const n = this.entries.length;
+    this.prevBtn.hidden = n < 2 || this.i === 0;
+    this.nextBtn.hidden = n < 2 || this.i === n - 1;
+    this.counter.textContent = n > 1 ? `${this.i + 1} / ${n}` : "";
+    this.captionEl.textContent = entry.caption ?? "";
+    this.captionEl.hidden = !entry.caption;
+    // Warm the cache for the neighbours so stepping feels instant.
+    for (const j of [this.i - 1, this.i + 1]) {
+      if (j >= 0 && j < n) { const pre = new Image(); pre.src = this.entries[j].src; }
+    }
+  }
+
+  // --- zoom and pan -----------------------------------------------------------------------
+
+  private viewSize() { return { w: this.stage.clientWidth, h: this.stage.clientHeight }; }
+
+  private apply(): void {
+    this.t = clampPan(this.t, this.scale, { w: this.img.offsetWidth, h: this.img.offsetHeight }, this.viewSize());
+    this.img.style.transform = `translate(${this.t.x}px, ${this.t.y}px) scale(${this.scale})`;
+    this.root.classList.toggle("is-zoomed", this.scale > 1);
+  }
+
+  /** Pointer position relative to the viewport centre. */
+  private fromCentre(clientX: number, clientY: number): Point {
+    const r = this.stage.getBoundingClientRect();
+    return { x: clientX - (r.left + r.width / 2), y: clientY - (r.top + r.height / 2) };
+  }
+
+  private zoomTo(s2: number, p: Point): void {
+    const s = clamp(s2, MIN_SCALE, MAX_SCALE);
+    this.t = s === MIN_SCALE ? { x: 0, y: 0 } : zoomAt(this.t, this.scale, s, p);
+    this.scale = s;
+    this.apply();
+  }
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.zoomTo(scaleFromWheel(this.scale, e.deltaY, e.ctrlKey), this.fromCentre(e.clientX, e.clientY));
+  };
+
+  private onDoubleClick = (e: MouseEvent) => {
+    if (!(e.target instanceof HTMLImageElement)) return;
+    this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(e.clientX, e.clientY));
+  };
+
+  // --- pointer gestures (mouse, touch and pen) -------------------------------------------
+
+  private onPointerDown = (e: PointerEvent) => {
+    this.stage.setPointerCapture(e.pointerId);
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.moved = false;
+    if (this.pointers.size === 1) {
+      this.dragStart = { p: { x: e.clientX, y: e.clientY }, t: { ...this.t }, time: Date.now() };
+    } else if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.pinch = { dist: distance(a, b), scale: this.scale, mid: midpoint(a, b), t: { ...this.t } };
+      this.dragStart = null;
+    }
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pinch && this.pointers.size >= 2) {
+      const [a, b] = [...this.pointers.values()];
+      const s2 = clamp(this.pinch.scale * (distance(a, b) / this.pinch.dist), MIN_SCALE, MAX_SCALE);
+      const mid = this.fromCentre(this.pinch.mid.x, this.pinch.mid.y);
+      const t1 = zoomAt(this.pinch.t, this.pinch.scale, s2, mid);
+      const now = midpoint(a, b); // follow the fingers as they move
+      this.t = s2 === MIN_SCALE ? { x: 0, y: 0 } : { x: t1.x + (now.x - this.pinch.mid.x), y: t1.y + (now.y - this.pinch.mid.y) };
+      this.scale = s2;
+      this.moved = true;
+      this.apply();
+    } else if (this.dragStart) {
+      const dx = e.clientX - this.dragStart.p.x, dy = e.clientY - this.dragStart.p.y;
+      if (Math.hypot(dx, dy) > 6) this.moved = true;
+      if (this.scale > 1) {
+        this.t = { x: this.dragStart.t.x + dx, y: this.dragStart.t.y + dy };
+        this.apply();
+      }
+    }
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    const start = this.dragStart;
+    const wasPinch = this.pinch !== null;
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    if (this.pointers.size === 0) {
+      this.dragStart = null;
+      if (start && !wasPinch && e.type === "pointerup") {
+        const swipe = classifySwipe(e.clientX - start.p.x, e.clientY - start.p.y, Date.now() - start.time, this.scale);
+        if (swipe === "next") this.step(1);
+        else if (swipe === "prev") this.step(-1);
+        else if (swipe === "close") this.close();
+      }
+    } else if (this.pointers.size === 1) {
+      // Back to one finger after a pinch: continue panning from here.
+      const [p] = [...this.pointers.values()];
+      this.dragStart = { p, t: { ...this.t }, time: Date.now() };
+    }
+  };
+
+  private onBackgroundClick = (e: MouseEvent) => {
+    if (this.moved) { this.moved = false; return; } // end of a drag, not a tap
+    if (e.target === this.root || e.target === this.stage) this.close();
+  };
+
+  // --- keyboard ---------------------------------------------------------------------------
+
+  private onKey = (e: KeyboardEvent) => {
+    const centre = { x: 0, y: 0 };
+    switch (e.key) {
+      case "Escape": this.close(); break;
+      case "ArrowLeft": this.step(-1); break;
+      case "ArrowRight": this.step(1); break;
+      case "+": case "=": this.zoomTo(this.scale * 1.5, centre); break;
+      case "-": case "_": this.zoomTo(this.scale / 1.5, centre); break;
+      case "0": this.zoomTo(1, centre); break;
+      default: return; // let other keys through
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
+}

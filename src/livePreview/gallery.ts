@@ -74,6 +74,7 @@ class GalleryWidget extends WidgetType {
       paths.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
+      if (e.params.caption) img.dataset.pthwkCaption = e.params.caption;
       const f = e.params.focus;
       if (f) img.style.objectPosition = `${f.x}% ${f.y}%`;
       img.addEventListener("load", () => {
@@ -87,6 +88,7 @@ class GalleryWidget extends WidgetType {
       return cell;
     });
 
+    let editBtn: HTMLButtonElement | undefined;
     let lastKey = "";
     let raf = 0;
     const layout = (width: number) => {
@@ -108,6 +110,7 @@ class GalleryWidget extends WidgetType {
         });
         return rowEl;
       }));
+      if (editBtn) wrap.appendChild(editBtn);
       heightCache.set(this.key, total);
       return true;
     };
@@ -129,11 +132,21 @@ class GalleryWidget extends WidgetType {
     this.ro.observe(wrap);
     schedule();
 
-    wrap.addEventListener("mousedown", (e) => {
+    // Clicking an image opens the lightbox (see lightbox.ts). This small button reveals the
+    // plain source for editing; it is shown on hover, and always on touch devices.
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "pthwk-edit-btn";
+    edit.setAttribute("aria-label", "Edit gallery source");
+    edit.textContent = "</>";
+    edit.addEventListener("mousedown", (e) => {
       e.preventDefault();
+      e.stopPropagation();
       view.dispatch({ selection: { anchor: this.from } });
       view.focus();
     });
+    editBtn = edit;
+    wrap.appendChild(edit);
     return wrap;
   }
 

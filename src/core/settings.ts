@@ -42,7 +42,7 @@ export const SETTING_RANGES = {
   radius: [0, 24, 1],
   collageGap: [0, 24, 1],
   collageRadius: [0, 24, 1],
-  collageHeight: [0.5, 1.5, 0.05],
+  collageHeight: [0.5, 2, 0.1],
 } as const;
 
 /** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */

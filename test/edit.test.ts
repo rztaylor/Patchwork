@@ -198,3 +198,9 @@ test("splitCollage refuses sizes that do not fit, one-part splits and callouts w
   assert.equal(splitCollage(text.replace("> ![[c.jpg]]", "> some words"), [2, 2]), null);
   assert.equal(splitCollage("![[a.jpg]]\n![[b.jpg]]", [1, 1]), null);
 });
+
+test("splitCollage and collageToGallery ignore a header left inside by joining two collages", () => {
+  const joined = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> [!collage]", "> ![[c.jpg]]", "> ![[d.jpg]]"].join("\n");
+  assert.equal(splitCollage(joined, [2, 2]), ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "", "> [!collage]", "> ![[c.jpg]]", "> ![[d.jpg]]"].join("\n"));
+  assert.equal(collageToGallery(joined), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]");
+});

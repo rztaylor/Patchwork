@@ -138,6 +138,7 @@ export function collageToGallery(text: string): string | null {
   if (!COLLAGE_HEADER.test(lines[0])) return null;
   const out: string[] = [];
   for (const raw of lines.slice(1)) {
+    if (COLLAGE_HEADER.test(raw)) continue; // a header left inside by joining two collages
     const line = raw.replace(/^\s*>\s?/, "");
     if (line.trim() === "") continue;
     if (!parseImageLine(line, true)) return null;
@@ -216,6 +217,7 @@ export function splitCollage(text: string, sizes: number[]): string | null {
   if (!COLLAGE_HEADER.test(lines[0])) return null;
   const body: string[] = [];
   for (const raw of lines.slice(1)) {
+    if (COLLAGE_HEADER.test(raw)) continue; // a header left inside by joining two collages
     const line = raw.replace(/^\s*>\s?/, "");
     if (line.trim() === "") continue;
     if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;

@@ -218,13 +218,6 @@
 .pthwk-tray-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 8px; }
 .pthwk-tray-grid .pthwk-imgtile { touch-action: pan-y; cursor: grab; }
 .pthwk-tray-grid .pthwk-imgtile img { pointer-events: none; }
-.pthwk-add-tile {
-  display: flex; align-items: center; justify-content: center; margin-top: 10px; padding: 14px; text-align: center;
-  border: 2px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m);
-  color: var(--text-muted); font-size: var(--font-ui-small); cursor: pointer;
-}
-.pthwk-add-tile:hover, .pthwk-add-tile.is-drop-target { border-color: var(--interactive-accent); color: var(--text-normal); }
-.pthwk-add-tile.is-disabled { cursor: default; opacity: .6; }
 .pthwk-imgtile { min-width: 0; }
 .pthwk-imgname { display: block; max-width: 100%; }
 

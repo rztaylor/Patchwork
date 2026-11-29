@@ -414,7 +414,7 @@ export class EditPanel {
       cap.addEventListener("change", saveCaption);
       cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first to replace it, set its caption, or choose which part of it stays visible." });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: "Click an image on the right to add it, or paste or drop one from your computer. Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first to replace it, set its caption, or choose which part of it stays visible." });
     }
 
     const main = doc.createElement("div");
@@ -434,11 +434,6 @@ export class EditPanel {
       }
     }
     this.buildTray(side, b, addInput);
-    // The add-image drop zone lives under the picker, so it never gets pushed away as images are added.
-    const add = side.createDiv({ cls: "pthwk-add-tile" });
-    add.dataset.add = "1";
-    add.setText("+ Add image: drop one here, click an image above, or paste");
-    add.addEventListener("click", () => addInput.click());
     side.append(addInput);
     const footer = doc.createElement("div");
     footer.className = "pthwk-panel-footer";
@@ -535,13 +530,12 @@ export class EditPanel {
       container: grid,
       scope: this.el,
       itemSelector: "[data-tile]",
-      dropSelector: "[data-slot],[data-add]",
+      dropSelector: "[data-slot]",
       onTap: (el) => { const f = this.trayList[Number(el.dataset.tile)]; if (f) this.trayPick(f); },
       onDrop: (el, target) => {
         const f = this.trayList[Number(el.dataset.tile)];
         if (!f) return;
         if (target.dataset.slot !== undefined) this.applyFiles([f], Number(target.dataset.slot));
-        else if (target.dataset.add !== undefined) this.applyFiles([f], null);
       },
     }));
   }

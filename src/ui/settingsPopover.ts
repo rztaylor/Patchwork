@@ -5,7 +5,7 @@
 //    gallery on its own, convert it to a collage in the editor.
 import { setIcon, type TFile } from "obsidian";
 import { type CollageOverrides } from "../core/overrides";
-import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
+import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
@@ -107,7 +107,21 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     el.replaceChildren();
     // Bottom row: the per-note switch on the left, reset-to-defaults on the right (collages only).
     const foot = createDiv({ cls: "pthwk-pop-foot" });
-    let revertBtn: HTMLButtonElement;
+    /** The reset-to-defaults icon button at the bottom right of the popover. */
+    const addReset = (tip: string, disabled: boolean, onClick: () => void) => {
+      const btn = foot.createEl("button", { cls: "pthwk-pop-revert" });
+      setIcon(btn, "rotate-ccw");
+      btn.disabled = disabled;
+      btn.title = tip;
+      btn.setAttribute("aria-label", tip);
+      btn.addEventListener("click", onClick);
+    };
+    /** Reset some plugin-wide settings to their defaults (galleries, or the collage defaults). */
+    const addSettingsReset = (keys: (keyof PatchworkSettings)[]) =>
+      addReset("Reset to defaults", keys.every((k) => plugin.settings[k] === DEFAULT_SETTINGS[k]), () => {
+        plugin.updateSettings(Object.fromEntries(keys.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<PatchworkSettings>);
+        refresh();
+      });
     const head = el.createDiv({ cls: "pthwk-popover-head" });
     head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
     const more = head.createEl("a", { cls: "pthwk-pop-more", text: "Plugin settings", href: "#" });
@@ -124,12 +138,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
       slider("Height", "collageHeight", "height");
-      revertBtn = foot.createEl("button", { cls: "pthwk-pop-revert" });
-      setIcon(revertBtn, "rotate-ccw");
-      revertBtn.disabled = !hasOverrides();
-      revertBtn.title = "Reset to plugin defaults";
-      revertBtn.setAttribute("aria-label", "Reset to plugin defaults");
-      revertBtn.addEventListener("click", () => {
+      addReset("Reset to plugin defaults", !hasOverrides(), () => {
         clearOverrides(view!, pos!);
         const g = liveGrid();
         g?.style.removeProperty("--pthwk-collage-gap");
@@ -143,10 +152,12 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Most per row", "maxPerRow");
       slider("Gap", "gap");
       slider("Corner radius", "radius");
+      addSettingsReset(["maxPerRow", "gap", "radius"]);
     } else {
       slider("Gap", "collageGap");
       slider("Corner radius", "collageRadius");
       slider("Height", "collageHeight");
+      addSettingsReset(["collageGap", "collageRadius", "collageHeight"]);
     }
 
     if (o.file) {

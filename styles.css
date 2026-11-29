@@ -35,8 +35,6 @@
 .pthwk-collage-cell > .internal-embed,
 .pthwk-collage-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .pthwk-collage-cell img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; max-width: none; }
-.pthwk-capped { display: none !important; }
-.pthwk-cap-note { margin-top: var(--pthwk-collage-gap, 4px); padding: 6px 10px; border-radius: var(--radius-s); background: var(--background-secondary); color: var(--text-muted); font-size: var(--font-ui-small); }
 .pthwk-badge {
   position: absolute; top: 6px; right: 6px; z-index: 1;
   max-width: 70%; padding: 2px 8px; border-radius: 10px;

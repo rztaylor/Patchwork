@@ -7,6 +7,8 @@ import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
 import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
+import type { PatchworkSettings } from "../core/settings";
+import { mountRows, type Mounted } from "../gallery/layout";
 
 const FALLBACK_ASPECT = 1.5;
 const LETTERS = "abcdefghi";
@@ -15,6 +17,8 @@ interface Item { host: HTMLElement; img: HTMLImageElement }
 
 const watched = new WeakSet<HTMLImageElement>();
 const lastKey = new WeakMap<HTMLElement, string>();
+/** The gallery of images past a collage's ninth, so it can be torn down when the collage redraws. */
+const extrasMounted = new WeakMap<HTMLElement, Mounted>();
 
 function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
@@ -41,7 +45,7 @@ export function collageSettled(callout: HTMLElement): boolean {
  * Build or rebuild the collage layout inside one callout element.
  * Safe to call repeatedly; it only rebuilds when the images or their shapes changed.
  */
-export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, defaultHeight = 1): void {
+export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, getSettings: () => PatchworkSettings): void {
   try {
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
@@ -58,7 +62,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const aspects = items.map(({ img }) => aspectOf(img));
     // This collage's own settings (callout metadata) win over the plugin defaults.
     const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
-    const heightMultiplier = own.height ?? defaultHeight;
+    const settings = getSettings();
+    const heightMultiplier = own.height ?? settings.collageHeight;
     const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates);
     const inEditor = !!callout.closest(".cm-editor");
     const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
@@ -66,7 +71,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     lastKey.set(callout, key);
 
     callout.classList.add("pthwk-collage-callout");
-    content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-cap-note").forEach((n) => n.remove());
+    extrasMounted.get(callout)?.dispose();
+    content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
     const t = resolved.template;
     if (!t) return; // fewer than 2 images: leave the plain stack
 
@@ -97,7 +103,6 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
-      host.classList.remove("pthwk-capped");
       cell.appendChild(host);
       grid.appendChild(cell);
     });
@@ -117,15 +122,26 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     }
     content.prepend(grid);
 
-    // A collage holds up to 9 images. The rest are not drawn (they stay in the note, untouched) and a
-    // notice says what to do instead.
+    // A collage holds up to 9 images. Any after the ninth are shown as a gallery straight after it,
+    // so nothing is hidden (to split them into collages of their own, use the editor).
     if (items.length > t.count) {
       const extras = items.slice(t.count);
-      extras.forEach(({ host }) => host.classList.add("pthwk-capped"));
-      const note = document.createElement("div");
-      note.className = "pthwk-cap-note";
-      note.textContent = `${extras.length} more image${extras.length === 1 ? " is" : "s are"} not shown. A collage holds up to ${t.count}: split this into several collages, or mix collages and galleries.`;
-      grid.after(note);
+      const wrap = document.createElement("div");
+      wrap.className = "pthwk-gallery pthwk-extras";
+      const cells = extras.map(({ host }) => {
+        const cell = document.createElement("div");
+        cell.className = "pthwk-cell";
+        cell.appendChild(host);
+        return cell;
+      });
+      grid.after(wrap);
+      extrasMounted.set(callout, mountRows(wrap, {
+        settings,
+        cells,
+        getAspect: (i) => aspectOf(extras[i].img),
+        getFocus: (i) => parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").focus,
+        initialWidth: Math.floor(grid.clientWidth) || undefined,
+      }));
     }
 
     // Remove paragraphs that only held the embeds we moved (leftover <br>s).
@@ -146,13 +162,13 @@ const refreshers = new Set<() => void>();
 /** Re-render every attached collage (after a setting changed). */
 export function refreshAllCollages(): void { refreshers.forEach((fn) => fn()); }
 
-export function attachCollage(callout: HTMLElement, templates: Template[], getHeight: () => number = () => 1): () => void {
+export function attachCollage(callout: HTMLElement, templates: Template[], getSettings: () => PatchworkSettings): () => void {
   let raf = 0;
   let stopped = false;
   const run = () => {
     raf = 0;
     if (stopped) return;
-    renderCollage(callout, templates, schedule, getHeight());
+    renderCollage(callout, templates, schedule, getSettings);
     if (collageSettled(callout)) stopObserver();
   };
   const schedule = () => { if (!raf && !stopped) raf = requestAnimationFrame(run); };
@@ -164,5 +180,5 @@ export function attachCollage(callout: HTMLElement, templates: Template[], getHe
   const timeout = window.setTimeout(stopObserver, 5000);
   refreshers.add(schedule);
   schedule();
-  return () => { refreshers.delete(schedule); stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) cancelAnimationFrame(raf); };
+  return () => { refreshers.delete(schedule); extrasMounted.get(callout)?.dispose(); stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) cancelAnimationFrame(raf); };
 }

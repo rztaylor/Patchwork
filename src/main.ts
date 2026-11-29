@@ -107,7 +107,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (disabledFor(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
-        const stop = attachCollage(callout, this.templates, () => this.settings.collageHeight);
+        const stop = attachCollage(callout, this.templates, () => this.settings);
         const child = new MarkdownRenderChild(callout);
         child.onunload = stop;
         ctx.addChild(child);

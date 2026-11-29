@@ -6,7 +6,7 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, evenSizes, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
@@ -287,7 +287,7 @@ export class EditPanel {
    */
   private split(b: Block, sizes: number[]): void {
     const split = splitCollage(b.text, sizes);
-    if (!split) { new Notice("This collage can't be split: it needs one image per line and at least 2 images in each part."); return; }
+    if (!split) { new Notice("This collage can't be split: it needs one image per line, with nothing else between the images."); return; }
     const { next } = this.neighbours(b);
     const post = next !== undefined && next.trim() ? "\n" : "";
     this.edit(() => split + post);
@@ -389,10 +389,10 @@ export class EditPanel {
       rm.addEventListener("click", () => this.remove(i));
       if (b.kind === "collage") {
         const n = b.spans.length;
-        const splitBtn = row.createEl("button", { text: "Start a new collage here" });
-        splitBtn.disabled = i < 2 || n - i < 2;
+        const splitBtn = row.createEl("button", { text: "Split before this image" });
+        splitBtn.disabled = i < 1;
         splitBtn.title = splitBtn.disabled
-          ? "Each collage needs at least 2 images, so pick an image with 2 or more before it and 2 or more from it on"
+          ? "This is the first image, so there is nothing before it to split from"
           : "Move this image and the ones after it into a new collage below this one";
         splitBtn.addEventListener("click", () => this.split(b, [i, n - i]));
       }
@@ -765,13 +765,9 @@ export class EditPanel {
     }
     if (r.overflow.length) {
       const extra = wrap.createDiv({ cls: "pthwk-schematic-extra" });
-      extra.createDiv({ cls: "pthwk-panel-hint", text: `Not shown: a collage holds up to ${t.count} images. Remove or move these, split them into another collage, or use a gallery.` });
+      extra.createDiv({ cls: "pthwk-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it; select one and split before it to make a collage of the rest.` });
       const row = extra.createDiv({ cls: "pthwk-schematic is-strip" });
       r.overflow.forEach((i) => row.append(this.slot(b, i)));
-      const sizes = evenSizes(b.spans.length, t.count);
-      const splitAll = extra.createEl("button", { text: `Split into ${sizes.length} collages` });
-      splitAll.title = "Share the images evenly between collages of up to 9 images each";
-      splitAll.addEventListener("click", () => this.split(b, sizes));
       // Slots in the extra row must also take part in dragging.
       wrap.append(extra);
     }

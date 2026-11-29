@@ -3,16 +3,23 @@
 // buttons only, so it works with taps on mobile.
 import { App, Editor, MarkdownView, Modal, Notice, TFile, prepareFuzzySearch } from "obsidian";
 import { buildCollageBlock, ensureEmbed, padBlock } from "../core/collage";
+import { isImageFile, nameForNewImage } from "../core/files";
 import { isImageTarget, parseImageLine } from "../core/params";
 import type { Template } from "../core/templates";
 import { renderTemplateGrid } from "./templatePicker";
 
 const MAX_SHOWN = 60;
 
+/** A chosen image: one already in the vault, or a new one (from disk, paste or drop) saved on Insert. */
+type Pick =
+  | { kind: "vault"; file: TFile }
+  | { kind: "new"; file: File; name: string; url: string };
+
 export class InsertCollageModal extends Modal {
   private count = 3;
   private templateId: string | null = null;
-  private selected: TFile[] = [];
+  private selected: Pick[] = [];
+  private saving = false;
   private query = "";
 
   private pickerEl!: HTMLElement;
@@ -21,6 +28,8 @@ export class InsertCollageModal extends Modal {
   private statusEl!: HTMLElement;
   private insertBtn!: HTMLButtonElement;
   private allImages: TFile[];
+  private fileInput!: HTMLInputElement;
+  private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
 
   constructor(app: App, private templates: Template[], private editor: Editor, private view: MarkdownView) {
     super(app);
@@ -46,7 +55,7 @@ export class InsertCollageModal extends Modal {
       });
     }
     if (files.length) {
-      this.selected = files.slice(0, 9);
+      this.selected = files.slice(0, 9).map((file): Pick => ({ kind: "vault", file }));
       this.count = Math.min(9, Math.max(2, files.length));
     }
   }
@@ -61,6 +70,18 @@ export class InsertCollageModal extends Modal {
     this.pickerEl = contentEl.createDiv();
 
     contentEl.createEl("h4", { text: "Images" });
+    const deviceRow = contentEl.createDiv({ cls: "pthwk-device" });
+    const addBtn = deviceRow.createEl("button", { text: "Add from your device…" });
+    this.fileInput = deviceRow.createEl("input", { type: "file" });
+    this.fileInput.multiple = true;
+    this.fileInput.accept = "image/*";
+    this.fileInput.addClass("pthwk-hidden");
+    addBtn.addEventListener("click", () => this.fileInput.click());
+    this.fileInput.addEventListener("change", () => {
+      this.addFiles(Array.from(this.fileInput.files ?? []));
+      this.fileInput.value = "";
+    });
+    deviceRow.createSpan({ cls: "pthwk-hint", text: "or paste an image, or drop files here. They are copied into your attachment folder when you insert." });
     const search = contentEl.createEl("input", { type: "search", placeholder: "Search images in your vault" });
     search.addClass("pthwk-search");
     search.addEventListener("input", () => { this.query = search.value; this.renderList(); });
@@ -73,13 +94,48 @@ export class InsertCollageModal extends Modal {
     this.insertBtn = footer.createEl("button", { text: "Insert", cls: "mod-cta" });
     this.insertBtn.addEventListener("click", () => this.insert());
 
+    // Paste works anywhere in the window while the modal is open; drop works on the modal.
+    contentEl.ownerDocument.addEventListener("paste", this.onPaste, true);
+    this.modalEl.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+    this.modalEl.addEventListener("drop", (e) => {
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length) { e.preventDefault(); this.addFiles(files); }
+    });
+
     this.renderCounts();
     this.renderPicker();
     this.renderList();
     this.renderStatus();
   }
 
-  onClose(): void { this.contentEl.empty(); }
+  onClose(): void {
+    this.contentEl.ownerDocument.removeEventListener("paste", this.onPaste, true);
+    this.selected.forEach((p) => { if (p.kind === "new") URL.revokeObjectURL(p.url); });
+    this.contentEl.empty();
+  }
+
+  private handlePaste(e: ClipboardEvent): void {
+    const files = Array.from(e.clipboardData?.files ?? []).filter(isImageFile);
+    if (!files.length) return; // plain text paste (e.g. into the search box) is left alone
+    e.preventDefault();
+    e.stopPropagation();
+    this.addFiles(files);
+  }
+
+  /** Queue images from disk, paste or drop. Nothing is written to the vault until Insert. */
+  private addFiles(files: File[]): void {
+    const images = files.filter(isImageFile);
+    if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
+    const now = new Date();
+    let skipped = 0;
+    for (const f of images) {
+      if (this.selected.length >= 9) { skipped++; continue; }
+      this.selected.push({ kind: "new", file: f, name: nameForNewImage(f, now), url: URL.createObjectURL(f) });
+    }
+    if (skipped) new Notice(`A collage holds up to 9 images. ${skipped} not added.`);
+    this.renderList();
+    this.renderStatus();
+  }
 
   private renderCounts(): void {
     this.countRow.replaceChildren();
@@ -120,34 +176,42 @@ export class InsertCollageModal extends Modal {
         .map((x) => x.f);
     }
     // Chosen images stay visible at the top, in their chosen order.
-    const rest = files.filter((f) => !this.selected.includes(f));
-    const shown = [...this.selected, ...rest].slice(0, MAX_SHOWN + this.selected.length);
-    if (shown.length === 0) {
+    const chosenVault = new Set(this.selected.filter((p): p is Extract<Pick, { kind: "vault" }> => p.kind === "vault").map((p) => p.file));
+    const rest = files.filter((f) => !chosenVault.has(f)).slice(0, MAX_SHOWN);
+    if (this.selected.length + rest.length === 0) {
       this.listEl.createDiv({ cls: "pthwk-empty", text: "No images found." });
       return;
     }
-    for (const f of shown) {
-      const order = this.selected.indexOf(f);
-      const b = this.listEl.createEl("button", { cls: "pthwk-imgtile" + (order >= 0 ? " is-selected" : "") });
-      b.setAttribute("aria-pressed", String(order >= 0));
-      b.setAttribute("aria-label", f.name);
-      const img = b.createEl("img");
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.src = this.app.vault.getResourcePath(f);
-      img.alt = "";
-      if (order >= 0) b.createSpan({ cls: "pthwk-badge-num", text: String(order + 1) });
-      b.createSpan({ cls: "pthwk-imgname", text: f.name });
-      b.addEventListener("click", () => this.toggle(f));
+    this.selected.forEach((p, order) => this.renderTile(p, order));
+    rest.forEach((f) => this.renderTile({ kind: "vault", file: f }, -1));
+    if (files.length - chosenVault.size > rest.length) {
+      this.listEl.createDiv({ cls: "pthwk-empty", text: `Showing ${rest.length} of ${files.length - chosenVault.size}. Type to narrow the list.` });
     }
-    if (files.length > shown.length) this.listEl.createDiv({ cls: "pthwk-empty", text: `Showing ${shown.length} of ${files.length}. Type to narrow the list.` });
   }
 
-  private toggle(f: TFile): void {
-    const i = this.selected.indexOf(f);
-    if (i >= 0) this.selected.splice(i, 1);
-    else if (this.selected.length >= 9) { new Notice("A collage holds up to 9 images."); return; }
-    else this.selected.push(f);
+  private renderTile(p: Pick, order: number): void {
+    const name = p.kind === "vault" ? p.file.name : p.name;
+    const b = this.listEl.createEl("button", { cls: "pthwk-imgtile" + (order >= 0 ? " is-selected" : "") + (p.kind === "new" ? " is-new" : "") });
+    b.setAttribute("aria-pressed", String(order >= 0));
+    b.setAttribute("aria-label", p.kind === "new" ? `${name} (new, from your device)` : name);
+    const img = b.createEl("img");
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = p.kind === "vault" ? this.app.vault.getResourcePath(p.file) : p.url;
+    img.alt = "";
+    if (order >= 0) b.createSpan({ cls: "pthwk-badge-num", text: String(order + 1) });
+    if (p.kind === "new") b.createSpan({ cls: "pthwk-newtag", text: "new" });
+    b.createSpan({ cls: "pthwk-imgname", text: name });
+    b.addEventListener("click", () => this.toggle(p));
+  }
+
+  private toggle(p: Pick): void {
+    const i = this.selected.findIndex((x) => (p.kind === "vault" ? x.kind === "vault" && x.file === p.file : x === p));
+    if (i >= 0) {
+      const [removed] = this.selected.splice(i, 1);
+      if (removed.kind === "new") URL.revokeObjectURL(removed.url);
+    } else if (this.selected.length >= 9) { new Notice("A collage holds up to 9 images."); return; }
+    else this.selected.push(p);
     this.renderList();
     this.renderStatus();
   }
@@ -161,17 +225,42 @@ export class InsertCollageModal extends Modal {
   private renderStatus(): void {
     const n = this.selected.length;
     const chosen = this.templates.find((x) => x.id === this.templateId);
+    const fresh = this.selected.filter((p) => p.kind === "new").length;
     let msg = `${n} image${n === 1 ? "" : "s"} selected`;
+    if (fresh) msg += `, ${fresh} to be copied into your vault`;
     if (chosen && chosen.count !== n) msg += ` (layout ${chosen.id} needs ${chosen.count}: the best fit will be used)`;
     else if (this.templateId === null) msg += " (layout picked automatically)";
     this.statusEl.setText(msg);
     this.insertBtn.disabled = n < 2;
   }
 
-  private insert(): void {
-    if (this.selected.length < 2) return;
+  private async insert(): Promise<void> {
+    if (this.selected.length < 2 || this.saving) return;
+    this.saving = true;
+    this.insertBtn.disabled = true;
+    this.insertBtn.setText("Saving…");
     const sourcePath = this.view.file?.path ?? "";
-    const embeds = this.selected.map((f) => ensureEmbed(this.app.fileManager.generateMarkdownLink(f, sourcePath)));
+    const created: TFile[] = [];
+    let files: TFile[];
+    try {
+      files = [];
+      for (const p of this.selected) {
+        if (p.kind === "vault") { files.push(p.file); continue; }
+        const path = await this.app.fileManager.getAvailablePathForAttachment(p.name, sourcePath);
+        const saved = await this.app.vault.createBinary(path, await p.file.arrayBuffer());
+        created.push(saved);
+        files.push(saved);
+      }
+    } catch (err) {
+      // Do not leave half the images behind.
+      for (const f of created) { try { await this.app.fileManager.trashFile(f); } catch { /* ignore */ } }
+      new Notice(`Could not save an image: ${(err as Error).message}`);
+      this.saving = false;
+      this.insertBtn.setText("Insert");
+      this.renderStatus();
+      return;
+    }
+    const embeds = files.map((f) => ensureEmbed(this.app.fileManager.generateMarkdownLink(f, sourcePath)));
     const block = buildCollageBlock(this.effectiveTemplateId(), embeds);
     if (this.editor.getSelection()) {
       this.editor.replaceSelection(block);

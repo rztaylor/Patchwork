@@ -62,6 +62,27 @@ export default class PatchworkPlugin extends Plugin {
         if (view instanceof MarkdownView) new InsertCollageModal(this.app, this.templates, editor, view).open();
       },
     });
+    // Debug: paste a generated PNG into the open Insert collage modal, to exercise the paste path
+    // when a real clipboard is not available (automated checks).
+    this.addCommand({
+      id: "debug-simulate-paste",
+      name: "Debug: open Insert collage and simulate pasting an image",
+      editorCallback: async (editor, view) => {
+        if (!(view instanceof MarkdownView)) return;
+        new InsertCollageModal(this.app, this.templates, editor, view).open();
+        await new Promise((r) => setTimeout(r, 400));
+        const canvas = document.createElement("canvas");
+        canvas.width = 320; canvas.height = 200;
+        const g = canvas.getContext("2d")!;
+        g.fillStyle = "#c0392b"; g.fillRect(0, 0, 320, 200);
+        g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("pasted test", 80, 110);
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+        if (!blob) return;
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], "image.png", { type: "image/png" }));
+        document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+    });
     // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can
     // be exercised when a real mouse click is not available (automated checks).
     this.addCommand({

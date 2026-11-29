@@ -134,3 +134,10 @@
 .pthwk-empty { grid-column: 1 / -1; padding: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
 .pthwk-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .pthwk-status { flex: 1; color: var(--text-muted); font-size: var(--font-ui-small); }
+.pthwk-device { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pthwk-hidden { display: none; }
+.pthwk-hint { flex: 1 1 220px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.pthwk-newtag {
+  position: absolute; top: 6px; right: 6px; padding: 0 6px; border-radius: 8px;
+  font-size: var(--font-ui-smaller); color: var(--text-on-accent); background: var(--color-green, var(--interactive-accent));
+}

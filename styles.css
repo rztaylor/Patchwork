@@ -258,7 +258,7 @@
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .pthwk-pop-foot { display: flex; align-items: center; margin-top: 4px; }
 .pthwk-pop-foot .pthwk-pop-check { margin: 0; }
-.pthwk-pop-revert { order: 2; margin-left: auto; box-shadow: none; background: none; }
+.pthwk-pop-revert { order: 2; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; }
 .pthwk-pop-revert:disabled { opacity: .35; cursor: default; }
 .pthwk-pop-label { color: var(--text-muted); }
 .pthwk-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }

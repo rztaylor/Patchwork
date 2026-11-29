@@ -115,7 +115,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         writeOverride(view!, pos!, "fit", select.value === "default" ? null : select.value === "on");
         refresh();
       });
-      revertBtn = foot.createEl("button", { cls: "pthwk-pop-revert clickable-icon" });
+      revertBtn = foot.createEl("button", { cls: "pthwk-pop-revert" });
       setIcon(revertBtn, "rotate-ccw");
       revertBtn.disabled = !hasOverrides();
       revertBtn.title = "Reset to plugin defaults";

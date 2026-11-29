@@ -22,18 +22,34 @@ export const DEFAULT_GALLERY_SETTINGS: GallerySettings = {
   sameLine: false,
 };
 
+// Module-level caches so a widget that is destroyed and recreated while scrolling comes back
+// at exactly the right size. Without them the editor measures a wrong height on every
+// recreation and keeps correcting its scroll position.
+const aspectCache = new Map<string, number>(); // resolved file path -> aspect ratio
+const heightCache = new Map<string, number>(); // run key -> last laid-out height
+let lastWidth = 0;
+
 class GalleryWidget extends WidgetType {
   private ro?: ResizeObserver;
+  private key: string;
 
   constructor(
     private app: App,
     private settings: GallerySettings,
     private from: number,
     private embeds: ImageEmbed[],
-  ) { super(); }
+  ) {
+    super();
+    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.targetHeight, settings.maxPerRow, settings.gap]);
+  }
 
   eq(o: GalleryWidget) {
-    return o.from === this.from && JSON.stringify(o.embeds) === JSON.stringify(this.embeds);
+    return o.from === this.from && o.key === this.key;
+  }
+
+  /** Lets the editor size its height map correctly before the widget is rendered. */
+  get estimatedHeight() {
+    return heightCache.get(this.key) ?? -1;
   }
 
   toDOM(view: EditorView) {
@@ -44,7 +60,8 @@ class GalleryWidget extends WidgetType {
     wrap.style.setProperty("--pthwk-radius", `${s.radius}px`);
 
     const src = this.app.workspace.getActiveFile()?.path ?? "";
-    const aspects: number[] = this.embeds.map(() => NaN);
+    const paths: string[] = [];
+    const aspects: number[] = [];
     const cells = this.embeds.map((e, i) => {
       const cell = document.createElement("div");
       cell.className = "pthwk-cell";
@@ -53,12 +70,16 @@ class GalleryWidget extends WidgetType {
       let name = e.target;
       try { name = decodeURI(e.target); } catch { /* keep as written */ }
       const file = this.app.metadataCache.getFirstLinkpathDest(name, src);
+      const cacheKey = file instanceof TFile ? file.path : name;
+      paths.push(cacheKey);
+      aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
       const f = e.params.focus;
       if (f) img.style.objectPosition = `${f.x}% ${f.y}%`;
       img.addEventListener("load", () => {
         if (img.naturalWidth && img.naturalHeight) {
           aspects[i] = img.naturalWidth / img.naturalHeight;
+          aspectCache.set(cacheKey, aspects[i]);
           schedule();
         }
       });
@@ -68,15 +89,15 @@ class GalleryWidget extends WidgetType {
 
     let lastKey = "";
     let raf = 0;
-    const doLayout = () => {
-      raf = 0;
-      const width = Math.floor(wrap.clientWidth);
-      if (width <= 0) return;
+    const layout = (width: number) => {
       const key = `${width}|${aspects.join(",")}`;
-      if (key === lastKey) return; // only width or aspect changes need a relayout
+      if (key === lastKey) return false; // only width or aspect changes need a relayout
       lastKey = key;
       const opts: RowOptions = { width, gap: s.gap, targetHeight: s.targetHeight, maxPerRow: s.maxPerRow };
       const rows = layoutRows(aspects, opts);
+      const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
+      // Fix the height explicitly so the content can never change the block's size by itself.
+      wrap.style.height = `${total}px`;
       wrap.replaceChildren(...rows.map((r) => {
         const rowEl = document.createElement("div");
         rowEl.className = "pthwk-row";
@@ -87,12 +108,23 @@ class GalleryWidget extends WidgetType {
         });
         return rowEl;
       }));
-      view.requestMeasure();
+      heightCache.set(this.key, total);
+      return true;
+    };
+    const doLayout = () => {
+      raf = 0;
+      const width = Math.floor(wrap.clientWidth);
+      if (width <= 0) return;
+      lastWidth = width;
+      if (layout(width)) view.requestMeasure();
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(doLayout); };
 
-    // Reserve space straight away using the default ratio; refine as images load.
-    wrap.replaceChildren(...cells);
+    // Lay out synchronously, before the widget is attached, using the editor's width and any
+    // cached aspect ratios, so the first measurement is already correct.
+    const initialWidth = Math.floor(lastWidth || view.contentDOM.clientWidth);
+    if (initialWidth > 0) layout(initialWidth);
+    else wrap.replaceChildren(...cells);
     this.ro = new ResizeObserver(schedule);
     this.ro.observe(wrap);
     schedule();

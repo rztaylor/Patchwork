@@ -177,7 +177,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 **Toolbar.** Three small icon buttons at a corner of each block: Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
-**Editor panel** (floating, non-modal, so the real block updates live behind it; a full-screen sheet on phones):
+**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
 - Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point, edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).

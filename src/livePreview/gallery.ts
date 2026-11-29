@@ -5,6 +5,8 @@ import { EditorState, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
 import { mountRows, type GallerySettings, type Mounted } from "../gallery/layout";
+import { requestEdit, revealSource } from "../ui/editBridge";
+import { createToolbar } from "../ui/toolbar";
 
 // Module-level caches so a widget that is destroyed and recreated while scrolling comes back
 // at exactly the right size. Without them the editor measures a wrong height on every
@@ -70,18 +72,11 @@ class GalleryWidget extends WidgetType {
       return cell;
     });
 
-    // Clicking an image opens the lightbox (see lightbox.ts). This small button reveals the
-    // plain source for editing; it is shown on hover, and always on touch devices.
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "pthwk-edit-btn";
-    edit.setAttribute("aria-label", "Edit gallery source");
-    edit.textContent = "</>";
-    edit.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      view.dispatch({ selection: { anchor: this.from } });
-      view.focus();
+    // Clicking an image opens the lightbox (see lightbox.ts); the toolbar offers the editor panel and
+    // the plain source. It is shown on hover, and always on touch devices.
+    const toolbar = createToolbar({
+      onEdit: () => requestEdit({ view, pos: this.from }),
+      onSource: () => revealSource({ view, pos: this.from }),
     });
 
     // Lay out synchronously, before the widget is attached, using the editor's width and any
@@ -90,7 +85,7 @@ class GalleryWidget extends WidgetType {
       settings: this.settings,
       cells,
       getAspect: (i) => aspects[i],
-      keep: [edit],
+      keep: [toolbar],
       initialWidth: lastWidth || view.contentDOM.clientWidth,
       onLayout: (total, width) => {
         lastWidth = width;

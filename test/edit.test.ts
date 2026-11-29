@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  locateQuoteBlock, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+  fitTemplateToCount, locateQuoteBlock, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -88,4 +88,21 @@ test("setParamOnEmbed edits one embed inside a block", () => {
     setParamOnEmbed(block, 1, "focus", "40,10"),
     "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption|pw:focus=40,10]]\n> ![c](img/c.png)",
   );
+});
+
+test("fitTemplateToCount: a template that no longer fits becomes Auto, keeping fold marker and title", () => {
+  const counts = (id: string) => ({ "3b": 3, "4a": 4 } as Record<string, number>)[id];
+  const two = "> [!collage-3b]- My trip\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(fitTemplateToCount(two, counts), "> [!collage]- My trip\n> ![[a.jpg]]\n> ![[b.jpg]]");
+});
+
+test("fitTemplateToCount: leaves matching, unknown and non-collage blocks alone", () => {
+  const counts = (id: string) => ({ "3b": 3 } as Record<string, number>)[id];
+  const three = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(fitTemplateToCount(three, counts), three);
+  const unknown = "> [!collage-zzz]\n> ![[a.jpg]]";
+  assert.equal(fitTemplateToCount(unknown, counts), unknown);
+  const auto = "> [!collage]\n> ![[a.jpg]]";
+  assert.equal(fitTemplateToCount(auto, counts), auto);
+  assert.equal(fitTemplateToCount("![[a.jpg]]\n![[b.jpg]]", counts), "![[a.jpg]]\n![[b.jpg]]");
 });

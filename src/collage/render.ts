@@ -3,6 +3,8 @@
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
 import { parseAlt, parseCalloutType } from "../core/params";
 import { resolveTemplate, type Template } from "../core/templates";
+import { refFromCollage, requestEdit, revealSource } from "../ui/editBridge";
+import { createToolbar } from "../ui/toolbar";
 
 const FALLBACK_ASPECT = 1.5;
 const LETTERS = "abcdefghi";
@@ -80,6 +82,12 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       cell.appendChild(host);
       grid.appendChild(cell);
     });
+
+    // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).
+    grid.appendChild(createToolbar({
+      onEdit: () => { const ref = refFromCollage(callout); if (ref) requestEdit(ref); },
+      onSource: () => { const ref = refFromCollage(callout); if (ref) revealSource(ref); },
+    }));
 
     if (resolved.mismatch && inEditor) {
       const badge = document.createElement("div");

@@ -1,0 +1,23 @@
+// A tiny meeting point so DOM code (gallery widget, collage renderer) can ask for the editor
+// panel without importing it, and so both can reveal a block's source.
+import { EditorView } from "@codemirror/view";
+
+export interface BlockRef { view: EditorView; pos: number }
+
+let handler: ((ref: BlockRef) => void) | null = null;
+export function setEditHandler(fn: ((ref: BlockRef) => void) | null): void { handler = fn; }
+export function requestEdit(ref: BlockRef): void { handler?.(ref); }
+
+/** Put the cursor at the block so Live Preview shows its plain markdown. */
+export function revealSource(ref: BlockRef): void {
+  ref.view.dispatch({ selection: { anchor: ref.pos } });
+  ref.view.focus();
+}
+
+/** Resolve a rendered collage (a DOM element inside the editor) to its place in the note. */
+export function refFromCollage(callout: HTMLElement): BlockRef | null {
+  const dom = callout.closest<HTMLElement>(".cm-editor");
+  const view = dom ? EditorView.findFromDOM(dom) : null;
+  if (!view) return null;
+  return { view, pos: view.posAtDOM(callout) };
+}

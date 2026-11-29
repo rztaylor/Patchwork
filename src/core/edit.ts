@@ -102,3 +102,18 @@ export function setParamOnEmbed(text: string, i: number, key: string, value: str
   const { from, to, text: old } = spans[i];
   return text.slice(0, from) + setEmbedParam(old, key, value) + text.slice(to);
 }
+
+/**
+ * After the number of images changed, a collage whose explicit template no longer has the right
+ * number of cells switches to Auto, so the editor never leaves a count mismatch behind. Unknown
+ * template ids and blocks without a collage header are left alone.
+ */
+export function fitTemplateToCount(text: string, templateCount: (id: string) => number | undefined): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  const m = /\[!collage-([a-z0-9_-]+)\]/i.exec(header);
+  if (!m) return text;
+  const cells = templateCount(m[1].toLowerCase());
+  if (cells === undefined || cells === findEmbedSpans(text).length) return text;
+  return setTemplateId(header, null) + (nl === -1 ? "" : text.slice(nl));
+}

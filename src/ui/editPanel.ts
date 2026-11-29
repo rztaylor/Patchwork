@@ -422,11 +422,6 @@ export class EditPanel {
     const left = main.createDiv({ cls: "pthwk-col" });
     left.append(schematic);
     const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
-    const add = left.createDiv({ cls: "pthwk-add-tile" });
-    add.dataset.add = "1";
-    add.setText("+ Add image: drop one here, click an image on the right, or paste");
-    add.addEventListener("click", () => addInput.click());
-    left.append(addInput);
 
     const side = main.createDiv({ cls: "pthwk-col" });
     if (b.kind === "collage") {
@@ -439,6 +434,12 @@ export class EditPanel {
       }
     }
     this.buildTray(side, b, addInput);
+    // The add-image drop zone lives under the picker, so it never gets pushed away as images are added.
+    const add = side.createDiv({ cls: "pthwk-add-tile" });
+    add.dataset.add = "1";
+    add.setText("+ Add image: drop one here, click an image above, or paste");
+    add.addEventListener("click", () => addInput.click());
+    side.append(addInput);
     const footer = doc.createElement("div");
     footer.className = "pthwk-panel-footer";
     footer.append(actions);

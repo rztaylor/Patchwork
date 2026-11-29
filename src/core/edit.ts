@@ -234,3 +234,15 @@ export function splitCollage(text: string, sizes: number[]): string | null {
   });
   return out.join("\n\n");
 }
+
+/**
+ * Remove collage header lines that sit inside a collage (left behind when two collages are joined by
+ * deleting the blank line between them). The first line, the real header, is kept. Returns the text
+ * unchanged when there are none.
+ */
+export function removeStrayCollageHeaders(text: string): string {
+  const lines = text.split("\n");
+  if (!COLLAGE_HEADER.test(lines[0])) return text;
+  const kept = lines.filter((l, i) => i === 0 || !COLLAGE_HEADER.test(l));
+  return kept.length === lines.length ? text : kept.join("\n");
+}

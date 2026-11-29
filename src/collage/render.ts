@@ -29,6 +29,19 @@ function collectItems(content: HTMLElement): Item[] {
   return items;
 }
 
+/**
+ * Two collages joined by deleting the blank line between them leave the second header inside the
+ * first as plain text ("[!collage-3b]"). Blank it out so the page shows one collage; the editor
+ * dialog removes the line from the note.
+ */
+const STRAY_HEADER = /^\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\][+-]?/i;
+function hideStrayHeaders(content: HTMLElement): void {
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  const hits: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (STRAY_HEADER.test(n.textContent ?? "")) hits.push(n as Text);
+  hits.forEach((t) => { t.textContent = ""; });
+}
+
 function aspectOf(img: HTMLImageElement): number {
   return img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : NaN;
 }
@@ -50,6 +63,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
     if (!parsed || !content) return;
+    hideStrayHeaders(content);
     const items = collectItems(content);
     if (items.length === 0) return;
 

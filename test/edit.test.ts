@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage,
+  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -203,4 +203,12 @@ test("splitCollage and collageToGallery ignore a header left inside by joining t
   const joined = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> [!collage]", "> ![[c.jpg]]", "> ![[d.jpg]]"].join("\n");
   assert.equal(splitCollage(joined, [2, 2]), ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "", "> [!collage]", "> ![[c.jpg]]", "> ![[d.jpg]]"].join("\n"));
   assert.equal(collageToGallery(joined), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]");
+});
+
+test("removeStrayCollageHeaders keeps the real header and drops headers left inside", () => {
+  const joined = ["> [!collage-3b|pw:gap=2]- Trip", "> ![[a.jpg]]", "> [!collage]", "> ![[b.jpg]]", "> [!collage-3a]", "> ![[c.jpg]]"].join("\n");
+  assert.equal(removeStrayCollageHeaders(joined), ["> [!collage-3b|pw:gap=2]- Trip", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]"].join("\n"));
+  const clean = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(removeStrayCollageHeaders(clean), clean);
+  assert.equal(removeStrayCollageHeaders("![[a.jpg]]\n> [!collage]"), "![[a.jpg]]\n> [!collage]");
 });

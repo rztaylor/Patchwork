@@ -6,7 +6,7 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
@@ -331,6 +331,15 @@ export class EditPanel {
     const doc = this.el.ownerDocument;
     const b = this.read();
     if (!b) { this.close(); return; }
+    if (b.kind === "collage") {
+      // Collage headers left inside by joining two collages are removed (one undo step); the edit redraws the panel.
+      const clean = removeStrayCollageHeaders(b.text);
+      if (clean !== b.text) {
+        this.edit(() => clean);
+        new Notice("Joined: removed the extra collage header left inside this collage.");
+        return;
+      }
+    }
     if (this.selected !== null && this.selected >= b.spans.length) this.selected = null;
     if (this.mode && this.mode.index >= b.spans.length) this.mode = null;
     if (this.mode) { this.renderPositionView(b, this.mode.index); return; }

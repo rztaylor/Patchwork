@@ -128,12 +128,9 @@ export class InsertCollageModal extends Modal {
     const images = files.filter(isImageFile);
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
     const now = new Date();
-    let skipped = 0;
     for (const f of images) {
-      if (this.selected.length >= 9) { skipped++; continue; }
       this.selected.push({ kind: "new", file: f, name: nameForNewImage(f, now), url: URL.createObjectURL(f) });
     }
-    if (skipped) new Notice(`A collage holds up to 9 images. ${skipped} not added.`);
     this.renderList();
     this.renderStatus();
   }
@@ -211,8 +208,7 @@ export class InsertCollageModal extends Modal {
     if (i >= 0) {
       const [removed] = this.selected.splice(i, 1);
       if (removed.kind === "new") URL.revokeObjectURL(removed.url);
-    } else if (this.selected.length >= 9) { new Notice("A collage holds up to 9 images."); return; }
-    else this.selected.push(p);
+    } else this.selected.push(p);
     this.renderList();
     this.renderStatus();
   }

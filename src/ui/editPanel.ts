@@ -31,7 +31,6 @@ interface Block {
 
 const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
-const MAX_IMAGES = 9;
 const TRAY_LIMIT = 60;
 
 type TrayFilter = "all" | "note" | "folder";
@@ -199,7 +198,6 @@ export class EditPanel {
       const queue = [...files];
       if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, this.linkFor(queue.shift()!));
       for (const f of queue) {
-        if (findEmbedSpans(out).length >= MAX_IMAGES) { new Notice(`Up to ${MAX_IMAGES} images are allowed.`); break; }
         out = appendEmbed(out, this.linkFor(f));
       }
       return fitTemplateToCount(out, countOf);
@@ -228,7 +226,6 @@ export class EditPanel {
   private trayPick(file: TFile): void {
     const b = this.read();
     if (!b) return;
-    if (this.selected === null && b.spans.length >= MAX_IMAGES) { new Notice(`Up to ${MAX_IMAGES} images are allowed.`); return; }
     this.applyFiles([file], this.selected);
   }
 
@@ -424,12 +421,11 @@ export class EditPanel {
     main.className = "pthwk-panel-main has-side";
     const left = main.createDiv({ cls: "pthwk-col" });
     left.append(schematic);
-    const full = b.spans.length >= MAX_IMAGES;
     const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
-    const add = left.createDiv({ cls: "pthwk-add-tile" + (full ? " is-disabled" : "") });
-    if (!full) add.dataset.add = "1";
-    add.setText(full ? `Maximum of ${MAX_IMAGES} images` : "+ Add image: drop one here, click an image on the right, or paste");
-    if (!full) add.addEventListener("click", () => addInput.click());
+    const add = left.createDiv({ cls: "pthwk-add-tile" });
+    add.dataset.add = "1";
+    add.setText("+ Add image: drop one here, click an image on the right, or paste");
+    add.addEventListener("click", () => addInput.click());
     left.append(addInput);
 
     const side = main.createDiv({ cls: "pthwk-col" });

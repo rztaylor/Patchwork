@@ -329,17 +329,17 @@ export class EditPanel {
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     const doc = this.el.ownerDocument;
-    const b = this.read();
-    if (!b) { this.close(); return; }
-    if (b.kind === "collage") {
-      // Collage headers left inside by joining two collages are removed (one undo step); the edit redraws the panel.
+    let b = this.read();
+    if (b?.kind === "collage") {
+      // Collage headers left inside by joining two collages are removed quietly (one undo step), and the
+      // panel carries on with the cleaned block.
       const clean = removeStrayCollageHeaders(b.text);
       if (clean !== b.text) {
         this.edit(() => clean);
-        new Notice("Joined: removed the extra collage header left inside this collage.");
-        return;
+        b = this.read();
       }
     }
+    if (!b) { this.close(); return; }
     if (this.selected !== null && this.selected >= b.spans.length) this.selected = null;
     if (this.mode && this.mode.index >= b.spans.length) this.mode = null;
     if (this.mode) { this.renderPositionView(b, this.mode.index); return; }

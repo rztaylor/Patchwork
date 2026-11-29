@@ -385,12 +385,12 @@ export class EditPanel {
       iconBtn("crosshair", "Position", () => { this.mode = { index: i }; this.render(); },
         { title: "Position: choose which part of the picture stays visible when it is cropped" });
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
-      iconBtn("image-up", "Replace from your device", () => replaceInput.click(),
+      iconBtn("upload", "Replace from your device", () => replaceInput.click(),
         { title: "Replace from your device: pick an image from your computer or phone. You can also paste an image to replace this one." });
       row.append(replaceInput);
       if (b.kind === "collage") {
         const n = b.spans.length;
-        iconBtn("scissors", "Split before this image", () => this.split(b, [i, n - i]), {
+        iconBtn("separator-horizontal", "Split before this image", () => this.split(b, [i, n - i]), {
           disabled: i < 1,
           title: i < 1
             ? "Split before this image: this is the first image, so there is nothing before it to split from"

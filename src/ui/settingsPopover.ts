@@ -128,7 +128,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       check("Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
     }
-    const more = el.createEl("button", { cls: "pthwk-pop-more", text: perCollage ? "Change the defaults…" : "More settings…" });
+    const more = el.createEl("button", { cls: "pthwk-pop-more", text: "Plugin settings…" });
     more.addEventListener("click", () => {
       close();
       // Opening a specific settings tab has no public API; if it is unavailable nothing happens.

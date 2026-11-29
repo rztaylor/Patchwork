@@ -1,0 +1,131 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget } from "../src/core/params.ts";
+
+test("parseParams: caption, focus, solo", () => {
+  const p = parseParams(["Harbour at dawn", "pw:focus=30,20", "pw:solo"]);
+  assert.equal(p.caption, "Harbour at dawn");
+  assert.deepEqual(p.focus, { x: 30, y: 20 });
+  assert.equal(p.solo, true);
+});
+
+test("parseParams: focus is clamped and bad values ignored", () => {
+  assert.deepEqual(parseParams(["pw:focus=150,-5"]).focus, { x: 100, y: 0 });
+  assert.equal(parseParams(["pw:focus=abc"]).focus, undefined);
+  assert.equal(parseParams(["pw:focus=10"]).focus, undefined);
+});
+
+test("parseParams: crop ratio", () => {
+  assert.equal(parseParams(["pw:crop=16:9"]).crop, 16 / 9);
+  assert.equal(parseParams(["pw:crop=1/1"]).crop, 1);
+  assert.equal(parseParams(["pw:crop=0:1"]).crop, undefined);
+});
+
+test("parseParams: span must be an integer 1..9", () => {
+  assert.equal(parseParams(["pw:span=2"]).span, 2);
+  assert.equal(parseParams(["pw:span=0"]).span, undefined);
+  assert.equal(parseParams(["pw:span=1.5"]).span, undefined);
+});
+
+test("parseParams: bare number is Obsidian width, not a caption", () => {
+  const p = parseParams(["200"]);
+  assert.equal(p.width, 200);
+  assert.equal(p.caption, undefined);
+  assert.equal(parseParams(["200x100"]).width, 200);
+});
+
+test("parseParams: unknown pw: param is dropped, not used as caption; first text wins", () => {
+  const p = parseParams(["pw:nope=1", "First", "Second"]);
+  assert.equal(p.caption, "First");
+});
+
+test("parseAlt splits on pipes", () => {
+  assert.deepEqual(parseAlt("Market|pw:focus=50,0").focus, { x: 50, y: 0 });
+});
+
+test("isImageTarget", () => {
+  assert.ok(isImageTarget("a.JPG"));
+  assert.ok(isImageTarget("folder/a.webp"));
+  assert.ok(!isImageTarget("note"));
+  assert.ok(!isImageTarget("doc.pdf"));
+});
+
+test("parseImageLine: wikilink with params", () => {
+  const r = parseImageLine("![[b.jpg|Caption text|pw:focus=30,20]]");
+  assert.equal(r?.length, 1);
+  assert.equal(r![0].target, "b.jpg");
+  assert.equal(r![0].params.caption, "Caption text");
+  assert.deepEqual(r![0].params.focus, { x: 30, y: 20 });
+});
+
+test("parseImageLine: markdown image, with title and angle brackets", () => {
+  assert.equal(parseImageLine("![alt](images/a.jpg)")![0].target, "images/a.jpg");
+  assert.equal(parseImageLine('![alt](a.jpg "Title")')![0].target, "a.jpg");
+  assert.equal(parseImageLine("![alt](<my pic.jpg>)")![0].target, "my pic.jpg");
+});
+
+test("parseImageLine: rejects text, notes, and links around images", () => {
+  assert.equal(parseImageLine("Some text ![[a.jpg]]"), null);
+  assert.equal(parseImageLine("![[a.jpg]] trailing"), null);
+  assert.equal(parseImageLine("![[some note]]"), null);
+  assert.equal(parseImageLine("[![[a.jpg]]](https://x.com)"), null);
+  assert.equal(parseImageLine(""), null);
+});
+
+test("parseImageLine: same-line embeds only when enabled", () => {
+  const line = "![[a.jpg]] ![[b.jpg]] ![c](c.png)";
+  assert.equal(parseImageLine(line, false), null);
+  assert.equal(parseImageLine(line, true)?.length, 3);
+  assert.equal(parseImageLine("![[a.jpg]]![[b.jpg]]", true), null); // must be space separated
+});
+
+test("findImageRuns: groups consecutive lines, blank line splits", () => {
+  const lines = ["![[a.jpg]]", "![[b.jpg]]", "", "![[c.jpg]]", "![[d.jpg]]", "![[e.jpg]]"];
+  const runs = findImageRuns(lines);
+  assert.equal(runs.length, 2);
+  assert.deepEqual([runs[0].startLine, runs[0].endLine, runs[0].embeds.length], [0, 1, 2]);
+  assert.deepEqual([runs[1].startLine, runs[1].endLine, runs[1].embeds.length], [3, 5, 3]);
+});
+
+test("findImageRuns: lone image and image-after-blank are not runs", () => {
+  assert.equal(findImageRuns(["![[a.jpg]]"]).length, 0);
+  assert.equal(findImageRuns(["![[a.jpg]]", "", "![[b.jpg]]"]).length, 0);
+});
+
+test("findImageRuns: text anywhere in the paragraph disqualifies the whole paragraph", () => {
+  assert.equal(findImageRuns(["text", "![[a.jpg]]", "![[b.jpg]]"]).length, 0);
+  assert.equal(findImageRuns(["![[a.jpg]]", "![[b.jpg]]", "text after"]).length, 0);
+  assert.equal(findImageRuns(["![[a.jpg]]", "text", "![[b.jpg]]"]).length, 0);
+});
+
+test("findImageRuns: a heading, list item, quote or rule ends the paragraph", () => {
+  assert.equal(findImageRuns(["## Title", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["- item", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["> quote", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["intro", "", "---", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+});
+
+test("findImageRuns: pw:solo is excluded and splits the run", () => {
+  const runs = findImageRuns(["![[a.jpg]]", "![[b.jpg|pw:solo]]", "![[c.jpg]]", "![[d.jpg]]"]);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].startLine, 2);
+});
+
+test("findImageRuns: skips frontmatter and code fences", () => {
+  const lines = ["---", "x: 1", "---", "```", "![[a.jpg]]", "![[b.jpg]]", "```", "![[c.jpg]]", "![[d.jpg]]"];
+  const runs = findImageRuns(lines);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].startLine, 7);
+});
+
+test("findImageRuns: same-line mode counts embeds on one line", () => {
+  assert.equal(findImageRuns(["![[a.jpg]] ![[b.jpg]]"], false).length, 0);
+  assert.equal(findImageRuns(["![[a.jpg]] ![[b.jpg]]"], true).length, 1);
+});
+
+test("parseCalloutType", () => {
+  assert.deepEqual(parseCalloutType("collage"), { templateId: null });
+  assert.deepEqual(parseCalloutType("Collage-3B"), { templateId: "3b" });
+  assert.equal(parseCalloutType("note"), null);
+  assert.equal(parseCalloutType("collages"), null);
+});

@@ -1,0 +1,166 @@
+// Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
+
+export interface EmbedParams {
+  caption?: string;
+  /** Focal point in percent (0-100). */
+  focus?: { x: number; y: number };
+  /** Forced crop ratio (width / height) for auto-gallery cells. */
+  crop?: number;
+  solo: boolean;
+  /** Collage v2: number of cells to span. */
+  span?: number;
+  /** Obsidian's own width parameter; ignored inside galleries. */
+  width?: number;
+}
+
+export interface ImageEmbed {
+  kind: "wiki" | "markdown";
+  /** Link target as written, without parameters (e.g. "a.jpg" or "folder/a.jpg"). */
+  target: string;
+  params: EmbedParams;
+}
+
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
+
+export function isImageTarget(target: string): boolean {
+  // Ignore any "#heading" or "^block" suffix and URL query strings.
+  const clean = target.split(/[#^?]/)[0].trim();
+  return IMAGE_EXT.test(clean);
+}
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/** Parse the pipe-separated segments that follow the link target (or fill the alt text). */
+export function parseParams(segments: string[]): EmbedParams {
+  const out: EmbedParams = { solo: false };
+  for (const raw of segments) {
+    const seg = raw.trim();
+    if (!seg) continue;
+    const m = /^pw:([a-z]+)(?:=(.*))?$/i.exec(seg);
+    if (m) {
+      const key = m[1].toLowerCase();
+      const val = (m[2] ?? "").trim();
+      if (key === "solo") out.solo = true;
+      else if (key === "focus") {
+        const f = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(val);
+        if (f) out.focus = { x: clamp(+f[1], 0, 100), y: clamp(+f[2], 0, 100) };
+      } else if (key === "crop") {
+        const c = /^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/.exec(val);
+        if (c && +c[1] > 0 && +c[2] > 0) out.crop = +c[1] / +c[2];
+      } else if (key === "span") {
+        const n = Number(val);
+        if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;
+      }
+      continue; // unknown pw: params are ignored, never shown as caption
+    }
+    const w = /^(\d+)(?:x(\d+))?$/.exec(seg);
+    if (w) { out.width = +w[1]; continue; }
+    if (out.caption === undefined) out.caption = seg;
+  }
+  return out;
+}
+
+/** Parse the alt text Obsidian puts on a rendered <img> (e.g. "Caption|pw:focus=30,20"). */
+export function parseAlt(alt: string): EmbedParams {
+  return parseParams(alt.split("|"));
+}
+
+const WIKI_EMBED = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]/;
+const MD_EMBED = /^!\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/;
+
+function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } | null {
+  let m = WIKI_EMBED.exec(s);
+  if (m) {
+    const target = m[1].trim();
+    if (!isImageTarget(target)) return null;
+    const params = parseParams(m[2] ? m[2].slice(1).split("|") : []);
+    return { embed: { kind: "wiki", target, params }, length: m[0].length };
+  }
+  m = MD_EMBED.exec(s);
+  if (m) {
+    let target = m[2];
+    if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1);
+    if (!isImageTarget(target)) return null;
+    return { embed: { kind: "markdown", target, params: parseParams(m[1].split("|")) }, length: m[0].length };
+  }
+  return null;
+}
+
+/**
+ * Parse a line that must contain only image embeds.
+ * Returns the embeds, or null if the line has any other content.
+ * With sameLine false, exactly one embed is allowed.
+ */
+export function parseImageLine(line: string, sameLine = false): ImageEmbed[] | null {
+  let rest = line.trim();
+  const embeds: ImageEmbed[] = [];
+  while (rest.length) {
+    const hit = matchEmbedAt(rest);
+    if (!hit) return null;
+    embeds.push(hit.embed);
+    rest = rest.slice(hit.length);
+    if (rest.length && !/^\s/.test(rest)) return null; // embeds must be space-separated
+    rest = rest.trimStart();
+  }
+  if (!embeds.length) return null;
+  if (!sameLine && embeds.length > 1) return null;
+  return embeds;
+}
+
+export interface ImageRun {
+  /** Zero-based index of the first and last line of the run. */
+  startLine: number;
+  endLine: number;
+  embeds: ImageEmbed[];
+}
+
+/** Lines that end a paragraph in Markdown without being blank (headings, lists, quotes, rules, tables). */
+const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
+
+/**
+ * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
+ * line in it is an image embed; any other text in the paragraph disqualifies all of it.
+ * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
+ * Embeds marked pw:solo never join a run and split it. Frontmatter and fenced code are skipped.
+ */
+export function findImageRuns(lines: string[], sameLine = false): ImageRun[] {
+  const runs: ImageRun[] = [];
+  let inFence = false;
+  let inFront = lines.length > 0 && lines[0].trim() === "---";
+  let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
+
+  const flush = () => {
+    const p = para;
+    para = [];
+    if (p.length === 0 || p.some((l) => l.embeds === null)) return;
+    let cur: ImageRun | null = null;
+    const close = () => { if (cur && cur.embeds.length >= 2) runs.push(cur); cur = null; };
+    for (const { line, embeds } of p) {
+      if (embeds!.some((e) => e.params.solo)) { close(); continue; }
+      if (cur) { cur.endLine = line; cur.embeds.push(...embeds!); }
+      else cur = { startLine: line, endLine: line, embeds: [...embeds!] };
+    }
+    close();
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i];
+    if (inFront) {
+      if (i > 0 && text.trim() === "---") inFront = false;
+      continue;
+    }
+    if (/^\s*(```|~~~)/.test(text)) { inFence = !inFence; flush(); continue; }
+    if (inFence) continue;
+    if (text.trim() === "" || BLOCK_BOUNDARY.test(text)) { flush(); continue; }
+    para.push({ line: i, embeds: parseImageLine(text, sameLine) });
+  }
+  flush();
+  return runs;
+}
+
+/** Parse a callout type such as "collage" or "collage-3b". Returns null if not a collage. */
+export function parseCalloutType(type: string): { templateId: string | null } | null {
+  const m = /^collage(?:-([a-z0-9_-]+))?$/i.exec(type.trim());
+  if (!m) return null;
+  return { templateId: m[1] ? m[1].toLowerCase() : null };
+}

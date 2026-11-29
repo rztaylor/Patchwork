@@ -1,0 +1,173 @@
+// Collage template data, validation, crop-loss scoring and selection. Pure, no DOM.
+
+export interface Template {
+  id: string;
+  count: number;
+  name: string;
+  /** "w/h" */
+  aspect: string;
+  /** Space-separated "Nfr" tracks. */
+  columns: string;
+  rows: string;
+  /** grid-template-areas rows; letters a..i map to images 1..9. */
+  areas: string[];
+}
+
+export type Validation = { ok: true; template: Template } | { ok: false; reason: string };
+
+const FR = /^\d+(?:\.\d+)?fr$/;
+const LETTERS = "abcdefghi";
+
+export function parseAspect(s: string): number | null {
+  const m = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(String(s).trim());
+  if (!m || +m[1] <= 0 || +m[2] <= 0) return null;
+  return +m[1] / +m[2];
+}
+
+function tracks(s: string): number[] | null {
+  const parts = s.trim().split(/\s+/);
+  if (!parts.length || !parts.every((p) => FR.test(p))) return null;
+  return parts.map((p) => parseFloat(p));
+}
+
+export function validateTemplate(x: unknown): Validation {
+  const bad = (reason: string): Validation => ({ ok: false, reason });
+  if (typeof x !== "object" || x === null) return bad("not an object");
+  const t = x as Record<string, unknown>;
+  if (typeof t.id !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(t.id)) return bad("id must be lowercase letters, digits, - or _");
+  if (typeof t.count !== "number" || !Number.isInteger(t.count) || t.count < 2 || t.count > 9) return bad("count must be an integer from 2 to 9");
+  if (typeof t.name !== "string" || !t.name) return bad("name is required");
+  if (typeof t.aspect !== "string" || parseAspect(t.aspect) === null) return bad("aspect must look like 3/2");
+  if (typeof t.columns !== "string" || typeof t.rows !== "string") return bad("columns and rows must be strings");
+  const cols = tracks(t.columns);
+  const rows = tracks(t.rows);
+  if (!cols) return bad("columns must be fr tracks such as '2fr 1fr'");
+  if (!rows) return bad("rows must be fr tracks such as '1fr 1fr'");
+  if (!Array.isArray(t.areas) || !t.areas.every((a) => typeof a === "string")) return bad("areas must be an array of strings");
+  const grid = (t.areas as string[]).map((r) => r.trim().split(/\s+/));
+  if (grid.length !== rows.length) return bad("areas row count must match rows");
+  if (!grid.every((r) => r.length === cols.length)) return bad("every areas row must have one entry per column");
+  const seen = new Map<string, { c0: number; c1: number; r0: number; r1: number; n: number }>();
+  grid.forEach((row, r) => row.forEach((ch, c) => {
+    if (ch.length !== 1 || !LETTERS.includes(ch)) return;
+    const b = seen.get(ch) ?? { c0: c, c1: c, r0: r, r1: r, n: 0 };
+    b.c0 = Math.min(b.c0, c); b.c1 = Math.max(b.c1, c);
+    b.r0 = Math.min(b.r0, r); b.r1 = Math.max(b.r1, r);
+    b.n++;
+    seen.set(ch, b);
+  }));
+  if (grid.some((row) => row.some((ch) => ch.length !== 1 || !LETTERS.includes(ch)))) return bad("areas may only use letters a to i");
+  const expected = LETTERS.slice(0, t.count).split("");
+  if (seen.size !== t.count || !expected.every((l) => seen.has(l))) return bad(`areas must use exactly the letters ${expected.join("")}`);
+  for (const [l, b] of seen) {
+    if ((b.c1 - b.c0 + 1) * (b.r1 - b.r0 + 1) !== b.n) return bad(`area ${l} is not a rectangle`);
+  }
+  return {
+    ok: true,
+    template: { id: t.id, count: t.count, name: t.name, aspect: t.aspect, columns: t.columns, rows: t.rows, areas: [...(t.areas as string[])] },
+  };
+}
+
+/** Validate a JSON array of templates. Invalid and duplicate entries are dropped with a reason. */
+export function parseTemplateList(json: unknown): { templates: Template[]; errors: string[] } {
+  const errors: string[] = [];
+  const templates: Template[] = [];
+  if (!Array.isArray(json)) return { templates, errors: ["template list is not an array"] };
+  const ids = new Set<string>();
+  json.forEach((item, i) => {
+    const v = validateTemplate(item);
+    if (!v.ok) { errors.push(`template #${i + 1}: ${v.reason}`); return; }
+    if (ids.has(v.template.id)) { errors.push(`template #${i + 1}: duplicate id ${v.template.id}`); return; }
+    ids.add(v.template.id);
+    templates.push(v.template);
+  });
+  return { templates, errors };
+}
+
+/** Merge user templates over defaults: same id replaces; order is defaults then new user ones. */
+export function mergeTemplates(defaults: Template[], user: Template[]): Template[] {
+  const byId = new Map(user.map((t) => [t.id, t]));
+  const out = defaults.map((t) => byId.get(t.id) ?? t);
+  for (const t of user) if (!defaults.some((d) => d.id === t.id)) out.push(t);
+  return out;
+}
+
+/** Aspect ratio (width / height) of each cell, ignoring gaps. Index 0 is image 1. */
+export function cellAspects(t: Template): number[] {
+  const cols = tracks(t.columns)!;
+  const rows = tracks(t.rows)!;
+  const colSum = cols.reduce((a, b) => a + b, 0);
+  const rowSum = rows.reduce((a, b) => a + b, 0);
+  const total = parseAspect(t.aspect)!;
+  const grid = t.areas.map((r) => r.trim().split(/\s+/));
+  return LETTERS.slice(0, t.count).split("").map((l) => {
+    let c0 = Infinity, c1 = -1, r0 = Infinity, r1 = -1;
+    grid.forEach((row, r) => row.forEach((ch, c) => {
+      if (ch === l) { c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
+    }));
+    const w = cols.slice(c0, c1 + 1).reduce((a, b) => a + b, 0) / colSum;
+    const h = rows.slice(r0, r1 + 1).reduce((a, b) => a + b, 0) / rowSum;
+    return (w * total) / h;
+  });
+}
+
+/** Fraction of the image's area removed when cropped to fill a cell (0 = no loss). */
+export function cropLoss(imageAspect: number, cellAspect: number): number {
+  if (!(imageAspect > 0) || !(cellAspect > 0)) return 0;
+  return 1 - Math.min(imageAspect, cellAspect) / Math.max(imageAspect, cellAspect);
+}
+
+export function totalCropLoss(imageAspects: number[], t: Template): number {
+  const cells = cellAspects(t);
+  return cells.reduce((sum, c, i) => sum + cropLoss(imageAspects[i], c), 0);
+}
+
+/** Template with least total crop loss among those whose count equals the images'. Ties keep list order. */
+export function pickBest(imageAspects: number[], candidates: Template[]): Template | null {
+  let best: Template | null = null;
+  let bestLoss = Infinity;
+  for (const t of candidates) {
+    const loss = totalCropLoss(imageAspects, t);
+    if (loss < bestLoss - 1e-9) { best = t; bestLoss = loss; }
+  }
+  return best;
+}
+
+/** Available count closest to n; ties prefer the smaller count (no empty cells). */
+export function nearestCount(n: number, counts: number[]): number | null {
+  let best: number | null = null;
+  for (const c of counts) {
+    if (best === null) { best = c; continue; }
+    const d = Math.abs(c - n), bd = Math.abs(best - n);
+    if (d < bd || (d === bd && c < best)) best = c;
+  }
+  return best;
+}
+
+export interface Resolved {
+  /** Null when there are fewer than 2 images (render the lone image plainly). */
+  template: Template | null;
+  /** Requested template exists but its count differs from the number of images. */
+  mismatch: boolean;
+  /** Requested id was given but not found (fell back to auto). */
+  unknownId: boolean;
+  /** Indices of images that do not fit the template and should be stacked after it. */
+  overflow: number[];
+}
+
+/**
+ * Choose the template for a collage block.
+ * requestedId null means auto. Never drops images: extras go to `overflow`.
+ */
+export function resolveTemplate(requestedId: string | null, imageAspects: number[], templates: Template[]): Resolved {
+  const n = imageAspects.length;
+  if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [] };
+  const requested = requestedId ? templates.find((t) => t.id === requestedId) : undefined;
+  const unknownId = requestedId !== null && !requested;
+  if (requested && requested.count === n) return { template: requested, mismatch: false, unknownId: false, overflow: [] };
+  const count = nearestCount(n, [...new Set(templates.map((t) => t.count))])!;
+  const pool = templates.filter((t) => t.count === count);
+  const template = pickBest(imageAspects.slice(0, count), pool) ?? pool[0];
+  const overflow = n > count ? Array.from({ length: n - count }, (_, i) => count + i) : [];
+  return { template, mismatch: !!requested, unknownId, overflow };
+}

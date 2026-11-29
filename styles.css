@@ -305,3 +305,6 @@
 /* Extra images past a collage's ninth: room around the explanation */
 .pthwk-schematic-extra { margin-top: 20px; }
 .pthwk-schematic-extra .pthwk-panel-hint { margin-bottom: 12px; line-height: 1.5; }
+
+/* Many extra images: the strip scrolls inside its own box (about two rows) so it never takes over the panel */
+.pthwk-schematic-extra .pthwk-schematic.is-strip { max-height: 280px; overflow-y: auto; padding-right: 4px; }

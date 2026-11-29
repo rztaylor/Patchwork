@@ -35,6 +35,7 @@ Non-goals
 - Per-image parameters go after a pipe in the embed (`pw:focus=30,20`, `pw:solo`), never altering the link.
 - Collage cells crop to fit (`object-fit: cover`) with an optional focal point. Auto-gallery rows are justified and do not crop unless `pw:crop` is given. No text flow around images.
 - Clicking any image opens a lightbox showing it alone.
+- Auto-gallery rows always fill the width edge to edge (both the left and right edges line up on every row, including the last).
 - Build fresh. Borrow ideas from AutoGallery, Figure Layouts and similar plugins but do not copy their code (AutoGallery is GPL-3.0).
 - Name Patchwork, id `pthwk`, prefix `pw:`, MIT licence.
 - Milestone order: scaffold, then the Live Preview spike with a go/no-go report, then the remaining milestones.
@@ -105,14 +106,13 @@ Obsidian places the text after the pipe in the rendered `<img>` alt attribute, s
 
 ### 5.1 Auto-gallery rows
 
-- Justified, equal-height rows that fill the container width. Row height derives from the images' aspect ratios so each row exactly fills the width, with no cropping.
+- Justified, equal-height rows that fill the container width. **Every row, including the last, spans from the left edge to the right edge.** Row height derives from the images' aspect ratios so each row exactly fills the width.
 - Settings: target row height (default 240px), maximum images per row (default 4), gap (default 6px).
-- Row height is capped at about 1.6 times the target height, so two portrait images never become enormous. If the cap binds, the row is centred rather than stretched.
-- Splitting: when the group is larger than the maximum, split into balanced rows (5 becomes 3+2, 7 becomes 4+3). Avoid a single orphan in the last row.
+- Row breaks are chosen (in image order) to keep every row's natural height close to the target, rather than only balancing counts. Rows have at least 2 images unless the container is too narrow. Equal images still split 5 as 3+2 and 7 as 4+3, larger row first.
 - Two images: a single row, taller than the target height (subject to the cap).
-- Final row may be left-justified or stretched (setting, default stretched when it has 2 or more images).
+- Height cap (about 1.6 times the target): if a row would be taller, it stays at the cap, still fills the width, and its images are cropped slightly (`object-fit: cover`). Rows are never centred or left-aligned.
 - Aspect ratios are read from the loaded images. Before load, reserve space using a default ratio, then relayout without jumping (use `ResizeObserver` and `load` events; debounce).
-- Rows reflow on resize. On narrow widths (mobile portrait), reduce images per row so row height does not collapse.
+- Rows reflow on resize. On narrow widths (mobile portrait), reduce images per row so row height does not collapse (two landscapes stack; two portraits stay side by side).
 
 ### 5.2 Collage templates
 
@@ -132,7 +132,7 @@ Templates are plain data (JSON), one per layout. Rendering is CSS Grid.
 
 - `areas` is a `grid-template-areas` description. Letters a to i map to images 1 to 9 in order.
 - The block is rendered at the full available width with the fixed `aspect` ratio. Each cell uses `object-fit: cover` with the image's focus point.
-- Ship 3 to 6 templates for each count from 2 to 9 (about 30 in all). Include, for example: 2 side by side, 2 stacked, 2 uneven; 3 in a row, 1 large plus 2 small (left, right, top, bottom); 4 as 2x2, 1 large plus 3; 5 as 2+3, 3+2, 1 large plus 4; 6 as 3x2, 2x3, 1 large plus 5; 7, 8, 9 as grids and featured variants.
+- Ship 3 to 6 templates for each count from 2 to 9 (39 in the current draft). Include, for example: 2 side by side, 2 stacked, 2 uneven; 3 in a row, 1 large plus 2 small (left, right, top, bottom); 4 as 2x2, 1 large plus 3; 5 as 2+3, 3+2, 1 large plus 4; 6 as 3x2, 2x3, 1 large plus 5; 7, 8, 9 as grids and featured variants. For 5 or more images, offer several layouts with two or more large images (for example two large over three small, three large over six small), not only one large image plus small ones.
 - The default set is reviewed by the user as a generated contact sheet of thumbnails (after the scaffold, and again once rendering exists), then adjusted.
 - Template files can be added by the user: a folder of JSON files in the plugin's data directory, plus export/import in settings. Invalid templates are dropped with a console warning, never crash.
 - Template ids are the callout type: `[!collage-3b]`. A plain `[!collage]` means auto.
@@ -185,7 +185,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Live Preview collage: the spike (2026-11-29, Obsidian 1.15.1) showed Live Preview renders a callout as one block widget (`div.cm-embed-block.cm-callout`) containing Obsidian's normal `.callout` element. Collage is therefore CSS-only in both views: a grid on the callout content, with no widget of our own.
 - Shared core: a layout module (pure functions: rows, template selection, crop-loss scoring, parameter parsing) with no DOM dependency, so it is unit-testable.
 - Shared UI: lightbox, template picker, image suggester.
-- Settings tab: gap, corner radius, target row height, max per row, final row behaviour, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
+- Settings tab: gap, corner radius, target row height, max per row, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
 - Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds).
 - Never throw out of a post-processor or CM extension. Fail by leaving the default rendering.
 
@@ -226,7 +226,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 1. **Scaffold.** Manifest, esbuild, symlink into test vault, test vault with sample images, `.gitignore`, first commit. Also a contact sheet of the default template set for review.
 2. **Live Preview spike (done: go).** A throwaway prototype of the auto-gallery as a CM6 `StateField` block widget, plus a check of how callouts render in Live Preview. Report go/no-go on the widget approach before continuing.
 3. **Layout core.** Pure functions and unit tests: justified rows, splitting, template data, crop-loss scoring.
-4. **Collage rendering (Reading view and Live Preview).** Template CSS, callout chrome hidden, `focus` parameter, about 30 templates. Live Preview via CSS or widget depending on the spike.
+4. **Collage rendering (Reading view and Live Preview).** Template CSS, callout chrome hidden, `focus` parameter, about 40 templates. Live Preview via CSS or widget depending on the spike.
 5. **Lightbox.** Desktop and mobile gestures.
 6. **Auto-gallery in Reading view.** Post-processor, rows, settings.
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.

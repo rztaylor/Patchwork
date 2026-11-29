@@ -13,7 +13,7 @@ const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < e
 
 test("default templates are all valid", () => {
   assert.deepEqual(errors, []);
-  assert.equal(defaults.length, 30);
+  assert.equal(defaults.length, 39);
 });
 
 test("default set has 3 to 6 templates for every count from 2 to 9", () => {
@@ -63,6 +63,27 @@ test("parseAspect", () => {
   near(parseAspect("3/2")!, 1.5);
   assert.equal(parseAspect("0/2"), null);
   assert.equal(parseAspect("x"), null);
+});
+
+test("5 or more images: every count has at least two templates with 2+ large cells", () => {
+  // A "large" cell is one whose area is at least about twice the smallest cell's area.
+  const area = (t: Template) => {
+    const cols = t.columns.split(" ").map(parseFloat), rows = t.rows.split(" ").map(parseFloat);
+    const cs = cols.reduce((a, b) => a + b, 0), rs = rows.reduce((a, b) => a + b, 0);
+    const grid = t.areas.map((r) => r.split(" "));
+    return "abcdefghi".slice(0, t.count).split("").map((l) => {
+      let a = 0;
+      grid.forEach((row, r) => row.forEach((ch, c) => { if (ch === l) a += (cols[c] / cs) * (rows[r] / rs); }));
+      return a;
+    });
+  };
+  for (let n = 5; n <= 9; n++) {
+    const multi = defaults.filter((t) => t.count === n && (() => {
+      const a = area(t), min = Math.min(...a);
+      return a.filter((x) => x >= 1.9 * min).length >= 2;
+    })());
+    assert.ok(multi.length >= 2, `count ${n}: only ${multi.map((t) => t.id)}`);
+  }
 });
 
 test("cellAspects: 2a side by side is two cells of 0.75", () => {

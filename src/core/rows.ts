@@ -1,4 +1,8 @@
 // Justified-row layout for the auto-gallery. Pure functions, no DOM.
+//
+// Every row fills the container width edge to edge. When a row would be taller than the
+// height cap, it stays at the cap and its images are cropped slightly (cover) so the
+// edges still line up.
 
 export interface RowOptions {
   /** Container width in px. */
@@ -10,8 +14,6 @@ export interface RowOptions {
   maxHeightRatio?: number;
   /** Rows shorter than this multiple of targetHeight trigger fewer images per row. */
   minHeightRatio?: number;
-  /** Last row: stretch to fill the width, or stay left-aligned at the target height. */
-  finalRow: "stretch" | "start";
   /** Aspect ratio used when an image has no usable ratio yet (before load). */
   fallbackAspect?: number;
 }
@@ -20,19 +22,10 @@ export interface Row {
   /** Indices into the input aspects array, in order. */
   indices: number[];
   height: number;
-  /** Width of each image in px (aspect * height). */
+  /** Width of each image in px. Widths plus gaps always equal the container width. */
   widths: number[];
-  align: "stretch" | "start" | "center";
-}
-
-/** Balanced split of n images into rows of at most maxPerRow, larger rows first (5 -> 3+2). */
-export function splitCounts(n: number, maxPerRow: number): number[] {
-  if (n <= 0) return [];
-  const max = Math.max(1, Math.floor(maxPerRow));
-  const rows = Math.ceil(n / max);
-  const base = Math.floor(n / rows);
-  const extra = n % rows;
-  return Array.from({ length: rows }, (_, i) => base + (i < extra ? 1 : 0));
+  /** True when the height cap applied, so images are cropped to fit their cells. */
+  cropped: boolean;
 }
 
 /** Height at which images with these aspect ratios exactly fill the width. */
@@ -42,35 +35,47 @@ export function fillHeight(aspects: number[], width: number, gap: number): numbe
   return (width - gap * (aspects.length - 1)) / sum;
 }
 
-function sanitize(aspects: number[], fallback: number): number[] {
-  return aspects.map((a) => (Number.isFinite(a) && a > 0 ? a : fallback));
+const SINGLE_PENALTY = 10; // single-image rows are a last resort when max per row > 1
+
+/**
+ * Choose row sizes (in order) that keep every row's natural height close to the target.
+ * Larger rows win ties, so equal images split 5 -> 3+2 and 7 -> 4+3.
+ */
+export function partitionRows(aspects: number[], max: number, width: number, gap: number, target: number): number[] {
+  const n = aspects.length;
+  if (max <= 1) return Array(n).fill(1);
+  const best: number[] = new Array(n + 1).fill(Infinity);
+  const choice: number[] = new Array(n + 1).fill(0);
+  best[n] = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    for (let s = Math.min(max, n - i); s >= 1; s--) {
+      const h = fillHeight(aspects.slice(i, i + s), width, gap);
+      const dev = (h - target) / target;
+      const cost = dev * dev + (s === 1 ? SINGLE_PENALTY : 0) + best[i + s];
+      if (cost < best[i] - 1e-9) { best[i] = cost; choice[i] = s; }
+    }
+  }
+  const sizes: number[] = [];
+  for (let i = 0; i < n; i += choice[i]) sizes.push(choice[i]);
+  return sizes;
 }
 
-function build(aspects: number[], counts: number[], o: Required<RowOptions>, effMax: number): Row[] {
-  const rows: Row[] = [];
+function build(aspects: number[], sizes: number[], o: Required<RowOptions>): Row[] {
   const maxH = o.maxHeightRatio * o.targetHeight;
+  const rows: Row[] = [];
   let at = 0;
-  counts.forEach((k, r) => {
+  for (const k of sizes) {
     const indices = Array.from({ length: k }, (_, j) => at + j);
-    const a = indices.map((i) => aspects[i]);
     at += k;
+    const a = indices.map((i) => aspects[i]);
     const hFull = fillHeight(a, o.width, o.gap);
-    const isLast = r === counts.length - 1;
-    const orphanRules = counts.length > 1 && effMax > 1 && isLast;
-    let height: number;
-    let align: Row["align"];
-    if (orphanRules && (k < 2 || o.finalRow === "start")) {
-      height = Math.min(hFull, o.targetHeight);
-      align = height === hFull ? "stretch" : "start";
-    } else if (hFull > maxH) {
-      height = maxH;
-      align = "center";
-    } else {
-      height = hFull;
-      align = "stretch";
-    }
-    rows.push({ indices, height, widths: a.map((x) => x * height), align });
-  });
+    const cropped = hFull > maxH;
+    const height = cropped ? maxH : hFull;
+    // Widths always fill the row; when capped they stay proportional to the aspects.
+    const sum = a.reduce((x, y) => x + y, 0);
+    const avail = o.width - o.gap * (k - 1);
+    rows.push({ indices, height, widths: a.map((x) => (x / sum) * avail), cropped });
+  }
   return rows;
 }
 
@@ -87,16 +92,14 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   };
   const n = aspectsIn.length;
   if (n === 0 || !(o.width > 0)) return [];
-  const aspects = sanitize(aspectsIn, o.fallbackAspect);
+  const aspects = aspectsIn.map((a) => (Number.isFinite(a) && a > 0 ? a : o.fallbackAspect));
   let max = Math.min(Math.max(1, Math.floor(o.maxPerRow)), n);
   for (;;) {
-    const counts = splitCounts(n, max);
-    const rows = build(aspects, counts, o, max);
-    const collapsed = max > 1 && counts.some((k, r) => {
-      if (k < 2) return false;
-      const idx = rows[r].indices.map((i) => aspects[i]);
-      return fillHeight(idx, o.width, o.gap) < o.minHeightRatio * o.targetHeight;
-    });
+    const sizes = partitionRows(aspects, max, o.width, o.gap, o.targetHeight);
+    const rows = build(aspects, sizes, o);
+    const collapsed = max > 1 && rows.some((r) =>
+      r.indices.length > 1 &&
+      fillHeight(r.indices.map((i) => aspects[i]), o.width, o.gap) < o.minHeightRatio * o.targetHeight);
     if (!collapsed || max === 1) return rows;
     max--;
   }

@@ -10,6 +10,7 @@ import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, mo
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
+import { layoutRows } from "../core/rows";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
@@ -518,7 +519,18 @@ export class EditPanel {
 
   /** Shape (width / height) of image i's cell: its template cell in a collage, 3:2 for a gallery row. */
   private cellAspectFor(b: Block, i: number): number {
-    if (b.kind !== "collage") return 1.5;
+    if (b.kind !== "collage") {
+      // A gallery tile's shape comes from the justified row it lands in: lay the rows out at a typical
+      // note width with the real settings, and take this image's width over its row's height.
+      const st = this.getSettings();
+      const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
+      const rows = layoutRows(aspects, { width: GALLERY_PREVIEW_WIDTH, gap: st.gap, targetHeight: st.targetHeight, maxPerRow: st.maxPerRow });
+      for (const row of rows) {
+        const k = row.indices.indexOf(i);
+        if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
+      }
+      return 1.5;
+    }
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
     const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: b.overrides.fit ?? this.getSettings().fitExplicitTemplates });
     return r.template && i < r.template.count ? cellAspects(r.template, r.aspect ?? undefined)[i] : 1.5;
@@ -743,6 +755,9 @@ export class EditPanel {
     return wrap;
   }
 }
+
+/** Width used to estimate gallery tile shapes in the editor (a typical note width). */
+const GALLERY_PREVIEW_WIDTH = 700;
 
 /** Owns the single open panel. */
 export class EditPanelController {

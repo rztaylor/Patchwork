@@ -69,7 +69,9 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const grid = document.createElement("div");
     grid.className = "pthwk-collage";
     grid.dataset.template = t.id;
-    grid.style.aspectRatio = t.aspect;
+    // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
+    const shape = resolved.aspect ?? undefined;
+    grid.style.aspectRatio = shape ? String(shape) : t.aspect;
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
@@ -82,7 +84,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
       const focus = parseAlt(host.getAttribute("alt") ?? img.alt ?? "").focus;
       if (focus && Number.isFinite(aspects[i])) {
-        const pos = focusToPosition(focus, aspects[i], cellAspects(t)[i]);
+        const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);

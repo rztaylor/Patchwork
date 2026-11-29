@@ -92,13 +92,16 @@ export function mergeTemplates(defaults: Template[], user: Template[]): Template
   return out;
 }
 
-/** Aspect ratio (width / height) of each cell, ignoring gaps. Index 0 is image 1. */
-export function cellAspects(t: Template): number[] {
+/**
+ * Aspect ratio (width / height) of each cell, ignoring gaps. Index 0 is image 1. `aspect` overrides the
+ * template's own overall shape: cell widths scale with it while heights stay fixed.
+ */
+export function cellAspects(t: Template, aspect?: number): number[] {
   const cols = tracks(t.columns)!;
   const rows = tracks(t.rows)!;
   const colSum = cols.reduce((a, b) => a + b, 0);
   const rowSum = rows.reduce((a, b) => a + b, 0);
-  const total = parseAspect(t.aspect)!;
+  const total = aspect ?? parseAspect(t.aspect)!;
   const grid = t.areas.map((r) => r.trim().split(/\s+/));
   return LETTERS.slice(0, t.count).split("").map((l) => {
     let c0 = Infinity, c1 = -1, r0 = Infinity, r1 = -1;
@@ -117,8 +120,8 @@ export function cropLoss(imageAspect: number, cellAspect: number): number {
   return 1 - Math.min(imageAspect, cellAspect) / Math.max(imageAspect, cellAspect);
 }
 
-export function totalCropLoss(imageAspects: number[], t: Template): number {
-  const cells = cellAspects(t);
+export function totalCropLoss(imageAspects: number[], t: Template, aspect?: number): number {
+  const cells = cellAspects(t, aspect);
   return cells.reduce((sum, c, i) => sum + cropLoss(imageAspects[i], c), 0);
 }
 
@@ -129,6 +132,49 @@ export function pickBest(imageAspects: number[], candidates: Template[]): Templa
   for (const t of candidates) {
     const loss = totalCropLoss(imageAspects, t);
     if (loss < bestLoss - 1e-9) { best = t; bestLoss = loss; }
+  }
+  return best;
+}
+
+/** Overall shapes an Auto collage may take (width / height). */
+export const AUTO_ASPECT_MIN = 0.6;
+export const AUTO_ASPECT_MAX = 2.4;
+/** A mild preference for moderate shapes; only breaks ties between layouts that crop equally. */
+const COMFORT_ASPECT = 1.35;
+const SHAPE_BIAS = 0.02;
+
+const shapeScore = (loss: number, aspect: number) => loss + SHAPE_BIAS * Math.abs(Math.log(aspect / COMFORT_ASPECT));
+
+/**
+ * The overall shape that crops these images least in this template, within the allowed range. Among
+ * equal crops the more moderate shape wins; the template's own shape is always a candidate.
+ */
+export function bestAspect(imageAspects: number[], t: Template): { aspect: number; loss: number } {
+  const own = parseAspect(t.aspect)!;
+  let best = { aspect: own, loss: totalCropLoss(imageAspects, t, own) };
+  let bestScore = shapeScore(best.loss, own);
+  const consider = (a: number) => {
+    const loss = totalCropLoss(imageAspects, t, a);
+    const score = shapeScore(loss, a);
+    if (score < bestScore - 1e-9) { best = { aspect: a, loss }; bestScore = score; }
+  };
+  const steps = 120;
+  const lo = Math.log(AUTO_ASPECT_MIN), hi = Math.log(AUTO_ASPECT_MAX);
+  for (let k = 0; k <= steps; k++) consider(Math.exp(lo + ((hi - lo) * k) / steps));
+  // Refine around the best coarse candidate.
+  const centre = best.aspect;
+  for (let k = -40; k <= 40; k++) consider(Math.min(AUTO_ASPECT_MAX, Math.max(AUTO_ASPECT_MIN, centre * (1 + k * 0.0012))));
+  return best;
+}
+
+/** Template and overall shape with the best score (least crop, then most moderate shape); ties keep list order. */
+export function pickBestAdaptive(imageAspects: number[], candidates: Template[]): { template: Template; aspect: number; loss: number } | null {
+  let best: { template: Template; aspect: number; loss: number } | null = null;
+  let bestScore = Infinity;
+  for (const t of candidates) {
+    const r = bestAspect(imageAspects, t);
+    const score = shapeScore(r.loss, r.aspect);
+    if (score < bestScore - 1e-9) { best = { template: t, aspect: r.aspect, loss: r.loss }; bestScore = score; }
   }
   return best;
 }
@@ -153,6 +199,11 @@ export interface Resolved {
   unknownId: boolean;
   /** Indices of images that do not fit the template and should be stacked after it. */
   overflow: number[];
+  /**
+   * Overall shape (width / height) chosen to crop the images least, when the layout was picked
+   * automatically; null means use the template's own shape (an explicit template that fits).
+   */
+  aspect: number | null;
 }
 
 /**
@@ -161,13 +212,14 @@ export interface Resolved {
  */
 export function resolveTemplate(requestedId: string | null, imageAspects: number[], templates: Template[]): Resolved {
   const n = imageAspects.length;
-  if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [] };
+  if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [], aspect: null };
   const requested = requestedId ? templates.find((t) => t.id === requestedId) : undefined;
   const unknownId = requestedId !== null && !requested;
-  if (requested && requested.count === n) return { template: requested, mismatch: false, unknownId: false, overflow: [] };
+  if (requested && requested.count === n) return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: null };
   const count = nearestCount(n, [...new Set(templates.map((t) => t.count))])!;
   const pool = templates.filter((t) => t.count === count);
-  const template = pickBest(imageAspects.slice(0, count), pool) ?? pool[0];
+  const picked = pickBestAdaptive(imageAspects.slice(0, count), pool);
+  const template = picked?.template ?? pool[0];
   const overflow = n > count ? Array.from({ length: n - count }, (_, i) => count + i) : [];
-  return { template, mismatch: !!requested, unknownId, overflow };
+  return { template, mismatch: !!requested, unknownId, overflow, aspect: picked?.aspect ?? null };
 }

@@ -144,7 +144,8 @@ For `[!collage]` and optionally for auto-gallery grouping:
 2. For each template with count N, compute the expected crop loss for each image if assigned to its cell in order.
 3. Choose the template with the least total crop loss; tie-break by a stable preference order.
 4. Optionally (setting) allow reordering images to minimise crop loss. Default off, because source order is the user's intent.
-5. Cache the result per block until the images or count change. Do not rewrite the note.
+5. Auto also chooses the collage's overall shape (width / height, between 0.6 and 2.4) that crops these images least in the chosen template, with a mild preference for moderate shapes between equal crops. For example three 3:2 pictures get "one large, two small" at 1:1, where every cell is exactly 3:2 and nothing is cropped, instead of the template's designed 4:3, whose 2:1 cells would cut 25% off each picture. An explicit template (`[!collage-3d]`) always keeps its designed shape. The page and the editor dialog use the same function, so the preview always matches the page.
+6. Cache the result per block until the images or count change. Do not rewrite the note.
 
 ### 5.4 Styling
 

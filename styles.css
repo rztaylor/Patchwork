@@ -241,3 +241,8 @@
 }
 .pthwk-focus-readout { text-align: center; }
 .pthwk-panel-actions > button { align-self: flex-start; }
+
+/* The dialog's preview must be shaped by the template alone, never by the pictures inside it. */
+.pthwk-slot img, .pthwk-focus-frame img { position: absolute; inset: 0; }
+.pthwk-focus-frame { position: relative; }
+.pthwk-schematic-grid { contain: layout; }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, mergeTemplates, cellAspects, cropLoss,
-  pickBest, nearestCount, resolveTemplate, parseAspect, type Template,
+  pickBest, nearestCount, resolveTemplate, parseAspect, bestAspect, pickBestAdaptive, totalCropLoss, type Template,
 } from "../src/core/templates.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
@@ -170,4 +170,38 @@ test("resolveTemplate: unknown id falls back to auto without a mismatch", () => 
 test("resolveTemplate: fewer than 2 images -> no template", () => {
   assert.equal(resolveTemplate(null, [1.5], defaults).template, null);
   assert.equal(resolveTemplate(null, [], defaults).template, null);
+});
+
+test("cellAspects with an overall shape override scales the widths", () => {
+  const t = get("3d"); // large top, two small below; designed at 4/3
+  const own = cellAspects(t);
+  const square = cellAspects(t, 1);
+  for (let i = 0; i < own.length; i++) near(square[i], own[i] * (1 / (4 / 3)));
+  near(square[0], 1.5); // top cell of the 1:1 version is 3:2
+});
+
+test("bestAspect: three 3:2 pictures fit 'one large, two small' exactly at 1:1", () => {
+  const r = bestAspect([1.5, 1.5, 1.5], get("3d"));
+  assert.ok(r.loss < 1e-3, `loss ${r.loss}`);
+  assert.ok(Math.abs(r.aspect - 1) < 0.03, `aspect ${r.aspect}`);
+});
+
+test("bestAspect never does worse than the template's own shape and stays in range", () => {
+  for (const t of defaults) {
+    const imgs = [1.5, 0.67, 1, 4, 1.78, 0.8, 1.2, 2.2, 0.5].slice(0, t.count);
+    const r = bestAspect(imgs, t);
+    assert.ok(r.loss <= totalCropLoss(imgs, t) + 1e-9, t.id);
+    assert.ok(r.aspect >= 0.6 - 1e-9 && r.aspect <= 2.4 + 1e-9 || r.aspect === parseAspect(t.aspect), t.id);
+  }
+});
+
+test("pickBestAdaptive finds a zero-loss layout for matching pictures", () => {
+  const r = pickBestAdaptive([1.5, 1.5, 1.5], defaults.filter((t) => t.count === 3))!;
+  assert.ok(r.loss < 1e-3, `loss ${r.loss} with ${r.template.id}`);
+});
+
+test("resolveTemplate: Auto returns the chosen shape; an explicit matching template keeps its own", () => {
+  const auto = resolveTemplate(null, [1.5, 1.5, 1.5], defaults);
+  assert.ok(auto.aspect !== null && Math.abs(auto.aspect - 1) < 0.05, `aspect ${auto.aspect}`);
+  assert.equal(resolveTemplate("3b", [1.5, 1.5, 1.5], defaults).aspect, null);
 });

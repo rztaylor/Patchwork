@@ -512,8 +512,8 @@ export class EditPanel {
   private cellAspectFor(b: Block, i: number): number {
     if (b.kind !== "collage") return 1.5;
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const t = resolveTemplate(b.templateId, aspects, this.templates).template;
-    return t && i < t.count ? cellAspects(t)[i] : 1.5;
+    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    return r.template && i < r.template.count ? cellAspects(r.template, r.aspect ?? undefined)[i] : 1.5;
   }
 
   /**
@@ -697,11 +697,13 @@ export class EditPanel {
       return wrap;
     }
     const grid = wrap.createDiv({ cls: "pthwk-schematic-grid" });
-    grid.style.aspectRatio = t.aspect;
+    // Same shape the page uses: Auto's chosen shape, or the template's own.
+    const shape = r.aspect ?? undefined;
+    grid.style.aspectRatio = shape ? String(shape) : t.aspect;
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
-    const cellAspect = cellAspects(t);
+    const cellAspect = cellAspects(t, shape);
     for (let i = 0; i < t.count && i < b.spans.length; i++) {
       const s = this.slot(b, i, cellAspect[i]);
       s.style.gridArea = LETTERS[i];

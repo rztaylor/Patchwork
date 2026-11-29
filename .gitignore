@@ -6,3 +6,6 @@ test-vault/.obsidian/workspace*.json
 test-vault/.obsidian/plugins/pthwk/main.js
 test-vault/.obsidian/plugins/pthwk/manifest.json
 test-vault/.obsidian/plugins/pthwk/styles.css
+test-vault/debug-*
+test-vault/.obsidian/plugins/editor-width-slider/
+test-vault/debug-loaded.txt

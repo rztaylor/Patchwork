@@ -19,6 +19,7 @@ const ctx = await esbuild.context({
   sourcemap: production ? false : "inline",
   minify: production,
   treeShaking: true,
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   outfile: "main.js",
 });
 

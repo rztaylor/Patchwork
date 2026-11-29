@@ -173,7 +173,9 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Context actions per image: set focus point, open file, remove.
 
 ### 6.4 Auto-gallery editing
-- Reordering by drag or buttons is optional. Do not build a heavy editing UI in v1. Editing in source stays the primary method.
+- Editing the order in source stays possible, but in practice it is close to unusable: in Live Preview a gallery is one block, so the user must reveal the source and move lines by hand, and Obsidian's own image drag can scramble lines (seen in the test vault: an image ended up appended to another image's line).
+- **Open design problem (raised during milestone 4, tracked as ticket PAT-2).** We need a good reorder interface that works within the limits of Obsidian's hybrid editor/preview, on desktop and touch, shared with collage swapping (6.3) where possible. Candidates to evaluate: hover or long-press handles on each image, drag within the gallery, tap one image then another to swap, a temporary "reorder mode" toggle, and a command that moves the selected image left or right. Whatever is chosen must only change the order of the lines (never link text), work with undo, and not disturb scrolling or cursor placement.
+- Reading view is expected to stay read-only.
 
 ## 7. Architecture
 
@@ -232,7 +234,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
 8. **Insert collage command and template picker.**
 9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
-10. **Polish.** Settings, template import/export, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check).
+10. **Polish.** Settings, template import/export, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and removing the dev aids: the "Debug" commands and the `debug-loaded.txt` marker written on load).
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 

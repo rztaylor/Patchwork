@@ -31,38 +31,43 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   let own: CollageOverrides = perCollage ? readOverrides(view, pos) : {};
   const hasOverrides = () => Object.keys(own).length > 0;
 
-  /** A slider row. For a collage it edits this collage's override; for a gallery, the plugin-wide value. */
+  /**
+   * One setting: a label line (name, a "default" or "custom" tag, the value, and a reset arrow when
+   * overridden) with the slider below at full width. For a collage it edits this collage's override;
+   * for a gallery, the plugin-wide value.
+   */
   const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius") => {
     const [lo, hi, step] = SETTING_RANGES[key];
     const overridden = perCollage && ownKey !== undefined && own[ownKey] !== undefined;
     const value = overridden ? own[ownKey!]! : plugin.settings[key];
-    const row = el.createDiv({ cls: "pthwk-pop-row" });
-    row.createSpan({ cls: "pthwk-pop-label", text: label });
-    const input = row.createEl("input", { type: "range" });
+    const field = el.createDiv({ cls: "pthwk-pop-field" });
+    const top = field.createDiv({ cls: "pthwk-pop-fieldtop" });
+    top.createSpan({ cls: "pthwk-pop-label", text: label });
+    if (perCollage && ownKey) top.createSpan({ cls: "pthwk-pop-tag" + (overridden ? " is-custom" : ""), text: overridden ? "custom" : "default" });
+    const readout = top.createSpan({ cls: "pthwk-pop-value", text: String(value) });
+    const input = field.createEl("input", { type: "range" });
     input.dataset.key = key;
     input.min = String(lo); input.max = String(hi); input.step = String(step);
     input.value = String(value);
-    const readout = row.createSpan({ cls: "pthwk-pop-value", text: String(value) });
-    const reset = row.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
-    reset.title = "Use the plugin default";
-    reset.setAttribute("aria-label", `Reset ${label} to the plugin default`);
-    reset.hidden = !overridden;
     if (perCollage && ownKey) {
       const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
+      if (overridden) {
+        const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
+        reset.title = "Use the plugin default";
+        reset.setAttribute("aria-label", `Reset ${label} to the plugin default`);
+        reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); o.blockEl?.style.removeProperty(cssVar); refresh(); });
+      }
       input.addEventListener("input", () => {
         readout.setText(input.value);
         o.blockEl?.style.setProperty(cssVar, `${input.value}px`); // preview while dragging
       });
       // Saved to the note when the slider is released: one undo step.
       input.addEventListener("change", () => { writeOverride(view!, pos!, ownKey, Number(input.value)); refresh(); });
-      reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); o.blockEl?.style.removeProperty(cssVar); refresh(); });
-      if (!overridden) row.createSpan({ cls: "pthwk-pop-default", text: "default" });
     } else {
       input.addEventListener("input", () => {
         readout.setText(input.value);
         plugin.updateSettings({ [key]: Number(input.value) } as Partial<PatchworkSettings>);
       });
-      reset.hidden = true;
     }
   };
 
@@ -83,8 +88,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to this collage only. Anything you don't change follows the plugin defaults." });
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
-      const row = el.createDiv({ cls: "pthwk-pop-row pthwk-pop-select" });
-      row.createSpan({ cls: "pthwk-pop-label", text: "Fit shape" });
+      const row = el.createDiv({ cls: "pthwk-pop-field" });
+      row.createDiv({ cls: "pthwk-pop-fieldtop" }).createSpan({ cls: "pthwk-pop-label", text: "Fit shape" });
       const select = row.createEl("select");
       select.dataset.key = "fit";
       const dflt = plugin.settings.fitExplicitTemplates ? "on" : "off";

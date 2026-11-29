@@ -136,7 +136,7 @@
 
 /* Toolbar on galleries and collages (editor only) */
 .pthwk-toolbar {
-  position: absolute; top: 6px; right: 6px; z-index: 3; display: none; gap: 4px; padding: 2px;
+  position: absolute; top: 6px; left: 6px; z-index: 3; display: none; gap: 4px; padding: 2px;
   border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: var(--shadow-s); opacity: 0; transition: opacity .12s;
 }
 .cm-editor .pthwk-toolbar { display: flex; }
@@ -254,17 +254,19 @@
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
 }
 .pthwk-popover-title { margin-bottom: 8px; font-weight: var(--font-semibold); }
-.pthwk-pop-row { display: grid; grid-template-columns: 96px 1fr 28px 22px; align-items: center; gap: 8px; margin: 6px 0; font-size: var(--font-ui-small); }
-.pthwk-pop-select { grid-template-columns: 96px 1fr; }
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-pop-default { grid-column: 2 / -1; margin-top: -4px; color: var(--text-faint); font-size: var(--font-ui-smaller); }
-.pthwk-pop-reset { width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
-.pthwk-pop-reset[hidden] { display: block; visibility: hidden; }
 .pthwk-pop-revert { display: block; width: 100%; margin: 8px 0 4px; }
 .pthwk-pop-label { color: var(--text-muted); }
-.pthwk-pop-value { text-align: right; color: var(--text-muted); }
 .pthwk-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
 .pthwk-pop-more { margin-top: 6px; }
 
-/* In Live Preview Obsidian puts its own source button in a callout's top-right corner; sit to its left. */
-.pthwk-collage > .pthwk-toolbar { right: 44px; }
+
+/* Popover fields: label line above a full-width control */
+.pthwk-pop-field { margin: 10px 0; }
+.pthwk-pop-fieldtop { display: flex; align-items: baseline; gap: 8px; min-height: 22px; font-size: var(--font-ui-small); }
+.pthwk-pop-label { color: var(--text-normal); }
+.pthwk-pop-tag { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.pthwk-pop-tag.is-custom { color: var(--interactive-accent); }
+.pthwk-pop-value { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pthwk-pop-reset { align-self: center; width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
+.pthwk-pop-field input[type="range"], .pthwk-pop-field select { display: block; width: 100%; margin: 4px 0 0; }

@@ -1,0 +1,368 @@
+[
+  {
+    "id": "2a",
+    "count": 2,
+    "name": "Side by side",
+    "aspect": "3/2",
+    "columns": "1fr 1fr",
+    "rows": "1fr",
+    "areas": [
+      "a b"
+    ]
+  },
+  {
+    "id": "2b",
+    "count": 2,
+    "name": "Stacked",
+    "aspect": "3/4",
+    "columns": "1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": "2c",
+    "count": 2,
+    "name": "Wide left, narrow right",
+    "aspect": "3/2",
+    "columns": "2fr 1fr",
+    "rows": "1fr",
+    "areas": [
+      "a b"
+    ]
+  },
+  {
+    "id": "2d",
+    "count": 2,
+    "name": "Narrow left, wide right",
+    "aspect": "3/2",
+    "columns": "1fr 2fr",
+    "rows": "1fr",
+    "areas": [
+      "a b"
+    ]
+  },
+  {
+    "id": "3a",
+    "count": 3,
+    "name": "Three in a row",
+    "aspect": "5/2",
+    "columns": "1fr 1fr 1fr",
+    "rows": "1fr",
+    "areas": [
+      "a b c"
+    ]
+  },
+  {
+    "id": "3b",
+    "count": 3,
+    "name": "One large left, two small",
+    "aspect": "3/2",
+    "columns": "2fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a b",
+      "a c"
+    ]
+  },
+  {
+    "id": "3c",
+    "count": 3,
+    "name": "One large right, two small",
+    "aspect": "3/2",
+    "columns": "1fr 2fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "b a",
+      "c a"
+    ]
+  },
+  {
+    "id": "3d",
+    "count": 3,
+    "name": "One large top, two small",
+    "aspect": "4/3",
+    "columns": "1fr 1fr",
+    "rows": "2fr 1fr",
+    "areas": [
+      "a a",
+      "b c"
+    ]
+  },
+  {
+    "id": "3e",
+    "count": 3,
+    "name": "One large bottom, two small",
+    "aspect": "4/3",
+    "columns": "1fr 1fr",
+    "rows": "1fr 2fr",
+    "areas": [
+      "b c",
+      "a a"
+    ]
+  },
+  {
+    "id": "4a",
+    "count": 4,
+    "name": "Two by two",
+    "aspect": "4/3",
+    "columns": "1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a b",
+      "c d"
+    ]
+  },
+  {
+    "id": "4b",
+    "count": 4,
+    "name": "One large left, three stacked",
+    "aspect": "3/2",
+    "columns": "2fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a b",
+      "a c",
+      "a d"
+    ]
+  },
+  {
+    "id": "4c",
+    "count": 4,
+    "name": "One large top, three below",
+    "aspect": "3/2",
+    "columns": "1fr 1fr 1fr",
+    "rows": "2fr 1fr",
+    "areas": [
+      "a a a",
+      "b c d"
+    ]
+  },
+  {
+    "id": "4d",
+    "count": 4,
+    "name": "One large right, three stacked",
+    "aspect": "3/2",
+    "columns": "1fr 2fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "b a",
+      "c a",
+      "d a"
+    ]
+  },
+  {
+    "id": "5a",
+    "count": 5,
+    "name": "Two over three",
+    "aspect": "3/2",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a a a b b b",
+      "c c d d e e"
+    ]
+  },
+  {
+    "id": "5b",
+    "count": 5,
+    "name": "Three over two",
+    "aspect": "3/2",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a a b b c c",
+      "d d d e e e"
+    ]
+  },
+  {
+    "id": "5c",
+    "count": 5,
+    "name": "One large left, four small",
+    "aspect": "2/1",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a a b c",
+      "a a d e"
+    ]
+  },
+  {
+    "id": "5d",
+    "count": 5,
+    "name": "One large top, four below",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "2fr 1fr",
+    "areas": [
+      "a a a a",
+      "b c d e"
+    ]
+  },
+  {
+    "id": "6a",
+    "count": 6,
+    "name": "Three by two",
+    "aspect": "3/2",
+    "columns": "1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a b c",
+      "d e f"
+    ]
+  },
+  {
+    "id": "6b",
+    "count": 6,
+    "name": "Two by three",
+    "aspect": "2/3",
+    "columns": "1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a b",
+      "c d",
+      "e f"
+    ]
+  },
+  {
+    "id": "6c",
+    "count": 6,
+    "name": "One large, five small",
+    "aspect": "1/1",
+    "columns": "1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a b",
+      "a a c",
+      "d e f"
+    ]
+  },
+  {
+    "id": "6d",
+    "count": 6,
+    "name": "Two large over four",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "2fr 1fr",
+    "areas": [
+      "a a b b",
+      "c d e f"
+    ]
+  },
+  {
+    "id": "7a",
+    "count": 7,
+    "name": "Four over three",
+    "aspect": "2/1",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a a a b b b c c c d d d",
+      "e e e e f f f f g g g g"
+    ]
+  },
+  {
+    "id": "7b",
+    "count": 7,
+    "name": "One large, six small",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a a b",
+      "a a a c",
+      "d e f g"
+    ]
+  },
+  {
+    "id": "7c",
+    "count": 7,
+    "name": "Three over four",
+    "aspect": "2/1",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a a a a b b b b c c c c",
+      "d d d e e e f f f g g g"
+    ]
+  },
+  {
+    "id": "8a",
+    "count": 8,
+    "name": "Four by two",
+    "aspect": "2/1",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr",
+    "areas": [
+      "a b c d",
+      "e f g h"
+    ]
+  },
+  {
+    "id": "8b",
+    "count": 8,
+    "name": "One large, seven small",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a b c",
+      "a a d e",
+      "f g h h"
+    ]
+  },
+  {
+    "id": "8c",
+    "count": 8,
+    "name": "Three, two, three",
+    "aspect": "3/2",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a b b c c",
+      "d d d e e e",
+      "f f g g h h"
+    ]
+  },
+  {
+    "id": "9a",
+    "count": 9,
+    "name": "Three by three",
+    "aspect": "1/1",
+    "columns": "1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a b c",
+      "d e f",
+      "g h i"
+    ]
+  },
+  {
+    "id": "9b",
+    "count": 9,
+    "name": "One large, eight small",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a b c",
+      "a a d e",
+      "f g h i"
+    ]
+  },
+  {
+    "id": "9c",
+    "count": 9,
+    "name": "Two, three, four",
+    "aspect": "4/3",
+    "columns": "1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr",
+    "rows": "1fr 1fr 1fr",
+    "areas": [
+      "a a a a a a b b b b b b",
+      "c c c c d d d d e e e e",
+      "f f f g g g h h h i i i"
+    ]
+  }
+]

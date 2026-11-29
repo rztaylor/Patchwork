@@ -1,0 +1,9 @@
+{
+  "id": "pthwk",
+  "name": "Patchwork",
+  "version": "0.0.1",
+  "minAppVersion": "1.5.0",
+  "description": "Lay out consecutive images as tidy rows, and build collages from templates, with a lightbox.",
+  "author": "rztaylor",
+  "isDesktopOnly": false
+}

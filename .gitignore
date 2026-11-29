@@ -1,0 +1,8 @@
+node_modules/
+main.js
+*.map
+.DS_Store
+test-vault/.obsidian/workspace*.json
+test-vault/.obsidian/plugins/pthwk/main.js
+test-vault/.obsidian/plugins/pthwk/manifest.json
+test-vault/.obsidian/plugins/pthwk/styles.css

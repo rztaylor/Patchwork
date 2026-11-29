@@ -25,10 +25,6 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
     b.setAttribute("aria-label", title ?? label);
     b.title = title ?? label;
     b.append(thumb);
-    const cap = document.createElement("span");
-    cap.className = "pthwk-tile-label";
-    cap.textContent = label;
-    b.append(cap);
     b.addEventListener("click", onClick);
     return b;
   };

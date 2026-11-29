@@ -19,8 +19,8 @@ test("parseCollageMetadata clamps to the settings ranges and ignores junk", () =
 });
 
 test("formatCollageMetadata and parse round-trip", () => {
-  const o = { gap: 3, radius: 10, height: 0.85 };
-  assert.equal(formatCollageMetadata(o), "pw:gap=3 pw:radius=10 pw:height=0.85");
+  const o = { gap: 3, radius: 10, height: 0.9 };
+  assert.equal(formatCollageMetadata(o), "pw:gap=3 pw:radius=10 pw:height=0.9");
   assert.deepEqual(parseCollageMetadata(formatCollageMetadata(o)), o);
   assert.equal(formatCollageMetadata({}), "");
 });

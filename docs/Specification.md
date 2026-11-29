@@ -108,7 +108,7 @@ Obsidian places the text after the pipe in the rendered `<img>` alt attribute, s
 
 - Justified, equal-height rows that fill the container width. **Every row, including the last, spans from the left edge to the right edge.** Row height derives from the images' aspect ratios so each row exactly fills the width.
 - Settings: target row height (default 240px), maximum images per row (default 4), gap (default 6px).
-- Row breaks are chosen (in image order) to keep every row's natural height close to the target, rather than only balancing counts. Rows have at least 2 images unless the container is too narrow. Equal images still split 5 as 3+2 and 7 as 4+3, larger row first.
+- Row breaks are chosen (in image order) to keep every row's natural height close to the target, rather than only balancing counts. Rows shorter than about 0.55 times the target pay a penalty, so narrow containers end up with fewer images per row (down to one), and a lone image is avoided where a slightly shorter row is possible. Equal images still split 5 as 3+2 and 7 as 4+3, larger row first.
 - Two images: a single row, taller than the target height (subject to the cap).
 - Height cap (about 1.6 times the target): if a row would be taller, it stays at the cap, still fills the width, and its images are cropped slightly (`object-fit: cover`). Rows are never centred or left-aligned.
 - Aspect ratios are read from the loaded images. Before load, reserve space using a default ratio, then relayout without jumping (use `ResizeObserver` and `load` events; debounce).

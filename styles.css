@@ -1,5 +1,8 @@
 /* Patchwork styles. Filled in from milestone 4 onward. */
 
-/* SPIKE (throwaway) */
-.pthwk-spike-gallery { display: flex; gap: 6px; margin: 4px 0; }
-.pthwk-spike-gallery img { height: 160px; min-width: 0; flex: 1 1 0; object-fit: cover; border-radius: 4px; }
+/* Auto-gallery rows (Live Preview) */
+.pthwk-gallery { width: 100%; margin: 4px 0; }
+.pthwk-row { display: flex; gap: var(--pthwk-gap, 6px); margin-bottom: var(--pthwk-gap, 6px); }
+.pthwk-row:last-child { margin-bottom: 0; }
+.pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border); }
+.pthwk-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }

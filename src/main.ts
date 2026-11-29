@@ -1,16 +1,17 @@
 import { Notice, Plugin } from "obsidian";
-import { describeCalloutDom, galleryField } from "./spike/lpGallery";
+import { DEFAULT_GALLERY_SETTINGS, describeCalloutDom, galleryField, type GallerySettings } from "./livePreview/gallery";
 
 export default class PatchworkPlugin extends Plugin {
+  settings: GallerySettings = { ...DEFAULT_GALLERY_SETTINGS };
+
   async onload() {
-    // SPIKE: Live Preview auto-gallery widget.
-    this.registerEditorExtension(galleryField(this.app));
+    this.registerEditorExtension(galleryField(this.app, () => this.settings));
     this.addCommand({
-      id: "spike-describe-callout-dom",
-      name: "Spike: describe collage callout DOM",
+      id: "debug-describe-callout-dom",
+      name: "Debug: describe collage callout DOM",
       callback: () => {
         const report = describeCalloutDom();
-        console.log("[Patchwork spike]\n" + report);
+        console.log("[Patchwork]\n" + report);
         new Notice(report, 15000);
       },
     });

@@ -12,7 +12,7 @@ export interface RowOptions {
   maxPerRow: number;
   /** Cap on row height as a multiple of targetHeight (stops two portraits becoming huge). */
   maxHeightRatio?: number;
-  /** Rows shorter than this multiple of targetHeight trigger fewer images per row. */
+  /** Rows shorter than this multiple of targetHeight are penalised when choosing row breaks. */
   minHeightRatio?: number;
   /** Aspect ratio used when an image has no usable ratio yet (before load). */
   fallbackAspect?: number;
@@ -35,13 +35,14 @@ export function fillHeight(aspects: number[], width: number, gap: number): numbe
   return (width - gap * (aspects.length - 1)) / sum;
 }
 
-const SINGLE_PENALTY = 10; // single-image rows are a last resort when max per row > 1
-
 /**
  * Choose row sizes (in order) that keep every row's natural height close to the target.
- * Larger rows win ties, so equal images split 5 -> 3+2 and 7 -> 4+3.
+ * Rows shorter than minHeight pay an extra penalty, which is what makes narrow containers
+ * prefer fewer images per row. Larger rows win ties, so equal images split 5 -> 3+2, 7 -> 4+3.
  */
-export function partitionRows(aspects: number[], max: number, width: number, gap: number, target: number): number[] {
+export function partitionRows(
+  aspects: number[], max: number, width: number, gap: number, target: number, minHeight = 0,
+): number[] {
   const n = aspects.length;
   if (max <= 1) return Array(n).fill(1);
   const best: number[] = new Array(n + 1).fill(Infinity);
@@ -51,7 +52,8 @@ export function partitionRows(aspects: number[], max: number, width: number, gap
     for (let s = Math.min(max, n - i); s >= 1; s--) {
       const h = fillHeight(aspects.slice(i, i + s), width, gap);
       const dev = (h - target) / target;
-      const cost = dev * dev + (s === 1 ? SINGLE_PENALTY : 0) + best[i + s];
+      const short = Math.max(0, (minHeight - h) / target) * 3;
+      const cost = dev * dev + short + best[i + s];
       if (cost < best[i] - 1e-9) { best[i] = cost; choice[i] = s; }
     }
   }
@@ -80,8 +82,8 @@ function build(aspects: number[], sizes: number[], o: Required<RowOptions>): Row
 }
 
 /**
- * Lay out images (given by aspect ratio, width / height) as justified rows.
- * Reduces images per row on narrow containers so rows do not collapse.
+ * Lay out images (given by aspect ratio, width / height) as justified rows that each fill the
+ * width. Narrow containers naturally end up with fewer images per row (down to one).
  */
 export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   const o: Required<RowOptions> = {
@@ -93,14 +95,7 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   const n = aspectsIn.length;
   if (n === 0 || !(o.width > 0)) return [];
   const aspects = aspectsIn.map((a) => (Number.isFinite(a) && a > 0 ? a : o.fallbackAspect));
-  let max = Math.min(Math.max(1, Math.floor(o.maxPerRow)), n);
-  for (;;) {
-    const sizes = partitionRows(aspects, max, o.width, o.gap, o.targetHeight);
-    const rows = build(aspects, sizes, o);
-    const collapsed = max > 1 && rows.some((r) =>
-      r.indices.length > 1 &&
-      fillHeight(r.indices.map((i) => aspects[i]), o.width, o.gap) < o.minHeightRatio * o.targetHeight);
-    if (!collapsed || max === 1) return rows;
-    max--;
-  }
+  const max = Math.min(Math.max(1, Math.floor(o.maxPerRow)), n);
+  const sizes = partitionRows(aspects, max, o.width, o.gap, o.targetHeight, o.minHeightRatio * o.targetHeight);
+  return build(aspects, sizes, o);
 }

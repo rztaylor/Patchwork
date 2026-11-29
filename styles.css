@@ -301,3 +301,17 @@
 
 /* Many extra images: the strip scrolls inside its own box (about two rows) so it never takes over the panel */
 .pthwk-schematic-extra .pthwk-schematic.is-strip { max-height: 280px; overflow-y: auto; padding-right: 4px; }
+
+/* Editor: the dialog itself does not scroll, only the image picker does (wide layout). The layout
+   choices are a compact single row so the picker gets the room. */
+@container (min-width: 721px) {
+  .pthwk-panel-main.has-side { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .pthwk-panel-main.has-side > .pthwk-col { display: flex; flex-direction: column; min-height: 0; }
+  .pthwk-panel-main.has-side > .pthwk-col > * { flex: 0 0 auto; }
+  .pthwk-panel-main.has-side > .pthwk-col > .pthwk-tray-grid { flex: 1 1 0; min-height: 0; max-height: none; }
+  /* Only if the collage preview itself is taller than the dialog does the left side scroll. */
+  .pthwk-panel-main.has-side > .pthwk-col:first-child { overflow-y: auto; }
+}
+.pthwk-panel-main .pthwk-picker { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+.pthwk-panel-main .pthwk-tile { width: 64px; padding: 4px; flex: 0 0 auto; }
+.pthwk-panel-main h4 { margin: 10px 0 6px; }

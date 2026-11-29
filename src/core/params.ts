@@ -164,3 +164,29 @@ export function parseCalloutType(type: string): { templateId: string | null } | 
   if (!m) return null;
   return { templateId: m[1] ? m[1].toLowerCase() : null };
 }
+
+/** True if the note's frontmatter turns the plugin off for this note (`patchwork: false`). */
+export function isDisabledByFrontmatter(lines: string[]): boolean {
+  if (lines.length === 0 || lines[0].trim() !== "---") return false;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === "---") return false;
+    if (/^patchwork\s*:\s*(false|no|off)\s*$/i.test(lines[i])) return true;
+  }
+  return false;
+}
+
+/**
+ * Group consecutive non-solo items into runs of two or more. A solo item is never in a run and
+ * ends the one before it. Returns [start, end] index pairs (inclusive).
+ */
+export function groupRuns(solo: boolean[]): [number, number][] {
+  const runs: [number, number][] = [];
+  let start = -1;
+  const close = (end: number) => { if (start >= 0 && end - start >= 1) runs.push([start, end]); start = -1; };
+  solo.forEach((isSolo, i) => {
+    if (isSolo) { close(i - 1); return; }
+    if (start < 0) start = i;
+  });
+  close(solo.length - 1);
+  return runs;
+}

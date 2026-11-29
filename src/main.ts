@@ -4,7 +4,9 @@ import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage } from "./collage/render";
 import { closeLightbox, handleImageClick } from "./lightbox/lightbox";
 import { setDebugSink } from "./debug";
-import { DEFAULT_GALLERY_SETTINGS, describeCalloutDom, galleryField, type GallerySettings } from "./livePreview/gallery";
+import { describeCalloutDom, galleryField } from "./livePreview/gallery";
+import { DEFAULT_GALLERY_SETTINGS, type GallerySettings } from "./gallery/layout";
+import { processGalleries } from "./gallery/reading";
 
 export default class PatchworkPlugin extends Plugin {
   settings: GallerySettings = { ...DEFAULT_GALLERY_SETTINGS };
@@ -18,14 +20,31 @@ export default class PatchworkPlugin extends Plugin {
     parsed.errors.forEach((e) => console.warn(`Patchwork: default ${e}`));
     this.templates = parsed.templates;
 
-    // Collage callouts: one hook for Reading view; Live Preview renders callouts through the same
-    // renderer, so this is expected to cover it too (checked by testing).
+    // Collage callouts and Reading view galleries share Obsidian's renderer, which also builds
+    // Live Preview's callout widgets, so these post-processors cover both views.
+    const disabledFor = (frontmatter: unknown) =>
+      (frontmatter as Record<string, unknown> | undefined | null)?.patchwork === false;
     this.registerMarkdownPostProcessor((el, ctx) => {
+      if (disabledFor(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
         const stop = attachCollage(callout, this.templates);
         const child = new MarkdownRenderChild(callout);
         child.onunload = stop;
         ctx.addChild(child);
+      });
+    });
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      if (!this.settings.enabled || disabledFor(ctx.frontmatter)) return;
+      // Strict line breaks is an Obsidian editor option with no public accessor.
+      const strict = !!(this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("strictLineBreaks");
+      processGalleries(el, {
+        settings: this.settings,
+        strictLineBreaks: strict,
+        addCleanup: (host, fn) => {
+          const child = new MarkdownRenderChild(host);
+          child.onunload = fn;
+          ctx.addChild(child);
+        },
       });
     });
     setDebugSink((msg) => { this.app.vault.adapter.append("debug-log.txt", `${new Date().toISOString()} ${msg}\n`).catch(() => {}); });

@@ -190,7 +190,8 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Shared core: a layout module (pure functions: rows, template selection, crop-loss scoring, parameter parsing) with no DOM dependency, so it is unit-testable.
 - Shared UI: lightbox, template picker, image suggester.
 - Settings tab: gap, corner radius, target row height, max per row, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
-- Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds).
+- Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds). With strict line breaks on, Reading view cannot tell images on one line from images on separate lines, so any image-only paragraph of 2+ images qualifies there.
+- Reading view post-processing sees image embeds as bare `span.internal-embed` elements before Obsidian renders them (the `<img>` appears later), so detection uses the embed's `src` and the layout waits for the image to load. A paragraph containing `pw:solo` images is rebuilt in source order: galleries for the runs, plain stacked images in between.
 - Never throw out of a post-processor or CM extension. Fail by leaving the default rendering.
 
 ## 8. Graceful degradation

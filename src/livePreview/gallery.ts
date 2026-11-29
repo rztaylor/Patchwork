@@ -3,24 +3,8 @@
 import { App, TFile } from "obsidian";
 import { EditorState, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { findImageRuns, type ImageEmbed } from "../core/params";
-import { layoutRows, type RowOptions } from "../core/rows";
-
-export interface GallerySettings {
-  targetHeight: number;
-  maxPerRow: number;
-  gap: number;
-  radius: number;
-  sameLine: boolean;
-}
-
-export const DEFAULT_GALLERY_SETTINGS: GallerySettings = {
-  targetHeight: 240,
-  maxPerRow: 4,
-  gap: 6,
-  radius: 4,
-  sameLine: false,
-};
+import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
+import { mountRows, type GallerySettings, type Mounted } from "../gallery/layout";
 
 // Module-level caches so a widget that is destroyed and recreated while scrolling comes back
 // at exactly the right size. Without them the editor measures a wrong height on every
@@ -30,7 +14,7 @@ const heightCache = new Map<string, number>(); // run key -> last laid-out heigh
 let lastWidth = 0;
 
 class GalleryWidget extends WidgetType {
-  private ro?: ResizeObserver;
+  private mounted?: Mounted;
   private key: string;
 
   constructor(
@@ -53,15 +37,13 @@ class GalleryWidget extends WidgetType {
   }
 
   toDOM(view: EditorView) {
-    const s = this.settings;
     const wrap = document.createElement("div");
     wrap.className = "pthwk-gallery";
-    wrap.style.setProperty("--pthwk-gap", `${s.gap}px`);
-    wrap.style.setProperty("--pthwk-radius", `${s.radius}px`);
 
     const src = this.app.workspace.getActiveFile()?.path ?? "";
-    const paths: string[] = [];
     const aspects: number[] = [];
+    const cacheKeys: string[] = [];
+    let mounted: Mounted | undefined;
     const cells = this.embeds.map((e, i) => {
       const cell = document.createElement("div");
       cell.className = "pthwk-cell";
@@ -71,7 +53,7 @@ class GalleryWidget extends WidgetType {
       try { name = decodeURI(e.target); } catch { /* keep as written */ }
       const file = this.app.metadataCache.getFirstLinkpathDest(name, src);
       const cacheKey = file instanceof TFile ? file.path : name;
-      paths.push(cacheKey);
+      cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
       if (e.params.caption) img.dataset.pthwkCaption = e.params.caption;
@@ -81,56 +63,12 @@ class GalleryWidget extends WidgetType {
         if (img.naturalWidth && img.naturalHeight) {
           aspects[i] = img.naturalWidth / img.naturalHeight;
           aspectCache.set(cacheKey, aspects[i]);
-          schedule();
+          mounted?.relayout();
         }
       });
       cell.appendChild(img);
       return cell;
     });
-
-    let editBtn: HTMLButtonElement | undefined;
-    let lastKey = "";
-    let raf = 0;
-    const layout = (width: number) => {
-      const key = `${width}|${aspects.join(",")}`;
-      if (key === lastKey) return false; // only width or aspect changes need a relayout
-      lastKey = key;
-      const opts: RowOptions = { width, gap: s.gap, targetHeight: s.targetHeight, maxPerRow: s.maxPerRow };
-      const rows = layoutRows(aspects, opts);
-      const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
-      // Fix the height explicitly so the content can never change the block's size by itself.
-      wrap.style.height = `${total}px`;
-      wrap.replaceChildren(...rows.map((r) => {
-        const rowEl = document.createElement("div");
-        rowEl.className = "pthwk-row";
-        rowEl.style.height = `${r.height}px`;
-        r.indices.forEach((idx, j) => {
-          cells[idx].style.width = `${r.widths[j]}px`;
-          rowEl.appendChild(cells[idx]);
-        });
-        return rowEl;
-      }));
-      if (editBtn) wrap.appendChild(editBtn);
-      heightCache.set(this.key, total);
-      return true;
-    };
-    const doLayout = () => {
-      raf = 0;
-      const width = Math.floor(wrap.clientWidth);
-      if (width <= 0) return;
-      lastWidth = width;
-      if (layout(width)) view.requestMeasure();
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(doLayout); };
-
-    // Lay out synchronously, before the widget is attached, using the editor's width and any
-    // cached aspect ratios, so the first measurement is already correct.
-    const initialWidth = Math.floor(lastWidth || view.contentDOM.clientWidth);
-    if (initialWidth > 0) layout(initialWidth);
-    else wrap.replaceChildren(...cells);
-    this.ro = new ResizeObserver(schedule);
-    this.ro.observe(wrap);
-    schedule();
 
     // Clicking an image opens the lightbox (see lightbox.ts). This small button reveals the
     // plain source for editing; it is shown on hover, and always on touch devices.
@@ -145,12 +83,26 @@ class GalleryWidget extends WidgetType {
       view.dispatch({ selection: { anchor: this.from } });
       view.focus();
     });
-    editBtn = edit;
-    wrap.appendChild(edit);
+
+    // Lay out synchronously, before the widget is attached, using the editor's width and any
+    // cached aspect ratios, so the first measurement is already correct.
+    mounted = mountRows(wrap, {
+      settings: this.settings,
+      cells,
+      getAspect: (i) => aspects[i],
+      keep: [edit],
+      initialWidth: lastWidth || view.contentDOM.clientWidth,
+      onLayout: (total, width) => {
+        lastWidth = width;
+        heightCache.set(this.key, total);
+        view.requestMeasure();
+      },
+    });
+    this.mounted = mounted;
     return wrap;
   }
 
-  destroy() { this.ro?.disconnect(); }
+  destroy() { this.mounted?.dispose(); }
   ignoreEvent() { return true; }
 }
 
@@ -159,8 +111,10 @@ export function galleryField(app: App, getSettings: () => GallerySettings) {
     const ranges: Range<Decoration>[] = [];
     try {
       const settings = getSettings();
+      if (!settings.enabled) return Decoration.none;
       const lines: string[] = [];
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
+      if (isDisabledByFrontmatter(lines)) return Decoration.none;
       const sel = state.selection.ranges;
       for (const run of findImageRuns(lines, settings.sameLine)) {
         const from = state.doc.line(run.startLine + 1).from;

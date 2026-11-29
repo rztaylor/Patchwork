@@ -182,7 +182,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Output: `main.js`, `manifest.json`, `styles.css`.
 - Reading view: a Markdown post-processor (`registerMarkdownPostProcessor`). Detects image-only paragraphs with 2 or more embeds, and `callout[data-callout^="collage"]`. Re-wraps the existing rendered `<img>` elements into a layout container. Do not clone images (keep Obsidian's resolved URLs and lazy loading).
 - Live Preview: a CodeMirror 6 extension. Detect qualifying runs of consecutive image lines. Block decorations must be provided by a `StateField`, not a `ViewPlugin`. Preferred approach: replace the run with a block widget that renders the layout when the cursor is outside it, and show the plain source when the cursor is inside.
-- Live Preview collage: Live Preview callouts are probably styled lines (`div.cm-line.HyperMD-callout`) rather than a widget, in which case a CSS grid cannot span the lines. If the spike confirms this, collage uses the same block-widget approach as the auto-gallery, and the CSS-only plan is dropped.
+- Live Preview collage: the spike (2026-11-29, Obsidian 1.15.1) showed Live Preview renders a callout as one block widget (`div.cm-embed-block.cm-callout`) containing Obsidian's normal `.callout` element. Collage is therefore CSS-only in both views: a grid on the callout content, with no widget of our own.
 - Shared core: a layout module (pure functions: rows, template selection, crop-loss scoring, parameter parsing) with no DOM dependency, so it is unit-testable.
 - Shared UI: lightbox, template picker, image suggester.
 - Settings tab: gap, corner radius, target row height, max per row, final row behaviour, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
@@ -224,7 +224,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 ## 12. Milestones
 
 1. **Scaffold.** Manifest, esbuild, symlink into test vault, test vault with sample images, `.gitignore`, first commit. Also a contact sheet of the default template set for review.
-2. **Live Preview spike.** A throwaway prototype of the auto-gallery as a CM6 `StateField` block widget, plus a check of how callouts render in Live Preview. Report go/no-go on the widget approach before continuing.
+2. **Live Preview spike (done: go).** A throwaway prototype of the auto-gallery as a CM6 `StateField` block widget, plus a check of how callouts render in Live Preview. Report go/no-go on the widget approach before continuing.
 3. **Layout core.** Pure functions and unit tests: justified rows, splitting, template data, crop-loss scoring.
 4. **Collage rendering (Reading view and Live Preview).** Template CSS, callout chrome hidden, `focus` parameter, about 30 templates. Live Preview via CSS or widget depending on the spike.
 5. **Lightbox.** Desktop and mobile gestures.
@@ -240,7 +240,7 @@ v2 candidates: adjustable dividers, `span`, reorder-to-minimise-crop, caption st
 
 ## 13. Risks and open questions
 
-- **Live Preview auto-gallery** is the riskiest part. Live Preview renders each line separately, so grouping needs a CM6 widget. Fallback: auto-gallery in Reading view only, plus collage in both (if collage can be done in Live Preview at all; see section 7).
+- **Live Preview auto-gallery** was the riskiest part. The spike proved a `StateField` block widget works (rows render, clicking reveals the source, a blank line opts out). Still unchecked: light theme, narrow widths, resize handles, undo, long notes.
 - **Obsidian internals change.** A forum thread reports an older image-grid CSS snippet broke when Obsidian changed how images are wrapped. Prefer public APIs, keep DOM assumptions few and isolated, and add a visual regression test notes file.
 - **Auto-gallery surprises.** Any consecutive images now change appearance for the whole vault. Provide the global toggle, the blank-line opt-out, `pw:solo`, and per-note `patchwork: false`.
 - **Prior art.** AutoGallery (GPL-3.0, row layouts, caption parameters), Figure Layouts, Image Rows and Wraps, Drag Image Auto Arrange, Photo Row Layout, Image Grid, Simple Gallery. Borrow ideas, do not copy code. Do not fork GPL code.

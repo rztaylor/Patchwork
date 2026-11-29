@@ -1,1 +1,5 @@
 /* Patchwork styles. Filled in from milestone 4 onward. */
+
+/* SPIKE (throwaway) */
+.pthwk-spike-gallery { display: flex; gap: 6px; margin: 4px 0; }
+.pthwk-spike-gallery img { height: 160px; min-width: 0; flex: 1 1 0; object-fit: cover; border-radius: 4px; }

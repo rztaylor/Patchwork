@@ -369,7 +369,6 @@ export class EditPanel {
     actions.className = "pthwk-panel-actions";
     if (this.selected !== null) {
       const i = this.selected;
-      const file = this.fileFor(b.spans[i]);
       const row = actions.createDiv({ cls: "pthwk-actions-row" });
       row.createSpan({ cls: "pthwk-panel-sel", text: `Image ${i + 1}` });
       // Icon buttons with tooltips keep the row quiet; Remove sits alone at the far right.
@@ -383,7 +382,6 @@ export class EditPanel {
         btn.addEventListener("click", onClick);
         return btn;
       };
-      iconBtn("external-link", "Open file", () => { if (file) this.app.workspace.getLeaf("tab").openFile(file); }, { disabled: !file });
       iconBtn("crosshair", "Position", () => { this.mode = { index: i }; this.render(); },
         { title: "Position: choose which part of the picture stays visible when it is cropped" });
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));

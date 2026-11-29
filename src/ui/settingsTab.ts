@@ -1,5 +1,5 @@
 // Settings, Patchwork: every option, with changes applied live to whatever is on screen.
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, type ExtraButtonComponent, PluginSettingTab, Setting, type SliderComponent, type ToggleComponent } from "obsidian";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
 
@@ -15,15 +15,50 @@ export class PatchworkSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
 
     const heading = (name: string) => new Setting(containerEl).setName(name).setHeading();
-    const slider = (name: string, desc: string, key: NumberKey) =>
-      new Setting(containerEl).setName(name).setDesc(desc).addSlider((sl) => {
-        const [lo, hi, step] = SETTING_RANGES[key];
-        sl.setLimits(lo, hi, step).setValue(s[key]).setDynamicTooltip()
-          .onChange((v) => this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>));
+    // Each setting has Obsidian's usual reset arrow at the right: it is shown only when the value
+    // differs from the default, as in the collage popover.
+    const slider = (name: string, desc: string, key: NumberKey) => {
+      const [lo, hi, step] = SETTING_RANGES[key];
+      const setting = new Setting(containerEl).setName(name).setDesc(desc);
+      let sliderEl: SliderComponent | undefined;
+      let resetEl: ExtraButtonComponent | undefined;
+      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      setting.addSlider((sl) => {
+        sliderEl = sl;
+        sl.setLimits(lo, hi, step).setValue(s[key]).setDynamicTooltip().onChange((v) => {
+          this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
+          sync();
+        });
       });
-    const toggle = (name: string, desc: string, key: BooleanKey) =>
-      new Setting(containerEl).setName(name).setDesc(desc).addToggle((t) =>
-        t.setValue(s[key]).onChange((v) => this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>)));
+      setting.addExtraButton((b) => {
+        resetEl = b;
+        b.setIcon("rotate-ccw").setTooltip("Reset to default").onClick(() => {
+          this.plugin.updateSettings({ [key]: DEFAULT_SETTINGS[key] } as Partial<PatchworkSettings>);
+          sliderEl?.setValue(DEFAULT_SETTINGS[key]);
+          sync();
+        });
+      });
+      sync();
+    };
+    const toggle = (name: string, desc: string, key: BooleanKey) => {
+      const setting = new Setting(containerEl).setName(name).setDesc(desc);
+      let toggleEl: ToggleComponent | undefined;
+      let resetEl: ExtraButtonComponent | undefined;
+      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      setting.addToggle((t) => {
+        toggleEl = t;
+        t.setValue(s[key]).onChange((v) => { this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>); sync(); });
+      });
+      setting.addExtraButton((b) => {
+        resetEl = b;
+        b.setIcon("rotate-ccw").setTooltip("Reset to default").onClick(() => {
+          this.plugin.updateSettings({ [key]: DEFAULT_SETTINGS[key] } as Partial<PatchworkSettings>);
+          toggleEl?.setValue(DEFAULT_SETTINGS[key]);
+          sync();
+        });
+      });
+      sync();
+    };
 
     heading("Auto-gallery");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");

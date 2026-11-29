@@ -294,3 +294,6 @@
 .pthwk-gallery-inner > .pthwk-row { width: 100%; }
 .pthwk-gallery-inner .pthwk-slot { flex: 0 0 auto; height: 100%; }
 .pthwk-gallery-inner .pthwk-slot-num, .pthwk-gallery-inner .pthwk-slot-x { zoom: calc(1 / var(--pthwk-fit, 1)); }
+
+/* Settings tab: keep the reset arrow's space when hidden so sliders do not shift as it appears */
+.setting-item .extra-setting-button.pthwk-hidden { display: flex; visibility: hidden; }

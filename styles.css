@@ -301,3 +301,7 @@
 .pthwk-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; }
 .pthwk-icon-btn .svg-icon { width: 16px; height: 16px; }
 .pthwk-icon-end { margin-left: auto; }
+
+/* Extra images past a collage's ninth: room around the explanation */
+.pthwk-schematic-extra { margin-top: 20px; }
+.pthwk-schematic-extra .pthwk-panel-hint { margin-bottom: 12px; line-height: 1.5; }

@@ -221,3 +221,23 @@
 .pthwk-add-tile.is-disabled { cursor: default; opacity: .6; }
 .pthwk-imgtile { min-width: 0; }
 .pthwk-imgname { display: block; max-width: 100%; }
+
+/* Position view and caption */
+.pthwk-panel-actions { flex-direction: column; align-items: stretch; }
+.pthwk-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pthwk-caption { flex: 1; min-width: 200px; }
+.pthwk-spacer { flex: 1; }
+.pthwk-focus-frame {
+  position: relative; width: min(100%, 560px); margin: 12px auto 8px; overflow: hidden; cursor: grab;
+  border-radius: var(--radius-m); background: var(--background-modifier-border); touch-action: none; outline-offset: 2px;
+}
+.pthwk-focus-frame.is-dragging { cursor: grabbing; }
+.pthwk-focus-frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+.pthwk-focus-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px));
+}
+.pthwk-focus-readout { text-align: center; }
+.pthwk-panel-actions > button { align-self: flex-start; }

@@ -59,8 +59,6 @@ class GalleryWidget extends WidgetType {
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
       if (e.params.caption) img.dataset.pthwkCaption = e.params.caption;
-      const f = e.params.focus;
-      if (f) img.style.objectPosition = `${f.x}% ${f.y}%`;
       img.addEventListener("load", () => {
         if (img.naturalWidth && img.naturalHeight) {
           aspects[i] = img.naturalWidth / img.naturalHeight;
@@ -85,6 +83,7 @@ class GalleryWidget extends WidgetType {
       settings: this.settings,
       cells,
       getAspect: (i) => aspects[i],
+      getFocus: (i) => this.embeds[i].params.focus,
       keep: [toolbar],
       initialWidth: lastWidth || view.contentDOM.clientWidth,
       onLayout: (total, width) => {

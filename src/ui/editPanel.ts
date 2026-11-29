@@ -5,10 +5,11 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, swapEmbeds, withTemplateId } from "../core/edit";
+import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
-import { resolveTemplate, type Template } from "../core/templates";
+import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import type { GallerySettings } from "../gallery/layout";
 import { discardImages, saveNewImage } from "./attachments";
 import { enableDrag } from "./dragSwap";
@@ -39,6 +40,7 @@ export class EditPanel {
   private pos: number;
   private selected: number | null = null;
   private cleanups: (() => void)[] = [];
+  private mode: { index: number } | null = null; // set while positioning one image
   private trayQuery = "";
   private trayFilter: TrayFilter = "all";
   private trayList: TFile[] = [];
@@ -283,7 +285,11 @@ export class EditPanel {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(); return; }
+    if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      if (this.mode) { this.mode = null; this.render(); } else this.close();
+      return;
+    }
     if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       const b = this.read();
       if (!b) return;
@@ -305,6 +311,8 @@ export class EditPanel {
     const b = this.read();
     if (!b) { this.close(); return; }
     if (this.selected !== null && this.selected >= b.spans.length) this.selected = null;
+    if (this.mode && this.mode.index >= b.spans.length) this.mode = null;
+    if (this.mode) { this.renderPositionView(b, this.mode.index); return; }
 
     const head = doc.createElement("div");
     head.className = "pthwk-panel-head";
@@ -338,21 +346,37 @@ export class EditPanel {
     if (this.selected !== null) {
       const i = this.selected;
       const file = this.fileFor(b.spans[i]);
-      actions.createSpan({ cls: "pthwk-panel-sel", text: `Image ${i + 1}` });
-      const open = actions.createEl("button", { text: "Open file" });
+      const row = actions.createDiv({ cls: "pthwk-actions-row" });
+      row.createSpan({ cls: "pthwk-panel-sel", text: `Image ${i + 1}` });
+      const open = row.createEl("button", { text: "Open file" });
       open.disabled = !file;
       open.addEventListener("click", () => { if (file) this.app.workspace.getLeaf("tab").openFile(file); });
+      const focusBtn = row.createEl("button", { text: "Position…" });
+      focusBtn.title = "Choose which part of the picture stays visible when it is cropped";
+      focusBtn.addEventListener("click", () => { this.mode = { index: i }; this.render(); });
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
-      const replace = actions.createEl("button", { text: "Replace from your device…" });
+      const replace = row.createEl("button", { text: "Replace from your device…" });
       replace.title = "Pick an image from your computer or phone. You can also paste an image to replace this one.";
       replace.addEventListener("click", () => replaceInput.click());
-      actions.append(replaceInput);
-      const rm = actions.createEl("button", { text: "Remove", cls: "mod-warning" });
+      row.append(replaceInput);
+      const rm = row.createEl("button", { text: "Remove", cls: "mod-warning" });
       rm.disabled = b.spans.length <= MIN_IMAGES;
       rm.title = rm.disabled ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)";
       rm.addEventListener("click", () => this.remove(i));
+      // Caption: saved when you press Enter or leave the field.
+      const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
+      const cap = capRow.createEl("input", { type: "text", placeholder: "Caption (shown in the lightbox)" });
+      cap.addClass("pthwk-caption");
+      cap.value = b.spans[i].embed.params.caption ?? "";
+      const saveCaption = () => {
+        const next = cap.value.trim();
+        if (next === (b.spans[i].embed.params.caption ?? "")) return;
+        this.edit((t) => setCaptionOnEmbed(t, i, next || null));
+      };
+      cap.addEventListener("change", saveCaption);
+      cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first, then pick or paste a picture, to replace it." });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: "Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first to replace it, set its caption, or choose which part of it stays visible." });
     }
 
     const main = doc.createElement("div");
@@ -484,7 +508,148 @@ export class EditPanel {
     }));
   }
 
-  private slot(b: Block, i: number): HTMLElement {
+  /** Shape (width / height) of image i's cell: its template cell in a collage, 3:2 for a gallery row. */
+  private cellAspectFor(b: Block, i: number): number {
+    if (b.kind !== "collage") return 1.5;
+    const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
+    const t = resolveTemplate(b.templateId, aspects, this.templates).template;
+    return t && i < t.count ? cellAspects(t)[i] : 1.5;
+  }
+
+  /**
+   * Drag the picture inside a frame the shape of its slot to choose what stays visible. The result
+   * is stored as the focal point (the picture point at the frame's centre), so it still works if the
+   * template, the image count or the window changes. One drag is one undo step.
+   */
+  private renderPositionView(b: Block, i: number): void {
+    const doc = this.el.ownerDocument;
+    const span = b.spans[i];
+    const file = this.fileFor(span);
+    const ca = this.cellAspectFor(b, i);
+
+    const head = doc.createElement("div");
+    head.className = "pthwk-panel-head";
+    const back = head.createEl("button", { cls: "pthwk-tb-btn" });
+    back.type = "button"; back.title = "Back"; back.setAttribute("aria-label", "Back");
+    setIcon(back, "arrow-left");
+    back.addEventListener("click", () => { this.mode = null; this.render(); });
+    head.createDiv({ cls: "pthwk-panel-title", text: `Position image ${i + 1}` });
+    const ico = (icon: string, label: string, fn: () => void) => {
+      const x = head.createEl("button", { cls: "pthwk-tb-btn" });
+      x.type = "button"; x.title = label; x.setAttribute("aria-label", label);
+      setIcon(x, icon);
+      x.addEventListener("click", fn);
+    };
+    ico("undo-2", "Undo", () => this.history("undo"));
+    ico("redo-2", "Redo", () => this.history("redo"));
+    ico("x", "Close", () => this.close());
+
+    const main = doc.createElement("div");
+    main.className = "pthwk-panel-main";
+    main.createDiv({ cls: "pthwk-panel-hint", text: "Drag the picture, or use the arrow keys, to choose which part stays visible when it is cropped. The same part stays in view if you change the layout." });
+    const frame = main.createDiv({ cls: "pthwk-focus-frame" });
+    frame.style.aspectRatio = String(ca);
+    frame.tabIndex = 0;
+    const img = frame.createEl("img");
+    img.draggable = false;
+    img.alt = "";
+    if (file) img.src = this.app.vault.getResourcePath(file);
+    frame.createDiv({ cls: "pthwk-focus-grid" });
+    const readout = main.createDiv({ cls: "pthwk-panel-hint pthwk-focus-readout" });
+
+    const current: Point | undefined = span.embed.params.focus;
+    let pos: Point = { x: 50, y: 50 };
+    const ia = () => img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : this.aspects.get(span.embed.target) ?? NaN;
+    const show = () => {
+      img.style.objectPosition = `${pos.x}% ${pos.y}%`;
+      const a = ia();
+      if (!Number.isFinite(a)) { readout.setText(""); return; }
+      const f = positionToFocus(pos, a, ca);
+      readout.setText(`Focus point: ${Math.round(f.x)}% across, ${Math.round(f.y)}% down` + (current ? "" : " (centred)"));
+    };
+    const init = () => {
+      const a = ia();
+      if (Number.isFinite(a)) this.aspects.set(span.embed.target, a);
+      pos = current && Number.isFinite(a) ? focusToPosition(current, a, ca) : { x: 50, y: 50 };
+      show();
+    };
+    if (img.complete && img.naturalWidth) init();
+    img.addEventListener("load", init);
+
+    const overflow = (): Point => {
+      const a = ia();
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      if (!Number.isFinite(a) || !fw || !fh) return { x: 0, y: 0 };
+      if (a > ca) return { x: fh * a - fw, y: 0 };
+      return { x: 0, y: fw / a - fh };
+    };
+    const commit = () => {
+      const a = ia();
+      if (!Number.isFinite(a)) return;
+      const next = formatFocus(positionToFocus(pos, a, ca));
+      const had = current ? formatFocus(current) : "50,50";
+      if (next === had) return;
+      this.edit((t) => setParamOnEmbed(t, i, "focus", next === "50,50" ? null : next));
+    };
+
+    // Dragging
+    let start: { x: number; y: number; p: Point } | null = null;
+    frame.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      frame.setPointerCapture(e.pointerId);
+      start = { x: e.clientX, y: e.clientY, p: { ...pos } };
+      frame.classList.add("is-dragging");
+    });
+    frame.addEventListener("pointermove", (e) => {
+      if (!start) return;
+      const o = overflow();
+      pos = { x: dragPosition(start.p.x, e.clientX - start.x, o.x), y: dragPosition(start.p.y, e.clientY - start.y, o.y) };
+      show();
+    });
+    const end = (e: PointerEvent) => {
+      if (!start) return;
+      start = null;
+      frame.classList.remove("is-dragging");
+      if (frame.hasPointerCapture(e.pointerId)) frame.releasePointerCapture(e.pointerId);
+      commit();
+    };
+    frame.addEventListener("pointerup", end);
+    frame.addEventListener("pointercancel", end);
+
+    // Arrow keys nudge the picture; the result is saved a moment after the last key press.
+    let timer = 0;
+    frame.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 8 : 2;
+      const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+      const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+      if (!dx && !dy) return;
+      e.preventDefault(); e.stopPropagation();
+      const o = overflow();
+      pos = { x: o.x > 0 ? Math.min(100, Math.max(0, pos.x + dx)) : pos.x, y: o.y > 0 ? Math.min(100, Math.max(0, pos.y + dy)) : pos.y };
+      show();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(commit, 350);
+    });
+    this.cleanups.push(() => window.clearTimeout(timer));
+
+    const reset = () => { if (current) this.edit((t) => setParamOnEmbed(t, i, "focus", null)); else { pos = { x: 50, y: 50 }; show(); } };
+    frame.addEventListener("dblclick", reset);
+
+    const footer = doc.createElement("div");
+    footer.className = "pthwk-panel-footer";
+    const actions = footer.createDiv({ cls: "pthwk-panel-actions" });
+    const resetBtn = actions.createEl("button", { text: "Reset to centre" });
+    resetBtn.disabled = !current;
+    resetBtn.addEventListener("click", reset);
+    footer.createDiv({ cls: "pthwk-spacer" });
+    const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
+    done.addEventListener("click", () => { this.mode = null; this.render(); });
+
+    this.body.replaceChildren(head, main, footer);
+    frame.focus({ preventScroll: true });
+  }
+
+  private slot(b: Block, i: number, cellAspect = 1): HTMLElement {
     const doc = this.el.ownerDocument;
     const s = doc.createElement("div");
     s.className = "pthwk-slot" + (this.selected === i ? " is-selected" : "");
@@ -495,11 +660,19 @@ export class EditPanel {
     img.draggable = false;
     img.alt = "";
     if (file) img.src = this.app.vault.getResourcePath(file);
-    const f = span.embed.params.focus;
-    if (f) img.style.objectPosition = `${f.x}% ${f.y}%`;
+    // Show the crop this slot really gets: the focal point converted for the slot's shape.
+    const focus = span.embed.params.focus;
+    const place = () => {
+      const ia = this.aspects.get(span.embed.target);
+      if (focus && ia) {
+        const pos = focusToPosition(focus, ia, cellAspect);
+        img.style.objectPosition = `${pos.x}% ${pos.y}%`;
+      }
+    };
     img.addEventListener("load", () => {
-      if (img.naturalWidth && img.naturalHeight) this.aspects.set(span.embed.target, img.naturalWidth / img.naturalHeight);
+      if (img.naturalWidth && img.naturalHeight) { this.aspects.set(span.embed.target, img.naturalWidth / img.naturalHeight); place(); }
     });
+    place();
     s.append(img);
     s.createSpan({ cls: "pthwk-slot-num", text: String(i + 1) });
     const rm = s.createEl("button", { cls: "pthwk-slot-x" });
@@ -528,8 +701,9 @@ export class EditPanel {
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
+    const cellAspect = cellAspects(t);
     for (let i = 0; i < t.count && i < b.spans.length; i++) {
-      const s = this.slot(b, i);
+      const s = this.slot(b, i, cellAspect[i]);
       s.style.gridArea = LETTERS[i];
       grid.append(s);
     }

@@ -2,7 +2,8 @@
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
 import { parseAlt, parseCalloutType } from "../core/params";
-import { resolveTemplate, type Template } from "../core/templates";
+import { focusToPosition } from "../core/focus";
+import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 
@@ -77,8 +78,13 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       const cell = document.createElement("div");
       cell.className = "pthwk-collage-cell";
       cell.style.gridArea = LETTERS[i];
+      // The focal point is converted per cell from the image's and the cell's shapes. Until the image
+      // has loaded its shape is unknown (it re-renders on load), so it stays centred.
       const focus = parseAlt(host.getAttribute("alt") ?? img.alt ?? "").focus;
-      img.style.objectPosition = focus ? `${focus.x}% ${focus.y}%` : "";
+      if (focus && Number.isFinite(aspects[i])) {
+        const pos = focusToPosition(focus, aspects[i], cellAspects(t)[i]);
+        img.style.objectPosition = `${pos.x}% ${pos.y}%`;
+      } else img.style.objectPosition = "";
       cell.appendChild(host);
       grid.appendChild(cell);
     });

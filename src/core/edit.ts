@@ -166,3 +166,38 @@ export function appendEmbed(text: string, newEmbed: string): string {
   const prefix = /^\s*>/.test(lastLine) ? "> " : "";
   return `${text}\n${prefix}${newEmbed}`;
 }
+
+/** Keep a caption to one line without characters that would break the embed's syntax. */
+export function cleanCaption(caption: string): string {
+  return caption.replace(/[\r\n|\[\]]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+const NOT_CAPTION = /^(pw:|\d+(x\d+)?$)/i;
+
+/**
+ * Set, change or clear (null or empty) an embed's caption: the first text segment that is neither a
+ * `pw:` parameter nor a width. The link itself is never touched.
+ */
+export function setEmbedCaption(embed: string, caption: string | null): string {
+  const text = caption === null ? "" : cleanCaption(caption);
+  const apply = (segments: string[]): string[] => {
+    const i = segments.findIndex((seg) => seg.trim() !== "" && !NOT_CAPTION.test(seg.trim()));
+    const rest = i === -1 ? segments.filter((seg) => seg.trim() !== "") : segments.filter((_, k) => k !== i && segments[k].trim() !== "");
+    return text ? [text, ...rest] : rest;
+  };
+  const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
+  if (wiki) {
+    const next = apply(wiki[2] ? wiki[2].slice(1).split("|") : []);
+    return `![[${wiki[1]}${next.length ? "|" + next.join("|") : ""}]]`;
+  }
+  const md = /^!\[([^\]]*)\]\(([\s\S]*)\)$/.exec(embed);
+  if (md) return `![${apply(md[1] ? md[1].split("|") : []).join("|")}](${md[2]})`;
+  return embed;
+}
+
+/** Apply setEmbedCaption to the i-th image embed of a block of text. */
+export function setCaptionOnEmbed(text: string, i: number, caption: string | null): string {
+  const spans = findEmbedSpans(text);
+  if (i < 0 || i >= spans.length) return text;
+  return text.slice(0, spans[i].from) + setEmbedCaption(spans[i].text, caption) + text.slice(spans[i].to);
+}

@@ -109,9 +109,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     const cell = document.createElement("div");
     cell.className = "pthwk-cell";
     cell.appendChild(u.host);
-    const f = u.params.focus;
     const wire = (img: HTMLImageElement) => {
-      if (f) img.style.objectPosition = `${f.x}% ${f.y}%`;
       if (u.params.caption) img.dataset.pthwkCaption = u.params.caption;
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", () => mountedRef.relayout?.(), { once: true });
     };
@@ -133,6 +131,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     settings: ctx.settings,
     cells,
     getAspect: (i) => aspectOf(units[i]),
+    getFocus: (i) => units[i].params.focus,
     hideUntilLaidOut: true,
   });
   mountedRef.relayout = mounted.relayout;

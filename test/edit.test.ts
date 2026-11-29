@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, collageToGallery, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -151,4 +151,30 @@ test("appending to a collage then fitting its template switches an explicit temp
   const out = fitTemplateToCount(appendEmbed("> [!collage-3b]\n> ![[a]]\n> ![[b]]\n> ![[c]]", "![[d.jpg]]"), counts);
   assert.equal(out.split("\n")[0], "> [!collage]");
   assert.equal(out.split("\n").length, 5);
+});
+
+test("setEmbedCaption adds, changes and clears the caption without touching the link or parameters", () => {
+  assert.equal(setEmbedCaption("![[a.jpg]]", "Harbour"), "![[a.jpg|Harbour]]");
+  assert.equal(setEmbedCaption("![[a.jpg|pw:focus=1,2]]", "Harbour"), "![[a.jpg|Harbour|pw:focus=1,2]]");
+  assert.equal(setEmbedCaption("![[a.jpg|Old|pw:focus=1,2]]", "New"), "![[a.jpg|New|pw:focus=1,2]]");
+  assert.equal(setEmbedCaption("![[a.jpg|Old|pw:focus=1,2]]", ""), "![[a.jpg|pw:focus=1,2]]");
+  assert.equal(setEmbedCaption("![[a.jpg|Old]]", null), "![[a.jpg]]");
+  assert.equal(setEmbedCaption("![[a.jpg|200]]", "Cap"), "![[a.jpg|Cap|200]]"); // keeps Obsidian's width
+});
+
+test("setEmbedCaption on a Markdown image uses the alt text", () => {
+  assert.equal(setEmbedCaption("![](a.png)", "Cap"), "![Cap](a.png)");
+  assert.equal(setEmbedCaption("![Old|pw:focus=1,2](a.png)", "New"), "![New|pw:focus=1,2](a.png)");
+});
+
+test("cleanCaption removes characters that would break the embed", () => {
+  assert.equal(cleanCaption("a | b [c]\n d"), "a b c d");
+  assert.equal(setEmbedCaption("![[a.jpg]]", "x | y"), "![[a.jpg|x y]]");
+});
+
+test("setCaptionOnEmbed edits one embed in a block", () => {
+  assert.equal(
+    setCaptionOnEmbed("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, "Second"),
+    "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg|Second]]",
+  );
 });

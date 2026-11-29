@@ -1,5 +1,6 @@
 // Shared DOM side of the auto-gallery: lays cells out as justified rows inside a wrapper and keeps
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
+import { focusToPosition, type Point } from "../core/focus";
 import { layoutRows } from "../core/rows";
 
 export interface GallerySettings {
@@ -32,6 +33,8 @@ export interface MountOptions {
   initialWidth?: number;
   /** Elements to keep appended to the wrapper after every layout (e.g. the edit button). */
   keep?: HTMLElement[];
+  /** Focal point of image i (`pw:focus`), if it has one. Applied per cell once the cell's shape is known. */
+  getFocus?: (i: number) => Point | undefined;
   /** Hide the wrapper until the first real layout (avoids a flash of full-size images). */
   hideUntilLaidOut?: boolean;
   onLayout?: (totalHeight: number, width: number) => void;
@@ -64,6 +67,15 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
         r.indices.forEach((idx, j) => {
           o.cells[idx].style.width = `${r.widths[j]}px`;
           rowEl.appendChild(o.cells[idx]);
+          // A row that hit the height cap crops its images; keep each focal point in view.
+          const focus = o.getFocus?.(idx);
+          const img = o.cells[idx].querySelector("img");
+          if (img) {
+            if (focus && Number.isFinite(aspects[idx])) {
+              const pos = focusToPosition(focus, aspects[idx], r.widths[j] / r.height);
+              img.style.objectPosition = `${pos.x}% ${pos.y}%`;
+            } else img.style.objectPosition = "";
+          }
         });
         return rowEl;
       }),

@@ -1,5 +1,5 @@
 // The small settings popover opened from a block's toolbar.
-//  - A collage: its own overrides of the plugin defaults (gap, corner radius, fit), written to the note,
+//  - A collage: its own overrides of the plugin defaults (gap, corner radius, height), written to the note,
 //    with a reset beside each value and one button to return the whole collage to the defaults.
 //  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
 //    gallery on its own, convert it to a collage in the editor.
@@ -8,7 +8,7 @@ import { type CollageOverrides } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
-import type { SettingsRequest } from "./editBridge";
+import { refFromCollage, type SettingsRequest } from "./editBridge";
 
 type NumberKey = keyof typeof SETTING_RANGES;
 
@@ -29,6 +29,19 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   const pos = o.pos;
   const perCollage = o.kind === "collage" && view !== undefined && pos !== undefined;
   let own: CollageOverrides = perCollage ? readOverrides(view, pos) : {};
+  /**
+   * The collage's grid as it is on screen now. Saving a change redraws the block, which replaces the
+   * element the popover was opened from, so look it up again by its position in the note.
+   */
+  const liveGrid = (): HTMLElement | undefined => {
+    if (view && pos !== undefined) {
+      for (const g of Array.from(view.dom.querySelectorAll<HTMLElement>(".pthwk-collage"))) {
+        const callout = g.closest<HTMLElement>(".callout");
+        if (callout && refFromCollage(callout)?.pos === pos) return g;
+      }
+    }
+    return o.blockEl?.isConnected ? o.blockEl : undefined;
+  };
   const hasOverrides = () => Object.keys(own).length > 0;
 
   /**
@@ -53,7 +66,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
       // Preview while dragging: gap and radius are CSS variables; height rescales the grid's shape.
       const preview = (v: number | null) => {
-        const g = o.blockEl;
+        const g = liveGrid();
         if (!g) return;
         if (ownKey === "height") {
           const base = Number(g.dataset.baseAspect);
@@ -118,10 +131,11 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       revertBtn.setAttribute("aria-label", "Reset to plugin defaults");
       revertBtn.addEventListener("click", () => {
         clearOverrides(view!, pos!);
-        o.blockEl?.style.removeProperty("--pthwk-collage-gap");
-        o.blockEl?.style.removeProperty("--pthwk-collage-radius");
-        const base = Number(o.blockEl?.dataset.baseAspect);
-        if (o.blockEl && base > 0) o.blockEl.style.aspectRatio = String(base / plugin.settings.collageHeight);
+        const g = liveGrid();
+        g?.style.removeProperty("--pthwk-collage-gap");
+        g?.style.removeProperty("--pthwk-collage-radius");
+        const base = Number(g?.dataset.baseAspect);
+        if (g && base > 0) g.style.aspectRatio = String(base / plugin.settings.collageHeight);
         refresh();
       });
     } else if (o.kind === "gallery") {

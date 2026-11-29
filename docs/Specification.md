@@ -93,7 +93,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 
 | Param | Meaning |
 |---|---|
-| `pw:focus=x,y` | Focal point as percentages (0 to 100). Sets `object-position` for cropping. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). |
+| `pw:focus=x,y` | Focal point: the point of the image (percentages, 0 to 100) that should stay in view when a cell crops it. For each cell the renderer works out the crop position that centres that point as far as the crop allows (from the image and cell shapes), so the subject stays framed when the template, the image count or the window changes. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). Set by dragging the image in the editor, which stores the point at the centre of the frame. |
 | `pw:crop=16:9` | Force this image's cell crop ratio in auto-gallery rows. |
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
 | `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
@@ -167,18 +167,34 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Modal: choose image count, show thumbnails of that count's templates (rendered from the same CSS with placeholders), pick one, then pick images from the vault (fuzzy file suggester; multi-select if possible; also use the images currently selected or already in the note when relevant).
 - Writes the callout block at the cursor. Works on mobile.
 
-### 6.3 Editing an existing collage (Live Preview)
-- Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to the note with `EditorView.findFromDOM` and `posAtDOM`, which returns the callout's header line. Every edit is one editor transaction that rewrites the block's text, so it is a single undo step. All text rewriting lives in pure, tested helpers (`src/core/edit.ts`): change template id, swap or move or remove an image embed, set or clear a `pw:` parameter. The UI only chooses which action to apply.
-- Hover button: change layout (reopens the thumbnail picker; images reflow in order; extras are not deleted).
-- Drag one cell onto another to swap. Writes the new line order via the editor API. Desktop only.
-- Tap one cell then tap another to swap. Works on touch devices.
-- Drag the divider between cells to adjust column/row proportions (v2). Stored as an optional parameter on the first image, e.g. `pw:cols=60,40`.
-- Context actions per image: set focus point, open file, remove.
+### 6.3 Editing collages and galleries (Live Preview)
+
+Two ways to edit, and the visual one only writes the same markdown the first one edits by hand:
+1. **Source:** change the order of the lines, or the callout type that selects the template.
+2. **Visual:** a small toolbar on each gallery and collage, then a floating editor panel.
+
+Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to the note with `EditorView.findFromDOM` and `posAtDOM`, which returns the callout's header line. Every edit is one editor transaction that rewrites the block's text, so it is a single undo step. All text rewriting lives in pure, tested helpers (`src/core/edit.ts`): change template id, swap or move or remove an image embed, set or clear a `pw:` parameter. The UI only chooses which action to apply. The panel tracks its block through document changes by mapping its position, so it survives the block being re-rendered.
+
+**Toolbar.** Three small icon buttons at a corner of each block: Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
+
+**Editor panel** (floating, non-modal, so the real block updates live behind it; a full-screen sheet on phones):
+- A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
+- Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
+- Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point, edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
+- Focus point: drag the image inside a frame the shape of its slot; arrow keys nudge, double-click resets. Stores the point at the frame centre.
+- The image count is derived from the images: `+` adds a slot and `x` removes one, and the layout strip shows only templates for that count. This avoids count mismatches inside the editor. A collage needs at least 2 images.
+- Layout strip (collage): thumbnails of the templates for the current count, plus Auto.
+- Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images work as in Insert collage.
+- Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
 
 ### 6.4 Auto-gallery editing
-- Editing the order in source stays possible, but in practice it is close to unusable: in Live Preview a gallery is one block, so the user must reveal the source and move lines by hand, and Obsidian's own image drag can scramble lines (seen in the test vault: an image ended up appended to another image's line).
-- **Open design problem (raised during milestone 4, tracked as ticket PAT-2).** We need a good reorder interface that works within the limits of Obsidian's hybrid editor/preview, on desktop and touch, shared with collage swapping (6.3) where possible. Candidates to evaluate: hover or long-press handles on each image, drag within the gallery, tap one image then another to swap, a temporary "reorder mode" toggle, and a command that moves the selected image left or right. Whatever is chosen must only change the order of the lines (never link text), work with undo, and not disturb scrolling or cursor placement.
-- Reading view is expected to stay read-only.
+- Reordering uses the editor panel (6.3), shared with collage swapping, which resolves the problem of Live Preview making in-place reordering close to impossible (Obsidian's own image drag also scrambled lines in the test vault). Source editing stays possible. Tracked as ticket PAT-2.
+- Reading view stays read-only.
+
+### 6.5 Settings
+- Standard Obsidian settings tab (Settings, Patchwork), plus a small popover from the toolbar's Settings button with the common options and a "More settings" link. Changes apply live to every gallery and collage on screen. The popover also has a per-note switch that writes `patchwork: false`.
+- Options: corner radius, gap (separate values for galleries and collages), target row height, maximum per row, caption display, lightbox on or off, auto-gallery on or off, same-line detection, template import and export.
+- Per-block overrides (for example one collage with a different gap) need new syntax in the note, so they are not in the first version.
 
 ## 7. Architecture
 

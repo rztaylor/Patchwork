@@ -82,7 +82,16 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   const build = () => {
     el.replaceChildren();
-    el.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
+    const head = el.createDiv({ cls: "pthwk-popover-head" });
+    head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
+    const more = head.createEl("a", { cls: "pthwk-pop-more", text: "Plugin settings", href: "#" });
+    more.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      close();
+      // Opening a specific settings tab has no public API; if it is unavailable nothing happens.
+      const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
+      try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
+    });
 
     if (perCollage) {
       el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to this collage only. Anything you don't change follows the plugin defaults." });
@@ -128,13 +137,6 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       check("Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
     }
-    const more = el.createEl("button", { cls: "pthwk-pop-more", text: "Plugin settings…" });
-    more.addEventListener("click", () => {
-      close();
-      // Opening a specific settings tab has no public API; if it is unavailable nothing happens.
-      const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
-      try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
-    });
   };
 
   /** Re-read this collage's overrides from the note and redraw (after a write). */

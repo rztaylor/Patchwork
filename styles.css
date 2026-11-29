@@ -235,7 +235,7 @@
 .pthwk-caption { flex: 1; min-width: 200px; }
 .pthwk-spacer { flex: 1; }
 .pthwk-focus-frame {
-  position: relative; width: min(100%, 560px); margin: 12px auto 8px; overflow: hidden; cursor: grab;
+  position: relative; width: min(100%, 560px, calc(var(--pthwk-frame-aspect, 1.5) * 52vh)); margin: 12px auto 8px; overflow: hidden; cursor: grab;
   border-radius: var(--radius-m); background: var(--background-modifier-border); touch-action: none; outline-offset: 2px;
 }
 .pthwk-focus-frame.is-dragging { cursor: grabbing; }
@@ -287,3 +287,10 @@
 
 /* Keep the footer the same height whether or not an image is selected, so selecting never resizes the preview above it. */
 .pthwk-panel-footer .pthwk-panel-actions { min-height: 76px; justify-content: center; }
+
+/* Gallery editor preview: real rows at the page width, scaled to fit the column */
+.pthwk-gallery-preview { display: block; }
+.pthwk-gallery-inner { zoom: var(--pthwk-fit, 1); }
+.pthwk-gallery-inner > .pthwk-row { width: 100%; }
+.pthwk-gallery-inner .pthwk-slot { flex: 0 0 auto; height: 100%; }
+.pthwk-gallery-inner .pthwk-slot-num, .pthwk-gallery-inner .pthwk-slot-x { zoom: calc(1 / var(--pthwk-fit, 1)); }

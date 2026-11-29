@@ -11,6 +11,7 @@ import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
 import { layoutRows } from "../core/rows";
+import { mountRows, type Mounted } from "../gallery/layout";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
@@ -569,6 +570,7 @@ export class EditPanel {
     main.createDiv({ cls: "pthwk-panel-hint", text: "Drag the picture, or use the arrow keys, to choose which part stays visible when it is cropped. The same part stays in view if you change the layout." });
     const frame = main.createDiv({ cls: "pthwk-focus-frame" });
     frame.style.aspectRatio = String(ca);
+    frame.style.setProperty("--pthwk-frame-aspect", String(ca));
     frame.tabIndex = 0;
     const img = frame.createEl("img");
     img.draggable = false;
@@ -750,10 +752,35 @@ export class EditPanel {
 
   private gallerySchematic(b: Block): HTMLElement {
     const wrap = this.el.ownerDocument.createElement("div");
-    wrap.className = "pthwk-schematic is-strip";
-    b.spans.forEach((_, i) => wrap.append(this.slot(b, i)));
+    wrap.className = "pthwk-schematic pthwk-gallery-preview";
+    // The same justified rows as the page: lay them out at the note's real width, then scale the whole
+    // thing down to fit this column, so tile shapes and crops match what the gallery will look like.
+    const doc = this.el.ownerDocument;
+    const pageWidth = Math.floor(this.view.contentDOM.clientWidth) || GALLERY_PREVIEW_WIDTH;
+    const inner = doc.createElement("div");
+    inner.className = "pthwk-gallery-inner";
+    inner.style.width = `${pageWidth}px`;
+    const slots = b.spans.map((_, i) => this.slot(b, i));
+    this.galleryMounted?.dispose();
+    this.galleryMounted = mountRows(inner, {
+      settings: this.getSettings(),
+      cells: slots,
+      getAspect: (i) => this.aspects.get(b.spans[i].embed.target) ?? NaN,
+      getFocus: (i) => b.spans[i].embed.params.focus,
+      initialWidth: pageWidth,
+    });
+    wrap.append(inner);
+    const fit = () => {
+      const w = wrap.clientWidth;
+      if (w > 0) inner.style.setProperty("--pthwk-fit", String(Math.min(1, w / pageWidth)));
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(wrap);
+    this.cleanups.push(() => ro.disconnect());
     return wrap;
   }
+
+  private galleryMounted?: Mounted;
 }
 
 /** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */

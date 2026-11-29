@@ -296,3 +296,8 @@
 
 /* Settings tab: keep the reset arrow's space when hidden so sliders do not shift as it appears */
 .setting-item .extra-setting-button.pthwk-hidden { display: flex; visibility: hidden; }
+
+/* Selected-image actions: compact icon buttons, Remove alone at the far right */
+.pthwk-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; }
+.pthwk-icon-btn .svg-icon { width: 16px; height: 16px; }
+.pthwk-icon-end { margin-left: auto; }

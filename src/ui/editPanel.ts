@@ -372,30 +372,40 @@ export class EditPanel {
       const file = this.fileFor(b.spans[i]);
       const row = actions.createDiv({ cls: "pthwk-actions-row" });
       row.createSpan({ cls: "pthwk-panel-sel", text: `Image ${i + 1}` });
-      const open = row.createEl("button", { text: "Open file" });
-      open.disabled = !file;
-      open.addEventListener("click", () => { if (file) this.app.workspace.getLeaf("tab").openFile(file); });
-      const focusBtn = row.createEl("button", { text: "Position…" });
-      focusBtn.title = "Choose which part of the picture stays visible when it is cropped";
-      focusBtn.addEventListener("click", () => { this.mode = { index: i }; this.render(); });
+      // Icon buttons with tooltips keep the row quiet; Remove sits alone at the far right.
+      const iconBtn = (icon: string, label: string, onClick: () => void, opts: { disabled?: boolean; warn?: boolean; title?: string } = {}) => {
+        const btn = row.createEl("button", { cls: "pthwk-icon-btn" + (opts.warn ? " mod-warning" : "") });
+        btn.type = "button";
+        setIcon(btn, icon);
+        btn.disabled = !!opts.disabled;
+        btn.title = opts.title ?? label;
+        btn.setAttribute("aria-label", label);
+        btn.addEventListener("click", onClick);
+        return btn;
+      };
+      iconBtn("external-link", "Open file", () => { if (file) this.app.workspace.getLeaf("tab").openFile(file); }, { disabled: !file });
+      iconBtn("crosshair", "Position", () => { this.mode = { index: i }; this.render(); },
+        { title: "Position: choose which part of the picture stays visible when it is cropped" });
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
-      const replace = row.createEl("button", { text: "Replace from your device…" });
-      replace.title = "Pick an image from your computer or phone. You can also paste an image to replace this one.";
-      replace.addEventListener("click", () => replaceInput.click());
+      iconBtn("image-up", "Replace from your device", () => replaceInput.click(),
+        { title: "Replace from your device: pick an image from your computer or phone. You can also paste an image to replace this one." });
       row.append(replaceInput);
-      const rm = row.createEl("button", { text: "Remove", cls: "mod-warning" });
-      rm.disabled = b.spans.length <= MIN_IMAGES;
-      rm.title = rm.disabled ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)";
-      rm.addEventListener("click", () => this.remove(i));
       if (b.kind === "collage") {
         const n = b.spans.length;
-        const splitBtn = row.createEl("button", { text: "Split before this image" });
-        splitBtn.disabled = i < 1;
-        splitBtn.title = splitBtn.disabled
-          ? "This is the first image, so there is nothing before it to split from"
-          : "Move this image and the ones after it into a new collage below this one";
-        splitBtn.addEventListener("click", () => this.split(b, [i, n - i]));
+        iconBtn("scissors", "Split before this image", () => this.split(b, [i, n - i]), {
+          disabled: i < 1,
+          title: i < 1
+            ? "Split before this image: this is the first image, so there is nothing before it to split from"
+            : "Split before this image: move it and the ones after it into a new collage below this one",
+        });
       }
+      const tooFew = b.spans.length <= MIN_IMAGES;
+      const rm = iconBtn("trash-2", "Remove", () => this.remove(i), {
+        warn: true,
+        disabled: tooFew,
+        title: tooFew ? `Remove: needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)",
+      });
+      rm.addClass("pthwk-icon-end");
       // Caption: saved when you press Enter or leave the field.
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
       const cap = capRow.createEl("input", { type: "text", placeholder: "Caption (shown in the lightbox)" });

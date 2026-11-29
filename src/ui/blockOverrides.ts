@@ -26,7 +26,7 @@ function rewrite(view: EditorView, pos: number, fn: (header: string) => string):
 }
 
 /** Set (or, with null, clear) one override on this collage. */
-export function writeOverride(view: EditorView, pos: number, key: OverrideKey, value: number | boolean | null): void {
+export function writeOverride(view: EditorView, pos: number, key: OverrideKey, value: number | null): void {
   rewrite(view, pos, (h) => setCollageOverride(h, key, value));
 }
 

@@ -214,15 +214,14 @@ export function resolveTemplate(
   requestedId: string | null,
   imageAspects: number[],
   templates: Template[],
-  opts: { fitExplicit?: boolean } = {},
 ): Resolved {
   const n = imageAspects.length;
   if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [], aspect: null };
   const requested = requestedId ? templates.find((t) => t.id === requestedId) : undefined;
   const unknownId = requestedId !== null && !requested;
-  // An explicit template keeps its designed shape unless the user asked for it to be fitted too.
+  // An explicit template keeps its designed shape.
   if (requested && requested.count === n) {
-    return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: opts.fitExplicit ? bestAspect(imageAspects, requested).aspect : null };
+    return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: null };
   }
   const count = nearestCount(n, [...new Set(templates.map((t) => t.count))])!;
   const pool = templates.filter((t) => t.count === count);
@@ -230,4 +229,14 @@ export function resolveTemplate(
   const template = picked?.template ?? pool[0];
   const overflow = n > count ? Array.from({ length: n - count }, (_, i) => count + i) : [];
   return { template, mismatch: !!requested, unknownId, overflow, aspect: picked?.aspect ?? null };
+}
+
+/**
+ * The overall shape (width / height) a collage is drawn at: Auto's chosen shape or the template's
+ * designed one, with the height scaled by `heightMultiplier` (1 keeps it, 1.2 is 20% taller, 0.8 shorter).
+ */
+export function collageAspect(r: Resolved, heightMultiplier = 1): number | null {
+  if (!r.template) return null;
+  const base = r.aspect ?? parseAspect(r.template.aspect)!;
+  return base / (heightMultiplier > 0 ? heightMultiplier : 1);
 }

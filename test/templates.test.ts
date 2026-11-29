@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, mergeTemplates, cellAspects, cropLoss,
-  pickBest, nearestCount, resolveTemplate, parseAspect, bestAspect, pickBestAdaptive, totalCropLoss, type Template,
+  pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, pickBestAdaptive, totalCropLoss, type Template,
 } from "../src/core/templates.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
@@ -206,13 +206,17 @@ test("resolveTemplate: Auto returns the chosen shape; an explicit matching templ
   assert.equal(resolveTemplate("3b", [1.5, 1.5, 1.5], defaults).aspect, null);
 });
 
-test("resolveTemplate: fitExplicit fits an explicit template's shape; off keeps the designed shape", () => {
+test("resolveTemplate: an explicit template keeps its designed shape; collageAspect scales its height", () => {
   const imgs = [1.5, 1.5, 1.5];
-  const off = resolveTemplate("3d", imgs, defaults);
-  assert.equal(off.aspect, null);
-  const on = resolveTemplate("3d", imgs, defaults, { fitExplicit: true });
-  assert.equal(on.template!.id, "3d");
-  assert.ok(on.aspect !== null && Math.abs(on.aspect - 1) < 0.05, `aspect ${on.aspect}`);
-  // A mismatch falls back to Auto either way, so the option changes nothing there.
-  assert.ok(resolveTemplate("4a", imgs, defaults, { fitExplicit: true }).aspect !== null);
+  const r = resolveTemplate("3d", imgs, defaults);
+  assert.equal(r.template!.id, "3d");
+  assert.equal(r.aspect, null);
+  const base = collageAspect(r, 1)!;
+  assert.ok(Math.abs(base - parseAspect(r.template!.aspect)!) < 1e-9);
+  assert.ok(Math.abs(collageAspect(r, 1.25)! - base / 1.25) < 1e-9); // taller: smaller width/height
+  assert.ok(collageAspect(r, 0.8)! > base);
+  // Auto's chosen shape is scaled the same way.
+  const auto = resolveTemplate(null, imgs, defaults);
+  assert.ok(Math.abs(collageAspect(auto, 2)! - auto.aspect! / 2) < 1e-9);
+  assert.equal(collageAspect(resolveTemplate(null, [1.5], defaults), 1), null);
 });

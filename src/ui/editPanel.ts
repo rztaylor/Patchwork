@@ -12,7 +12,7 @@ import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
 import { layoutRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { cellAspects, resolveTemplate, type Template } from "../core/templates";
+import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
 import { enableDrag } from "./dragSwap";
@@ -533,8 +533,9 @@ export class EditPanel {
       return 1.5;
     }
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: b.overrides.fit ?? this.getSettings().fitExplicitTemplates });
-    return r.template && i < r.template.count ? cellAspects(r.template, r.aspect ?? undefined)[i] : 1.5;
+    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
+    return r.template && i < r.template.count ? cellAspects(r.template, shape)[i] : 1.5;
   }
 
   /**
@@ -717,7 +718,7 @@ export class EditPanel {
   private collageSchematic(b: Block): HTMLElement {
     const doc = this.el.ownerDocument;
     const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: b.overrides.fit ?? this.getSettings().fitExplicitTemplates });
+    const r = resolveTemplate(b.templateId, aspects, this.templates);
     const wrap = doc.createElement("div");
     wrap.className = "pthwk-schematic";
     const t = r.template;
@@ -728,7 +729,7 @@ export class EditPanel {
     }
     const grid = wrap.createDiv({ cls: "pthwk-schematic-grid" });
     // Same shape the page uses: Auto's chosen shape, or the template's own.
-    const shape = r.aspect ?? undefined;
+    const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
     grid.style.aspectRatio = shape ? String(shape) : t.aspect;
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;

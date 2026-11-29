@@ -36,7 +36,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
    * overridden) with the slider below at full width. For a collage it edits this collage's override;
    * for a gallery, the plugin-wide value.
    */
-  const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius") => {
+  const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius" | "height") => {
     const [lo, hi, step] = SETTING_RANGES[key];
     const overridden = perCollage && ownKey !== undefined && own[ownKey] !== undefined;
     const value = overridden ? own[ownKey!]! : plugin.settings[key];
@@ -51,15 +51,25 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     input.value = String(value);
     if (perCollage && ownKey) {
       const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
+      // Preview while dragging: gap and radius are CSS variables; height rescales the grid's shape.
+      const preview = (v: number | null) => {
+        const g = o.blockEl;
+        if (!g) return;
+        if (ownKey === "height") {
+          const base = Number(g.dataset.baseAspect);
+          if (base > 0) g.style.aspectRatio = String(base / (v ?? plugin.settings.collageHeight));
+        } else if (v === null) g.style.removeProperty(cssVar);
+        else g.style.setProperty(cssVar, `${v}px`);
+      };
       if (overridden) {
         const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
         reset.title = "Use the plugin default";
         reset.setAttribute("aria-label", `Reset ${label} to the plugin default`);
-        reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); o.blockEl?.style.removeProperty(cssVar); refresh(); });
+        reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); preview(null); refresh(); });
       }
       input.addEventListener("input", () => {
         readout.setText(input.value);
-        o.blockEl?.style.setProperty(cssVar, `${input.value}px`); // preview while dragging
+        preview(Number(input.value));
       });
       // Saved to the note when the slider is released: one undo step.
       input.addEventListener("change", () => { writeOverride(view!, pos!, ownKey, Number(input.value)); refresh(); });
@@ -100,21 +110,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to this collage only. Anything you don't change follows the plugin defaults." });
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
-      const row = el.createDiv({ cls: "pthwk-pop-field" });
-      row.createDiv({ cls: "pthwk-pop-fieldtop" }).createSpan({ cls: "pthwk-pop-label", text: "Fit shape" });
-      const select = row.createEl("select");
-      select.dataset.key = "fit";
-      const dflt = plugin.settings.fitExplicitTemplates ? "on" : "off";
-      for (const [value, text] of [["default", `Default (${dflt})`], ["on", "Fit to the pictures"], ["off", "Keep the designed shape"]] as const) {
-        const opt = select.createEl("option", { text });
-        opt.value = value;
-      }
-      select.value = own.fit === undefined ? "default" : own.fit ? "on" : "off";
-      select.title = "An Auto collage always fits its shape to the pictures; this matters for collages that name a template.";
-      select.addEventListener("change", () => {
-        writeOverride(view!, pos!, "fit", select.value === "default" ? null : select.value === "on");
-        refresh();
-      });
+      slider("Height", "collageHeight", "height");
       revertBtn = foot.createEl("button", { cls: "pthwk-pop-revert" });
       setIcon(revertBtn, "rotate-ccw");
       revertBtn.disabled = !hasOverrides();
@@ -124,6 +120,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         clearOverrides(view!, pos!);
         o.blockEl?.style.removeProperty("--pthwk-collage-gap");
         o.blockEl?.style.removeProperty("--pthwk-collage-radius");
+        const base = Number(o.blockEl?.dataset.baseAspect);
+        if (o.blockEl && base > 0) o.blockEl.style.aspectRatio = String(base / plugin.settings.collageHeight);
         refresh();
       });
     } else if (o.kind === "gallery") {
@@ -135,6 +133,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     } else {
       slider("Gap", "collageGap");
       slider("Corner radius", "collageRadius");
+      slider("Height", "collageHeight");
     }
 
     if (o.file) {

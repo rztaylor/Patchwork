@@ -7,9 +7,9 @@ import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery } f
 import { readBlockLines } from "../src/core/block.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
-  assert.deepEqual(parseCollageMetadata("pw:gap=2 pw:radius=12 pw:fit"), { gap: 2, radius: 12, fit: true });
-  assert.deepEqual(parseCollageMetadata("gap=0,radius=8,nofit"), { gap: 0, radius: 8, fit: false });
-  assert.deepEqual(parseCollageMetadata("pw:fit=false"), { fit: false });
+  assert.deepEqual(parseCollageMetadata("pw:gap=2 pw:radius=12 pw:height=1.2"), { gap: 2, radius: 12, height: 1.2 });
+  assert.deepEqual(parseCollageMetadata("gap=0,radius=8,height=0.8"), { gap: 0, radius: 8, height: 0.8 });
+  assert.deepEqual(parseCollageMetadata("pw:fit pw:nofit pw:fit=false"), {});
 });
 
 test("parseCollageMetadata clamps to the settings ranges and ignores junk", () => {
@@ -19,14 +19,14 @@ test("parseCollageMetadata clamps to the settings ranges and ignores junk", () =
 });
 
 test("formatCollageMetadata and parse round-trip", () => {
-  const o = { gap: 3, radius: 10, fit: false };
-  assert.equal(formatCollageMetadata(o), "pw:gap=3 pw:radius=10 pw:nofit");
+  const o = { gap: 3, radius: 10, height: 0.85 };
+  assert.equal(formatCollageMetadata(o), "pw:gap=3 pw:radius=10 pw:height=0.85");
   assert.deepEqual(parseCollageMetadata(formatCollageMetadata(o)), o);
   assert.equal(formatCollageMetadata({}), "");
 });
 
 test("headerOverrides reads the metadata of a header line", () => {
-  assert.deepEqual(headerOverrides("> [!collage-3d|pw:gap=2 pw:fit]- My trip"), { gap: 2, fit: true });
+  assert.deepEqual(headerOverrides("> [!collage-3d|pw:gap=2 pw:height=1.1]- My trip"), { gap: 2, height: 1.1 });
   assert.deepEqual(headerOverrides("> [!collage]"), {});
   assert.deepEqual(headerOverrides("> [!collage|]"), {});
 });
@@ -36,15 +36,15 @@ test("setCollageOverride adds, changes and clears one override, keeping type, fo
   assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2]", "radius", 12), "> [!collage-3d|pw:gap=2 pw:radius=12]");
   assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2 pw:radius=12]", "gap", 5), "> [!collage-3d|pw:gap=5 pw:radius=12]");
   assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2]", "gap", null), "> [!collage-3d]");
-  assert.equal(setCollageOverride("> [!collage]- My trip", "fit", true), "> [!collage|pw:fit]- My trip");
-  assert.equal(setCollageOverride("> [!collage|pw:fit]", "fit", false), "> [!collage|pw:nofit]");
+  assert.equal(setCollageOverride("> [!collage]- My trip", "height", 1.2), "> [!collage|pw:height=1.2]- My trip");
+  assert.equal(setCollageOverride("> [!collage|pw:height=1.2]", "height", 0.9), "> [!collage|pw:height=0.9]");
   assert.equal(setCollageOverride("> [!note]", "gap", 2), "> [!note]");
 });
 
 test("effectiveCollage: own value, else the default", () => {
-  const d = { gap: 4, radius: 6, fit: false };
+  const d = { gap: 4, radius: 6, height: 1 };
   assert.deepEqual(effectiveCollage(d, {}), d);
-  assert.deepEqual(effectiveCollage(d, { gap: 0, fit: true }), { gap: 0, radius: 6, fit: true });
+  assert.deepEqual(effectiveCollage(d, { gap: 0, height: 1.3 }), { gap: 0, radius: 6, height: 1.3 });
 });
 
 test("the existing header editors keep the metadata", () => {

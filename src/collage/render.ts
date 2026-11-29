@@ -4,7 +4,7 @@
 import { parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
-import { cellAspects, resolveTemplate, type Template } from "../core/templates";
+import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 
@@ -41,7 +41,7 @@ export function collageSettled(callout: HTMLElement): boolean {
  * Build or rebuild the collage layout inside one callout element.
  * Safe to call repeatedly; it only rebuilds when the images or their shapes changed.
  */
-export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, fitExplicit = false): void {
+export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, defaultHeight = 1): void {
   try {
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
@@ -58,10 +58,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const aspects = items.map(({ img }) => aspectOf(img));
     // This collage's own settings (callout metadata) win over the plugin defaults.
     const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
-    const fit = own.fit ?? fitExplicit;
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, { fitExplicit: fit });
+    const heightMultiplier = own.height ?? defaultHeight;
+    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates);
     const inEditor = !!callout.closest(".cm-editor");
-    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, fit, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
+    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
     if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;
     lastKey.set(callout, key);
 
@@ -78,8 +78,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     if (own.gap !== undefined) grid.style.setProperty("--pthwk-collage-gap", `${own.gap}px`);
     if (own.radius !== undefined) grid.style.setProperty("--pthwk-collage-radius", `${own.radius}px`);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
-    const shape = resolved.aspect ?? undefined;
-    grid.style.aspectRatio = shape ? String(shape) : t.aspect;
+    // The height multiplier (the collage's own, else the plugin default) then scales the height.
+    const shape = collageAspect(resolved, heightMultiplier) ?? undefined;
+    grid.dataset.baseAspect = String(collageAspect(resolved, 1));
+    grid.style.aspectRatio = String(shape);
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
@@ -139,13 +141,13 @@ const refreshers = new Set<() => void>();
 /** Re-render every attached collage (after a setting changed). */
 export function refreshAllCollages(): void { refreshers.forEach((fn) => fn()); }
 
-export function attachCollage(callout: HTMLElement, templates: Template[], getFit: () => boolean = () => false): () => void {
+export function attachCollage(callout: HTMLElement, templates: Template[], getHeight: () => number = () => 1): () => void {
   let raf = 0;
   let stopped = false;
   const run = () => {
     raf = 0;
     if (stopped) return;
-    renderCollage(callout, templates, schedule, getFit());
+    renderCollage(callout, templates, schedule, getHeight());
     if (collageSettled(callout)) stopObserver();
   };
   const schedule = () => { if (!raf && !stopped) raf = requestAnimationFrame(run); };

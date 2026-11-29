@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../cor
 import type PatchworkPlugin from "../main";
 
 type NumberKey = keyof typeof SETTING_RANGES;
-type BooleanKey = "enabled" | "sameLine" | "lightbox" | "fitExplicitTemplates";
+type BooleanKey = "enabled" | "sameLine" | "lightbox";
 
 export class PatchworkSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: PatchworkPlugin) { super(app, plugin); }
@@ -36,7 +36,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     heading("Collage");
     slider("Gap between images", "In pixels.", "collageGap");
     slider("Corner radius", "In pixels.", "collageRadius");
-    toggle("Fit explicit templates to the pictures", "An Auto collage always picks the overall shape that crops your pictures least. Turn this on to do the same for collages that name a template, such as [!collage-3d]. Off keeps each template's designed shape.", "fitExplicitTemplates");
+    slider("Collage height", "Scales the height of every collage. 1 keeps each collage's own shape; lower is shorter, higher is taller. A single collage can set its own in its settings.", "collageHeight");
 
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");

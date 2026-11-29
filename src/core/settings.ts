@@ -17,8 +17,8 @@ export interface PatchworkSettings {
   collageRadius: number;
   /** Click or tap an image in a gallery or collage to open the lightbox. */
   lightbox: boolean;
-  /** Also fit the overall shape of collages with an explicit template (`[!collage-3d]`) to the pictures. */
-  fitExplicitTemplates: boolean;
+  /** Collage height multiplier: 1 keeps each collage's shape, below 1 is shorter, above 1 taller. */
+  collageHeight: number;
 }
 
 export const DEFAULT_SETTINGS: PatchworkSettings = {
@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   collageGap: 4,
   collageRadius: 6,
   lightbox: true,
-  fitExplicitTemplates: false,
+  collageHeight: 1,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -42,11 +42,15 @@ export const SETTING_RANGES = {
   radius: [0, 24, 1],
   collageGap: [0, 24, 1],
   collageRadius: [0, 24, 1],
+  collageHeight: [0.5, 1.5, 0.05],
 } as const;
+
+/** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */
+export const roundTo = (v: number) => Math.round(v * 1000) / 1000;
 
 type NumericKey = keyof typeof SETTING_RANGES;
 
-const BOOLEANS = ["enabled", "sameLine", "lightbox", "fitExplicitTemplates"] as const;
+const BOOLEANS = ["enabled", "sameLine", "lightbox"] as const;
 
 /**
  * Turn whatever was saved (possibly from an older version, edited by hand or corrupt) into valid
@@ -61,7 +65,7 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
     const v = src[key];
     if (typeof v !== "number" || !Number.isFinite(v)) continue;
     const [lo, hi, step] = SETTING_RANGES[key];
-    out[key] = Math.min(hi, Math.max(lo, Math.round(v / step) * step));
+    out[key] = roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
   }
   return out;
 }

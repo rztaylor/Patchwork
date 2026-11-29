@@ -256,7 +256,9 @@
 .pthwk-popover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .pthwk-popover-title { font-weight: var(--font-semibold); }
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-pop-revert { display: block; width: 100%; margin: 8px 0 4px; }
+.pthwk-pop-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+.pthwk-pop-revert { box-shadow: none; background: none; }
+.pthwk-pop-revert:disabled { opacity: .35; cursor: default; }
 .pthwk-pop-label { color: var(--text-muted); }
 .pthwk-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
 .pthwk-pop-more { font-size: var(--font-ui-smaller); white-space: nowrap; }

@@ -3,7 +3,7 @@
 //    with a reset beside each value and one button to return the whole collage to the defaults.
 //  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
 //    gallery on its own, convert it to a collage in the editor.
-import type { TFile } from "obsidian";
+import { setIcon, type TFile } from "obsidian";
 import { type CollageOverrides } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
@@ -112,9 +112,12 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         writeOverride(view!, pos!, "fit", select.value === "default" ? null : select.value === "on");
         refresh();
       });
-      const revert = el.createEl("button", { cls: "pthwk-pop-revert", text: "Use plugin defaults" });
+      const foot = el.createDiv({ cls: "pthwk-pop-foot" });
+      const revert = foot.createEl("button", { cls: "pthwk-pop-revert clickable-icon" });
+      setIcon(revert, "rotate-ccw");
       revert.disabled = !hasOverrides();
-      revert.title = "Remove this collage's own settings";
+      revert.title = "Reset to plugin defaults";
+      revert.setAttribute("aria-label", "Reset to plugin defaults");
       revert.addEventListener("click", () => {
         clearOverrides(view!, pos!);
         o.blockEl?.style.removeProperty("--pthwk-collage-gap");

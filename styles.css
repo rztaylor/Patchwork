@@ -198,3 +198,8 @@
 .pthwk-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pthwk-panel-sel { font-weight: var(--font-semibold); }
 .pthwk-panel-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.pthwk-panel { container-type: inline-size; }
+.pthwk-panel-main h4 { margin: 14px 0 8px; }
+.pthwk-panel-main .pthwk-picker { margin-top: 0; }
+.pthwk-panel-main.has-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@container (max-width: 720px) { .pthwk-panel-main.has-side { display: block; } .pthwk-panel-main.has-side > .pthwk-col + .pthwk-col { margin-top: 12px; } }

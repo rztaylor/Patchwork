@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  fitTemplateToCount, locateQuoteBlock, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+  collageToGallery, fitTemplateToCount, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -105,4 +105,30 @@ test("fitTemplateToCount: leaves matching, unknown and non-collage blocks alone"
   const auto = "> [!collage]\n> ![[a.jpg]]";
   assert.equal(fitTemplateToCount(auto, counts), auto);
   assert.equal(fitTemplateToCount("![[a.jpg]]\n![[b.jpg]]", counts), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("withTemplateId changes only the header line", () => {
+  assert.equal(withTemplateId(block, "4a"), "> [!collage-4a]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)");
+  assert.equal(withTemplateId(block, null).split("\n")[0], "> [!collage]");
+  assert.equal(withTemplateId("> [!collage]", "2a"), "> [!collage-2a]");
+});
+
+test("collageToGallery strips the callout and keeps every image line and its parameters", () => {
+  assert.equal(
+    collageToGallery("> [!collage-3b]\n> ![[a.jpg|pw:focus=1,2]]\n>\n> ![[b.jpg]]\n> ![c](c.png)"),
+    "![[a.jpg|pw:focus=1,2]]\n![[b.jpg]]\n![c](c.png)",
+  );
+});
+
+test("collageToGallery refuses when the callout holds anything but images", () => {
+  assert.equal(collageToGallery("> [!collage]\n> Some words\n> ![[a.jpg]]"), null);
+  assert.equal(collageToGallery("> [!collage]"), null);
+  assert.equal(collageToGallery("> [!note]\n> ![[a.jpg]]"), null);
+});
+
+test("galleryToCollage makes an Auto callout, and converting back round-trips", () => {
+  const g = "![[a.jpg]]\n![[b.jpg|Cap]]";
+  const c = galleryToCollage(g);
+  assert.equal(c, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg|Cap]]");
+  assert.equal(collageToGallery(c), g);
 });

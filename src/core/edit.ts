@@ -1,7 +1,7 @@
 // Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
-import { findEmbedSpans, type EmbedSpan } from "./params.ts";
+import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
 export function locateQuoteBlock(lines: string[], headerLine: number): { start: number; end: number } | null {
@@ -116,4 +116,36 @@ export function fitTemplateToCount(text: string, templateCount: (id: string) => 
   const cells = templateCount(m[1].toLowerCase());
   if (cells === undefined || cells === findEmbedSpans(text).length) return text;
   return setTemplateId(header, null) + (nl === -1 ? "" : text.slice(nl));
+}
+
+/** Set the template id on a collage block's header line (the first line); null means Auto. */
+export function withTemplateId(text: string, id: string | null): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  return setTemplateId(header, id) + (nl === -1 ? "" : text.slice(nl));
+}
+
+const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?\]/i;
+
+/**
+ * A collage callout as a plain auto-gallery: the header goes, the quote markers go, and the image
+ * lines stay in order. Returns null when the callout holds anything but images (text would end up
+ * inside the gallery's paragraph and stop it being a gallery), so no content is ever dropped.
+ */
+export function collageToGallery(text: string): string | null {
+  const lines = text.split("\n");
+  if (!COLLAGE_HEADER.test(lines[0])) return null;
+  const out: string[] = [];
+  for (const raw of lines.slice(1)) {
+    const line = raw.replace(/^\s*>\s?/, "");
+    if (line.trim() === "") continue;
+    if (!parseImageLine(line, true)) return null;
+    out.push(line);
+  }
+  return out.length ? out.join("\n") : null;
+}
+
+/** An auto-gallery's image lines as an Auto collage callout. */
+export function galleryToCollage(text: string): string {
+  return ["> [!collage]", ...text.split("\n").filter((l) => l.trim() !== "").map((l) => `> ${l}`)].join("\n");
 }

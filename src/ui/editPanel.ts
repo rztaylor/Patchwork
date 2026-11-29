@@ -4,11 +4,12 @@ import { App, MarkdownView, Notice, TFile, setIcon } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
-import { fitTemplateToCount, moveEmbed, removeEmbed, swapEmbeds } from "../core/edit";
+import { collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, swapEmbeds, withTemplateId } from "../core/edit";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { resolveTemplate, type Template } from "../core/templates";
 import type { GallerySettings } from "../gallery/layout";
 import { enableSlotDrag } from "./dragSwap";
+import { renderTemplateGrid } from "./templatePicker";
 
 interface Block {
   kind: "collage" | "gallery";
@@ -152,6 +153,39 @@ export class EditPanel {
     this.selected = null;
   }
 
+  private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
+
+  /** Text of the line above / below the block, or undefined at the start / end of the note. */
+  private neighbours(b: Block): { prev?: string; next?: string } {
+    const doc = this.view.state.doc;
+    const first = doc.lineAt(b.from).number;
+    const last = doc.lineAt(b.to).number;
+    return {
+      prev: first > 1 ? doc.line(first - 1).text : undefined,
+      next: last < doc.lines ? doc.line(last + 1).text : undefined,
+    };
+  }
+
+  /**
+   * Turn a collage into an auto-gallery or the reverse. Blank lines are added where the new block
+   * would otherwise merge with a neighbouring quote or paragraph.
+   */
+  private convert(b: Block): void {
+    const { prev, next } = this.neighbours(b);
+    if (b.kind === "collage") {
+      const gallery = collageToGallery(b.text);
+      if (!gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
+      const post = next !== undefined && next.trim() ? "\n" : "";
+      this.edit(() => gallery + post);
+    } else {
+      const pre = prev !== undefined && /^\s*>/.test(prev) ? "\n" : "";
+      const post = next !== undefined && next.trim() ? "\n" : "";
+      this.edit((t) => pre + galleryToCollage(t) + post);
+      this.pos += pre.length; // the block now starts after the blank line we added
+    }
+    this.selected = null;
+  }
+
   private tap(i: number): void {
     if (this.selected === null) this.selected = i;
     else if (this.selected === i) this.selected = null;
@@ -192,7 +226,7 @@ export class EditPanel {
     const head = doc.createElement("div");
     head.className = "pthwk-panel-head";
     const title = head.createDiv({ cls: "pthwk-panel-title", text: b.kind === "collage" ? "Edit collage" : "Edit gallery" });
-    title.title = `${b.spans.length} images`;
+    title.setText(`${b.kind === "collage" ? "Edit collage" : "Edit gallery"} · ${b.spans.length} images`);
     const btn = (icon: string, label: string, fn: () => void) => {
       const x = head.createEl("button", { cls: "pthwk-tb-btn" });
       x.type = "button";
@@ -231,10 +265,28 @@ export class EditPanel {
 
     const main = doc.createElement("div");
     main.className = "pthwk-panel-main";
-    main.append(schematic);
+    const left = main.createDiv({ cls: "pthwk-col" });
+    left.append(schematic);
+    if (b.kind === "collage") {
+      const pool = this.templates.filter((t) => t.count === b.spans.length);
+      if (pool.length) {
+        // On a wide dialog the layout strip sits beside the schematic; on a narrow one it stacks below.
+        main.classList.add("has-side");
+        const side = main.createDiv({ cls: "pthwk-col" });
+        side.createEl("h4", { text: "Layout" });
+        const strip = side.createDiv();
+        const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
+        renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
+      }
+    }
     const footer = doc.createElement("div");
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
+    const conv = footer.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
+    conv.title = b.kind === "collage"
+      ? "Turn this collage into an auto-gallery (the callout title, if any, is dropped)"
+      : "Turn this gallery into a collage with an automatic layout";
+    conv.addEventListener("click", () => this.convert(b));
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
     this.body.replaceChildren(head, main, footer);

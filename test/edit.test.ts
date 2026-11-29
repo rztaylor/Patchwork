@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  collageToGallery, fitTemplateToCount, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+  appendEmbed, collageToGallery, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -131,4 +131,24 @@ test("galleryToCollage makes an Auto callout, and converting back round-trips", 
   const c = galleryToCollage(g);
   assert.equal(c, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg|Cap]]");
   assert.equal(collageToGallery(c), g);
+});
+
+test("replaceEmbed swaps the picture and drops the old parameters", () => {
+  assert.equal(
+    replaceEmbed("> [!collage]\n> ![[a.jpg|Cap|pw:focus=1,2]]\n> ![[b.jpg]]", 0, "![[new.png]]"),
+    "> [!collage]\n> ![[new.png]]\n> ![[b.jpg]]",
+  );
+  assert.equal(replaceEmbed("![[a.jpg]]\n![[b.jpg]]", 5, "![[x]]"), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("appendEmbed adds a line, quoted for a callout and plain for a gallery", () => {
+  assert.equal(appendEmbed("> [!collage]\n> ![[a.jpg]]", "![[b.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
+  assert.equal(appendEmbed("![[a.jpg]]\n![[b.jpg]]", "![[c.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+});
+
+test("appending to a collage then fitting its template switches an explicit template to Auto", () => {
+  const counts = (id: string) => ({ "3b": 3 } as Record<string, number>)[id];
+  const out = fitTemplateToCount(appendEmbed("> [!collage-3b]\n> ![[a]]\n> ![[b]]\n> ![[c]]", "![[d.jpg]]"), counts);
+  assert.equal(out.split("\n")[0], "> [!collage]");
+  assert.equal(out.split("\n").length, 5);
 });

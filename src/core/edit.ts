@@ -149,3 +149,20 @@ export function collageToGallery(text: string): string | null {
 export function galleryToCollage(text: string): string {
   return ["> [!collage]", ...text.split("\n").filter((l) => l.trim() !== "").map((l) => `> ${l}`)].join("\n");
 }
+
+/**
+ * Replace the i-th image embed with a new one. The old embed's parameters are dropped on purpose:
+ * a focus point or caption belongs to the old picture, not the new one.
+ */
+export function replaceEmbed(text: string, i: number, newEmbed: string): string {
+  const spans = findEmbedSpans(text);
+  if (i < 0 || i >= spans.length) return text;
+  return text.slice(0, spans[i].from) + newEmbed + text.slice(spans[i].to);
+}
+
+/** Add an image as a new last line, quoted if the block is a callout. */
+export function appendEmbed(text: string, newEmbed: string): string {
+  const lastLine = text.slice(text.lastIndexOf("\n") + 1);
+  const prefix = /^\s*>/.test(lastLine) ? "> " : "";
+  return `${text}\n${prefix}${newEmbed}`;
+}

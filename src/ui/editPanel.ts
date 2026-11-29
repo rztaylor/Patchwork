@@ -1,14 +1,17 @@
 // The floating editor panel for one gallery or collage. It never owns state about the block: every
 // action is an editor transaction on the note's text, and the panel redraws from the note afterwards.
-import { App, MarkdownView, Notice, TFile, setIcon } from "obsidian";
+import { App, MarkdownView, Notice, TFile, prepareFuzzySearch, setIcon } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
-import { collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, swapEmbeds, withTemplateId } from "../core/edit";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
+import { ensureEmbed } from "../core/collage";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, swapEmbeds, withTemplateId } from "../core/edit";
+import { isImageFile, nameForNewImage } from "../core/files";
+import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
 import { resolveTemplate, type Template } from "../core/templates";
 import type { GallerySettings } from "../gallery/layout";
-import { enableSlotDrag } from "./dragSwap";
+import { discardImages, saveNewImage } from "./attachments";
+import { enableDrag } from "./dragSwap";
 import { renderTemplateGrid } from "./templatePicker";
 
 interface Block {
@@ -22,6 +25,10 @@ interface Block {
 
 const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
+const MAX_IMAGES = 9;
+const TRAY_LIMIT = 60;
+
+type TrayFilter = "all" | "note" | "folder";
 
 export class EditPanel {
   private overlay: HTMLElement;
@@ -31,7 +38,11 @@ export class EditPanel {
   private ro: ResizeObserver | null = null;
   private pos: number;
   private selected: number | null = null;
-  private stopDrag: (() => void) | null = null;
+  private cleanups: (() => void)[] = [];
+  private trayQuery = "";
+  private trayFilter: TrayFilter = "all";
+  private trayList: TFile[] = [];
+  private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
   private raf = 0;
 
@@ -62,6 +73,9 @@ export class EditPanel {
     this.el.append(this.body);
     this.overlay.append(this.el);
     this.el.addEventListener("keydown", this.onKey);
+    doc.addEventListener("paste", this.onPaste, true);
+    this.el.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+    this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
     doc.body.appendChild(this.overlay);
     this.place();
     if (this.leaf && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.place()); this.ro.observe(this.leaf); }
@@ -81,7 +95,9 @@ export class EditPanel {
   isFor(view: EditorView): boolean { return this.view === view; }
 
   close(): void {
-    this.stopDrag?.();
+    this.cleanups.forEach((fn) => fn());
+    this.cleanups = [];
+    this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
     this.ro?.disconnect();
     this.overlay.remove();
     if (this.raf) cancelAnimationFrame(this.raf);
@@ -153,6 +169,73 @@ export class EditPanel {
     this.selected = null;
   }
 
+  // --- adding and replacing images ----------------------------------------------------------
+
+  private linkFor(file: TFile): string {
+    return ensureEmbed(this.app.fileManager.generateMarkdownLink(file, this.sourcePath()));
+  }
+
+  /**
+   * Put vault files into the block as one undo step: replace the image at replaceIndex with the first
+   * file (any others are appended), or append them all. A collage whose template no longer fits the
+   * new count switches to Auto.
+   */
+  private applyFiles(files: TFile[], replaceIndex: number | null): void {
+    const countOf = (id: string) => this.templates.find((x) => x.id === id)?.count;
+    this.edit((text) => {
+      let out = text;
+      const queue = [...files];
+      if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, this.linkFor(queue.shift()!));
+      for (const f of queue) {
+        if (findEmbedSpans(out).length >= MAX_IMAGES) { new Notice(`Up to ${MAX_IMAGES} images are allowed.`); break; }
+        out = appendEmbed(out, this.linkFor(f));
+      }
+      return fitTemplateToCount(out, countOf);
+    });
+    this.selected = null;
+  }
+
+  /** Save images from disk, paste or drop into the vault, then add or replace them in the block. */
+  private async addNewFiles(files: File[], replaceIndex: number | null): Promise<void> {
+    const images = files.filter(isImageFile);
+    if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
+    const sourcePath = this.sourcePath();
+    const now = new Date();
+    const created: TFile[] = [];
+    try {
+      for (const f of images) created.push(await saveNewImage(this.app, nameForNewImage(f, now), f, sourcePath));
+    } catch (err) {
+      await discardImages(this.app, created);
+      new Notice(`Could not save an image: ${(err as Error).message}`);
+      return;
+    }
+    this.applyFiles(created, replaceIndex);
+  }
+
+  /** Clicking a tray image replaces the selected slot, or adds to the end if none is selected. */
+  private trayPick(file: TFile): void {
+    const b = this.read();
+    if (!b) return;
+    if (this.selected === null && b.spans.length >= MAX_IMAGES) { new Notice(`Up to ${MAX_IMAGES} images are allowed.`); return; }
+    this.applyFiles([file], this.selected);
+  }
+
+  private handlePaste(e: ClipboardEvent): void {
+    const files = Array.from(e.clipboardData?.files ?? []).filter(isImageFile);
+    if (!files.length) return; // plain text (e.g. into the search box) is left alone
+    e.preventDefault();
+    e.stopPropagation();
+    void this.addNewFiles(files, this.selected);
+  }
+
+  private handleFileDrop(e: DragEvent): void {
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (!files.length) return;
+    e.preventDefault();
+    const slot = (e.target as HTMLElement).closest?.("[data-slot]") as HTMLElement | null;
+    void this.addNewFiles(files, slot ? Number(slot.dataset.slot) : null);
+  }
+
   private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
 
   /** Text of the line above / below the block, or undefined at the start / end of the note. */
@@ -216,8 +299,8 @@ export class EditPanel {
   // --- drawing ----------------------------------------------------------------------------
 
   private render(): void {
-    this.stopDrag?.();
-    this.stopDrag = null;
+    this.cleanups.forEach((fn) => fn());
+    this.cleanups = [];
     const doc = this.el.ownerDocument;
     const b = this.read();
     if (!b) { this.close(); return; }
@@ -240,11 +323,15 @@ export class EditPanel {
     btn("x", "Close", () => this.close());
 
     const schematic = b.kind === "collage" ? this.collageSchematic(b) : this.gallerySchematic(b);
-    this.stopDrag = enableSlotDrag({
+    // Slots can be dragged onto each other; tray images (wired below) onto slots or the add tile.
+    this.cleanups.push(enableDrag({
       container: schematic,
-      onTap: (i) => this.tap(i),
-      onDrop: (from, to) => this.drop(from, to, b.kind),
-    });
+      scope: this.el,
+      itemSelector: "[data-slot]",
+      dropSelector: "[data-slot]",
+      onTap: (el) => this.tap(Number(el.dataset.slot)),
+      onDrop: (el, target) => this.drop(Number(el.dataset.slot), Number(target.dataset.slot), b.kind),
+    }));
 
     const actions = doc.createElement("div");
     actions.className = "pthwk-panel-actions";
@@ -255,30 +342,42 @@ export class EditPanel {
       const open = actions.createEl("button", { text: "Open file" });
       open.disabled = !file;
       open.addEventListener("click", () => { if (file) this.app.workspace.getLeaf("tab").openFile(file); });
+      const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
+      const replace = actions.createEl("button", { text: "Replace from your device…" });
+      replace.title = "Pick an image from your computer or phone. You can also paste an image to replace this one.";
+      replace.addEventListener("click", () => replaceInput.click());
+      actions.append(replaceInput);
       const rm = actions.createEl("button", { text: "Remove", cls: "mod-warning" });
       rm.disabled = b.spans.length <= MIN_IMAGES;
       rm.title = rm.disabled ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)";
       rm.addEventListener("click", () => this.remove(i));
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Alt+arrows move the selected image." });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: "Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first, then pick or paste a picture, to replace it." });
     }
 
     const main = doc.createElement("div");
-    main.className = "pthwk-panel-main";
+    main.className = "pthwk-panel-main has-side";
     const left = main.createDiv({ cls: "pthwk-col" });
     left.append(schematic);
+    const full = b.spans.length >= MAX_IMAGES;
+    const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
+    const add = left.createDiv({ cls: "pthwk-add-tile" + (full ? " is-disabled" : "") });
+    if (!full) add.dataset.add = "1";
+    add.setText(full ? `Maximum of ${MAX_IMAGES} images` : "+ Add image: drop one here, click an image on the right, or paste");
+    if (!full) add.addEventListener("click", () => addInput.click());
+    left.append(addInput);
+
+    const side = main.createDiv({ cls: "pthwk-col" });
     if (b.kind === "collage") {
       const pool = this.templates.filter((t) => t.count === b.spans.length);
       if (pool.length) {
-        // On a wide dialog the layout strip sits beside the schematic; on a narrow one it stacks below.
-        main.classList.add("has-side");
-        const side = main.createDiv({ cls: "pthwk-col" });
         side.createEl("h4", { text: "Layout" });
         const strip = side.createDiv();
         const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
       }
     }
+    this.buildTray(side, b, addInput);
     const footer = doc.createElement("div");
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
@@ -290,6 +389,99 @@ export class EditPanel {
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
     this.body.replaceChildren(head, main, footer);
+  }
+
+  private fileInput(multiple: boolean, onFiles: (files: File[]) => void): HTMLInputElement {
+    const input = this.el.ownerDocument.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.multiple = multiple;
+    input.className = "pthwk-hidden";
+    input.addEventListener("change", () => { onFiles(Array.from(input.files ?? [])); input.value = ""; });
+    return input;
+  }
+
+  /** The vault's images, narrowed by the tray's filter and search. */
+  private trayFiles(): TFile[] {
+    const sourcePath = this.sourcePath();
+    let files = this.app.vault.getFiles().filter((f) => isImageTarget(f.path));
+    if (this.trayFilter === "note") {
+      const used = this.app.metadataCache.resolvedLinks[sourcePath] ?? {};
+      files = files.filter((f) => used[f.path]);
+    } else if (this.trayFilter === "folder") {
+      const dir = sourcePath.includes("/") ? sourcePath.slice(0, sourcePath.lastIndexOf("/")) : "";
+      files = files.filter((f) => (f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "") === dir);
+    }
+    const q = this.trayQuery.trim();
+    if (q) {
+      const match = prepareFuzzySearch(q);
+      return files
+        .map((f) => ({ f, r: match(f.path) }))
+        .filter((x) => x.r)
+        .sort((a, c) => c.r!.score - a.r!.score)
+        .map((x) => x.f);
+    }
+    return files.sort((a, c) => c.stat.mtime - a.stat.mtime);
+  }
+
+  /** Vault images you can click to add (or to replace the selected image), or drag onto a slot. */
+  private buildTray(parent: HTMLElement, b: Block, addInput: HTMLInputElement): void {
+    const doc = this.el.ownerDocument;
+    parent.createEl("h4", { text: "Images" });
+    const tools = parent.createDiv({ cls: "pthwk-tray-tools" });
+    const device = tools.createEl("button", { text: "Add from your device…" });
+    device.addEventListener("click", () => addInput.click());
+    const chips = tools.createDiv({ cls: "pthwk-chips" });
+    const chip = (f: TrayFilter, label: string) => {
+      const c = chips.createEl("button", { text: label, cls: "pthwk-chip" });
+      c.setAttribute("aria-pressed", String(this.trayFilter === f));
+      if (this.trayFilter === f) c.addClass("is-selected");
+      c.addEventListener("click", () => { this.trayFilter = f; chips.querySelectorAll("button").forEach((x) => x.removeClass("is-selected")); c.addClass("is-selected"); fill(); });
+    };
+    chip("all", "All");
+    chip("note", "In this note");
+    chip("folder", "This folder");
+    const search = parent.createEl("input", { type: "search", placeholder: "Search images" });
+    search.addClass("pthwk-search");
+    search.value = this.trayQuery;
+    search.addEventListener("input", () => { this.trayQuery = search.value; fill(); });
+    const grid = parent.createDiv({ cls: "pthwk-tray-grid" });
+
+    const fill = () => {
+      grid.replaceChildren();
+      const all = this.trayFiles();
+      this.trayList = all.slice(0, TRAY_LIMIT);
+      if (!this.trayList.length) { grid.createDiv({ cls: "pthwk-empty", text: "No images found." }); return; }
+      this.trayList.forEach((f, i) => {
+        const t = grid.createEl("button", { cls: "pthwk-imgtile" });
+        t.type = "button";
+        t.dataset.tile = String(i);
+        t.setAttribute("aria-label", f.name);
+        const img = t.createEl("img");
+        img.loading = "lazy"; img.decoding = "async"; img.alt = "";
+        img.src = this.app.vault.getResourcePath(f);
+        t.createSpan({ cls: "pthwk-imgname", text: f.name });
+        // Mouse and touch go through the pointer handler below; a click with no pointer (keyboard
+        // Enter or Space, or assistive technology) adds the image directly.
+        t.addEventListener("click", (e) => { if (e.detail === 0) this.trayPick(f); });
+      });
+      if (all.length > this.trayList.length) grid.createDiv({ cls: "pthwk-empty", text: `Showing ${this.trayList.length} of ${all.length}. Type to narrow the list.` });
+    };
+    fill();
+
+    this.cleanups.push(enableDrag({
+      container: grid,
+      scope: this.el,
+      itemSelector: "[data-tile]",
+      dropSelector: "[data-slot],[data-add]",
+      onTap: (el) => { const f = this.trayList[Number(el.dataset.tile)]; if (f) this.trayPick(f); },
+      onDrop: (el, target) => {
+        const f = this.trayList[Number(el.dataset.tile)];
+        if (!f) return;
+        if (target.dataset.slot !== undefined) this.applyFiles([f], Number(target.dataset.slot));
+        else if (target.dataset.add !== undefined) this.applyFiles([f], null);
+      },
+    }));
   }
 
   private slot(b: Block, i: number): HTMLElement {

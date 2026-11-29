@@ -6,6 +6,7 @@ import { buildCollageBlock, ensureEmbed, padBlock } from "../core/collage";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { isImageTarget, parseImageLine } from "../core/params";
 import type { Template } from "../core/templates";
+import { discardImages, saveNewImage } from "./attachments";
 import { renderTemplateGrid } from "./templatePicker";
 
 const MAX_SHOWN = 60;
@@ -246,14 +247,13 @@ export class InsertCollageModal extends Modal {
       files = [];
       for (const p of this.selected) {
         if (p.kind === "vault") { files.push(p.file); continue; }
-        const path = await this.app.fileManager.getAvailablePathForAttachment(p.name, sourcePath);
-        const saved = await this.app.vault.createBinary(path, await p.file.arrayBuffer());
+        const saved = await saveNewImage(this.app, p.name, p.file, sourcePath);
         created.push(saved);
         files.push(saved);
       }
     } catch (err) {
       // Do not leave half the images behind.
-      for (const f of created) { try { await this.app.fileManager.trashFile(f); } catch { /* ignore */ } }
+      await discardImages(this.app, created);
       new Notice(`Could not save an image: ${(err as Error).message}`);
       this.saving = false;
       this.insertBtn.setText("Insert");

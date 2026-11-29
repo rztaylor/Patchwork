@@ -1,7 +1,7 @@
 import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
-import { setEditHandler } from "./ui/editBridge";
+import { refFromCollage, requestEdit, setEditHandler } from "./ui/editBridge";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage } from "./collage/render";
@@ -91,6 +91,29 @@ export default class PatchworkPlugin extends Plugin {
         const dt = new DataTransfer();
         dt.items.add(new File([blob], "image.png", { type: "image/png" }));
         document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      },
+    });
+    // Debug: open the editor on the first collage, then paste a generated PNG into it.
+    this.addCommand({
+      id: "debug-editor-simulate-paste",
+      name: "Debug: open editor on first collage and simulate pasting an image",
+      callback: async () => {
+        const callout = document.querySelector<HTMLElement>(".cm-editor .pthwk-collage-callout");
+        const ref = callout ? refFromCollage(callout) : null;
+        if (!ref) { new Notice("No collage found in an editor"); return; }
+        setTimeout(async () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 320; canvas.height = 200;
+          const g = canvas.getContext("2d")!;
+          g.fillStyle = "#8e44ad"; g.fillRect(0, 0, 320, 200);
+          g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("editor paste", 70, 110);
+          const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+          if (!blob) return;
+          const dt = new DataTransfer();
+          dt.items.add(new File([blob], "image.png", { type: "image/png" }));
+          document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+        }, 700);
+        requestEdit(ref);
       },
     });
     // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can

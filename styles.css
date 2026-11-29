@@ -284,3 +284,6 @@
 .pthwk-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
 .pthwk-pop-revert:not(:disabled):active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .pthwk-pop-revert:disabled:hover { background: var(--interactive-normal); box-shadow: none; }
+
+/* Keep the footer the same height whether or not an image is selected, so selecting never resizes the preview above it. */
+.pthwk-panel-footer .pthwk-panel-actions { min-height: 76px; justify-content: center; }

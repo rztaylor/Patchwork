@@ -109,6 +109,11 @@ export class EditPanel {
     this.onClosed();
   }
 
+  /** Redraw on the next frame (once, however many images report in). */
+  private scheduleRender(): void {
+    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
+  }
+
   /** Called for every editor update: keep our position pinned to the block as text above it changes. */
   onUpdate(u: ViewUpdate): void {
     if (u.view !== this.view || !u.docChanged) return;
@@ -673,7 +678,15 @@ export class EditPanel {
       }
     };
     img.addEventListener("load", () => {
-      if (img.naturalWidth && img.naturalHeight) { this.aspects.set(span.embed.target, img.naturalWidth / img.naturalHeight); place(); }
+      if (img.naturalWidth && img.naturalHeight) {
+        const a = img.naturalWidth / img.naturalHeight;
+        const known = this.aspects.get(span.embed.target);
+        this.aspects.set(span.embed.target, a);
+        place();
+        // The layout was chosen from guessed shapes: redraw once the real shape is known, so it does not
+        // jump later (for instance when an image is selected).
+        if (known === undefined || Math.abs(known - a) > 1e-6) this.scheduleRender();
+      }
     });
     place();
     s.append(img);

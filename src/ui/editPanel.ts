@@ -10,7 +10,7 @@ import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, mo
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
-import { layoutRows } from "../core/rows";
+import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
@@ -525,7 +525,7 @@ export class EditPanel {
       // real width with the real settings, and take this image's width over its row's height.
       const st = this.getSettings();
       const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
-      const rows = layoutRows(aspects, { width: this.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, targetHeight: st.targetHeight, maxPerRow: st.maxPerRow });
+      const rows = layoutGalleryRows(aspects, { width: this.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow, rowHeight: st.rowHeight });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;

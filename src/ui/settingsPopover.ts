@@ -140,7 +140,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       });
     } else if (o.kind === "gallery") {
       el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery. To style just this one, convert it to a collage in the editor." });
-      slider("Row height", "targetHeight");
+      slider("Row height", "rowHeight");
       slider("Most per row", "maxPerRow");
       slider("Gap", "gap");
       slider("Corner radius", "radius");

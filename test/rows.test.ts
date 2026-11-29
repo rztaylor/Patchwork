@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { partitionRows, fillHeight, layoutRows, type RowOptions } from "../src/core/rows.ts";
+import { partitionRows, fillHeight, layoutRows, layoutGalleryRows, type RowOptions } from "../src/core/rows.ts";
 
 const base: RowOptions = { width: 800, gap: 6, targetHeight: 240, maxPerRow: 4 };
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -98,4 +98,19 @@ test("invalid aspects fall back to the default ratio", () => {
 test("empty input and zero width", () => {
   assert.deepEqual(layoutRows([], base), []);
   assert.deepEqual(layoutRows([1, 1], { ...base, width: 0 }), []);
+});
+
+test("layoutGalleryRows: the multiplier scales heights, never widths, and works at every step", () => {
+  const aspects = [1.5, 0.67, 1.5, 1.5, 0.67];
+  const o = { width: 800, gap: 6, maxPerRow: 4 };
+  const base = layoutGalleryRows(aspects, { ...o, rowHeight: 1 });
+  for (const m of [0.5, 0.8, 1.3, 1.7, 2]) {
+    const scaled = layoutGalleryRows(aspects, { ...o, rowHeight: m });
+    assert.equal(scaled.length, base.length);
+    scaled.forEach((r, i) => {
+      assert.ok(Math.abs(r.height - base[i].height * m) < 1e-6);
+      assert.deepEqual(r.widths, base[i].widths);
+      assert.ok(Math.abs(r.widths.reduce((a, b) => a + b, 0) + o.gap * (r.widths.length - 1) - o.width) < 1e-6);
+    });
+  }
 });

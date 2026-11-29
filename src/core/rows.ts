@@ -99,3 +99,23 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   const sizes = partitionRows(aspects, max, o.width, o.gap, o.targetHeight, o.minHeightRatio * o.targetHeight);
   return build(aspects, sizes, o);
 }
+
+/** The row height the justified layout aims for before the user's multiplier is applied (px). */
+export const ROW_TARGET_PX = 240;
+
+/** Scale every row's height, keeping the widths so each row still fills the width exactly. */
+export function scaleRowHeights(rows: Row[], multiplier: number): Row[] {
+  if (!(multiplier > 0) || multiplier === 1) return rows;
+  return rows.map((r) => ({ ...r, height: r.height * multiplier, cropped: true }));
+}
+
+/**
+ * The gallery layout the page uses: justified rows at the standard target height, then every row's
+ * height multiplied by `rowHeight` (below 1 is shorter, above 1 taller; pictures are cropped to fit).
+ */
+export function layoutGalleryRows(
+  aspects: number[],
+  o: { width: number; gap: number; maxPerRow: number; rowHeight: number },
+): Row[] {
+  return scaleRowHeights(layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: ROW_TARGET_PX }), o.rowHeight);
+}

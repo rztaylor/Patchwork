@@ -5,8 +5,8 @@ export interface PatchworkSettings {
   enabled: boolean;
   /** Treat several images on one line as a gallery. */
   sameLine: boolean;
-  /** Auto-gallery target row height (px). */
-  targetHeight: number;
+  /** Auto-gallery row height multiplier: 1 is the standard height, below 1 shorter, above 1 taller. */
+  rowHeight: number;
   /** Most images in one auto-gallery row. */
   maxPerRow: number;
   /** Auto-gallery gap between images (px) and corner radius (px). */
@@ -24,7 +24,7 @@ export interface PatchworkSettings {
 export const DEFAULT_SETTINGS: PatchworkSettings = {
   enabled: true,
   sameLine: false,
-  targetHeight: 240,
+  rowHeight: 1,
   maxPerRow: 4,
   gap: 6,
   radius: 4,
@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
 
 /** Allowed range of each numeric setting: [min, max, step]. */
 export const SETTING_RANGES = {
-  targetHeight: [120, 480, 10],
+  rowHeight: [0.5, 2, 0.1],
   maxPerRow: [2, 8, 1],
   gap: [0, 24, 1],
   radius: [0, 24, 1],

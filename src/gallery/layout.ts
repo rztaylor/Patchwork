@@ -1,7 +1,7 @@
 // Shared DOM side of the auto-gallery: lays cells out as justified rows inside a wrapper and keeps
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
-import { layoutRows } from "../core/rows";
+import { layoutGalleryRows, ROW_TARGET_PX } from "../core/rows";
 import type { PatchworkSettings } from "../core/settings";
 
 export interface MountOptions {
@@ -37,7 +37,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const key = `${width}|${aspects.join(",")}`;
     if (key === lastKey) return false; // only a width or aspect change needs a relayout
     lastKey = key;
-    const rows = layoutRows(aspects, { width, gap: s.gap, targetHeight: s.targetHeight, maxPerRow: s.maxPerRow });
+    const rows = layoutGalleryRows(aspects, { width, gap: s.gap, maxPerRow: s.maxPerRow, rowHeight: s.rowHeight });
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
     wrap.style.height = `${total}px`; // explicit, so content can never change the block's size by itself
     wrap.replaceChildren(
@@ -77,7 +77,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   if (o.hideUntilLaidOut) {
     wrap.style.visibility = "hidden";
-    wrap.style.height = `${s.targetHeight}px`;
+    wrap.style.height = `${ROW_TARGET_PX * s.rowHeight}px`;
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));

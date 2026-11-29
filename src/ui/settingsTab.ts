@@ -28,7 +28,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     heading("Auto-gallery");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");
     toggle("Also images on one line", "Treat several images on the same line (separated by spaces) as a gallery too.", "sameLine");
-    slider("Target row height", "How tall a row of images aims to be, in pixels. Rows adjust to fill the width.", "targetHeight");
+    slider("Row height", "Scales the height of every row of images. 1 is the standard height; lower is shorter, higher is taller. Rows always fill the width, so pictures are cropped a little when this is not 1.", "rowHeight");
     slider("Most images per row", "A row never holds more images than this. Narrow screens use fewer.", "maxPerRow");
     slider("Gap between images", "In pixels.", "gap");
     slider("Corner radius", "In pixels.", "radius");

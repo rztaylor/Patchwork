@@ -71,8 +71,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     }
   };
 
-  const check = (label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
-    const row = el.createEl("label", { cls: "pthwk-pop-check" });
+  const check = (parent: HTMLElement, label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
+    const row = parent.createEl("label", { cls: "pthwk-pop-check" });
     if (title) row.title = title;
     const box = row.createEl("input", { type: "checkbox" });
     box.checked = checked;
@@ -82,6 +82,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   const build = () => {
     el.replaceChildren();
+    // Bottom row: the per-note switch on the left, reset-to-defaults on the right (collages only).
+    const foot = createDiv({ cls: "pthwk-pop-foot" });
+    let revertBtn: HTMLButtonElement;
     const head = el.createDiv({ cls: "pthwk-popover-head" });
     head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
     const more = head.createEl("a", { cls: "pthwk-pop-more", text: "Plugin settings", href: "#" });
@@ -112,13 +115,12 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         writeOverride(view!, pos!, "fit", select.value === "default" ? null : select.value === "on");
         refresh();
       });
-      const foot = el.createDiv({ cls: "pthwk-pop-foot" });
-      const revert = foot.createEl("button", { cls: "pthwk-pop-revert clickable-icon" });
-      setIcon(revert, "rotate-ccw");
-      revert.disabled = !hasOverrides();
-      revert.title = "Reset to plugin defaults";
-      revert.setAttribute("aria-label", "Reset to plugin defaults");
-      revert.addEventListener("click", () => {
+      revertBtn = foot.createEl("button", { cls: "pthwk-pop-revert clickable-icon" });
+      setIcon(revertBtn, "rotate-ccw");
+      revertBtn.disabled = !hasOverrides();
+      revertBtn.title = "Reset to plugin defaults";
+      revertBtn.setAttribute("aria-label", "Reset to plugin defaults");
+      revertBtn.addEventListener("click", () => {
         clearOverrides(view!, pos!);
         o.blockEl?.style.removeProperty("--pthwk-collage-gap");
         o.blockEl?.style.removeProperty("--pthwk-collage-radius");
@@ -137,9 +139,10 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
     if (o.file) {
       const file = o.file;
-      check("Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
+      check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
     }
+    if (foot.childElementCount) el.appendChild(foot);
   };
 
   /** Re-read this collage's overrides from the note and redraw (after a write). */

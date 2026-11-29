@@ -78,7 +78,7 @@ Where it applies:
 Rules
 - Images fill template cells in source order.
 - Inside a collage, blank `>` lines do not split it. Every embed in the callout counts.
-- If the image count differs from the template's count, show the images in order using the nearest-fit template and never drop images. For counts below 2 or above 9, use the nearest template and stack the remainder below it.
+- If the image count differs from the template's count, show the images in order using the nearest-fit template and never drop images from the note. A collage holds at most 9 images: any after the ninth are not drawn, and a notice tells the author to split the collage into several collages or mix collages and galleries (the images stay in the note's text). The editor can split a collage: "Start a new collage here" on a selected image moves it and the ones after it into a new collage below, and "Split into N collages" shares more than 9 images evenly. A single image is not a collage.
 - On a mismatch, show a small non-blocking badge on the block in Live Preview. Show nothing in Reading view.
 - Callout fold markers and titles are ignored. The callout chrome (border, icon, title) is hidden by the plugin.
 
@@ -223,7 +223,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 | Obsidian Publish / export without plugin | Same as disabled. |
 | Image fails to load | Show a neutral placeholder cell, keep layout stable. |
 | Template missing or invalid | Fall back to auto. |
-| Image count mismatch | Fall back to nearest template, never drop images. |
+| Image count mismatch | Fall back to the nearest template. More than 9 images: only the first 9 are drawn, with a notice to split the collage or use galleries; nothing is deleted from the note. |
 
 ## 9. Mobile
 

@@ -66,7 +66,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     lastKey.set(callout, key);
 
     callout.classList.add("pthwk-collage-callout");
-    content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-overflow").forEach((n) => n.remove());
+    content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-cap-note").forEach((n) => n.remove());
     const t = resolved.template;
     if (!t) return; // fewer than 2 images: leave the plain stack
 
@@ -97,6 +97,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
+      host.classList.remove("pthwk-capped");
       cell.appendChild(host);
       grid.appendChild(cell);
     });
@@ -116,11 +117,15 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     }
     content.prepend(grid);
 
+    // A collage holds up to 9 images. The rest are not drawn (they stay in the note, untouched) and a
+    // notice says what to do instead.
     if (items.length > t.count) {
-      const extra = document.createElement("div");
-      extra.className = "pthwk-overflow";
-      items.slice(t.count).forEach(({ host }) => extra.appendChild(host));
-      grid.after(extra);
+      const extras = items.slice(t.count);
+      extras.forEach(({ host }) => host.classList.add("pthwk-capped"));
+      const note = document.createElement("div");
+      note.className = "pthwk-cap-note";
+      note.textContent = `${extras.length} more image${extras.length === 1 ? " is" : "s are"} not shown. A collage holds up to ${t.count}: split this into several collages, or mix collages and galleries.`;
+      grid.after(note);
     }
 
     // Remove paragraphs that only held the embeds we moved (leftover <br>s).

@@ -208,7 +208,8 @@ export interface Resolved {
 
 /**
  * Choose the template for a collage block.
- * requestedId null means auto. Never drops images: extras go to `overflow`.
+ * requestedId null means auto. Never drops images from the note: extras go to `overflow` (a collage
+ * holds at most 9, so they are not drawn and the author is told to split the collage).
  */
 export function resolveTemplate(
   requestedId: string | null,

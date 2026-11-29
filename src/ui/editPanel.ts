@@ -6,7 +6,7 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, evenSizes, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
@@ -281,6 +281,20 @@ export class EditPanel {
     this.selected = null;
   }
 
+  /**
+   * Split this collage into several, with the given number of images in each, one after another.
+   * The block is replaced in one edit, so it is one undo step.
+   */
+  private split(b: Block, sizes: number[]): void {
+    const split = splitCollage(b.text, sizes);
+    if (!split) { new Notice("This collage can't be split: it needs one image per line and at least 2 images in each part."); return; }
+    const { next } = this.neighbours(b);
+    const post = next !== undefined && next.trim() ? "\n" : "";
+    this.edit(() => split + post);
+    this.selected = null;
+    new Notice(`Split into ${sizes.length} collages`);
+  }
+
   private tap(i: number): void {
     if (this.selected === null) this.selected = i;
     else if (this.selected === i) this.selected = null;
@@ -373,6 +387,15 @@ export class EditPanel {
       rm.disabled = b.spans.length <= MIN_IMAGES;
       rm.title = rm.disabled ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)";
       rm.addEventListener("click", () => this.remove(i));
+      if (b.kind === "collage") {
+        const n = b.spans.length;
+        const splitBtn = row.createEl("button", { text: "Start a new collage here" });
+        splitBtn.disabled = i < 2 || n - i < 2;
+        splitBtn.title = splitBtn.disabled
+          ? "Each collage needs at least 2 images, so pick an image with 2 or more before it and 2 or more from it on"
+          : "Move this image and the ones after it into a new collage below this one";
+        splitBtn.addEventListener("click", () => this.split(b, [i, n - i]));
+      }
       // Caption: saved when you press Enter or leave the field.
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
       const cap = capRow.createEl("input", { type: "text", placeholder: "Caption (shown in the lightbox)" });
@@ -742,9 +765,13 @@ export class EditPanel {
     }
     if (r.overflow.length) {
       const extra = wrap.createDiv({ cls: "pthwk-schematic-extra" });
-      extra.createDiv({ cls: "pthwk-panel-hint", text: "Extra images (shown stacked below the collage)" });
+      extra.createDiv({ cls: "pthwk-panel-hint", text: `Not shown: a collage holds up to ${t.count} images. Remove or move these, split them into another collage, or use a gallery.` });
       const row = extra.createDiv({ cls: "pthwk-schematic is-strip" });
       r.overflow.forEach((i) => row.append(this.slot(b, i)));
+      const sizes = evenSizes(b.spans.length, t.count);
+      const splitAll = extra.createEl("button", { text: `Split into ${sizes.length} collages` });
+      splitAll.title = "Share the images evenly between collages of up to 9 images each";
+      splitAll.addEventListener("click", () => this.split(b, sizes));
       // Slots in the extra row must also take part in dragging.
       wrap.append(extra);
     }

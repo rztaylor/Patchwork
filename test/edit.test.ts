@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds,
+  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, evenSizes, splitCollage,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -177,4 +177,29 @@ test("setCaptionOnEmbed edits one embed in a block", () => {
     setCaptionOnEmbed("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, "Second"),
     "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg|Second]]",
   );
+});
+
+test("evenSizes splits as evenly as possible with at most max per group", () => {
+  assert.deepEqual(evenSizes(11, 9), [6, 5]);
+  assert.deepEqual(evenSizes(9, 9), [9]);
+  assert.deepEqual(evenSizes(20, 9), [7, 7, 6]);
+  assert.deepEqual(evenSizes(0, 9), []);
+});
+
+test("splitCollage: separate collages in order, first keeps title and settings, others get a plain header", () => {
+  const text = ["> [!collage-3d|pw:gap=2]- My trip", "> ![[a.jpg]]", "> ![[b.jpg|pw:focus=10,20]]", "> ![[c.jpg]]", "> ![[d.jpg]]", "> ![[e.jpg]]"].join("\n");
+  assert.equal(
+    splitCollage(text, [2, 3]),
+    ["> [!collage|pw:gap=2]- My trip", "> ![[a.jpg]]", "> ![[b.jpg|pw:focus=10,20]]", "", "> [!collage|pw:gap=2]", "> ![[c.jpg]]", "> ![[d.jpg]]", "> ![[e.jpg]]"].join("\n"),
+  );
+});
+
+test("splitCollage refuses sizes that do not fit, single images, and callouts with text", () => {
+  const text = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]", "> ![[d.jpg]]"].join("\n");
+  assert.equal(splitCollage(text, [1, 3]), null);
+  assert.equal(splitCollage(text, [2, 3]), null);
+  assert.equal(splitCollage(text, [4]), null);
+  assert.ok(splitCollage(text, [2, 2]));
+  assert.equal(splitCollage(text.replace("> ![[c.jpg]]", "> some words"), [2, 2]), null);
+  assert.equal(splitCollage("![[a.jpg]]\n![[b.jpg]]", [1, 1]), null);
 });

@@ -1,6 +1,7 @@
 // Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
+import { formatCollageMetadata, headerOverrides } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
@@ -200,4 +201,43 @@ export function setCaptionOnEmbed(text: string, i: number, caption: string | nul
   const spans = findEmbedSpans(text);
   if (i < 0 || i >= spans.length) return text;
   return text.slice(0, spans[i].from) + setEmbedCaption(spans[i].text, caption) + text.slice(spans[i].to);
+}
+
+/** Group sizes for n images with at most `max` per group, as even as possible (11 with max 9 gives 6 and 5). */
+export function evenSizes(n: number, max: number): number[] {
+  if (n <= 0 || max < 1) return [];
+  const groups = Math.ceil(n / max);
+  const base = Math.floor(n / groups);
+  const extra = n % groups;
+  return Array.from({ length: groups }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+/**
+ * Split one collage callout into several, in order, with the given numbers of images (each at least 2,
+ * adding up to the collage's image count). The first keeps the header's title, fold marker and own
+ * settings; the others get a plain header with the same own settings. Every collage is Auto, since
+ * a named template no longer matches the new counts. Blocks are separated by a blank line. Returns
+ * null when the sizes do not fit, or when the callout holds anything but one image per line (text
+ * would be lost), so nothing is ever dropped.
+ */
+export function splitCollage(text: string, sizes: number[]): string | null {
+  const lines = text.split("\n");
+  if (!COLLAGE_HEADER.test(lines[0])) return null;
+  const body: string[] = [];
+  for (const raw of lines.slice(1)) {
+    const line = raw.replace(/^\s*>\s?/, "");
+    if (line.trim() === "") continue;
+    if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;
+    body.push(raw);
+  }
+  if (sizes.length < 2 || sizes.some((s) => s < 2) || sizes.reduce((a, b) => a + b, 0) !== body.length) return null;
+  const meta = formatCollageMetadata(headerOverrides(lines[0]));
+  const plainHeader = `> [!collage${meta ? "|" + meta : ""}]`;
+  const out: string[] = [];
+  let at = 0;
+  sizes.forEach((size, i) => {
+    out.push([i === 0 ? setTemplateId(lines[0], null) : plainHeader, ...body.slice(at, at + size)].join("\n"));
+    at += size;
+  });
+  return out.join("\n\n");
 }

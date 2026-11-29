@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  clearCollageOverrides, effectiveCollage, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride,
+} from "../src/core/overrides.ts";
+import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery } from "../src/core/edit.ts";
+import { readBlockLines } from "../src/core/block.ts";
+
+test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
+  assert.deepEqual(parseCollageMetadata("pw:gap=2 pw:radius=12 pw:fit"), { gap: 2, radius: 12, fit: true });
+  assert.deepEqual(parseCollageMetadata("gap=0,radius=8,nofit"), { gap: 0, radius: 8, fit: false });
+  assert.deepEqual(parseCollageMetadata("pw:fit=false"), { fit: false });
+});
+
+test("parseCollageMetadata clamps to the settings ranges and ignores junk", () => {
+  assert.deepEqual(parseCollageMetadata("pw:gap=999 pw:radius=-4"), { gap: 24, radius: 0 });
+  assert.deepEqual(parseCollageMetadata("pw:gap=abc themeword pw:radius="), {});
+  assert.deepEqual(parseCollageMetadata(""), {});
+});
+
+test("formatCollageMetadata and parse round-trip", () => {
+  const o = { gap: 3, radius: 10, fit: false };
+  assert.equal(formatCollageMetadata(o), "pw:gap=3 pw:radius=10 pw:nofit");
+  assert.deepEqual(parseCollageMetadata(formatCollageMetadata(o)), o);
+  assert.equal(formatCollageMetadata({}), "");
+});
+
+test("headerOverrides reads the metadata of a header line", () => {
+  assert.deepEqual(headerOverrides("> [!collage-3d|pw:gap=2 pw:fit]- My trip"), { gap: 2, fit: true });
+  assert.deepEqual(headerOverrides("> [!collage]"), {});
+  assert.deepEqual(headerOverrides("> [!collage|]"), {});
+});
+
+test("setCollageOverride adds, changes and clears one override, keeping type, fold marker and title", () => {
+  assert.equal(setCollageOverride("> [!collage-3d]", "gap", 2), "> [!collage-3d|pw:gap=2]");
+  assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2]", "radius", 12), "> [!collage-3d|pw:gap=2 pw:radius=12]");
+  assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2 pw:radius=12]", "gap", 5), "> [!collage-3d|pw:gap=5 pw:radius=12]");
+  assert.equal(setCollageOverride("> [!collage-3d|pw:gap=2]", "gap", null), "> [!collage-3d]");
+  assert.equal(setCollageOverride("> [!collage]- My trip", "fit", true), "> [!collage|pw:fit]- My trip");
+  assert.equal(setCollageOverride("> [!collage|pw:fit]", "fit", false), "> [!collage|pw:nofit]");
+  assert.equal(setCollageOverride("> [!note]", "gap", 2), "> [!note]");
+});
+
+test("effectiveCollage: own value, else the default", () => {
+  const d = { gap: 4, radius: 6, fit: false };
+  assert.deepEqual(effectiveCollage(d, {}), d);
+  assert.deepEqual(effectiveCollage(d, { gap: 0, fit: true }), { gap: 0, radius: 6, fit: true });
+});
+
+test("the existing header editors keep the metadata", () => {
+  assert.equal(setTemplateId("> [!collage-3d|pw:gap=2]- Title", "4a"), "> [!collage-4a|pw:gap=2]- Title");
+  assert.equal(withTemplateId("> [!collage-3d|pw:gap=2]\n> ![[a]]", null), "> [!collage|pw:gap=2]\n> ![[a]]");
+  const three = "> [!collage-3d|pw:radius=0]\n> ![[a]]\n> ![[b]]";
+  assert.equal(fitTemplateToCount(three, (id) => ({ "3d": 3 } as Record<string, number>)[id]).split("\n")[0], "> [!collage|pw:radius=0]");
+  assert.equal(collageToGallery("> [!collage|pw:gap=2]\n> ![[a.jpg]]\n> ![[b.jpg]]"), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("a block with metadata in its header is still found as a collage", () => {
+  const lines = ["text", "> [!collage-3d|pw:gap=2]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
+  assert.deepEqual(readBlockLines(lines, 2), { kind: "collage", startLine: 1, endLine: 3, templateId: "3d" });
+});
+
+test("clearCollageOverrides returns a collage to the plugin defaults, keeping type, fold marker and title", () => {
+  assert.equal(clearCollageOverrides("> [!collage-3d|pw:gap=2 pw:radius=12 pw:fit]- My trip"), "> [!collage-3d]- My trip");
+  assert.equal(clearCollageOverrides("> [!collage]"), "> [!collage]");
+  assert.equal(clearCollageOverrides("> [!note|x]"), "> [!note|x]");
+});

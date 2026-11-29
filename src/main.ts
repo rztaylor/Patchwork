@@ -90,7 +90,7 @@ export default class PatchworkPlugin extends Plugin {
     });
     setSettingsHandler((req) => {
       const file = req.view ? this.fileForEditor(req.view) : null;
-      openSettingsPopover(this, { anchor: req.anchor, kind: req.kind, file });
+      openSettingsPopover(this, { ...req, file });
     });
     this.register(() => setSettingsHandler(null));
 

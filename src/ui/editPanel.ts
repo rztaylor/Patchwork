@@ -8,6 +8,7 @@ import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
+import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
@@ -22,6 +23,8 @@ interface Block {
   text: string;
   templateId: string | null;
   spans: EmbedSpan[];
+  /** This collage's own setting overrides, from its header. */
+  overrides: CollageOverrides;
 }
 
 const LETTERS = "abcdefghi";
@@ -124,7 +127,7 @@ export class EditPanel {
     const from = doc.line(r.startLine + 1).from;
     const to = doc.line(r.endLine + 1).to;
     const text = doc.sliceString(from, to);
-    return { kind: r.kind, from, to, text, templateId: r.templateId, spans: findEmbedSpans(text) };
+    return { kind: r.kind, from, to, text, templateId: r.templateId, spans: findEmbedSpans(text), overrides: r.kind === "collage" ? headerOverrides(text.split("\n")[0]) : {} };
   }
 
   /** Apply a rewrite of the block's text as one transaction (one undo step). */
@@ -512,7 +515,7 @@ export class EditPanel {
   private cellAspectFor(b: Block, i: number): number {
     if (b.kind !== "collage") return 1.5;
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: this.getSettings().fitExplicitTemplates });
+    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: b.overrides.fit ?? this.getSettings().fitExplicitTemplates });
     return r.template && i < r.template.count ? cellAspects(r.template, r.aspect ?? undefined)[i] : 1.5;
   }
 
@@ -687,7 +690,7 @@ export class EditPanel {
   private collageSchematic(b: Block): HTMLElement {
     const doc = this.el.ownerDocument;
     const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: this.getSettings().fitExplicitTemplates });
+    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: b.overrides.fit ?? this.getSettings().fitExplicitTemplates });
     const wrap = doc.createElement("div");
     wrap.className = "pthwk-schematic";
     const t = r.template;

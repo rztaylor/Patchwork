@@ -1,15 +1,20 @@
-// The small settings popover opened from a block's toolbar: the options you most often want while
-// looking at a gallery or collage, applied live, plus a per-note switch and a link to the full tab.
+// The small settings popover opened from a block's toolbar.
+//  - A collage: its own overrides of the plugin defaults (gap, corner radius, fit), written to the note,
+//    with a reset beside each value and one button to return the whole collage to the defaults.
+//  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
+//    gallery on its own, convert it to a collage in the editor.
 import type { TFile } from "obsidian";
+import { type CollageOverrides } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
+import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
+import type { SettingsRequest } from "./editBridge";
 
 type NumberKey = keyof typeof SETTING_RANGES;
-type BooleanKey = "lightbox" | "fitExplicitTemplates";
 
 let current: { el: HTMLElement; close: () => void } | null = null;
 
-export interface PopoverOptions { anchor: HTMLElement; kind: "gallery" | "collage"; file: TFile | null }
+export interface PopoverOptions extends SettingsRequest { file: TFile | null }
 
 export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions): void {
   current?.close();
@@ -20,22 +25,47 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   el.setAttribute("aria-label", "Patchwork settings");
   el.tabIndex = -1;
 
-  el.createEl("div", { cls: "pthwk-popover-title", text: o.kind === "gallery" ? "Gallery settings" : "Collage settings" });
+  const view = o.view;
+  const pos = o.pos;
+  const perCollage = o.kind === "collage" && view !== undefined && pos !== undefined;
+  let own: CollageOverrides = perCollage ? readOverrides(view, pos) : {};
+  const hasOverrides = () => Object.keys(own).length > 0;
 
-  const s = plugin.settings;
-  const slider = (label: string, key: NumberKey) => {
+  /** A slider row. For a collage it edits this collage's override; for a gallery, the plugin-wide value. */
+  const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius") => {
     const [lo, hi, step] = SETTING_RANGES[key];
+    const overridden = perCollage && ownKey !== undefined && own[ownKey] !== undefined;
+    const value = overridden ? own[ownKey!]! : plugin.settings[key];
     const row = el.createDiv({ cls: "pthwk-pop-row" });
     row.createSpan({ cls: "pthwk-pop-label", text: label });
     const input = row.createEl("input", { type: "range" });
+    input.dataset.key = key;
     input.min = String(lo); input.max = String(hi); input.step = String(step);
-    input.value = String(s[key]);
-    const readout = row.createSpan({ cls: "pthwk-pop-value", text: String(s[key]) });
-    input.addEventListener("input", () => {
-      readout.setText(input.value);
-      plugin.updateSettings({ [key]: Number(input.value) } as Partial<PatchworkSettings>);
-    });
+    input.value = String(value);
+    const readout = row.createSpan({ cls: "pthwk-pop-value", text: String(value) });
+    const reset = row.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
+    reset.title = "Use the plugin default";
+    reset.setAttribute("aria-label", `Reset ${label} to the plugin default`);
+    reset.hidden = !overridden;
+    if (perCollage && ownKey) {
+      const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
+      input.addEventListener("input", () => {
+        readout.setText(input.value);
+        o.blockEl?.style.setProperty(cssVar, `${input.value}px`); // preview while dragging
+      });
+      // Saved to the note when the slider is released: one undo step.
+      input.addEventListener("change", () => { writeOverride(view!, pos!, ownKey, Number(input.value)); refresh(); });
+      reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); o.blockEl?.style.removeProperty(cssVar); refresh(); });
+      if (!overridden) row.createSpan({ cls: "pthwk-pop-default", text: "default" });
+    } else {
+      input.addEventListener("input", () => {
+        readout.setText(input.value);
+        plugin.updateSettings({ [key]: Number(input.value) } as Partial<PatchworkSettings>);
+      });
+      reset.hidden = true;
+    }
   };
+
   const check = (label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
     const row = el.createEl("label", { cls: "pthwk-pop-check" });
     if (title) row.title = title;
@@ -44,33 +74,74 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     row.createSpan({ text: label });
     box.addEventListener("change", () => onChange(box.checked));
   };
-  const flag = (key: BooleanKey) => (v: boolean) => plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
 
-  if (o.kind === "gallery") {
-    slider("Row height", "targetHeight");
-    slider("Most per row", "maxPerRow");
-    slider("Gap", "gap");
-    slider("Corner radius", "radius");
-  } else {
-    slider("Gap", "collageGap");
-    slider("Corner radius", "collageRadius");
-    check("Fit named templates to the pictures", s.fitExplicitTemplates, flag("fitExplicitTemplates"),
-      "Auto collages always pick the shape that crops least. This does the same for [!collage-3d] and the like.");
-  }
-  check("Open images in the lightbox", s.lightbox, flag("lightbox"));
-  if (o.file) {
-    const file = o.file;
-    check("Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
-      "Off adds patchwork: false to this note's properties.");
-  }
-  const more = el.createEl("button", { cls: "pthwk-pop-more", text: "More settings…" });
-  more.addEventListener("click", () => {
-    close();
-    // Opening a specific settings tab has no public API; fall back to a hint if it is unavailable.
-    const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
-    try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
-  });
+  const build = () => {
+    el.replaceChildren();
+    el.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
 
+    if (perCollage) {
+      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to this collage only. Anything you don't change follows the plugin defaults." });
+      slider("Gap", "collageGap", "gap");
+      slider("Corner radius", "collageRadius", "radius");
+      const row = el.createDiv({ cls: "pthwk-pop-row pthwk-pop-select" });
+      row.createSpan({ cls: "pthwk-pop-label", text: "Fit shape" });
+      const select = row.createEl("select");
+      select.dataset.key = "fit";
+      const dflt = plugin.settings.fitExplicitTemplates ? "on" : "off";
+      for (const [value, text] of [["default", `Default (${dflt})`], ["on", "Fit to the pictures"], ["off", "Keep the designed shape"]] as const) {
+        const opt = select.createEl("option", { text });
+        opt.value = value;
+      }
+      select.value = own.fit === undefined ? "default" : own.fit ? "on" : "off";
+      select.title = "An Auto collage always fits its shape to the pictures; this matters for collages that name a template.";
+      select.addEventListener("change", () => {
+        writeOverride(view!, pos!, "fit", select.value === "default" ? null : select.value === "on");
+        refresh();
+      });
+      const revert = el.createEl("button", { cls: "pthwk-pop-revert", text: "Use plugin defaults" });
+      revert.disabled = !hasOverrides();
+      revert.title = "Remove this collage's own settings";
+      revert.addEventListener("click", () => {
+        clearOverrides(view!, pos!);
+        o.blockEl?.style.removeProperty("--pthwk-collage-gap");
+        o.blockEl?.style.removeProperty("--pthwk-collage-radius");
+        refresh();
+      });
+    } else if (o.kind === "gallery") {
+      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery. To style just this one, convert it to a collage in the editor." });
+      slider("Row height", "targetHeight");
+      slider("Most per row", "maxPerRow");
+      slider("Gap", "gap");
+      slider("Corner radius", "radius");
+    } else {
+      slider("Gap", "collageGap");
+      slider("Corner radius", "collageRadius");
+    }
+
+    if (o.file) {
+      const file = o.file;
+      check("Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
+        "Off adds patchwork: false to this note's properties.");
+    }
+    const more = el.createEl("button", { cls: "pthwk-pop-more", text: perCollage ? "Change the defaults…" : "More settings…" });
+    more.addEventListener("click", () => {
+      close();
+      // Opening a specific settings tab has no public API; if it is unavailable nothing happens.
+      const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
+      try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
+    });
+  };
+
+  /** Re-read this collage's overrides from the note and redraw (after a write). */
+  const refresh = () => {
+    if (perCollage) own = readOverrides(view!, pos!);
+    const active = (doc.activeElement as HTMLElement | null)?.dataset?.key;
+    build();
+    // Keep keyboard focus on the control being used (the redraw replaced it).
+    if (active) (el.querySelector(`[data-key="${active}"]`) as HTMLElement | null)?.focus();
+  };
+
+  build();
   doc.body.appendChild(el);
   // Place below the button, kept inside the window.
   const r = o.anchor.getBoundingClientRect();

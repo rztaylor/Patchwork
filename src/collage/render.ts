@@ -3,6 +3,7 @@
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
 import { parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
+import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
@@ -55,9 +56,12 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     });
 
     const aspects = items.map(({ img }) => aspectOf(img));
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, { fitExplicit });
+    // This collage's own settings (callout metadata) win over the plugin defaults.
+    const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
+    const fit = own.fit ?? fitExplicit;
+    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, { fitExplicit: fit });
     const inEditor = !!callout.closest(".cm-editor");
-    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, fitExplicit, items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
+    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, fit, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
     if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;
     lastKey.set(callout, key);
 
@@ -69,6 +73,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const grid = document.createElement("div");
     grid.className = "pthwk-collage";
     grid.dataset.template = t.id;
+    // Gap and corner radius default to the plugin-wide values (CSS variables on the page); a collage
+    // that sets its own overrides them for itself only.
+    if (own.gap !== undefined) grid.style.setProperty("--pthwk-collage-gap", `${own.gap}px`);
+    if (own.radius !== undefined) grid.style.setProperty("--pthwk-collage-radius", `${own.radius}px`);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
     const shape = resolved.aspect ?? undefined;
     grid.style.aspectRatio = shape ? String(shape) : t.aspect;
@@ -95,7 +103,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     grid.appendChild(createToolbar({
       onEdit: () => { const ref = refFromCollage(callout); if (ref) requestEdit(ref); },
       onSource: () => { const ref = refFromCollage(callout); if (ref) revealSource(ref); },
-      onSettings: (anchor) => requestSettings({ anchor, kind: "collage", view: refFromCollage(callout)?.view }),
+      onSettings: (anchor) => { const ref = refFromCollage(callout); requestSettings({ anchor, kind: "collage", view: ref?.view, pos: ref?.pos, blockEl: grid }); },
     }));
 
     if (resolved.mismatch && inEditor) {

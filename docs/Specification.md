@@ -176,7 +176,7 @@ Two ways to edit, and the visual one only writes the same markdown the first one
 
 Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to the note with `EditorView.findFromDOM` and `posAtDOM`, which returns the callout's header line. Every edit is one editor transaction that rewrites the block's text, so it is a single undo step. All text rewriting lives in pure, tested helpers (`src/core/edit.ts`): change template id, swap or move or remove an image embed, set or clear a `pw:` parameter. The UI only chooses which action to apply. The panel tracks its block through document changes by mapping its position, so it survives the block being re-rendered.
 
-**Toolbar.** Three small icon buttons at a corner of each block: Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
+**Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
 **Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
@@ -194,9 +194,11 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Reading view stays read-only.
 
 ### 6.5 Settings
-- Standard Obsidian settings tab (Settings, Patchwork), plus a small popover from each block's toolbar (the gear) with the options for that kind of block, a switch for the lightbox, a per-note switch (writes `patchwork: false`; also the command "Turn Patchwork on or off in this note") and a "More settings" link that opens the full tab. Changes apply live to every gallery and collage on screen, in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
-- Options: auto-gallery on or off, same-line detection, target row height, most images per row, gap and corner radius for galleries; gap and corner radius for collages; fit named templates to the pictures (off by default; Auto collages always fit); lightbox on or off.
-- Not in the first version: caption display under images (captions show in the lightbox), per-block overrides (they need new syntax in the note), template import and export, toolbar hover behaviour. These are in the polish milestone.
+- Standard Obsidian settings tab (Settings, Patchwork) holds the **plugin-wide defaults**. Each gallery and collage has a toolbar gear that opens a small popover. Changes apply live in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
+- **Collages have their own settings that override the defaults.** They are stored in the callout header's metadata, so they live in the note and survive without the plugin: `> [!collage-3d|pw:gap=2 pw:radius=12 pw:fit]` (`pw:fit` fits the shape to the pictures, `pw:nofit` keeps the designed shape). The collage popover edits only that collage: each value shows whether it is the default or overridden, has a reset arrow, and "Use plugin defaults" clears every override in one undo step. Anything not overridden follows the defaults, including later changes to them.
+- **Galleries have no header, so they use only the plugin-wide gallery settings.** Their popover edits those defaults (and says so). To style one gallery on its own, convert it to a collage in the editor.
+- Options: auto-gallery on or off, same-line detection, target row height, most images per row, gap and corner radius for galleries; gap, corner radius and fit named templates to the pictures for collages (default off; Auto collages always fit); lightbox on or off. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
+- Not in the first version: caption display under images (captions show in the lightbox), template import and export, toolbar hover behaviour. These are in the polish milestone.
 
 ## 7. Architecture
 

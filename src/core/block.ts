@@ -11,7 +11,7 @@ export interface BlockLines {
   templateId: string | null;
 }
 
-const HEADER = /^\s*>\s*\[!([A-Za-z0-9_-]+)\]/;
+const HEADER = /^\s*>\s*\[!([A-Za-z0-9_-]+)(?:\|[^\]]*)?\]/;
 
 /**
  * The block containing `lineIndex`: a collage callout (the line is in its quote block, whose first

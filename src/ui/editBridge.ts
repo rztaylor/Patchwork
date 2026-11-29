@@ -22,7 +22,15 @@ export function refFromCollage(callout: HTMLElement): BlockRef | null {
   return { view, pos: view.posAtDOM(callout) };
 }
 
-export interface SettingsRequest { anchor: HTMLElement; kind: "gallery" | "collage"; view?: EditorView }
+export interface SettingsRequest {
+  anchor: HTMLElement;
+  kind: "gallery" | "collage";
+  view?: EditorView;
+  /** Position of the block in the note (a collage's overrides are written to its header there). */
+  pos?: number;
+  /** The rendered block, for previewing a change while a slider is being dragged. */
+  blockEl?: HTMLElement;
+}
 
 let settingsHandler: ((req: SettingsRequest) => void) | null = null;
 export function setSettingsHandler(fn: ((req: SettingsRequest) => void) | null): void { settingsHandler = fn; }

@@ -60,7 +60,7 @@ export function removeEmbed(text: string, i: number): string {
   return removed;
 }
 
-const HEADER = /^(\s*>\s*\[!)collage(?:-[a-z0-9_-]+)?(\][+-]?.*)$/i;
+const HEADER = /^(\s*>\s*\[!)collage(?:-[a-z0-9_-]+)?((?:\|[^\]]*)?\][+-]?.*)$/i;
 
 /** Set a collage callout's template id (null means auto), keeping any fold marker and title. */
 export function setTemplateId(headerLine: string, id: string | null): string {
@@ -111,7 +111,7 @@ export function setParamOnEmbed(text: string, i: number, key: string, value: str
 export function fitTemplateToCount(text: string, templateCount: (id: string) => number | undefined): string {
   const nl = text.indexOf("\n");
   const header = nl === -1 ? text : text.slice(0, nl);
-  const m = /\[!collage-([a-z0-9_-]+)\]/i.exec(header);
+  const m = /\[!collage-([a-z0-9_-]+)(?:\|[^\]]*)?\]/i.exec(header);
   if (!m) return text;
   const cells = templateCount(m[1].toLowerCase());
   if (cells === undefined || cells === findEmbedSpans(text).length) return text;
@@ -125,7 +125,7 @@ export function withTemplateId(text: string, id: string | null): string {
   return setTemplateId(header, id) + (nl === -1 ? "" : text.slice(nl));
 }
 
-const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?\]/i;
+const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;
 
 /**
  * A collage callout as a plain auto-gallery: the header goes, the quote markers go, and the image

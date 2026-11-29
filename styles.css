@@ -178,7 +178,14 @@
 }
 .pthwk-schematic.is-strip > .pthwk-slot, .pthwk-schematic-extra .pthwk-slot { width: 132px; height: 132px; }
 .pthwk-slot img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.pthwk-slot.is-selected { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.pthwk-slot.is-selected { z-index: 1; }
+.pthwk-slot.is-selected::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  border: 4px solid var(--interactive-accent); box-shadow: inset 0 0 0 2px var(--background-primary);
+}
+.pthwk-slot.is-selected .pthwk-slot-num { box-shadow: 0 0 0 2px var(--background-primary); }
+.pthwk-schematic:has(.pthwk-slot.is-selected) .pthwk-slot:not(.is-selected) img { opacity: .5; }
+.pthwk-slot img { transition: opacity .12s; }
 .pthwk-slot.is-dragging { opacity: .35; }
 .pthwk-slot.is-drop-target { outline: 3px dashed var(--interactive-accent); outline-offset: -3px; }
 .pthwk-slot-num {

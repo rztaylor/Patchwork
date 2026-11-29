@@ -194,9 +194,9 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Reading view stays read-only.
 
 ### 6.5 Settings
-- Standard Obsidian settings tab (Settings, Patchwork), plus a small popover from the toolbar's Settings button with the common options and a "More settings" link. Changes apply live to every gallery and collage on screen. The popover also has a per-note switch that writes `patchwork: false`.
-- Options: corner radius, gap (separate values for galleries and collages), target row height, maximum per row, caption display, lightbox on or off, auto-gallery on or off, same-line detection, template import and export.
-- Per-block overrides (for example one collage with a different gap) need new syntax in the note, so they are not in the first version.
+- Standard Obsidian settings tab (Settings, Patchwork), plus a small popover from each block's toolbar (the gear) with the options for that kind of block, a switch for the lightbox, a per-note switch (writes `patchwork: false`; also the command "Turn Patchwork on or off in this note") and a "More settings" link that opens the full tab. Changes apply live to every gallery and collage on screen, in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
+- Options: auto-gallery on or off, same-line detection, target row height, most images per row, gap and corner radius for galleries; gap and corner radius for collages; fit named templates to the pictures (off by default; Auto collages always fit); lightbox on or off.
+- Not in the first version: caption display under images (captions show in the lightbox), per-block overrides (they need new syntax in the note), template import and export, toolbar hover behaviour. These are in the polish milestone.
 
 ## 7. Architecture
 

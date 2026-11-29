@@ -16,6 +16,10 @@ const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 interface Entry { src: string; caption?: string }
 
 let open: Lightbox | null = null;
+let enabled: () => boolean = () => true;
+
+/** Let the plugin switch the lightbox off (setting) without removing the click handler. */
+export function configureLightbox(isEnabled: () => boolean): void { enabled = isEnabled; }
 
 function captionOf(img: HTMLImageElement): string | undefined {
   const direct = img.dataset.pthwkCaption;
@@ -31,6 +35,7 @@ function captionOf(img: HTMLImageElement): string | undefined {
  */
 export function handleImageClick(e: MouseEvent): void {
   try {
+    if (!enabled()) return;
     const target = e.target as Element | null;
     debugLog(`click button=${e.button} target=${(target as HTMLElement | null)?.tagName}.${(target as HTMLElement | null)?.className} at ${e.clientX},${e.clientY}`);
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

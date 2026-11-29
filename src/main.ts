@@ -1,23 +1,99 @@
-import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
-import { EditorView } from "@codemirror/view";
+import { MarkdownRenderChild, MarkdownView, Notice, Plugin, TFile } from "obsidian";
+import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { refFromCollage, requestEdit, setEditHandler } from "./ui/editBridge";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
-import { attachCollage } from "./collage/render";
-import { closeLightbox, handleImageClick } from "./lightbox/lightbox";
+import { attachCollage, refreshAllCollages } from "./collage/render";
+import { closeLightbox, configureLightbox, handleImageClick } from "./lightbox/lightbox";
+import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
+import { PatchworkSettingTab } from "./ui/settingsTab";
+import { openSettingsPopover } from "./ui/settingsPopover";
+import { setSettingsHandler } from "./ui/editBridge";
 import { setDebugSink } from "./debug";
 import { InsertCollageModal } from "./ui/insertCollage";
-import { describeCalloutDom, galleryField } from "./livePreview/gallery";
-import { DEFAULT_GALLERY_SETTINGS, type GallerySettings } from "./gallery/layout";
+import { describeCalloutDom, galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 
 export default class PatchworkPlugin extends Plugin {
-  settings: GallerySettings = { ...DEFAULT_GALLERY_SETTINGS };
+  settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
 
   templates: Template[] = [];
 
+  /** Every open Live Preview editor, so a settings change can rebuild its galleries. */
+  private editors = new Set<EditorView>();
+  private saveTimer = 0;
+
+  /** Change settings: validate, store, save shortly after, and update everything on screen. */
+  updateSettings(patch: Partial<PatchworkSettings>): void {
+    this.settings = sanitizeSettings({ ...this.settings, ...patch });
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => { void this.saveData(this.settings); }, 400);
+    this.applySettings();
+  }
+
+  /** Push the current settings to the editors, Reading view, collages and lightbox. */
+  applySettings(): void {
+    const s = this.settings;
+    document.body.style.setProperty("--pthwk-collage-gap", `${s.collageGap}px`);
+    document.body.style.setProperty("--pthwk-collage-radius", `${s.collageRadius}px`);
+    for (const view of this.editors) {
+      if (!view.dom.isConnected) { this.editors.delete(view); continue; }
+      view.dispatch({ effects: refreshGalleries.of(null) });
+    }
+    this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
+    refreshAllCollages();
+  }
+
+  /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
+  async setNoteEnabled(file: TFile, enabled: boolean): Promise<void> {
+    await this.app.fileManager.processFrontMatter(file, (fm) => {
+      if (enabled) delete fm.patchwork; else fm.patchwork = false;
+    });
+  }
+
+  noteEnabled(file: TFile | null): boolean {
+    if (!file) return true;
+    return (this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined)?.patchwork !== false;
+  }
+
+  /** The note an editor belongs to. */
+  fileForEditor(view: EditorView): TFile | null {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const v = leaf.view as MarkdownView;
+      if (v.containerEl.contains(view.dom)) return v.file;
+    }
+    return null;
+  }
+
   async onload() {
+    this.settings = sanitizeSettings(await this.loadData());
+    this.addSettingTab(new PatchworkSettingTab(this.app, this));
+    this.app.workspace.onLayoutReady(() => this.applySettings());
+    configureLightbox(() => this.settings.lightbox);
+    this.register(() => configureLightbox(() => true));
+    // Registry of editors, kept by a view plugin so it is filled even before the first update.
+    const registry = this.editors;
+    this.registerEditorExtension(ViewPlugin.fromClass(class {
+      constructor(view: EditorView) { registry.add(view); }
+      destroy() { /* removed lazily in applySettings when disconnected */ }
+    }));
+    this.addCommand({
+      id: "toggle-note",
+      name: "Turn Patchwork on or off in this note",
+      checkCallback: (checking) => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file) return false;
+        if (!checking) void this.setNoteEnabled(file, !this.noteEnabled(file));
+        return true;
+      },
+    });
+    setSettingsHandler((req) => {
+      const file = req.view ? this.fileForEditor(req.view) : null;
+      openSettingsPopover(this, { anchor: req.anchor, kind: req.kind, file });
+    });
+    this.register(() => setSettingsHandler(null));
+
     // Dev aid: records which build Obsidian actually loaded, and when.
     this.app.vault.adapter.write("debug-loaded.txt", `loaded ${new Date().toISOString()}\nbuild  ${__BUILD__}\n`).catch(() => {});
     const parsed = parseTemplateList(defaultTemplates);
@@ -31,7 +107,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (disabledFor(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
-        const stop = attachCollage(callout, this.templates);
+        const stop = attachCollage(callout, this.templates, () => this.settings.fitExplicitTemplates);
         const child = new MarkdownRenderChild(callout);
         child.onunload = stop;
         ctx.addChild(child);

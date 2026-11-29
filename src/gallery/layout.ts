@@ -2,29 +2,10 @@
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
 import { layoutRows } from "../core/rows";
-
-export interface GallerySettings {
-  /** Master switch for the auto-gallery. */
-  enabled: boolean;
-  targetHeight: number;
-  maxPerRow: number;
-  gap: number;
-  radius: number;
-  /** Treat several images on one line as a gallery. */
-  sameLine: boolean;
-}
-
-export const DEFAULT_GALLERY_SETTINGS: GallerySettings = {
-  enabled: true,
-  targetHeight: 240,
-  maxPerRow: 4,
-  gap: 6,
-  radius: 4,
-  sameLine: false,
-};
+import type { PatchworkSettings } from "../core/settings";
 
 export interface MountOptions {
-  settings: GallerySettings;
+  settings: PatchworkSettings;
   /** One element per image; each already contains its image (or embed). */
   cells: HTMLElement[];
   /** Aspect ratio of image i, or NaN while unknown. */

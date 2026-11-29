@@ -205,3 +205,14 @@ test("resolveTemplate: Auto returns the chosen shape; an explicit matching templ
   assert.ok(auto.aspect !== null && Math.abs(auto.aspect - 1) < 0.05, `aspect ${auto.aspect}`);
   assert.equal(resolveTemplate("3b", [1.5, 1.5, 1.5], defaults).aspect, null);
 });
+
+test("resolveTemplate: fitExplicit fits an explicit template's shape; off keeps the designed shape", () => {
+  const imgs = [1.5, 1.5, 1.5];
+  const off = resolveTemplate("3d", imgs, defaults);
+  assert.equal(off.aspect, null);
+  const on = resolveTemplate("3d", imgs, defaults, { fitExplicit: true });
+  assert.equal(on.template!.id, "3d");
+  assert.ok(on.aspect !== null && Math.abs(on.aspect - 1) < 0.05, `aspect ${on.aspect}`);
+  // A mismatch falls back to Auto either way, so the option changes nothing there.
+  assert.ok(resolveTemplate("4a", imgs, defaults, { fitExplicit: true }).aspect !== null);
+});

@@ -1,12 +1,16 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows, and shows the plain source while the cursor is in the run.
 import { App, TFile } from "obsidian";
-import { EditorState, StateField, Range } from "@codemirror/state";
+import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
-import { mountRows, type GallerySettings, type Mounted } from "../gallery/layout";
-import { requestEdit, revealSource } from "../ui/editBridge";
+import type { PatchworkSettings } from "../core/settings";
+import { mountRows, type Mounted } from "../gallery/layout";
+import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
+
+/** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
+export const refreshGalleries = StateEffect.define<null>();
 
 // Module-level caches so a widget that is destroyed and recreated while scrolling comes back
 // at exactly the right size. Without them the editor measures a wrong height on every
@@ -21,12 +25,12 @@ class GalleryWidget extends WidgetType {
 
   constructor(
     private app: App,
-    private settings: GallerySettings,
+    private settings: PatchworkSettings,
     private from: number,
     private embeds: ImageEmbed[],
   ) {
     super();
-    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.targetHeight, settings.maxPerRow, settings.gap]);
+    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.targetHeight, settings.maxPerRow, settings.gap, settings.radius]);
   }
 
   eq(o: GalleryWidget) {
@@ -75,6 +79,7 @@ class GalleryWidget extends WidgetType {
     const toolbar = createToolbar({
       onEdit: () => requestEdit({ view, pos: this.from }),
       onSource: () => revealSource({ view, pos: this.from }),
+      onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 
     // Lay out synchronously, before the widget is attached, using the editor's width and any
@@ -100,7 +105,7 @@ class GalleryWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
-export function galleryField(app: App, getSettings: () => GallerySettings) {
+export function galleryField(app: App, getSettings: () => PatchworkSettings) {
   const build = (state: EditorState): DecorationSet => {
     const ranges: Range<Decoration>[] = [];
     try {
@@ -122,7 +127,7 @@ export function galleryField(app: App, getSettings: () => GallerySettings) {
   };
   return StateField.define<DecorationSet>({
     create: build,
-    update(value, tr) { return tr.docChanged || tr.selection ? build(tr.state) : value; },
+    update(value, tr) { return tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshGalleries)) ? build(tr.state) : value; },
     provide: (f) => EditorView.decorations.from(f),
   });
 }

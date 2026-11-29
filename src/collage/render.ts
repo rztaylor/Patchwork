@@ -4,7 +4,7 @@
 import { parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
-import { refFromCollage, requestEdit, revealSource } from "../ui/editBridge";
+import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 
 const FALLBACK_ASPECT = 1.5;
@@ -40,7 +40,7 @@ export function collageSettled(callout: HTMLElement): boolean {
  * Build or rebuild the collage layout inside one callout element.
  * Safe to call repeatedly; it only rebuilds when the images or their shapes changed.
  */
-export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void): void {
+export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, fitExplicit = false): void {
   try {
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
@@ -55,9 +55,9 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     });
 
     const aspects = items.map(({ img }) => aspectOf(img));
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates);
+    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, { fitExplicit });
     const inEditor = !!callout.closest(".cm-editor");
-    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
+    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, fitExplicit, items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
     if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;
     lastKey.set(callout, key);
 
@@ -95,6 +95,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     grid.appendChild(createToolbar({
       onEdit: () => { const ref = refFromCollage(callout); if (ref) requestEdit(ref); },
       onSource: () => { const ref = refFromCollage(callout); if (ref) revealSource(ref); },
+      onSettings: (anchor) => requestSettings({ anchor, kind: "collage", view: refFromCollage(callout)?.view }),
     }));
 
     if (resolved.mismatch && inEditor) {
@@ -125,13 +126,18 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
  * Keep a collage up to date: render now, again when images load, and (until the embeds have
  * all appeared) when Obsidian adds them. Returns a function that stops observing.
  */
-export function attachCollage(callout: HTMLElement, templates: Template[]): () => void {
+const refreshers = new Set<() => void>();
+
+/** Re-render every attached collage (after a setting changed). */
+export function refreshAllCollages(): void { refreshers.forEach((fn) => fn()); }
+
+export function attachCollage(callout: HTMLElement, templates: Template[], getFit: () => boolean = () => false): () => void {
   let raf = 0;
   let stopped = false;
   const run = () => {
     raf = 0;
     if (stopped) return;
-    renderCollage(callout, templates, schedule);
+    renderCollage(callout, templates, schedule, getFit());
     if (collageSettled(callout)) stopObserver();
   };
   const schedule = () => { if (!raf && !stopped) raf = requestAnimationFrame(run); };
@@ -141,6 +147,7 @@ export function attachCollage(callout: HTMLElement, templates: Template[]): () =
   const stopObserver = () => mo?.disconnect();
   if (content) mo!.observe(content, { childList: true, subtree: true });
   const timeout = window.setTimeout(stopObserver, 5000);
+  refreshers.add(schedule);
   schedule();
-  return () => { stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) cancelAnimationFrame(raf); };
+  return () => { refreshers.delete(schedule); stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) cancelAnimationFrame(raf); };
 }

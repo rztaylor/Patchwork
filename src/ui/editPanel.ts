@@ -10,7 +10,7 @@ import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, mo
 import { isImageFile, nameForNewImage } from "../core/files";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
 import { cellAspects, resolveTemplate, type Template } from "../core/templates";
-import type { GallerySettings } from "../gallery/layout";
+import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
 import { enableDrag } from "./dragSwap";
 import { renderTemplateGrid } from "./templatePicker";
@@ -53,7 +53,7 @@ export class EditPanel {
     private view: EditorView,
     pos: number,
     private templates: Template[],
-    private getSettings: () => GallerySettings,
+    private getSettings: () => PatchworkSettings,
     private onClosed: () => void,
   ) {
     this.pos = pos;
@@ -512,7 +512,7 @@ export class EditPanel {
   private cellAspectFor(b: Block, i: number): number {
     if (b.kind !== "collage") return 1.5;
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: this.getSettings().fitExplicitTemplates });
     return r.template && i < r.template.count ? cellAspects(r.template, r.aspect ?? undefined)[i] : 1.5;
   }
 
@@ -687,7 +687,7 @@ export class EditPanel {
   private collageSchematic(b: Block): HTMLElement {
     const doc = this.el.ownerDocument;
     const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, { fitExplicit: this.getSettings().fitExplicitTemplates });
     const wrap = doc.createElement("div");
     wrap.className = "pthwk-schematic";
     const t = r.template;
@@ -731,7 +731,7 @@ export class EditPanel {
 /** Owns the single open panel. */
 export class EditPanelController {
   private panel: EditPanel | null = null;
-  constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => GallerySettings) {}
+  constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => PatchworkSettings) {}
 
   open(view: EditorView, pos: number): void {
     if (this.panel?.isFor(view)) { this.panel.retarget(pos); return; }

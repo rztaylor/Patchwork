@@ -2,7 +2,8 @@
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
 import { parseAlt, groupRuns, isImageTarget } from "../core/params";
-import { mountRows, type GallerySettings } from "./layout";
+import type { PatchworkSettings } from "../core/settings";
+import { mountRows } from "./layout";
 
 const aspectCache = new Map<string, number>(); // image src -> aspect ratio
 
@@ -40,7 +41,7 @@ function paragraphUnits(p: HTMLElement): { units: Unit[]; lineSeparated: boolean
 }
 
 export interface ReadingContext {
-  settings: GallerySettings;
+  settings: PatchworkSettings;
   strictLineBreaks: boolean;
   /** Register a cleanup that runs when Obsidian discards the rendered section. */
   addCleanup: (host: HTMLElement, fn: () => void) => void;

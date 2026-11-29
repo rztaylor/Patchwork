@@ -210,12 +210,20 @@ export interface Resolved {
  * Choose the template for a collage block.
  * requestedId null means auto. Never drops images: extras go to `overflow`.
  */
-export function resolveTemplate(requestedId: string | null, imageAspects: number[], templates: Template[]): Resolved {
+export function resolveTemplate(
+  requestedId: string | null,
+  imageAspects: number[],
+  templates: Template[],
+  opts: { fitExplicit?: boolean } = {},
+): Resolved {
   const n = imageAspects.length;
   if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [], aspect: null };
   const requested = requestedId ? templates.find((t) => t.id === requestedId) : undefined;
   const unknownId = requestedId !== null && !requested;
-  if (requested && requested.count === n) return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: null };
+  // An explicit template keeps its designed shape unless the user asked for it to be fitted too.
+  if (requested && requested.count === n) {
+    return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: opts.fitExplicit ? bestAspect(imageAspects, requested).aspect : null };
+  }
   const count = nearestCount(n, [...new Set(templates.map((t) => t.count))])!;
   const pool = templates.filter((t) => t.count === count);
   const picked = pickBestAdaptive(imageAspects.slice(0, count), pool);

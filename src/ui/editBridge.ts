@@ -21,3 +21,9 @@ export function refFromCollage(callout: HTMLElement): BlockRef | null {
   if (!view) return null;
   return { view, pos: view.posAtDOM(callout) };
 }
+
+export interface SettingsRequest { anchor: HTMLElement; kind: "gallery" | "collage"; view?: EditorView }
+
+let settingsHandler: ((req: SettingsRequest) => void) | null = null;
+export function setSettingsHandler(fn: ((req: SettingsRequest) => void) | null): void { settingsHandler = fn; }
+export function requestSettings(req: SettingsRequest): void { settingsHandler?.(req); }

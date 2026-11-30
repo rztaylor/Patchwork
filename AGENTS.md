@@ -1,0 +1,19 @@
+# Patchwork
+
+Obsidian community plugin (id `pthwk`): justified image galleries, template collages, a lightbox and a visual editor, all stored as plain markdown.
+
+Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. The product spec is `docs/Specification.md`.
+
+## Commands
+
+- `npm run dev`: watch build.
+- `npm test`: unit tests (`node --test`, TypeScript run directly).
+- `npm run build`: typecheck, then production bundle to `main.js`.
+
+## Rules
+
+- Work on a feature branch and open a pull request; never push to `main` directly.
+- Pure logic lives in `src/core/` with tests in `test/`. Obsidian and DOM code lives in the other `src/` folders.
+- Every edit the plugin makes to a note is plain markdown. Do not add syntax that breaks a note without the plugin.
+- `test-vault/` holds demo and test notes. Strip EXIF/GPS from any photo added to it.
+- Work is tracked on the Flashheart board (key `PAT`).

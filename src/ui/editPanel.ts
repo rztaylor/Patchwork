@@ -317,7 +317,10 @@ export class EditPanel {
       const gallery = collageToGallery(b.text);
       if (!gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
       const post = next !== undefined && next.trim() ? "\n" : "";
-      this.edit(() => gallery + post);
+      // Text directly above would otherwise take the images into its paragraph.
+      const pre = prev !== undefined && prev.trim() ? "\n" : "";
+      this.edit(() => pre + gallery + post);
+      this.pos += pre.length;
     } else {
       const pre = prev !== undefined && /^\s*>/.test(prev) ? "\n" : "";
       const post = next !== undefined && next.trim() ? "\n" : "";

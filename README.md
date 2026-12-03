@@ -1,0 +1,96 @@
+# Patchwork
+
+Patchwork turns runs of images in your notes into tidy justified galleries and template-based collages, with a lightbox. Everything is stored as ordinary markdown, so your notes keep working without the plugin.
+
+<!-- TODO media: hero GIF (G1) and screenshot S1. Use absolute raw.githubusercontent.com URLs; relative paths do not load in Obsidian's plugin browser. See docs/Marketing-Plan.md. -->
+
+## Why Patchwork
+
+- **No syntax to learn.** Two or more image embeds on consecutive lines become a gallery.
+- **Plain markdown.** A collage is a normal callout. Without the plugin it shows as stacked images.
+- **Edit visually or in source.** Every visual edit rewrites the markdown and is a single undo step.
+
+## Quick start
+
+1. Put images on consecutive lines, with no blank line between them:
+
+   ```markdown
+   ![[photo-01.jpg]]
+   ![[photo-02.jpg]]
+   ![[photo-03.jpg]]
+   ```
+
+2. Or run the command **Insert collage**, choose a layout, then pick your images.
+3. Click any image to open the lightbox.
+
+## Galleries
+
+- Rows are justified: every row, including the last, runs from edge to edge.
+- A blank line ends a gallery. Add `pw:solo` to an embed to keep it out: `![[photo.jpg|pw:solo]]`.
+- Settings: target row height, most images per row, gap and corner radius.
+
+## Collages
+
+```markdown
+> [!collage]
+> ![[a.jpg]]
+> ![[b.jpg]]
+> ![[c.jpg]]
+```
+
+- `[!collage]` picks the layout that crops your images least. `[!collage-3b]` names a layout.
+- 39 layouts for 2 to 9 images.
+- A collage holds up to 9 images. Any extra are shown as a gallery straight after it.
+
+<!-- TODO media: template picker (S3). -->
+
+## Edit visually (Live Preview)
+
+Hover a gallery or collage and use the toolbar to open the editor.
+
+- Drag to swap or reorder; replace, remove or add images.
+- Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
+- Add captions (shown in the lightbox).
+- Change layout, or convert between gallery and collage.
+
+<!-- TODO media: editor GIF (G3), screenshots S4 and S5. -->
+
+## Gaps, corners and height
+
+Use the gear on a block, or Settings, Patchwork.
+
+- Plugin-wide defaults apply to every gallery and collage.
+- A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]`. "Use plugin defaults" clears the overrides.
+
+<!-- TODO media: GIFs G4 and G5, screenshots S6 and S7. -->
+
+## Lightbox
+
+Click an image to open it. Left and right arrows (or swipe) move through the same gallery or collage, scroll or pinch zooms, and Escape closes.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `pw:focus=x,y` | Point of the image (0 to 100 percent) to keep in view when cropped |
+| `pw:crop=16:9` | Force the crop ratio of this image in a gallery |
+| `pw:solo` | Never include this image in a gallery |
+
+## Without the plugin
+
+Galleries are plain consecutive images and collages are normal callouts, so nothing is lost if you disable or uninstall Patchwork.
+
+## Known limits
+
+- Not applied inside tables.
+- In Live Preview, only top-level paragraphs become galleries.
+- Images wrapped in links are left alone.
+- Turn Patchwork off for one note with `patchwork: false` in its properties.
+
+## Install
+
+Search for **Patchwork** under Settings, Community plugins. To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the latest release into `.obsidian/plugins/pthwk/`.
+
+## Licence
+
+MIT

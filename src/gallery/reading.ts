@@ -76,7 +76,8 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
           i = run[1] + 1;
         } else {
           if (!plain) { plain = p.cloneNode(false) as HTMLElement; pieces.push(plain); }
-          if (plain.firstChild) plain.appendChild(document.createElement("br")); // stay stacked, as without the plugin
+          // Stay stacked, as without the plugin, but spaced like a gallery block.
+          if (plain.firstChild) found.units[i].host.classList.add("pthwk-stacked");
           plain.appendChild(found.units[i].host);
           i++;
         }

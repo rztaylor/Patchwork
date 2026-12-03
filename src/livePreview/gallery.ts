@@ -105,6 +105,8 @@ class GalleryWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+const stackedLine = Decoration.line({ class: "pthwk-stacked" });
+
 export function galleryField(app: App, getSettings: () => PatchworkSettings) {
   const build = (state: EditorState): DecorationSet => {
     const ranges: Range<Decoration>[] = [];
@@ -115,7 +117,11 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
       if (isDisabledByFrontmatter(lines)) return Decoration.none;
       const sel = state.selection.ranges;
-      for (const run of findImageRuns(lines, settings.sameLine)) {
+      const stacked: number[] = [];
+      const runs = findImageRuns(lines, settings.sameLine, stacked);
+      // Plain stacked images (pw:solo and leftovers) get the same spacing as a gallery block.
+      for (const line of stacked) ranges.push(stackedLine.range(state.doc.line(line + 1).from));
+      for (const run of runs) {
         const from = state.doc.line(run.startLine + 1).from;
         const to = state.doc.line(run.endLine + 1).to;
         // Cursor or selection touching the run: show plain source.

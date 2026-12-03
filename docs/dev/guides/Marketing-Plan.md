@@ -117,7 +117,7 @@ S1 is the first image in the README. S4 and S6 are the only ones that need the c
 Constraints: the description is one sentence, ends with a full stop, is at most 250 characters, and does not start with "This plugin". The current manifest text fits. Confirm the repo path against the real GitHub remote before submitting.
 
 ### 5.2 Release checklist
-- `manifest.json` version matches the git tag exactly (no leading `v`), e.g. `1.0.0`. Add `versions.json` mapping that version to `minAppVersion` (`1.5.0`).
+- `manifest.json` version matches the git tag exactly (no leading `v`), e.g. `1.0.0`. Add `versions.json` mapping that version to `minAppVersion` (`1.6.6`).
 - A GitHub release whose assets are `main.js`, `manifest.json` and `styles.css`.
 - `LICENSE` (MIT, already present).
 - Remove the `src/spike` folder and the `debug.ts` hooks from the build, or confirm they are inert in production.

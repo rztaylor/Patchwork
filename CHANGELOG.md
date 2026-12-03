@@ -13,3 +13,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Development logging, debug files and debug commands are no longer part of the plugin.
 - Insert collage no longer deletes selected text or unused images, and keeps their captions and settings.
 - The editor closes when you leave its note, and no longer takes pastes meant for elsewhere.
+- The stated minimum Obsidian version is now 1.6.6, which the plugin needs to add images.

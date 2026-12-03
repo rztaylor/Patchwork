@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { placeCollage, selectedEmbeds } from "../src/core/selection.ts";
+import { placeCollage, selectedEmbeds, widenToCollages } from "../src/core/selection.ts";
 
 const B = "> [!collage]\n> ![[x.jpg]]\n> ![[y.jpg]]";
 
@@ -40,4 +40,16 @@ test("a partly used collage keeps its header and remaining image", () => {
     placeCollage("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", B, new Set([0])),
     `${B}\n\n> [!collage]\n> ![[b.jpg]]`,
   );
+});
+
+test("every fully used collage loses its header", () => {
+  const two = "> [!collage]\n> ![[a.jpg]]\n\n> [!collage]\n> ![[b.jpg]]";
+  assert.equal(placeCollage(two, B, new Set([0, 1])), B);
+});
+
+test("a partly selected collage is taken whole", () => {
+  const lines = ["text", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]", "after"];
+  assert.deepEqual(widenToCollages(lines, 2, 3), { from: 1, to: 4 });
+  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 4 });
+  assert.deepEqual(widenToCollages(["> [!note]", "> x"], 1, 1), { from: 1, to: 1 });
 });

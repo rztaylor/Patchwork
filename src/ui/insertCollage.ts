@@ -5,7 +5,7 @@ import { App, Editor, MarkdownView, Modal, Notice, TFile, prepareFuzzySearch } f
 import { buildCollageBlock, ensureEmbed, padBlock } from "../core/collage";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { isImageTarget } from "../core/params";
-import { placeCollage, selectedEmbeds } from "../core/selection";
+import { placeCollage, selectedEmbeds, widenToCollages } from "../core/selection";
 import type { Template } from "../core/templates";
 import { discardImages, saveNewImage } from "./attachments";
 import { renderTemplateGrid } from "./templatePicker";
@@ -21,6 +21,8 @@ export class InsertCollageModal extends Modal {
   private count = 3;
   private templateId: string | null = null;
   private selected: Pick[] = [];
+  /** Where each prefilled image was written, so picking it again keeps its text. */
+  private sources = new Map<TFile, { index: number; text: string }>();
   private saving = false;
   private query = "";
 
@@ -43,19 +45,36 @@ export class InsertCollageModal extends Modal {
 
   /** If the editor selection holds image embeds, start with those images chosen. */
   private prefillFromSelection(): void {
-    const text = this.editor.getSelection();
-    if (!text.trim()) return;
+    if (!this.editor.getSelection().trim()) return;
+    const { from, to } = this.selectionRange();
+    const text = this.editor.getRange(from, to);
     const picks: Pick[] = [];
     selectedEmbeds(text).forEach((embed, index) => {
       let name = embed.target;
       try { name = decodeURI(name); } catch { /* keep as written */ }
       const file = this.app.metadataCache.getFirstLinkpathDest(name, this.view.file?.path ?? "");
-      if (file instanceof TFile) picks.push({ kind: "vault", file, source: { index, text: embed.text } });
+      if (file instanceof TFile) {
+        const source = { index, text: embed.text };
+        if (!this.sources.has(file)) this.sources.set(file, source);
+        picks.push({ kind: "vault", file, source });
+      }
     });
     if (picks.length) {
       this.selected = picks.slice(0, 9);
       this.count = Math.min(9, Math.max(2, picks.length));
     }
+  }
+
+  /** The selected range, widened to whole collages where it touches one. */
+  private selectionRange() {
+    const from = this.editor.getCursor("from");
+    const to = this.editor.getCursor("to");
+    if (!this.editor.getSelection()) return { from, to };
+    const wide = widenToCollages(this.editor.getValue().split("\n"), from.line, to.line);
+    return {
+      from: wide.from < from.line || /^\s*>/.test(this.editor.getLine(from.line)) ? { line: wide.from, ch: 0 } : from,
+      to: wide.to > to.line || /^\s*>/.test(this.editor.getLine(to.line)) ? { line: wide.to, ch: this.editor.getLine(wide.to).length } : to,
+    };
   }
 
   onOpen(): void {
@@ -205,7 +224,10 @@ export class InsertCollageModal extends Modal {
     if (i >= 0) {
       const [removed] = this.selected.splice(i, 1);
       if (removed.kind === "new") URL.revokeObjectURL(removed.url);
-    } else this.selected.push(p);
+    } else {
+      const source = p.kind === "vault" ? this.sources.get(p.file) : undefined;
+      this.selected.push(p.kind === "vault" && source ? { ...p, source } : p);
+    }
     this.renderList();
     this.renderStatus();
   }
@@ -257,14 +279,15 @@ export class InsertCollageModal extends Modal {
     const sources = this.selected.map((p) => (p.kind === "vault" ? p.source : undefined));
     const embeds = files.map((f, i) => sources[i]?.text ?? ensureEmbed(this.app.fileManager.generateMarkdownLink(f, sourcePath)));
     const block = buildCollageBlock(this.effectiveTemplateId(), embeds);
-    const selection = this.editor.getSelection();
-    const from = this.editor.getCursor("from");
-    const to = this.editor.getCursor("to");
+    let { from, to } = this.selectionRange();
+    const used = new Set(sources.flatMap((x) => (x ? [x.index] : [])));
+    // With none of the selected images used, leave the selection alone and add the block below it.
+    if (!used.size && this.editor.getSelection()) from = to = { line: to.line, ch: this.editor.getLine(to.line).length };
+    const selection = this.editor.getRange(from, to);
     const before = this.editor.getLine(from.line).slice(0, from.ch);
     const after = this.editor.getLine(to.line).slice(to.ch);
     const prev = from.line > 0 ? this.editor.getLine(from.line - 1) : undefined;
     const next = to.line < this.editor.lastLine() ? this.editor.getLine(to.line + 1) : undefined;
-    const used = new Set(sources.flatMap((x) => (x ? [x.index] : [])));
     const text = selection ? placeCollage(selection, block, used) : block;
     this.editor.replaceRange(padBlock(text, before, after, prev, next), from, to);
     this.close();

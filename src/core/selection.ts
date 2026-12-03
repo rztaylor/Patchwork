@@ -60,11 +60,30 @@ export function placeCollage(selection: string, block: string, used: Set<number>
   });
   // A collage whose images all moved into the new block leaves no empty header behind.
   lines.forEach((line, i) => {
-    if (line.header !== i || at !== i) return;
-    const rest = lines.some((l, j) => j !== i && l.header === i && kept[j] !== null && kept[j]!.replace(/^\s*>/, "").trim());
-    if (!rest) lines.forEach((l, j) => { if (l.header === i) kept[j] = null; });
+    if (line.header !== i) return;
+    const mine = (j: number) => lines[j].header === i;
+    const taken = lines.some((l, j) => mine(j) && l.embeds.length && kept[j] !== l.raw);
+    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && kept[j]!.replace(/^\s*>/, "").trim());
+    if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
   });
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");
   const split = at < 0 ? lines.length : at;
   return [join(kept.slice(0, split)), block, join(kept.slice(split))].filter(Boolean).join("\n\n");
+}
+
+/**
+ * The lines to work on when the selection from line `from` to line `to` touches a collage: the whole
+ * collage, so inserting never cuts one in two. Other selections are returned unchanged.
+ */
+export function widenToCollages(lines: string[], from: number, to: number): { from: number; to: number } {
+  const grow = (at: number): { start: number; end: number } => {
+    if (!/^\s*>/.test(lines[at] ?? "")) return { start: at, end: at };
+    let start = at;
+    let end = at;
+    while (start > 0 && /^\s*>/.test(lines[start - 1])) start--;
+    while (end < lines.length - 1 && /^\s*>/.test(lines[end + 1])) end++;
+    const type = /^\s*>\s*\[!([A-Za-z0-9_-]+)/.exec(lines[start]);
+    return type && parseCalloutType(type[1]) ? { start, end } : { start: at, end: at };
+  };
+  return { from: grow(from).start, to: grow(to).end };
 }

@@ -78,7 +78,7 @@ Where it applies:
 Rules
 - Images fill template cells in source order.
 - Inside a collage, blank `>` lines do not split it. Every embed in the callout counts.
-- If the image count differs from the template's count, show the images in order using the nearest-fit template and never drop images from the note. A collage holds at most 9 images: any after the ninth are shown as a gallery straight after the collage, so nothing is hidden. The editor can split a collage: select any image except the first and "Split before this image" moves it and the ones after it into a new collage below (a part may be a single image, or more than 9). To join two collages, delete the blank line between them and the second one's header line. A single image is not a collage.
+- If the image count differs from the template's count, show the images in order using the nearest-fit template and never drop images from the note. A collage holds at most 9 images: any after the ninth are shown as a gallery straight after the collage, so nothing is hidden. The editor can split a collage: select any image except the first and "Split here" moves it and the ones after it into a new collage below (a part may be a single image, or more than 9). To join two collages, delete the blank line between them and the second one's header line. A single image is not a collage.
 - On a mismatch, show a small non-blocking badge on the block in Live Preview. Show nothing in Reading view.
 - Callout fold markers and titles are ignored. The callout chrome (border, icon, title) is hidden by the plugin.
 

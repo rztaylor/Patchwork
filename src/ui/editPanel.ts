@@ -376,43 +376,36 @@ export class EditPanel {
     if (this.selected !== null) {
       const i = this.selected;
       const row = actions.createDiv({ cls: "pthwk-actions-row" });
-      row.createSpan({ cls: "pthwk-panel-sel", text: `Image ${i + 1}` });
-      // Icon buttons with tooltips keep the row quiet; Remove sits alone at the far right.
-      const iconBtn = (icon: string, label: string, onClick: () => void, opts: { disabled?: boolean; warn?: boolean; title?: string } = {}) => {
-        const btn = row.createEl("button", { cls: "pthwk-icon-btn" + (opts.warn ? " mod-warning" : "") });
+      row.createSpan({ cls: "pthwk-actions-label", text: "Image actions:" });
+      const textBtn = (label: string, title: string, onClick: () => void, opts: { disabled?: boolean; cls?: string; parent?: HTMLElement } = {}) => {
+        const btn = (opts.parent ?? row).createEl("button", { text: label, cls: opts.cls });
         btn.type = "button";
-        setIcon(btn, icon);
         btn.disabled = !!opts.disabled;
-        btn.title = opts.title ?? label;
-        btn.setAttribute("aria-label", label);
+        btn.title = title;
         btn.addEventListener("click", onClick);
-        return btn;
       };
-      iconBtn("crosshair", "Position", () => { this.mode = { index: i }; this.render(); },
-        { title: "Position: choose which part of the picture stays visible when it is cropped" });
+      textBtn("Position", "Choose which part of the picture stays visible when it is cropped",
+        () => { this.mode = { index: i }; this.render(); });
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
-      iconBtn("upload", "Replace from your device", () => replaceInput.click(),
-        { title: "Replace from your device: pick an image from your computer or phone. You can also paste an image to replace this one." });
+      textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
+        () => replaceInput.click());
       row.append(replaceInput);
       if (b.kind === "collage") {
         const n = b.spans.length;
-        iconBtn("separator-horizontal", "Split before this image", () => this.split(b, [i, n - i]), {
-          disabled: i < 1,
-          title: i < 1
-            ? "Split before this image: this is the first image, so there is nothing before it to split from"
-            : "Split before this image: move it and the ones after it into a new collage below this one",
-        });
+        textBtn("Split here", i < 1
+          ? "This is the first image, so there is nothing before it to split from"
+          : "Move this image and the ones after it into a new collage below this one",
+          () => this.split(b, [i, n - i]), { disabled: i < 1 });
       }
       const tooFew = b.spans.length <= MIN_IMAGES;
-      const rm = iconBtn("trash-2", "Remove", () => this.remove(i), {
-        warn: true,
-        disabled: tooFew,
-        title: tooFew ? `Remove: needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)",
-      });
-      rm.addClass("pthwk-icon-end");
+      // The divider and Remove wrap together on narrow screens.
+      const end = row.createSpan({ cls: "pthwk-actions-end" });
+      end.createSpan({ cls: "pthwk-actions-divider" });
+      textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)",
+        () => this.remove(i), { disabled: tooFew, cls: "pthwk-remove-btn", parent: end });
       // Caption: saved when you press Enter or leave the field.
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
-      const cap = capRow.createEl("input", { type: "text", placeholder: "Caption (shown in the lightbox)" });
+      const cap = capRow.createEl("input", { type: "text", placeholder: `Caption for image ${i + 1} (shown in the lightbox)` });
       cap.addClass("pthwk-caption");
       cap.value = b.spans[i].embed.params.caption ?? "";
       const saveCaption = () => {
@@ -423,7 +416,7 @@ export class EditPanel {
       cap.addEventListener("change", saveCaption);
       cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Click an image on the right to add it, or paste or drop one from your computer. Drag an image onto another to " + (b.kind === "collage" ? "swap them" : "move it") + ", or tap one image and then another. Tap an image first to replace it, set its caption, or choose which part of it stays visible." });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. Drag one onto another to " + (b.kind === "collage" ? "swap them." : "move it.") });
     }
 
     const main = doc.createElement("div");
@@ -447,12 +440,13 @@ export class EditPanel {
     const footer = doc.createElement("div");
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
-    const conv = footer.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
+    const block = footer.createDiv({ cls: "pthwk-footer-block" });
+    const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
     conv.title = b.kind === "collage"
       ? "Turn this collage into an auto-gallery (the callout title, if any, is dropped)"
       : "Turn this gallery into a collage with an automatic layout";
     conv.addEventListener("click", () => this.convert(b));
-    const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
+    const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
     this.body.replaceChildren(head, main, footer);
   }

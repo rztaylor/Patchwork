@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   clearCollageOverrides, effectiveCollage, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride,
 } from "../src/core/overrides.ts";
-import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery } from "../src/core/edit.ts";
+import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery, pinLayout, splitCollage } from "../src/core/edit.ts";
 import { readBlockLines } from "../src/core/block.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
@@ -70,4 +70,23 @@ test("height is clamped to 0.5 to 2 and rounded to 0.1", () => {
   assert.deepEqual(parseCollageMetadata("pw:height=2.5"), { height: 2 });
   assert.deepEqual(parseCollageMetadata("pw:height=0.1"), { height: 0.5 });
   assert.deepEqual(parseCollageMetadata("pw:height=1.34"), { height: 1.3 });
+});
+
+test("pinLayout locks an Auto collage's template and shape, keeping its settings", () => {
+  const text = "> [!collage|pw:gap=2]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const pinned = pinLayout(text, "2a", 1.23456);
+  assert.equal(pinned.split("\n")[0], "> [!collage-2a|pw:gap=2 pw:aspect=1.235]");
+  assert.equal(headerOverrides(pinned.split("\n")[0]).aspect, 1.235);
+  assert.equal(pinLayout(pinned, "2b", 2), pinned);
+});
+
+test("choosing a layout, changing the count or splitting drops the kept shape", () => {
+  const pinned = "> [!collage-2a|pw:gap=2 pw:aspect=1.2]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(withTemplateId(pinned, null).split("\n")[0], "> [!collage|pw:gap=2]");
+  assert.equal(fitTemplateToCount(pinned + "\n> ![[c.jpg]]", () => 2).split("\n")[0], "> [!collage|pw:gap=2]");
+  assert.doesNotMatch(splitCollage(pinned, [1, 1])!, /aspect/);
+});
+
+test("reverting a collage's settings keeps its locked shape", () => {
+  assert.equal(clearCollageOverrides("> [!collage-2a|pw:gap=2 pw:aspect=1.2]"), "> [!collage-2a|pw:aspect=1.2]");
 });

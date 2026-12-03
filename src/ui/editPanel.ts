@@ -6,7 +6,7 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile, nameForNewImage } from "../core/files";
 import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
@@ -169,8 +169,27 @@ export class EditPanel {
 
   // --- actions ----------------------------------------------------------------------------
 
-  private swap(a: number, b: number): void { this.edit((t) => swapEmbeds(t, a, b)); }
+  private swap(a: number, b: number): void {
+    const keep = this.layoutLock();
+    this.edit((t) => swapEmbeds(keep(t), a, b));
+  }
+
   private move(a: number, b: number): void { this.edit((t) => moveEmbed(t, a, b)); }
+
+  /**
+   * A text rewrite that locks an Auto collage to what the dialog is showing now. It is applied in the
+   * same edit as a swap or replace, so one undo reverses both.
+   */
+  private layoutLock(): (text: string) => string {
+    const none = (text: string) => text;
+    const b = this.read();
+    if (!b || b.kind !== "collage" || b.templateId !== null) return none;
+    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
+    const { template, aspect } = resolveTemplate(null, aspects, this.templates);
+    // Past a collage's ninth image the header cannot name a template for all of them.
+    if (!template || aspect === null || template.count !== b.spans.length) return none;
+    return (text) => pinLayout(text, template.id, aspect);
+  }
 
   private remove(i: number): void {
     const b = this.read();
@@ -193,8 +212,9 @@ export class EditPanel {
    */
   private applyFiles(files: TFile[], replaceIndex: number | null): void {
     const countOf = (id: string) => this.templates.find((x) => x.id === id)?.count;
+    const keep = replaceIndex !== null ? this.layoutLock() : (text: string) => text;
     this.edit((text) => {
-      let out = text;
+      let out = keep(text);
       const queue = [...files];
       if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, this.linkFor(queue.shift()!));
       for (const f of queue) {
@@ -292,6 +312,13 @@ export class EditPanel {
     new Notice(`Split into ${sizes.length} collages`);
   }
 
+  /** Back from the Position view with nothing selected, so the next tap selects instead of swapping. */
+  private leavePosition(): void {
+    this.mode = null;
+    this.selected = null;
+    this.render();
+  }
+
   private tap(i: number): void {
     if (this.selected === null) this.selected = i;
     else if (this.selected === i) this.selected = null;
@@ -308,7 +335,7 @@ export class EditPanel {
   private onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      if (this.mode) { this.mode = null; this.render(); } else this.close();
+      if (this.mode) { this.leavePosition(); } else this.close();
       return;
     }
     if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -384,8 +411,11 @@ export class EditPanel {
         btn.title = title;
         btn.addEventListener("click", onClick);
       };
-      textBtn("Position", "Choose which part of the picture stays visible when it is cropped",
-        () => { this.mode = { index: i }; this.render(); });
+      // Collages only: gallery rows show whole pictures, so there is normally nothing to position.
+      if (b.kind === "collage") {
+        textBtn("Position", "Choose which part of the picture stays visible when it is cropped",
+          () => { this.mode = { index: i }; this.render(); });
+      }
       const replaceInput = this.fileInput(false, (files) => void this.addNewFiles(files, i));
       textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
         () => replaceInput.click());
@@ -434,6 +464,10 @@ export class EditPanel {
         const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
       }
+    }
+    if (b.kind === "gallery") {
+      side.createEl("h4", { text: "Layout" });
+      side.createDiv({ cls: "pthwk-panel-hint", text: "Galleries arrange themselves. Convert to a collage to choose a layout." });
     }
     this.buildTray(side, b, addInput);
     side.append(addInput);
@@ -558,7 +592,7 @@ export class EditPanel {
       return 1.5;
     }
     const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
     const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
     return r.template && i < r.template.count ? cellAspects(r.template, shape)[i] : 1.5;
   }
@@ -579,7 +613,7 @@ export class EditPanel {
     const back = head.createEl("button", { cls: "pthwk-tb-btn" });
     back.type = "button"; back.title = "Back"; back.setAttribute("aria-label", "Back");
     setIcon(back, "arrow-left");
-    back.addEventListener("click", () => { this.mode = null; this.render(); });
+    back.addEventListener("click", () => { this.leavePosition(); });
     head.createDiv({ cls: "pthwk-panel-title", text: `Position image ${i + 1}` });
     const ico = (icon: string, label: string, fn: () => void) => {
       const x = head.createEl("button", { cls: "pthwk-tb-btn" });
@@ -691,7 +725,7 @@ export class EditPanel {
     resetBtn.addEventListener("click", reset);
     footer.createDiv({ cls: "pthwk-spacer" });
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
-    done.addEventListener("click", () => { this.mode = null; this.render(); });
+    done.addEventListener("click", () => { this.leavePosition(); });
 
     this.body.replaceChildren(head, main, footer);
     frame.focus({ preventScroll: true });
@@ -743,7 +777,7 @@ export class EditPanel {
   private collageSchematic(b: Block): HTMLElement {
     const doc = this.el.ownerDocument;
     const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
     const wrap = doc.createElement("div");
     wrap.className = "pthwk-schematic";
     const t = r.template;

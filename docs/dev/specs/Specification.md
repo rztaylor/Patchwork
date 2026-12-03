@@ -145,7 +145,8 @@ For `[!collage]` and optionally for auto-gallery grouping:
 3. Choose the template with the least total crop loss; tie-break by a stable preference order.
 4. Optionally (setting) allow reordering images to minimise crop loss. Default off, because source order is the user's intent.
 5. Auto also chooses the collage's overall shape (width / height, between 0.6 and 2.4) that crops these images least in the chosen template, with a mild preference for moderate shapes between equal crops. For example three 3:2 pictures get "one large, two small" at 1:1, where every cell is exactly 3:2 and nothing is cropped, instead of the template's designed 4:3, whose 2:1 cells would cut 25% off each picture. An explicit template (`[!collage-3d]`) always keeps its designed shape. The page and the editor dialog use the same function, so the preview always matches the page.
-6. Cache the result per block until the images or count change. Do not rewrite the note.
+6. Cache the result per block until the images or count change. Showing a collage never rewrites the note.
+7. Swapping or replacing an image in the editor must not rearrange an Auto collage: in the same undo step the editor writes the template and shape being shown into the header (`[!collage-3b|pw:aspect=1.2]`). Adding or removing an image, or choosing Auto, returns to Auto; choosing a layout tile uses its designed shape. Not applied past nine images.
 
 ### 5.4 Styling
 
@@ -181,11 +182,11 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 **Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
-- Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point, edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
-- Focus point: "Position…" opens a frame the shape of the slot (with a rule-of-thirds grid); drag the picture inside it, or use the arrow keys; double-click or Reset returns it to the centre. One drag is one undo step. It stores the point at the frame centre as `pw:focus=x,y`; each cell converts that to the crop that keeps the point in view (src/core/focus.ts), so it survives layout, count and window changes. Not set for galleries unless a row hits the height cap and crops.
+- Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point (collages only), edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
+- Focus point: "Position…" opens a frame the shape of the slot (with a rule-of-thirds grid); drag the picture inside it, or use the arrow keys; double-click or Reset returns it to the centre. One drag is one undo step. It stores the point at the frame centre as `pw:focus=x,y`; each cell converts that to the crop that keeps the point in view (src/core/focus.ts), so it survives layout, count and window changes. Collages only: the gallery editor does not offer it. A `pw:focus` written by hand still applies where a gallery crops (a row at the height cap, or `pw:crop`).
 - Caption: a text field for the selected image, stored as the first text segment of the embed (`![[a.jpg|Caption|pw:focus=…]]`) and shown in the lightbox.
 - The image count is derived from the images: `+` adds a slot and `x` removes one, and the layout strip shows only templates for that count. This avoids count mismatches inside the editor. A collage needs at least 2 images.
-- Layout strip (collage): thumbnails of the templates for the current count, plus Auto.
+- Layout strip (collage): thumbnails of the templates for the current count, after an Auto tile of the same size, filled and ticked while Auto is on (the insert window uses the same).
 - Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images work as in Insert collage.
 - Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
 

@@ -215,14 +215,15 @@ export function resolveTemplate(
   requestedId: string | null,
   imageAspects: number[],
   templates: Template[],
+  keptAspect?: number,
 ): Resolved {
   const n = imageAspects.length;
   if (n < 2 || templates.length === 0) return { template: null, mismatch: false, unknownId: false, overflow: [], aspect: null };
   const requested = requestedId ? templates.find((t) => t.id === requestedId) : undefined;
   const unknownId = requestedId !== null && !requested;
-  // An explicit template keeps its designed shape.
+  // An explicit template keeps its designed shape, unless the block kept one from Auto.
   if (requested && requested.count === n) {
-    return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: null };
+    return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: keptAspect ?? null };
   }
   const count = nearestCount(n, [...new Set(templates.map((t) => t.count))])!;
   const pool = templates.filter((t) => t.count === count);

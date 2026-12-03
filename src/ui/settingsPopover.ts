@@ -42,7 +42,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     }
     return o.blockEl?.isConnected ? o.blockEl : undefined;
   };
-  const hasOverrides = () => Object.keys(own).length > 0;
+  const hasOverrides = () => Object.keys(own).some((k) => k !== "aspect"); // a locked shape is not a setting
 
   /**
    * One setting: a label line (name, a "default" or "custom" tag, the value, and a reset arrow when

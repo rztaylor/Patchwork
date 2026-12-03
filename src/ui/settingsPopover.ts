@@ -6,13 +6,18 @@
 import { setIcon, type TFile } from "obsidian";
 import { type CollageOverrides } from "../core/overrides";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
+import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
 
 type NumberKey = keyof typeof SETTING_RANGES;
 
-let current: { el: HTMLElement; close: () => void } | null = null;
+let current: { el: HTMLElement; close: () => void; onUpdate: (u: ViewUpdate) => void } | null = null;
+
+/** Keep an open popover pointed at its collage as the note changes above it. */
+export function updateSettingsPopover(u: ViewUpdate): void { current?.onUpdate(u); }
+export function closeSettingsPopover(): void { current?.close(); }
 
 export interface PopoverOptions extends SettingsRequest { file: TFile | null }
 
@@ -26,9 +31,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   el.tabIndex = -1;
 
   const view = o.view;
-  const pos = o.pos;
+  let pos = o.pos;
   const perCollage = o.kind === "collage" && view !== undefined && pos !== undefined;
-  let own: CollageOverrides = perCollage ? readOverrides(view, pos) : {};
+  let own: CollageOverrides = perCollage ? readOverrides(view!, pos!) : {};
   /**
    * The collage's grid as it is on screen now. Saving a change redraws the block, which replaces the
    * element the popover was opened from, so look it up again by its position in the note.
@@ -199,5 +204,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   // The toolbar button that opened us counts as outside; defer so its own click does not close us.
   window.setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
-  current = { el, close };
+  const onUpdate = (u: ViewUpdate) => {
+    if (u.view === view && u.docChanged && pos !== undefined) pos = u.changes.mapPos(pos, 1);
+  };
+  current = { el, close, onUpdate };
 }

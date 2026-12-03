@@ -8,7 +8,7 @@ import { attachCollage, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick } from "./lightbox/lightbox";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
-import { openSettingsPopover } from "./ui/settingsPopover";
+import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
 import { InsertCollageModal } from "./ui/insertCollage";
 import { galleryField, refreshGalleries } from "./livePreview/gallery";
@@ -91,7 +91,10 @@ export default class PatchworkPlugin extends Plugin {
       const file = req.view ? this.fileForEditor(req.view) : null;
       openSettingsPopover(this, { ...req, file });
     });
-    this.register(() => setSettingsHandler(null));
+    this.register(() => { setSettingsHandler(null); closeSettingsPopover(); });
+    this.registerEditorExtension(EditorView.updateListener.of(updateSettingsPopover));
+    this.registerEvent(this.app.workspace.on("file-open", () => closeSettingsPopover()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => closeSettingsPopover()));
 
     const parsed = parseTemplateList(defaultTemplates);
     parsed.errors.forEach((e) => console.warn(`Patchwork: default ${e}`));

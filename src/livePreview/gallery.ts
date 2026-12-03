@@ -1,6 +1,6 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows, and shows the plain source while the cursor is in the run.
-import { App, TFile } from "obsidian";
+import { App, TFile, editorInfoField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
@@ -28,9 +28,11 @@ class GalleryWidget extends WidgetType {
     private settings: PatchworkSettings,
     private from: number,
     private embeds: ImageEmbed[],
+    /** Path of the note this editor shows: links are resolved from there. */
+    private sourcePath: string,
   ) {
     super();
-    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.maxPerRow, settings.gap, settings.radius]);
+    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus]), settings.maxPerRow, settings.gap, settings.radius]);
   }
 
   eq(o: GalleryWidget) {
@@ -46,7 +48,6 @@ class GalleryWidget extends WidgetType {
     const wrap = document.createElement("div");
     wrap.className = "pthwk-gallery";
 
-    const src = this.app.workspace.getActiveFile()?.path ?? "";
     const aspects: number[] = [];
     const cacheKeys: string[] = [];
     let mounted: Mounted | undefined;
@@ -57,7 +58,7 @@ class GalleryWidget extends WidgetType {
       img.draggable = false;
       let name = e.target;
       try { name = decodeURI(e.target); } catch { /* keep as written */ }
-      const file = this.app.metadataCache.getFirstLinkpathDest(name, src);
+      const file = this.app.metadataCache.getFirstLinkpathDest(name, this.sourcePath);
       const cacheKey = file instanceof TFile ? file.path : name;
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
@@ -116,6 +117,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
       const lines: string[] = [];
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
       if (isDisabledByFrontmatter(lines)) return Decoration.none;
+      const sourcePath = state.field(editorInfoField, false)?.file?.path ?? "";
       const sel = state.selection.ranges;
       const stacked: number[] = [];
       const runs = findImageRuns(lines, settings.sameLine, stacked);
@@ -126,7 +128,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
         const to = state.doc.line(run.endLine + 1).to;
         // Cursor or selection touching the run: show plain source.
         if (sel.some((r) => r.from <= to + 1 && r.to >= from - 1)) continue;
-        ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, from, run.embeds), block: true }).range(from, to));
+        ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, from, run.embeds, sourcePath), block: true }).range(from, to));
       }
     } catch (e) { console.warn("Patchwork: failed to build gallery decorations", e); }
     return Decoration.set(ranges, true);

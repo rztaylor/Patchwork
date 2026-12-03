@@ -168,6 +168,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Command palette: "Insert collage".
 - Modal: choose image count, show thumbnails of that count's templates (rendered from the same CSS with placeholders), pick one, then pick images from the vault (fuzzy file suggester; multi-select if possible; also use the images currently selected or already in the note when relevant).
 - Writes the callout block at the cursor. Works on mobile.
+- With a selection, only the selected images that go into the collage move into it, keeping their captions and settings; all other selected content stays.
 
 ### 6.3 Editing collages and galleries (Live Preview)
 

@@ -3,7 +3,6 @@
 // buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
 // the background closes it.
 import { parseAlt } from "../core/params";
-import { debugLog } from "../debug";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
   type Point,
@@ -37,7 +36,6 @@ export function handleImageClick(e: MouseEvent): void {
   try {
     if (!enabled()) return;
     const target = e.target as Element | null;
-    debugLog(`click button=${e.button} target=${(target as HTMLElement | null)?.tagName}.${(target as HTMLElement | null)?.className} at ${e.clientX},${e.clientY}`);
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!target?.closest) return;
     const img = target instanceof HTMLImageElement
@@ -60,7 +58,7 @@ export function handleImageClick(e: MouseEvent): void {
       () => { open = null; },
     );
   } catch (err) {
-    debugLog(`lightbox error: ${(err as Error)?.stack ?? err}`);
+    console.error("Patchwork: lightbox error", err);
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
 }

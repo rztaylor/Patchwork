@@ -137,14 +137,3 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
     provide: (f) => EditorView.decorations.from(f),
   });
 }
-
-/** Debug helper: reports how a collage callout is built in the live DOM. */
-export function describeCalloutDom(): string {
-  const lines = Array.from(document.querySelectorAll(".cm-content .HyperMD-callout, .cm-content .cm-callout"));
-  if (!lines.length) return "No callout lines found in an editor. Open note 22 in Live Preview with the cursor outside the callout.";
-  const first = lines[0] as HTMLElement;
-  const chain: string[] = [];
-  for (let el: HTMLElement | null = first; el && !el.classList.contains("cm-content"); el = el.parentElement)
-    chain.push(`${el.tagName.toLowerCase()}.${Array.from(el.classList).join(".")}`);
-  return [`callout line elements: ${lines.length}`, `first line chain (inner to outer): ${chain.join("  <  ")}`].join("\n");
-}

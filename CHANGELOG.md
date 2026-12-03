@@ -10,3 +10,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - Consistent spacing around galleries, collages and stacked images.
+- Development logging, debug files and debug commands are no longer part of the plugin.

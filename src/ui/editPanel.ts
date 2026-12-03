@@ -520,7 +520,22 @@ export class EditPanel {
     conv.addEventListener("click", () => this.convert(b));
     const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
-    this.body.replaceChildren(head, main, footer);
+    this.replaceKeepingFocus(head, main, footer);
+  }
+
+  /** Redraw without dropping keyboard focus, which Escape and the other shortcuts depend on. */
+  private replaceKeepingFocus(...nodes: HTMLElement[]): void {
+    const was = this.el.ownerDocument.activeElement as HTMLElement | null;
+    const inside = !!was && this.body.contains(was);
+    this.body.replaceChildren(...nodes);
+    if (!inside) return;
+    let selector: string | null = null;
+    // A moved image stays focused: Alt+arrow changes which slot is selected.
+    if (was!.dataset.slot !== undefined) selector = `[data-slot="${this.selected ?? was!.dataset.slot}"]`;
+    else if (was!.getAttribute("aria-label")) selector = `[aria-label="${CSS.escape(was!.getAttribute("aria-label")!)}"]`;
+    else if (was!.classList.length) selector = `.${CSS.escape(was!.classList[0])}`;
+    const next = selector ? this.body.querySelector<HTMLElement>(selector) : null;
+    (next ?? this.el).focus({ preventScroll: true });
   }
 
   private fileInput(multiple: boolean, onFiles: (files: File[]) => void): HTMLInputElement {
@@ -776,6 +791,15 @@ export class EditPanel {
     const s = doc.createElement("div");
     s.className = "pthwk-slot" + (this.selected === i ? " is-selected" : "");
     s.dataset.slot = String(i);
+    s.tabIndex = 0;
+    s.setAttribute("role", "button");
+    s.setAttribute("aria-label", `Image ${i + 1}`);
+    s.setAttribute("aria-pressed", String(this.selected === i));
+    s.addEventListener("keydown", (e) => {
+      if (e.target !== s || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault(); e.stopPropagation();
+      this.tap(i);
+    });
     const span = b.spans[i];
     const file = this.fileFor(span);
     const img = doc.createElement("img");

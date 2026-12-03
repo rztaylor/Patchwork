@@ -52,6 +52,8 @@ export class EditPanel {
   private aspects = new Map<string, number>();
   private raf = 0;
   private closed = false;
+  /** Saves a keyboard nudge that is still waiting to be written. */
+  private flush: (() => void) | null = null;
   /** The note being edited. The same editor view is reused when its tab opens another note. */
   private file: TFile | null = null;
 
@@ -120,6 +122,7 @@ export class EditPanel {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    if (this.noteFile() === this.file) this.flush?.(); // never write into another note
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
@@ -346,6 +349,7 @@ export class EditPanel {
 
   /** Back from the Position view with nothing selected, so the next tap selects instead of swapping. */
   private leavePosition(): void {
+    this.flush?.();
     this.mode = null;
     this.selected = null;
     this.render();
@@ -743,9 +747,11 @@ export class EditPanel {
       pos = { x: o.x > 0 ? Math.min(100, Math.max(0, pos.x + dx)) : pos.x, y: o.y > 0 ? Math.min(100, Math.max(0, pos.y + dy)) : pos.y };
       show();
       window.clearTimeout(timer);
-      timer = window.setTimeout(commit, 350);
+      const save = () => { window.clearTimeout(timer); this.flush = null; commit(); };
+      this.flush = save;
+      timer = window.setTimeout(save, 350);
     });
-    this.cleanups.push(() => window.clearTimeout(timer));
+    this.cleanups.push(() => { window.clearTimeout(timer); this.flush = null; });
 
     const reset = () => { if (current) this.edit((t) => setParamOnEmbed(t, i, "focus", null)); else { pos = { x: 50, y: 50 }; show(); } };
     frame.addEventListener("dblclick", reset);

@@ -16,3 +16,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - The stated minimum Obsidian version is now 1.6.6, which the plugin needs to add images.
 - A caption that is only a number is no longer lost.
 - Converting a collage that sits directly under text now gives a gallery.
+- Focus changes made with the arrow keys are saved even if you press Done or close at once.

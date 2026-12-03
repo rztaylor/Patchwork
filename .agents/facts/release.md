@@ -1,6 +1,6 @@
 # Release
 
-- Maturity: pre-1.0 (`0.0.1`). Decision needed: first public version (suggest `1.0.0` at directory submission).
+- Maturity: pre-1.0 (`0.1.0`). Stay on 0.x until further testing is done.
 - Versioning: semver. Git tag equals `manifest.json` `version` exactly, with no `v` prefix (Obsidian requires this).
 - `versions.json` maps each plugin version to its minimum Obsidian version. Add a line for every release.
 - Release assets: `main.js`, `manifest.json`, `styles.css`, attached to a GitHub release named after the tag.
@@ -8,5 +8,5 @@
 - Validation before tagging: `npm test`, `npm run build`, and the manual checks in `testing.md`.
 - Hosted workflow: `.github/workflows/release.yml`, triggered by a pushed tag. It checks the tag against `manifest.json`, tests, builds, and creates the release with `contents: write` permission only. No secrets beyond the built-in `GITHUB_TOKEN`.
 - Manual release: bump `manifest.json`, `package.json` and `versions.json`, update `CHANGELOG.md`, merge, then tag `main` and push the tag. Rollback: delete the release and tag, fix, and tag a new patch version.
-- Directory listing: submitted by pull request to `obsidianmd/obsidian-releases` (see `docs/Marketing-Plan.md`).
+- Directory listing: submitted by pull request to `obsidianmd/obsidian-releases` (see `docs/dev/guides/Marketing-Plan.md`).
 - Not used: checksums, signing, SBOM.

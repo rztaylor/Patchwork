@@ -78,7 +78,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
     const settings = getSettings();
     const heightMultiplier = own.height ?? settings.collageHeight;
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates);
+    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, own.aspect);
     const inEditor = !!callout.closest(".cm-editor");
     const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
     if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;

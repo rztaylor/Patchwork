@@ -1,7 +1,7 @@
 // Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
-import { formatCollageMetadata, headerOverrides } from "./overrides.ts";
+import { formatCollageMetadata, headerOverrides, setHeaderAspect } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
@@ -116,14 +116,26 @@ export function fitTemplateToCount(text: string, templateCount: (id: string) => 
   if (!m) return text;
   const cells = templateCount(m[1].toLowerCase());
   if (cells === undefined || cells === findEmbedSpans(text).length) return text;
-  return setTemplateId(header, null) + (nl === -1 ? "" : text.slice(nl));
+  return setHeaderAspect(setTemplateId(header, null), null) + (nl === -1 ? "" : text.slice(nl));
 }
 
 /** Set the template id on a collage block's header line (the first line); null means Auto. */
 export function withTemplateId(text: string, id: string | null): string {
   const nl = text.indexOf("\n");
   const header = nl === -1 ? text : text.slice(0, nl);
-  return setTemplateId(header, id) + (nl === -1 ? "" : text.slice(nl));
+  // A layout picked by hand (or Auto) drops any shape kept from an earlier lock.
+  return setHeaderAspect(setTemplateId(header, id), null) + (nl === -1 ? "" : text.slice(nl));
+}
+
+/**
+ * Lock an Auto collage to the layout and overall shape it is showing, so that reordering or replacing
+ * images does not rearrange it. A collage that already names a template is left alone.
+ */
+export function pinLayout(text: string, id: string, aspect: number): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  if (!/\[!collage(?:\|[^\]]*)?\]/i.test(header)) return text;
+  return setHeaderAspect(setTemplateId(header, id), aspect) + (nl === -1 ? "" : text.slice(nl));
 }
 
 const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;
@@ -224,12 +236,12 @@ export function splitCollage(text: string, sizes: number[]): string | null {
     body.push(raw);
   }
   if (sizes.length < 2 || sizes.some((s) => s < 1) || sizes.reduce((a, b) => a + b, 0) !== body.length) return null;
-  const meta = formatCollageMetadata(headerOverrides(lines[0]));
+  const meta = formatCollageMetadata({ ...headerOverrides(lines[0]), aspect: undefined });
   const plainHeader = `> [!collage${meta ? "|" + meta : ""}]`;
   const out: string[] = [];
   let at = 0;
   sizes.forEach((size, i) => {
-    out.push([i === 0 ? setTemplateId(lines[0], null) : plainHeader, ...body.slice(at, at + size)].join("\n"));
+    out.push([i === 0 ? setHeaderAspect(setTemplateId(lines[0], null), null) : plainHeader, ...body.slice(at, at + size)].join("\n"));
     at += size;
   });
   return out.join("\n\n");

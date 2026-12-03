@@ -191,6 +191,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Layout strip (collage): thumbnails of the templates for the current count, after an Auto tile of the same size, filled and ticked while Auto is on (the insert window uses the same).
 - Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images work as in Insert collage.
 - Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
+- Described above but not built yet, pending a decision: "open file" (PAT-41), "keep out of the gallery" (PAT-42), and the `+` target, drops between gallery images and the insertion marker (PAT-43).
 
 ### 6.4 Auto-gallery editing
 - Reordering uses the editor panel (6.3), shared with collage swapping, which resolves the problem of Live Preview making in-place reordering close to impossible (Obsidian's own image drag also scrambled lines in the test vault). Source editing stays possible. Tracked as ticket PAT-2.

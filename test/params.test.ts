@@ -161,3 +161,8 @@ test("findImageRuns: a single image or blank-separated images are not stacked", 
   findImageRuns(["![[a.jpg]]", "", "![[b.jpg]]"], false, stacked);
   assert.deepEqual(stacked, []);
 });
+
+test("a shorter fence inside a longer one does not end the code block", () => {
+  assert.equal(findImageRuns(["````", "```", "![[a.jpg]]", "![[b.jpg]]", "```", "````"]).length, 0);
+  assert.equal(findImageRuns(["~~~", "```", "~~~", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+});

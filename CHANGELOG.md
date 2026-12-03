@@ -20,3 +20,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - The editor can be opened again after it fails to open once.
 - Collage settings stay with their collage when the note changes, and close when you leave the note.
 - Live Preview galleries find images relative to their own note, not the active one.
+- Images inside nested code blocks are no longer turned into galleries.

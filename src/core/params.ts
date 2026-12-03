@@ -119,6 +119,24 @@ export interface ImageRun {
 const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
 
 /**
+ * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
+ * with nothing after it, so shorter fences inside it are just code. Returns true for fence lines.
+ */
+export function fenceTracker(): { line(text: string): boolean; readonly open: boolean } {
+  let fence: string | null = null;
+  return {
+    get open() { return fence !== null; },
+    line(text) {
+      const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(text);
+      if (!m) return false;
+      if (fence === null) { fence = m[1]; return true; }
+      if (m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) { fence = null; return true; }
+      return false;
+    },
+  };
+}
+
+/**
  * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.
  * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
@@ -128,7 +146,7 @@ const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|
  */
 export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
-  let inFence = false;
+  const fence = fenceTracker();
   let inFront = lines.length > 0 && lines[0].trim() === "---";
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
 
@@ -159,8 +177,8 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
       if (i > 0 && text.trim() === "---") inFront = false;
       continue;
     }
-    if (/^\s*(```|~~~)/.test(text)) { inFence = !inFence; flush(); continue; }
-    if (inFence) continue;
+    if (fence.line(text)) { flush(); continue; }
+    if (fence.open) continue;
     if (text.trim() === "" || BLOCK_BOUNDARY.test(text)) { flush(); continue; }
     para.push({ line: i, embeds: parseImageLine(text, sameLine) });
   }

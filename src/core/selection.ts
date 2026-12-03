@@ -1,6 +1,6 @@
 // Pure: what "Insert collage" may take from the selected text, and how to put the block back
 // without losing anything else. No DOM, no Obsidian imports.
-import { findEmbedSpans, parseCalloutType, parseImageLine } from "./params.ts";
+import { fenceTracker, findEmbedSpans, parseCalloutType, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -18,21 +18,21 @@ interface Line {
 
 /** Only image-only lines count: plain ones and those in a collage, never code or other quotes. */
 function scan(selection: string): Line[] {
-  let fenced = false;
+  const fence = fenceTracker();
   let header: number | null = null;
   let otherQuote = false;
   return selection.split("\n").map((raw, i) => {
     const quoted = /^\s*>/.test(raw);
     if (!quoted) { header = null; otherQuote = false; }
     const body = raw.replace(/^\s*>\s?/, "");
-    if (/^\s*(```|~~~)/.test(body)) { fenced = !fenced; return { raw, embeds: [], header }; }
+    if (fence.line(body)) return { raw, embeds: [], header };
     const callout = quoted ? /^\[!([A-Za-z0-9_-]+)/.exec(body.trim()) : null;
     if (callout) {
       const collage = parseCalloutType(callout[1]) !== null;
       header = collage ? i : null;
       otherQuote = !collage;
     }
-    const usable = !fenced && !otherQuote && parseImageLine(body, true) !== null;
+    const usable = !fence.open && !otherQuote && parseImageLine(body, true) !== null;
     return { raw, header, embeds: usable ? findEmbedSpans(body).map((s) => ({ text: s.text, target: s.embed.target })) : [] };
   });
 }

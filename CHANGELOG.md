@@ -17,3 +17,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - A caption that is only a number is no longer lost.
 - Converting a collage that sits directly under text now gives a gallery.
 - Focus changes made with the arrow keys are saved even if you press Done or close at once.
+- The editor can be opened again after it fails to open once.

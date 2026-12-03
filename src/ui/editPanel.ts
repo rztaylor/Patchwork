@@ -105,6 +105,7 @@ export class EditPanel {
   retarget(pos: number): void { this.pos = pos; this.selected = null; this.render(); }
 
   isFor(view: EditorView): boolean { return this.view === view; }
+  isClosed(): boolean { return this.closed; }
 
   /** Close if the note being edited is no longer the one on screen in our editor. */
   closeIfLeft(): void {
@@ -893,7 +894,10 @@ export class EditPanelController {
   open(view: EditorView, pos: number): void {
     if (this.panel?.isFor(view)) { this.panel.retarget(pos); return; }
     this.panel?.close();
-    this.panel = new EditPanel(this.app, view, pos, this.getTemplates(), this.getSettings, () => { this.panel = null; });
+    this.panel = null;
+    const panel = new EditPanel(this.app, view, pos, this.getTemplates(), this.getSettings, () => { this.panel = null; });
+    // It can close itself while opening (no block to edit); a dead panel must not be kept.
+    if (!panel.isClosed()) this.panel = panel;
   }
 
   onUpdate(u: ViewUpdate): void { this.panel?.onUpdate(u); }

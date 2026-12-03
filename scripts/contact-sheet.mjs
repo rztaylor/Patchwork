@@ -1,4 +1,4 @@
-// Renders every default template as a thumbnail page: docs/template-contact-sheet.html
+// Renders every default template as a thumbnail page: docs/dev/specs/template-contact-sheet.html
 import { readFileSync, writeFileSync } from "node:fs";
 
 const templates = JSON.parse(readFileSync("src/templates/default.json", "utf8"));
@@ -16,7 +16,7 @@ const cell = (t) => {
 const sections = Object.entries(byCount).map(([n, ts]) =>
   `<h2>${n} images <small>(${ts.length} templates)</small></h2><div class="row">${ts.map(cell).join("")}</div>`).join("");
 
-writeFileSync("docs/template-contact-sheet.html", `<!doctype html><meta charset="utf-8"><title>Patchwork templates</title>
+writeFileSync("docs/dev/specs/template-contact-sheet.html", `<!doctype html><meta charset="utf-8"><title>Patchwork templates</title>
 <style>
 body{font:14px system-ui;margin:24px;background:#fafafa;color:#222}
 h1{margin:0 0 4px} h2{margin:28px 0 10px;font-size:16px} h2 small{font-weight:400;color:#777}
@@ -27,4 +27,4 @@ figure{margin:0;width:200px}
 figcaption{margin-top:6px;line-height:1.3} small{color:#777}
 </style>
 <h1>Patchwork default templates</h1><p>Generated from src/templates/default.json. Numbers are the source order of the images.</p>${sections}`);
-console.log(`wrote docs/template-contact-sheet.html (${templates.length} templates)`);
+console.log(`wrote docs/dev/specs/template-contact-sheet.html (${templates.length} templates)`);

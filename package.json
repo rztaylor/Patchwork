@@ -1,6 +1,6 @@
 {
   "name": "pthwk",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Patchwork: auto-galleries and collages for Obsidian notes",
   "private": true,
   "license": "MIT",
@@ -8,8 +8,7 @@
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "assets": "python3 scripts/make-test-assets.py"
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "devDependencies": {
     "@codemirror/state": "^6.7.6",

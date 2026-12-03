@@ -1,0 +1,273 @@
+# Patchwork: specification
+
+Plugin name: **Patchwork**. Plugin id: `pthwk`. Caption-parameter prefix: `pw:`. Licence: **MIT**.
+
+Name check (2026-11-29): no entry containing "patchwork", "pthwk" or "collage" in the id or name exists in the Obsidian community plugin list (11,061 plugins) or in the deprecations list. Re-check immediately before submission.
+
+## 1. Purpose
+
+Let a note include images that add context or liven it up, laid out well, without making a gallery note. Two features in one small plugin:
+
+1. **Auto-gallery.** Consecutive image lines in ordinary Markdown are laid out automatically as tidy, equal-height rows that fill the display width.
+2. **Collage.** An explicit block that places 2 to 9 images into a preset template (like a collage app), with a lightbox, tap/drag to swap, and later adjustable dividers.
+
+Both must degrade gracefully to plain Markdown, display well on mobile, and stay lightweight.
+
+## 2. Goals and non-goals
+
+Goals
+- Notes remain 100% standard Markdown. Disable the plugin and every note still shows its images (stacked is acceptable).
+- Never rewrite image links or store pixel sizes. Layout intent is stored only as block type or caption parameters.
+- Works in Reading view, Live Preview, and mobile. Display quality matters more than mobile editing.
+- No runtime dependencies. Small bundle. There is no line-count budget; keep the code readable and the modules small.
+- Click any image to see it alone full size (lightbox).
+
+Non-goals
+- No gallery notes, vault-wide galleries, or masonry browsing.
+- No text flow around images (floats, wraps). A collage is a block.
+- No image editing, uploading, or remote images beyond what Obsidian already embeds.
+- No Notion-style cover or icon. That is a separate plugin.
+
+## 3. Decisions already made
+
+- Any run of 2 or more image embeds on consecutive lines, with nothing else in the paragraph, becomes an auto-gallery without needing a marker. A blank line between them prevents it. Single images are untouched.
+- Collage uses a callout block (`collage` callout type), because it is an explicit layout choice.
+- Per-image parameters go after a pipe in the embed (`pw:focus=30,20`, `pw:solo`), never altering the link.
+- Collage cells crop to fit (`object-fit: cover`) with an optional focal point. Auto-gallery rows are justified and do not crop unless `pw:crop` is given. No text flow around images.
+- Clicking any image opens a lightbox showing it alone.
+- Auto-gallery rows always fill the width edge to edge (both the left and right edges line up on every row, including the last).
+- Build fresh. Borrow ideas from AutoGallery, Figure Layouts and similar plugins but do not copy their code (AutoGallery is GPL-3.0).
+- Name Patchwork, id `pthwk`, prefix `pw:`, MIT licence.
+- Milestone order: scaffold, then the Live Preview spike with a go/no-go report, then the remaining milestones.
+
+## 4. Syntax
+
+### 4.1 Auto-gallery (no marker)
+
+Two or more image embeds on consecutive lines, with no blank line between them, and nothing else in that paragraph, form one gallery. A single blank line ends the gallery and also acts as the opt-out. A lone image is untouched.
+
+```markdown
+![[photo-01.jpg]]
+![[photo-02.jpg]]
+![[photo-03.jpg]]
+```
+
+Both `![[wikilink]]` and `![alt](path)` embeds count. Optionally also images on the same line separated by spaces (setting, default off).
+
+Does not trigger when the paragraph contains any non-image text.
+
+Where it applies:
+- Reading view: any image-only paragraph, including inside list items and non-collage callouts. Not inside tables.
+- Live Preview v1: top-level paragraphs only.
+- Images wrapped in a link (`[![[x.jpg]]](url)`) are left alone entirely: no layout, no lightbox.
+
+### 4.2 Collage (explicit callout)
+
+```markdown
+> [!collage]            auto-picks the best template for these images
+> ![[a.jpg]]
+> ![[b.jpg]]
+> ![[c.jpg]]
+
+> [!collage-3b]         explicit template id
+> ![[a.jpg]]
+> ![[b.jpg]]
+> ![[c.jpg]]
+```
+
+Rules
+- Images fill template cells in source order.
+- Inside a collage, blank `>` lines do not split it. Every embed in the callout counts.
+- If the image count differs from the template's count, show the images in order using the nearest-fit template and never drop images from the note. A collage holds at most 9 images: any after the ninth are shown as a gallery straight after the collage, so nothing is hidden. The editor can split a collage: select any image except the first and "Split before this image" moves it and the ones after it into a new collage below (a part may be a single image, or more than 9). To join two collages, delete the blank line between them and the second one's header line. A single image is not a collage.
+- On a mismatch, show a small non-blocking badge on the block in Live Preview. Show nothing in Reading view.
+- Callout fold markers and titles are ignored. The callout chrome (border, icon, title) is hidden by the plugin.
+
+### 4.3 Per-image parameters (caption parameters)
+
+Parameters go after a pipe in the embed, never altering the link. Unknown plain text is the caption. A bare number is Obsidian's width and is ignored inside galleries.
+
+```markdown
+![[b.jpg|Caption text|pw:focus=30,20]]
+![[c.jpg|pw:solo]]
+```
+
+| Param | Meaning |
+|---|---|
+| `pw:focus=x,y` | Focal point: the point of the image (percentages, 0 to 100) that should stay in view when a cell crops it. For each cell the renderer works out the crop position that centres that point as far as the crop allows (from the image and cell shapes), so the subject stays framed when the template, the image count or the window changes. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). Set by dragging the image in the editor, which stores the point at the centre of the frame. |
+| `pw:crop=16:9` | Force this image's cell crop ratio in auto-gallery rows. |
+| `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
+| `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
+
+Captions are shown in the lightbox only in v1. Without the plugin, the text after the pipe becomes alt text or a caption. That is harmless.
+
+Obsidian places the text after the pipe in the rendered `<img>` alt attribute, so in Reading view parameters are parsed from the alt text.
+
+## 5. Layout engine
+
+### 5.1 Auto-gallery rows
+
+- Justified, equal-height rows that fill the container width. **Every row, including the last, spans from the left edge to the right edge.** Row height derives from the images' aspect ratios so each row exactly fills the width.
+- Settings: target row height (default 240px), maximum images per row (default 4), gap (default 6px).
+- Row breaks are chosen (in image order) to keep every row's natural height close to the target, rather than only balancing counts. Rows shorter than about 0.55 times the target pay a penalty, so narrow containers end up with fewer images per row (down to one), and a lone image is avoided where a slightly shorter row is possible. Equal images still split 5 as 3+2 and 7 as 4+3, larger row first.
+- Two images: a single row, taller than the target height (subject to the cap).
+- Height cap (about 1.6 times the target): if a row would be taller, it stays at the cap, still fills the width, and its images are cropped slightly (`object-fit: cover`). Rows are never centred or left-aligned.
+- Aspect ratios are read from the loaded images. Before load, reserve space using a default ratio, then relayout without jumping (use `ResizeObserver` and `load` events; debounce).
+- Rows reflow on resize. On narrow widths (mobile portrait), reduce images per row so row height does not collapse (two landscapes stack; two portraits stay side by side).
+
+### 5.2 Collage templates
+
+Templates are plain data (JSON), one per layout. Rendering is CSS Grid.
+
+```json
+{
+  "id": "3b",
+  "count": 3,
+  "name": "One large, two small",
+  "aspect": "3/2",
+  "columns": "2fr 1fr",
+  "rows": "1fr 1fr",
+  "areas": ["a b", "a c"]
+}
+```
+
+- `areas` is a `grid-template-areas` description. Letters a to i map to images 1 to 9 in order.
+- The block is rendered at the full available width with the fixed `aspect` ratio. Each cell uses `object-fit: cover` with the image's focus point.
+- Ship 3 to 6 templates for each count from 2 to 9 (39 in the current draft). Include, for example: 2 side by side, 2 stacked, 2 uneven; 3 in a row, 1 large plus 2 small (left, right, top, bottom); 4 as 2x2, 1 large plus 3; 5 as 2+3, 3+2, 1 large plus 4; 6 as 3x2, 2x3, 1 large plus 5; 7, 8, 9 as grids and featured variants. For 5 or more images, offer several layouts with two or more large images (for example two large over three small, three large over six small), not only one large image plus small ones.
+- The default set is reviewed by the user as a generated contact sheet of thumbnails (after the scaffold, and again once rendering exists), then adjusted.
+- Template files can be added by the user: a folder of JSON files in the plugin's data directory, plus export/import in settings. Invalid templates are dropped with a console warning, never crash.
+- Template ids are the callout type: `[!collage-3b]`. A plain `[!collage]` means auto.
+
+### 5.3 Auto template selection
+
+For `[!collage]` and optionally for auto-gallery grouping:
+1. Take the N images' aspect ratios.
+2. For each template with count N, compute the expected crop loss for each image if assigned to its cell in order.
+3. Choose the template with the least total crop loss; tie-break by a stable preference order.
+4. Optionally (setting) allow reordering images to minimise crop loss. Default off, because source order is the user's intent.
+5. Auto also chooses the collage's overall shape (width / height, between 0.6 and 2.4) that crops these images least in the chosen template, with a mild preference for moderate shapes between equal crops. For example three 3:2 pictures get "one large, two small" at 1:1, where every cell is exactly 3:2 and nothing is cropped, instead of the template's designed 4:3, whose 2:1 cells would cut 25% off each picture. An explicit template (`[!collage-3d]`) always keeps its designed shape. The page and the editor dialog use the same function, so the preview always matches the page.
+6. Cache the result per block until the images or count change. Do not rewrite the note.
+
+### 5.4 Styling
+
+- Theme-friendly: use Obsidian CSS variables. Rounded corners and gap are settings with defaults of 6px and 4px.
+- Hide the callout chrome for `collage` types. Keep a clean fallback when the plugin is disabled (normal callout, stacked images).
+- Respect `prefers-reduced-motion` for lightbox transitions.
+
+## 6. Interactions
+
+### 6.1 Lightbox (both features)
+- Click or tap an image to open it alone, full size, fit to screen.
+- Next/previous (arrows, swipe, keyboard left/right), Escape or tap background to close, pinch/scroll zoom.
+- Navigates within the same gallery or collage. Shows the caption if there is one.
+- Pure DOM, no library. Must work on mobile.
+- Opens only for images inside our galleries and collages. It replaces Obsidian's built-in in-place image zoom for those images (which has no next/previous); other images keep Obsidian's behaviour. Images wrapped in links are left alone.
+- In Live Preview a click opens the lightbox, so each auto-gallery has a small `</>` button (shown on hover, always on touch) that reveals the source for editing.
+
+### 6.2 Insert collage command
+- Command palette: "Insert collage".
+- Modal: choose image count, show thumbnails of that count's templates (rendered from the same CSS with placeholders), pick one, then pick images from the vault (fuzzy file suggester; multi-select if possible; also use the images currently selected or already in the note when relevant).
+- Writes the callout block at the cursor. Works on mobile.
+
+### 6.3 Editing collages and galleries (Live Preview)
+
+Two ways to edit, and the visual one only writes the same markdown the first one edits by hand:
+1. **Source:** change the order of the lines, or the callout type that selects the template.
+2. **Visual:** a small toolbar on each gallery and collage, then a floating editor panel.
+
+Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to the note with `EditorView.findFromDOM` and `posAtDOM`, which returns the callout's header line. Every edit is one editor transaction that rewrites the block's text, so it is a single undo step. All text rewriting lives in pure, tested helpers (`src/core/edit.ts`): change template id, swap or move or remove an image embed, set or clear a `pw:` parameter. The UI only chooses which action to apply. The panel tracks its block through document changes by mapping its position, so it survives the block being re-rendered.
+
+**Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
+
+**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
+- A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
+- Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
+- Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point, edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
+- Focus point: "Position…" opens a frame the shape of the slot (with a rule-of-thirds grid); drag the picture inside it, or use the arrow keys; double-click or Reset returns it to the centre. One drag is one undo step. It stores the point at the frame centre as `pw:focus=x,y`; each cell converts that to the crop that keeps the point in view (src/core/focus.ts), so it survives layout, count and window changes. Not set for galleries unless a row hits the height cap and crops.
+- Caption: a text field for the selected image, stored as the first text segment of the embed (`![[a.jpg|Caption|pw:focus=…]]`) and shown in the lightbox.
+- The image count is derived from the images: `+` adds a slot and `x` removes one, and the layout strip shows only templates for that count. This avoids count mismatches inside the editor. A collage needs at least 2 images.
+- Layout strip (collage): thumbnails of the templates for the current count, plus Auto.
+- Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images work as in Insert collage.
+- Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
+
+### 6.4 Auto-gallery editing
+- Reordering uses the editor panel (6.3), shared with collage swapping, which resolves the problem of Live Preview making in-place reordering close to impossible (Obsidian's own image drag also scrambled lines in the test vault). Source editing stays possible. Tracked as ticket PAT-2.
+- Reading view stays read-only.
+
+### 6.5 Settings
+- Standard Obsidian settings tab (Settings, Patchwork) holds the **plugin-wide defaults**. Each gallery and collage has a toolbar gear that opens a small popover. Changes apply live in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
+- **Collages have their own settings that override the defaults.** They are stored in the callout header's metadata, so they live in the note and survive without the plugin: `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]` (`pw:height` is a height multiplier: 1 keeps the shape, below 1 is shorter, above 1 taller; range 0.5 to 2 in steps of 0.1; an older `pw:fit` or `pw:nofit` is ignored). The collage popover edits only that collage: each value shows whether it is the default or overridden, has a reset arrow, and "Use plugin defaults" clears every override in one undo step. Anything not overridden follows the defaults, including later changes to them.
+- **Galleries have no header, so they use only the plugin-wide gallery settings.** Their popover edits those defaults (and says so). To style one gallery on its own, convert it to a collage in the editor.
+- Options: auto-gallery on or off, same-line detection, target row height, most images per row, gap and corner radius for galleries; gap, corner radius and fit named templates to the pictures for collages (default off; Auto collages always fit); lightbox on or off. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
+- Not in the first version: caption display under images (captions show in the lightbox), template import and export, toolbar hover behaviour. These are in the polish milestone.
+
+## 7. Architecture
+
+- Obsidian plugin in TypeScript. Build with esbuild. No runtime dependencies.
+- Approved dev dependencies: `esbuild`, `typescript`, `obsidian`, `@codemirror/state`, `@codemirror/view`, `@types/node`. Tests use Node's built-in runner if the installed Node can run TypeScript, otherwise `vitest`; this is confirmed with the user before installing. Anything else needs approval first.
+- Output: `main.js`, `manifest.json`, `styles.css`.
+- Reading view: a Markdown post-processor (`registerMarkdownPostProcessor`). Detects image-only paragraphs with 2 or more embeds, and `callout[data-callout^="collage"]`. Re-wraps the existing rendered `<img>` elements into a layout container. Do not clone images (keep Obsidian's resolved URLs and lazy loading).
+- Live Preview: a CodeMirror 6 extension. Detect qualifying runs of consecutive image lines. Block decorations must be provided by a `StateField`, not a `ViewPlugin`. Preferred approach: replace the run with a block widget that renders the layout when the cursor is outside it, and show the plain source when the cursor is inside.
+- Live Preview collage: the spike (2026-11-29, Obsidian 1.15.1) showed Live Preview renders a callout as one block widget (`div.cm-embed-block.cm-callout`) containing Obsidian's normal `.callout` element. Collage is therefore CSS-only in both views: a grid on the callout content, with no widget of our own.
+- Shared core: a layout module (pure functions: rows, template selection, crop-loss scoring, parameter parsing) with no DOM dependency, so it is unit-testable.
+- Shared UI: lightbox, template picker, image suggester.
+- Settings tab: gap, corner radius, target row height, max per row, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
+- Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds). With strict line breaks on, Reading view cannot tell images on one line from images on separate lines, so any image-only paragraph of 2+ images qualifies there.
+- Reading view post-processing sees image embeds as bare `span.internal-embed` elements before Obsidian renders them (the `<img>` appears later), so detection uses the embed's `src` and the layout waits for the image to load. A paragraph containing `pw:solo` images is rebuilt in source order: galleries for the runs, plain stacked images in between.
+- Never throw out of a post-processor or CM extension. Fail by leaving the default rendering.
+
+## 8. Graceful degradation
+
+| Situation | Behaviour |
+|---|---|
+| Plugin disabled | Consecutive images stack as normal. Collage shows as a normal callout with stacked images. No data loss. |
+| Obsidian Publish / export without plugin | Same as disabled. |
+| Image fails to load | Show a neutral placeholder cell, keep layout stable. |
+| Template missing or invalid | Fall back to auto. |
+| Image count mismatch | Fall back to the nearest template. More than 9 images: the first 9 form the collage and the rest are shown as a gallery after it. |
+
+## 9. Mobile
+
+- Display of auto-gallery and collage must be first class. Layout and lightbox work on iOS and Android.
+- Editing on mobile: the insert command, layout change, and tap-to-swap. No drag-based interactions required.
+- Obsidian for iOS cannot run in the iOS Simulator. Phone and tablet widths are checked with Obsidian's mobile emulation and resized desktop windows, and this is stated plainly in every report. A real device test is the user's to do.
+
+## 10. Performance and robustness
+
+- Do not relayout on every scroll or keystroke. Observe only the affected blocks.
+- Large images: rely on Obsidian's lazy loading, avoid decoding full-size images for layout (read natural dimensions from loaded elements only).
+- Handle images added or removed while editing without flicker.
+- Embed resize handles and the image context menu in Live Preview may interfere with the layout. Verify in the spike.
+
+## 11. Testing
+
+- Unit tests: row splitting, justified row heights (including the height cap), template parsing and validation, crop-loss scoring, parameter parsing.
+- A test vault in the repo (`test-vault/`) with real travel photos of mixed aspect ratios (landscape, portrait, square, panorama). `Demo/` holds polished trip pages for screenshots; `Tests/` holds the deliberately awkward notes covering every case: 2 to 9 images, collage per template, mismatches, same-line images, blank-line opt-out, callout variants, links around images, text next to images, lists and callouts containing images, dark and light themes.
+- The plugin build output is symlinked into `test-vault/.obsidian/plugins/pthwk/` and the plugin is enabled in that vault's `community-plugins.json`.
+- Opening the test vault in Obsidian requires registering it in Obsidian's own config, which is outside the project, so it needs the user's approval. The user must also click "Trust author and enable plugins" once. A hot-reload plugin would be a download into the test vault and also needs approval; without it the plugin is reloaded manually.
+- Visual checks by screenshot in Reading view and Live Preview at desktop, tablet and phone widths. Record before/after for any layout change. Anything that could not be verified is reported as such.
+- `.gitignore`: `node_modules`, `main.js`, and the test vault's workspace files.
+
+## 12. Milestones
+
+1. **Scaffold.** Manifest, esbuild, symlink into test vault, test vault with sample images, `.gitignore`, first commit. Also a contact sheet of the default template set for review.
+2. **Live Preview spike (done: go).** A throwaway prototype of the auto-gallery as a CM6 `StateField` block widget, plus a check of how callouts render in Live Preview. Report go/no-go on the widget approach before continuing.
+3. **Layout core.** Pure functions and unit tests: justified rows, splitting, template data, crop-loss scoring.
+4. **Collage rendering (Reading view and Live Preview).** Template CSS, callout chrome hidden, `focus` parameter, about 40 templates. Live Preview via CSS or widget depending on the spike.
+5. **Lightbox.** Desktop and mobile gestures.
+6. **Auto-gallery in Reading view.** Post-processor, rows, settings.
+7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
+8. **Insert collage command and template picker.**
+9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
+10. **Polish.** Settings, template import/export, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and removing the dev aids: the "Debug" commands, `src/debug.ts` and the `debug-loaded.txt` / `debug-log.txt` files written into the vault).
+
+The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
+
+v2 candidates: adjustable dividers, `span`, reorder-to-minimise-crop, caption style options.
+
+## 13. Risks and open questions
+
+- **Live Preview auto-gallery** was the riskiest part. The spike proved a `StateField` block widget works (rows render, clicking reveals the source, a blank line opts out). Still unchecked: light theme, narrow widths, resize handles, undo, long notes.
+- **Obsidian internals change.** A forum thread reports an older image-grid CSS snippet broke when Obsidian changed how images are wrapped. Prefer public APIs, keep DOM assumptions few and isolated, and add a visual regression test notes file.
+- **Auto-gallery surprises.** Any consecutive images now change appearance for the whole vault. Provide the global toggle, the blank-line opt-out, `pw:solo`, and per-note `patchwork: false`.
+- **Prior art.** AutoGallery (GPL-3.0, row layouts, caption parameters), Figure Layouts, Image Rows and Wraps, Drag Image Auto Arrange, Photo Row Layout, Image Grid, Simple Gallery. Borrow ideas, do not copy code. Do not fork GPL code.
+- **Open:** the exact default template set (to be reviewed from the contact sheet); whether to auto-gallery images on the same line (setting, default off).

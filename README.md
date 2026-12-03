@@ -2,7 +2,7 @@
 
 Patchwork turns runs of images in your notes into tidy justified galleries and template-based collages, with a lightbox. Everything is stored as ordinary markdown, so your notes keep working without the plugin.
 
-<!-- TODO media: hero GIF (G1) and screenshot S1. Use absolute raw.githubusercontent.com URLs; relative paths do not load in Obsidian's plugin browser. See docs/Marketing-Plan.md. -->
+<!-- TODO media: hero GIF (G1) and screenshot S1. Use absolute raw.githubusercontent.com URLs; relative paths do not load in Obsidian's plugin browser. See docs/dev/guides/Marketing-Plan.md. -->
 
 ## Why Patchwork
 
@@ -30,6 +30,8 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
 - Settings: target row height, most images per row, gap and corner radius.
 
 ## Collages
+
+Collages arrange your photos in a template layout. Your image files are never merged or changed, and the note stays plain markdown.
 
 ```markdown
 > [!collage]

@@ -41,10 +41,11 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
     wrap.style.height = `${total}px`; // explicit, so content can never change the block's size by itself
     wrap.replaceChildren(
-      ...rows.map((r) => {
+      ...rows.map((r, ri) => {
         const rowEl = document.createElement("div");
         rowEl.className = "pthwk-row";
         rowEl.style.height = `${r.height}px`;
+        if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
         r.indices.forEach((idx, j) => {
           o.cells[idx].style.width = `${r.widths[j]}px`;
           rowEl.appendChild(o.cells[idx]);

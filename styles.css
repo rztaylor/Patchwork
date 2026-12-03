@@ -1,8 +1,11 @@
 /* Patchwork styles. Filled in from milestone 4 onward. */
 
 /* Auto-gallery rows (Live Preview) */
-.pthwk-gallery { position: relative; width: 100%; margin: 4px 0; display: flex; flex-direction: column; gap: var(--pthwk-gap, 6px); overflow: hidden; }
+.pthwk-gallery { position: relative; width: 100%; margin: 0; padding: var(--pthwk-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
+/* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
 .pthwk-row { display: flex; gap: var(--pthwk-gap, 6px); flex: 0 0 auto; }
+/* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */
+.pthwk-row + .pthwk-row { margin-top: var(--pthwk-gap, 6px); }
 .pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border); }
 .pthwk-cell > .internal-embed, .pthwk-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .pthwk-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
@@ -11,7 +14,7 @@
 .callout[data-callout^="collage"] {
   background: none;
   border: 0;
-  padding: 0;
+  padding: var(--pthwk-block-margin, 14px) 0;
   box-shadow: none;
   mix-blend-mode: normal;
   overflow: visible;
@@ -23,7 +26,7 @@
   display: grid;
   width: 100%;
   gap: var(--pthwk-collage-gap, 4px);
-  margin: 4px 0;
+  margin: 0;
 }
 .pthwk-collage-cell {
   min-width: 0;
@@ -289,6 +292,11 @@
 
 /* Settings tab: keep the reset arrow's space when hidden so sliders do not shift as it appears */
 .setting-item .extra-setting-button.pthwk-hidden { display: flex; visibility: hidden; }
+
+/* Plain stacked images (pw:solo and leftovers) get the same spacing as a gallery block.
+   Live Preview: padding on the line (CodeMirror ignores vertical margins). Reading view: block host. */
+.markdown-source-view .cm-content > .cm-line.pthwk-stacked { padding-top: var(--pthwk-block-margin, 14px) !important; }
+.internal-embed.pthwk-stacked { display: block; margin-top: var(--pthwk-block-margin, 14px); }
 
 /* Selected-image actions: compact icon buttons, Remove alone at the far right */
 .pthwk-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; }

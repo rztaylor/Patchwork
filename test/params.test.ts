@@ -147,3 +147,17 @@ test("groupRuns: runs of two or more, solo splits and is excluded", () => {
   assert.deepEqual(groupRuns([true, true]), []);
   assert.deepEqual(groupRuns([]), []);
 });
+
+test("findImageRuns: reports plain stacked lines (solo and leftovers) for spacing", () => {
+  const lines = ["![[a.jpg]]", "![[b.jpg|pw:solo]]", "![[c.jpg]]", "![[d.jpg]]", "![[e.jpg|pw:solo]]", "![[f.jpg|pw:solo]]"];
+  const stacked: number[] = [];
+  const runs = findImageRuns(lines, false, stacked);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[2, 3]]);
+  assert.deepEqual(stacked, [1, 5]); // b follows plain a; f follows plain e; the run (c, d) is a gallery, so no extra spacing
+});
+
+test("findImageRuns: a single image or blank-separated images are not stacked", () => {
+  const stacked: number[] = [];
+  findImageRuns(["![[a.jpg]]", "", "![[b.jpg]]"], false, stacked);
+  assert.deepEqual(stacked, []);
+});

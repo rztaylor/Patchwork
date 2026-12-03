@@ -74,8 +74,8 @@ export default class PatchworkPlugin extends Plugin {
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
     const registry = this.editors;
     this.registerEditorExtension(ViewPlugin.fromClass(class {
-      constructor(view: EditorView) { registry.add(view); }
-      destroy() { /* removed lazily in applySettings when disconnected */ }
+      constructor(private view: EditorView) { registry.add(view); }
+      destroy() { registry.delete(this.view); }
     }));
     this.addCommand({
       id: "toggle-note",

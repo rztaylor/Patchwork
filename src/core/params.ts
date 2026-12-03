@@ -67,7 +67,7 @@ export function parseAlt(alt: string): EmbedParams {
 }
 
 const WIKI_EMBED = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]/;
-const MD_EMBED = /^!\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/;
+const MD_EMBED = /^!\[([^\]]*)\]\(\s*(<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\s*\)/;
 
 export function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } | null {
   let m = WIKI_EMBED.exec(s);

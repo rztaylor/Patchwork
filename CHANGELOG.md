@@ -21,3 +21,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Collage settings stay with their collage when the note changes, and close when you leave the note.
 - Live Preview galleries find images relative to their own note, not the active one.
 - Images inside nested code blocks are no longer turned into galleries.
+- Images whose file name contains brackets are recognised in markdown-style links.

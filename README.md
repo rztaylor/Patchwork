@@ -31,6 +31,8 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
 
 ## Collages
 
+Collages arrange your photos in a template layout. Your image files are never merged or changed, and the note stays plain markdown.
+
 ```markdown
 > [!collage]
 > ![[a.jpg]]

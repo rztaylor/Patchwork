@@ -41,6 +41,7 @@ export function parseParams(segments: string[]): EmbedParams {
       const key = m[1].toLowerCase();
       const val = (m[2] ?? "").trim();
       if (key === "solo") out.solo = true;
+      else if (key === "caption") { if (val) out.caption = val; }
       else if (key === "focus") {
         const f = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(val);
         if (f) out.focus = { x: clamp(+f[1], 0, 100), y: clamp(+f[2], 0, 100) };

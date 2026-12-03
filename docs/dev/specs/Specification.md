@@ -95,6 +95,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 |---|---|
 | `pw:focus=x,y` | Focal point: the point of the image (percentages, 0 to 100) that should stay in view when a cell crops it. For each cell the renderer works out the crop position that centres that point as far as the crop allows (from the image and cell shapes), so the subject stays framed when the template, the image count or the window changes. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). Set by dragging the image in the editor, which stores the point at the centre of the frame. |
 | `pw:crop=16:9` | Force this image's cell crop ratio in auto-gallery rows. |
+| `pw:caption=2024` | A caption that is only a number, which would otherwise be read as a width. The editor writes it. |
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
 | `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
 

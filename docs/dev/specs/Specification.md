@@ -180,7 +180,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 **Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
-**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
+**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it. It also closes when its tab is closed or hidden, or shows another note:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
 - Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point (collages only), edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).

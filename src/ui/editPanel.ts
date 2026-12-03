@@ -51,6 +51,9 @@ export class EditPanel {
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
   private raf = 0;
+  private closed = false;
+  /** The note being edited. The same editor view is reused when its tab opens another note. */
+  private file: TFile | null = null;
 
   constructor(
     private app: App,
@@ -61,6 +64,7 @@ export class EditPanel {
     private onClosed: () => void,
   ) {
     this.pos = pos;
+    this.file = this.noteFile();
     const doc = view.dom.ownerDocument;
     this.leaf = view.dom.closest<HTMLElement>(".workspace-leaf-content");
     // A dimmed overlay covering the note's pane, with the dialog centred in it. Every edit is
@@ -100,7 +104,22 @@ export class EditPanel {
 
   isFor(view: EditorView): boolean { return this.view === view; }
 
+  /** Close if the note being edited is no longer the one on screen in our editor. */
+  closeIfLeft(): void {
+    if (!this.view.dom.isConnected || this.view.dom.offsetParent === null || this.noteFile() !== this.file) this.close();
+  }
+
+  private noteFile(): TFile | null {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const v = leaf.view as MarkdownView;
+      if (v.containerEl.contains(this.view.dom)) return v.file;
+    }
+    return null;
+  }
+
   close(): void {
+    if (this.closed) return;
+    this.closed = true;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
@@ -239,6 +258,13 @@ export class EditPanel {
       new Notice(`Could not save an image: ${(err as Error).message}`);
       return;
     }
+    // Saving takes a moment: never edit if the editor was closed or the note changed meanwhile.
+    if (!this.closed) this.closeIfLeft();
+    if (this.closed) {
+      await discardImages(this.app, created);
+      new Notice("The image was not added: its note was closed.");
+      return;
+    }
     this.applyFiles(created, replaceIndex);
   }
 
@@ -252,6 +278,9 @@ export class EditPanel {
   private handlePaste(e: ClipboardEvent): void {
     const files = Array.from(e.clipboardData?.files ?? []).filter(isImageFile);
     if (!files.length) return; // plain text (e.g. into the search box) is left alone
+    // A paste aimed somewhere else (another pane, say) is not ours.
+    const target = e.target as Node;
+    if (target !== this.el.ownerDocument.body && !this.el.contains(target)) return;
     e.preventDefault();
     e.stopPropagation();
     void this.addNewFiles(files, this.selected);
@@ -353,6 +382,7 @@ export class EditPanel {
   // --- drawing ----------------------------------------------------------------------------
 
   private render(): void {
+    if (this.closed) return;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     const doc = this.el.ownerDocument;
@@ -858,5 +888,6 @@ export class EditPanelController {
   }
 
   onUpdate(u: ViewUpdate): void { this.panel?.onUpdate(u); }
+  closeIfLeft(): void { this.panel?.closeIfLeft(); }
   close(): void { this.panel?.close(); }
 }

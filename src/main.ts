@@ -135,6 +135,9 @@ export default class PatchworkPlugin extends Plugin {
     setEditHandler((ref) => panel.open(ref.view, ref.pos));
     this.registerEditorExtension(EditorView.updateListener.of((u) => panel.onUpdate(u)));
     this.register(() => { setEditHandler(null); panel.close(); });
+    this.registerEvent(this.app.workspace.on("file-open", () => panel.closeIfLeft()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => panel.closeIfLeft()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => panel.closeIfLeft()));
     this.addCommand({
       id: "insert-collage",
       name: "Insert collage",

@@ -10,7 +10,7 @@ const aspectCache = new Map<string, number>(); // image src -> aspect ratio
 interface Unit { host: HTMLElement; params: ReturnType<typeof parseAlt> }
 
 function imageOf(host: HTMLElement): HTMLImageElement | null {
-  return host instanceof HTMLImageElement ? host : host.querySelector("img");
+  return host.tagName === "IMG" ? (host as HTMLImageElement) : host.querySelector("img");
 }
 
 /**
@@ -26,11 +26,11 @@ function paragraphUnits(p: HTMLElement): { units: Unit[]; lineSeparated: boolean
       if ((node.textContent ?? "").trim()) return null;
       continue;
     }
-    if (!(node instanceof HTMLElement)) return null;
+    if (!(node.instanceOf(HTMLElement))) return null;
     if (node.tagName === "BR") { brs++; continue; }
     const isEmbed = node.matches("span.internal-embed, span.image-embed, img");
     // A not-yet-rendered embed has no <img> yet; accept it if it is marked as an image embed.
-    const looksLikeImage = node instanceof HTMLImageElement || !!node.querySelector("img") || node.classList.contains("image-embed")
+    const looksLikeImage = node.tagName === "IMG" || !!node.querySelector("img") || node.classList.contains("image-embed")
       || isImageTarget(node.getAttribute("src") ?? "");
     if (!isEmbed || !looksLikeImage || node.querySelector("a")) return null;
     const img = imageOf(node);

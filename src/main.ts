@@ -34,14 +34,25 @@ export default class PatchworkPlugin extends Plugin {
   /** Push the current settings to the editors, Reading view, collages and lightbox. */
   applySettings(): void {
     const s = this.settings;
-    document.body.style.setProperty("--pthwk-collage-gap", `${s.collageGap}px`);
-    document.body.style.setProperty("--pthwk-collage-radius", `${s.collageRadius}px`);
+    for (const doc of this.documents()) this.applyVariables(doc);
     for (const view of this.editors) {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
     this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
     refreshAllCollages();
+  }
+
+  /** The main window's document and any popout windows'. */
+  private documents(): Set<Document> {
+    const docs = new Set<Document>([document]);
+    this.app.workspace.iterateAllLeaves((leaf) => { docs.add(leaf.view.containerEl.ownerDocument); });
+    return docs;
+  }
+
+  private applyVariables(doc: Document): void {
+    doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
+    doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
   }
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
@@ -128,7 +139,22 @@ export default class PatchworkPlugin extends Plugin {
       });
     });
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
-    this.registerDomEvent(document, "click", handleImageClick, true);
+    // Popout windows have their own document: wire up each one, now and as they open.
+    const watched = new Set<Document>();
+    const watch = (doc: Document) => {
+      if (watched.has(doc)) return;
+      watched.add(doc);
+      this.registerDomEvent(doc, "click", handleImageClick, true);
+      this.applyVariables(doc);
+    };
+    watch(document);
+    this.app.workspace.onLayoutReady(() => this.documents().forEach(watch));
+    this.registerEvent(this.app.workspace.on("window-open", (_w, win) => watch(win.document)));
+    this.registerEvent(this.app.workspace.on("window-close", (_w, win) => { watched.delete(win.document); }));
+    this.register(() => watched.forEach((doc) => {
+      doc.body.style.removeProperty("--pthwk-collage-gap");
+      doc.body.style.removeProperty("--pthwk-collage-radius");
+    }));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
 

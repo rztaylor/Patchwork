@@ -38,8 +38,9 @@ export function handleImageClick(e: MouseEvent): void {
     const target = e.target as Element | null;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!target?.closest) return;
-    const img = target instanceof HTMLImageElement
-      ? target
+    // Tag names, not instanceof: a popout window has its own element classes.
+    const img = target.tagName === "IMG"
+      ? (target as HTMLImageElement)
       : (target.closest(".pthwk-cell, .pthwk-collage-cell")?.querySelector("img") ?? null);
     if (!img) return;
     const group = img.closest(GROUP);
@@ -58,7 +59,6 @@ export function handleImageClick(e: MouseEvent): void {
       () => { open = null; },
     );
   } catch (err) {
-    console.error("Patchwork: lightbox error", err);
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
 }
@@ -137,7 +137,7 @@ class Lightbox {
     if (!this.root.isConnected) return;
     this.doc.removeEventListener("keydown", this.onKey, true);
     this.root.remove();
-    if (this.previousFocus instanceof HTMLElement) this.previousFocus.focus({ preventScroll: true });
+    (this.previousFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
     this.onClose();
   }
 
@@ -197,7 +197,7 @@ class Lightbox {
   };
 
   private onDoubleClick = (e: MouseEvent) => {
-    if (!(e.target instanceof HTMLImageElement)) return;
+    if ((e.target as Element).tagName !== "IMG") return;
     this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(e.clientX, e.clientY));
   };
 

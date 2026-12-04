@@ -176,6 +176,7 @@ export function replaceEmbed(text: string, i: number, newEmbed: string): string 
 
 /** Add an image as a new last line, quoted if the block is a callout. */
 export function appendEmbed(text: string, newEmbed: string): string {
+  if (!text) return newEmbed; // an empty gallery draft
   const lastLine = text.slice(text.lastIndexOf("\n") + 1);
   const prefix = /^\s*>/.test(lastLine) ? "> " : "";
   return `${text}\n${prefix}${newEmbed}`;

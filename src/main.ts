@@ -170,7 +170,14 @@ export default class PatchworkPlugin extends Plugin {
       id: "insert-collage",
       name: "Insert collage",
       editorCallback: (editor, view) => {
-        if (view instanceof MarkdownView) panel.openDraft(editor, view);
+        if (view instanceof MarkdownView) panel.openDraft(editor, view, "collage");
+      },
+    });
+    this.addCommand({
+      id: "insert-gallery",
+      name: "Insert gallery",
+      editorCallback: (editor, view) => {
+        if (view instanceof MarkdownView) panel.openDraft(editor, view, "gallery");
       },
     });
   }

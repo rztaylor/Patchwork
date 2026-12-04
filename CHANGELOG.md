@@ -7,6 +7,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ### Added
 - Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
+- Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
 
 ### Changed
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.

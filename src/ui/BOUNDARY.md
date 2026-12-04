@@ -1,9 +1,9 @@
 # ui
 
-User controls: toolbar, editor dialog (editing blocks and making new collages), drag handling, settings popover and tab, and saving new images to the vault.
+User controls: toolbar, editor dialog (editing blocks and making new ones), drag handling, settings popover and tab, and saving new images to the vault.
 
 - Not here: text rewriting rules (`core/edit.ts`); the page rendering of blocks (`gallery/`, `collage/`).
 - Note edits are single editor transactions built from `core/` helpers.
-- The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or `draftSource.ts` (a new collage, which writes nothing until Insert).
+- The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or `draftSource.ts` (a new collage or gallery, which writes nothing until Insert).
 - Depends on: `core/`, `gallery/` (previews), and the plugin type from `main.ts`.
 - Renderers reach the UI through `editBridge` and `toolbar` only.

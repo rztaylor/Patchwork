@@ -210,7 +210,6 @@ export class InsertCollageModal extends Modal {
     b.setAttribute("aria-label", p.kind === "new" ? `${name} (new, from your device)` : name);
     const img = b.createEl("img");
     img.loading = "lazy";
-    img.decoding = "async";
     img.src = p.kind === "vault" ? this.app.vault.getResourcePath(p.file) : p.url;
     img.alt = "";
     if (order >= 0) b.createSpan({ cls: "pthwk-badge-num", text: String(order + 1) });

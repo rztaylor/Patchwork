@@ -605,7 +605,7 @@ export class EditPanel {
         t.dataset.tile = String(i);
         t.setAttribute("aria-label", f.name);
         const img = t.createEl("img");
-        img.loading = "lazy"; img.decoding = "async"; img.alt = "";
+        img.loading = "lazy"; img.alt = "";
         img.src = this.app.vault.getResourcePath(f);
         t.createSpan({ cls: "pthwk-imgname", text: f.name });
         // Mouse and touch go through the pointer handler below; a click with no pointer (keyboard

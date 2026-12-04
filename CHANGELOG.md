@@ -25,3 +25,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Typing above a gallery no longer rebuilds it, and closed editors are released.
 - Images in the editor can be selected with the keyboard, and focus is kept when the editor redraws.
 - The lightbox and collage spacing work in popout windows.
+- Thumbnails in the image pickers no longer stay blank after they have loaded.

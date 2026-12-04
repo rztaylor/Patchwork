@@ -15,7 +15,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ### Fixed
 - Consistent spacing around galleries, collages and stacked images.
 - Development logging, debug files and debug commands are no longer part of the plugin.
-- Inserting with the cursor inside a collage, image link, code block or frontmatter no longer breaks it.
+- Inserting with the cursor inside a collage, table, image link, code block or frontmatter no longer breaks it.
 - Insert collage no longer deletes selected text or unused images, and keeps their captions and settings.
 - The editor closes when you leave its note, and no longer takes pastes meant for elsewhere.
 - The stated minimum Obsidian version is now 1.6.6, which the plugin needs to add images.

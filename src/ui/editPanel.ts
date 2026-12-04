@@ -3,7 +3,7 @@
 import { App, MarkdownView, Notice, TFile, prepareFuzzySearch, setIcon } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { readBlockLines } from "../core/block";
+import { readBlockLines, followBlock } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
@@ -141,7 +141,7 @@ export class EditPanel {
   /** Called for every editor update: keep our position pinned to the block as text above it changes. */
   onUpdate(u: ViewUpdate): void {
     if (u.view !== this.view || !u.docChanged) return;
-    this.pos = u.changes.mapPos(this.pos, -1);
+    this.pos = followBlock(u.startState.doc.toString(), this.pos, u.state.doc.toString(), u.changes.mapPos(this.pos, -1), this.getSettings().sameLine);
     if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
   }
 

@@ -4,6 +4,7 @@
 //  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
 //    gallery on its own, convert it to a collage in the editor.
 import { setIcon, type TFile } from "obsidian";
+import { followBlock } from "../core/block";
 import { type CollageOverrides } from "../core/overrides";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type { ViewUpdate } from "@codemirror/view";
@@ -205,7 +206,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   window.setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
   const onUpdate = (u: ViewUpdate) => {
-    if (u.view === view && u.docChanged && pos !== undefined) pos = u.changes.mapPos(pos, 1);
+    if (u.view !== view || !u.docChanged || pos === undefined) return;
+    pos = followBlock(u.startState.doc.toString(), pos, u.state.doc.toString(), u.changes.mapPos(pos, 1));
   };
   current = { el, close, onUpdate };
 }

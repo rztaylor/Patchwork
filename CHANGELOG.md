@@ -18,7 +18,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Converting a collage that sits directly under text now gives a gallery.
 - Focus changes made with the arrow keys are saved even if you press Done or close at once.
 - The editor can be opened again after it fails to open once.
-- Collage settings stay with their collage when the note changes, and close when you leave the note.
+- Collage settings and the editor stay with their block when the note changes, including when it is changed outside the editor.
+- Collage settings close when you leave the note.
 - Live Preview galleries find images relative to their own note, not the active one.
 - Images inside nested code blocks are no longer turned into galleries.
 - Images whose file name contains brackets are recognised in markdown-style links.

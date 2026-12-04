@@ -99,7 +99,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
 | `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
 
-Captions are shown in the lightbox only in v1. Without the plugin, the text after the pipe becomes alt text or a caption. That is harmless.
+Captions are shown only in the lightbox, never under images. Without the plugin, the text after the pipe becomes alt text or a caption. That is harmless.
 
 Obsidian places the text after the pipe in the rendered `<img>` alt attribute, so in Reading view parameters are parsed from the alt text.
 
@@ -108,7 +108,7 @@ Obsidian places the text after the pipe in the rendered `<img>` alt attribute, s
 ### 5.1 Auto-gallery rows
 
 - Justified, equal-height rows that fill the container width. **Every row, including the last, spans from the left edge to the right edge.** Row height derives from the images' aspect ratios so each row exactly fills the width.
-- Settings: target row height (default 240px), maximum images per row (default 4), gap (default 6px).
+- Settings: maximum images per row (default 4), gap (default 6px), corner radius (default 4px). The target row height is fixed at 240px and is not a setting.
 - Row breaks are chosen (in image order) to keep every row's natural height close to the target, rather than only balancing counts. Rows shorter than about 0.55 times the target pay a penalty, so narrow containers end up with fewer images per row (down to one), and a lone image is avoided where a slightly shorter row is possible. Equal images still split 5 as 3+2 and 7 as 4+3, larger row first.
 - Two images: a single row, taller than the target height (subject to the cap).
 - Height cap (about 1.6 times the target): if a row would be taller, it stays at the cap, still fills the width, and its images are cropped slightly (`object-fit: cover`). Rows are never centred or left-aligned.
@@ -201,8 +201,8 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Standard Obsidian settings tab (Settings, Patchwork) holds the **plugin-wide defaults**. Each gallery and collage has a toolbar gear that opens a small popover. Changes apply live in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
 - **Collages have their own settings that override the defaults.** They are stored in the callout header's metadata, so they live in the note and survive without the plugin: `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]` (`pw:height` is a height multiplier: 1 keeps the shape, below 1 is shorter, above 1 taller; range 0.5 to 2 in steps of 0.1; an older `pw:fit` or `pw:nofit` is ignored). The collage popover edits only that collage: each value shows whether it is the default or overridden, has a reset arrow, and "Use plugin defaults" clears every override in one undo step. Anything not overridden follows the defaults, including later changes to them.
 - **Galleries have no header, so they use only the plugin-wide gallery settings.** Their popover edits those defaults (and says so). To style one gallery on its own, convert it to a collage in the editor.
-- Options: auto-gallery on or off, same-line detection, target row height, most images per row, gap and corner radius for galleries; gap, corner radius and fit named templates to the pictures for collages (default off; Auto collages always fit); lightbox on or off. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
-- Not in the first version: caption display under images (captions show in the lightbox), template import and export, toolbar hover behaviour. These are in the polish milestone.
+- Options: auto-gallery on or off, same-line detection, most images per row, gap and corner radius for galleries; gap, corner radius and height for collages; lightbox on or off. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
+- Not in the first version: template import and export, toolbar hover behaviour. These are in the polish milestone.
 
 ## 7. Architecture
 
@@ -214,7 +214,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Live Preview collage: the spike (2026-11-29, Obsidian 1.15.1) showed Live Preview renders a callout as one block widget (`div.cm-embed-block.cm-callout`) containing Obsidian's normal `.callout` element. Collage is therefore CSS-only in both views: a grid on the callout content, with no widget of our own.
 - Shared core: a layout module (pure functions: rows, template selection, crop-loss scoring, parameter parsing) with no DOM dependency, so it is unit-testable.
 - Shared UI: lightbox, template picker, image suggester.
-- Settings tab: gap, corner radius, target row height, max per row, same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
+- Settings tab: gallery gap, corner radius and max per row; collage gap, corner radius and height; lightbox; same-line detection, auto-gallery on/off (global), per-note override via frontmatter `patchwork: false`.
 - Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds). With strict line breaks on, Reading view cannot tell images on one line from images on separate lines, so any image-only paragraph of 2+ images qualifies there.
 - Reading view post-processing sees image embeds as bare `span.internal-embed` elements before Obsidian renders them (the `<img>` appears later), so detection uses the embed's `src` and the layout waits for the image to load. A paragraph containing `pw:solo` images is rebuilt in source order: galleries for the runs, plain stacked images in between.
 - Never throw out of a post-processor or CM extension. Fail by leaving the default rendering.
@@ -266,7 +266,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 
-v2 candidates: adjustable dividers, `span`, reorder-to-minimise-crop, caption style options.
+v2 candidates: adjustable dividers, `span`, reorder-to-minimise-crop.
 
 ## 13. Risks and open questions
 

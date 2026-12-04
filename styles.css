@@ -342,3 +342,5 @@
 /* The Auto tile: as large as the layout tiles beside it, filled while it is on */
 .pthwk-picker .pthwk-auto { align-self: stretch; height: auto; min-width: 64px; justify-content: center; font-size: var(--font-ui-small); }
 .pthwk-picker .pthwk-auto.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+.pthwk-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }

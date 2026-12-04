@@ -194,10 +194,13 @@ const NOT_CAPTION = /^(pw:|\d+(x\d+)?$)/i;
  */
 export function setEmbedCaption(embed: string, caption: string | null): string {
   const text = caption === null ? "" : cleanCaption(caption);
-  const apply = (segments: string[]): string[] => {
+  // A bare number would be read as a width (by Obsidian too), so it is written as a parameter.
+  const written = /^\d+(x\d+)?$/.test(text) ? `pw:caption=${text}` : text;
+  const apply = (all: string[]): string[] => {
+    const segments = all.filter((seg) => !/^\s*pw:caption=/i.test(seg));
     const i = segments.findIndex((seg) => seg.trim() !== "" && !NOT_CAPTION.test(seg.trim()));
     const rest = i === -1 ? segments.filter((seg) => seg.trim() !== "") : segments.filter((_, k) => k !== i && segments[k].trim() !== "");
-    return text ? [text, ...rest] : rest;
+    return written ? [written, ...rest] : rest;
   };
   const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
   if (wiki) {

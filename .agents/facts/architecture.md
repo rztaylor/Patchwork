@@ -9,9 +9,9 @@
   - `src/lightbox/`: lightbox.
   - `src/ui/`: toolbar, editor dialog, settings popover and tab, insert dialog, drag and attachments.
   - `src/templates/default.json`: the 39 built-in collage templates.
-  - `src/main.ts`: plugin entry. `src/debug.ts`: development logging.
+  - `src/main.ts`: plugin entry.
 - Dependency direction: `core` imports nothing from the other folders. Per-unit rules are in the boundary documents.
 - Edits to notes go through pure helpers in `src/core/edit.ts`, applied as one editor transaction (one undo step).
-- Boundary documents: required and committed, one per unit: `BOUNDARY.md` in each `src/` subfolder, and `src/main.boundary.md` for the entry point (with `debug.ts`). Exempt: `scripts/`, `test/`, `build.d.ts`. Update them in the same change that moves a responsibility.
+- Boundary documents: required and committed, one per unit: `BOUNDARY.md` in each `src/` subfolder, and `src/main.boundary.md` for the entry point. Exempt: `scripts/`, `test/. Update them in the same change that moves a responsibility.
 - Generated assets: `main.js`, `docs/dev/specs/template-contact-sheet.html` (from `scripts/contact-sheet.mjs`).
 - Storage: plugin settings in Obsidian's `data.json`; per-collage overrides in the callout header.

@@ -1,18 +1,17 @@
 import { MarkdownRenderChild, MarkdownView, Notice, Plugin, TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
-import { refFromCollage, requestEdit, setEditHandler } from "./ui/editBridge";
+import { setEditHandler } from "./ui/editBridge";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick } from "./lightbox/lightbox";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
-import { openSettingsPopover } from "./ui/settingsPopover";
+import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
-import { setDebugSink } from "./debug";
 import { InsertCollageModal } from "./ui/insertCollage";
-import { describeCalloutDom, galleryField, refreshGalleries } from "./livePreview/gallery";
+import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 
 export default class PatchworkPlugin extends Plugin {
@@ -35,14 +34,25 @@ export default class PatchworkPlugin extends Plugin {
   /** Push the current settings to the editors, Reading view, collages and lightbox. */
   applySettings(): void {
     const s = this.settings;
-    document.body.style.setProperty("--pthwk-collage-gap", `${s.collageGap}px`);
-    document.body.style.setProperty("--pthwk-collage-radius", `${s.collageRadius}px`);
+    for (const doc of this.documents()) this.applyVariables(doc);
     for (const view of this.editors) {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
     this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
     refreshAllCollages();
+  }
+
+  /** The main window's document and any popout windows'. */
+  private documents(): Set<Document> {
+    const docs = new Set<Document>([document]);
+    this.app.workspace.iterateAllLeaves((leaf) => { docs.add(leaf.view.containerEl.ownerDocument); });
+    return docs;
+  }
+
+  private applyVariables(doc: Document): void {
+    doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
+    doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
   }
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
@@ -75,8 +85,8 @@ export default class PatchworkPlugin extends Plugin {
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
     const registry = this.editors;
     this.registerEditorExtension(ViewPlugin.fromClass(class {
-      constructor(view: EditorView) { registry.add(view); }
-      destroy() { /* removed lazily in applySettings when disconnected */ }
+      constructor(private view: EditorView) { registry.add(view); }
+      destroy() { registry.delete(this.view); }
     }));
     this.addCommand({
       id: "toggle-note",
@@ -92,10 +102,11 @@ export default class PatchworkPlugin extends Plugin {
       const file = req.view ? this.fileForEditor(req.view) : null;
       openSettingsPopover(this, { ...req, file });
     });
-    this.register(() => setSettingsHandler(null));
+    this.register(() => { setSettingsHandler(null); closeSettingsPopover(); });
+    this.registerEditorExtension(EditorView.updateListener.of(updateSettingsPopover));
+    this.registerEvent(this.app.workspace.on("file-open", () => closeSettingsPopover()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => closeSettingsPopover()));
 
-    // Dev aid: records which build Obsidian actually loaded, and when.
-    this.app.vault.adapter.write("debug-loaded.txt", `loaded ${new Date().toISOString()}\nbuild  ${__BUILD__}\n`).catch(() => {});
     const parsed = parseTemplateList(defaultTemplates);
     parsed.errors.forEach((e) => console.warn(`Patchwork: default ${e}`));
     this.templates = parsed.templates;
@@ -127,10 +138,23 @@ export default class PatchworkPlugin extends Plugin {
         },
       });
     });
-    setDebugSink((msg) => { this.app.vault.adapter.append("debug-log.txt", `${new Date().toISOString()} ${msg}\n`).catch(() => {}); });
-    this.register(() => setDebugSink(null));
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
-    this.registerDomEvent(document, "click", handleImageClick, true);
+    // Popout windows have their own document: wire up each one, now and as they open.
+    const watched = new Set<Document>();
+    const watch = (doc: Document) => {
+      if (watched.has(doc)) return;
+      watched.add(doc);
+      this.registerDomEvent(doc, "click", handleImageClick, true);
+      this.applyVariables(doc);
+    };
+    watch(document);
+    this.app.workspace.onLayoutReady(() => this.documents().forEach(watch));
+    this.registerEvent(this.app.workspace.on("window-open", (_w, win) => watch(win.document)));
+    this.registerEvent(this.app.workspace.on("window-close", (_w, win) => { watched.delete(win.document); }));
+    this.register(() => watched.forEach((doc) => {
+      doc.body.style.removeProperty("--pthwk-collage-gap");
+      doc.body.style.removeProperty("--pthwk-collage-radius");
+    }));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
 
@@ -140,88 +164,14 @@ export default class PatchworkPlugin extends Plugin {
     setEditHandler((ref) => panel.open(ref.view, ref.pos));
     this.registerEditorExtension(EditorView.updateListener.of((u) => panel.onUpdate(u)));
     this.register(() => { setEditHandler(null); panel.close(); });
-    // Debug: write the first collage callout's DOM to the vault so it can be inspected.
+    this.registerEvent(this.app.workspace.on("file-open", () => panel.closeIfLeft()));
+    this.registerEvent(this.app.workspace.on("layout-change", () => panel.closeIfLeft()));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => panel.closeIfLeft()));
     this.addCommand({
       id: "insert-collage",
       name: "Insert collage",
       editorCallback: (editor, view) => {
         if (view instanceof MarkdownView) new InsertCollageModal(this.app, this.templates, editor, view).open();
-      },
-    });
-    // Debug: paste a generated PNG into the open Insert collage modal, to exercise the paste path
-    // when a real clipboard is not available (automated checks).
-    this.addCommand({
-      id: "debug-simulate-paste",
-      name: "Debug: open Insert collage and simulate pasting an image",
-      editorCallback: async (editor, view) => {
-        if (!(view instanceof MarkdownView)) return;
-        new InsertCollageModal(this.app, this.templates, editor, view).open();
-        await new Promise((r) => setTimeout(r, 400));
-        const canvas = document.createElement("canvas");
-        canvas.width = 320; canvas.height = 200;
-        const g = canvas.getContext("2d")!;
-        g.fillStyle = "#c0392b"; g.fillRect(0, 0, 320, 200);
-        g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("pasted test", 80, 110);
-        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-        if (!blob) return;
-        const dt = new DataTransfer();
-        dt.items.add(new File([blob], "image.png", { type: "image/png" }));
-        document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-      },
-    });
-    // Debug: open the editor on the first collage, then paste a generated PNG into it.
-    this.addCommand({
-      id: "debug-editor-simulate-paste",
-      name: "Debug: open editor on first collage and simulate pasting an image",
-      callback: async () => {
-        const callout = document.querySelector<HTMLElement>(".cm-editor .pthwk-collage-callout");
-        const ref = callout ? refFromCollage(callout) : null;
-        if (!ref) { new Notice("No collage found in an editor"); return; }
-        setTimeout(async () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = 320; canvas.height = 200;
-          const g = canvas.getContext("2d")!;
-          g.fillStyle = "#8e44ad"; g.fillRect(0, 0, 320, 200);
-          g.fillStyle = "#fff"; g.font = "28px sans-serif"; g.fillText("editor paste", 70, 110);
-          const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-          if (!blob) return;
-          const dt = new DataTransfer();
-          dt.items.add(new File([blob], "image.png", { type: "image/png" }));
-          document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
-        }, 700);
-        requestEdit(ref);
-      },
-    });
-    // Debug: fire a genuine click event on the Nth gallery/collage image, so the lightbox path can
-    // be exercised when a real mouse click is not available (automated checks).
-    this.addCommand({
-      id: "debug-click-first-image",
-      name: "Debug: click first gallery or collage image",
-      callback: () => {
-        const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".pthwk-gallery img, .pthwk-collage-callout img"));
-        const target = imgs.find((i) => i.getBoundingClientRect().height > 0);
-        target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, view: window }));
-      },
-    });
-    this.addCommand({
-      id: "debug-dump-callout-html",
-      name: "Debug: dump collage callout HTML",
-      callback: async () => {
-        const els = Array.from(document.querySelectorAll('.callout[data-callout^="collage"]'));
-        const inEditor = !!els[0]?.closest(".cm-editor");
-        const html = els.map((el) => el.outerHTML.replace(/src="[^"]+"/g, 'src="..."').replace(/<svg[\s\S]*?<\/svg>/g, "<svg/>")).join("\n\n") || "none found";
-        const wrap = els[0]?.parentElement ? `${els[0].parentElement.tagName}.${els[0].parentElement.className}` : "";
-        await this.app.vault.adapter.write(`debug-callout-${inEditor ? "livepreview" : "reading"}.html`, `<!-- parent: ${wrap} -->\n${html}`);
-        new Notice(`Wrote debug-callout-${inEditor ? "livepreview" : "reading"}.html`);
-      },
-    });
-    this.addCommand({
-      id: "debug-describe-callout-dom",
-      name: "Debug: describe collage callout DOM",
-      callback: () => {
-        const report = describeCalloutDom();
-        console.log("[Patchwork]\n" + report);
-        new Notice(report, 15000);
       },
     });
   }

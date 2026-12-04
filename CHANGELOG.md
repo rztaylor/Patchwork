@@ -8,9 +8,11 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
 - Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
+- The editor dialog has a Height slider for a collage, and a Fit to pictures button that gives a layout picked by hand the shape that crops its pictures least, as Auto does. Height then adjusts from the fitted shape; the editor shows when a layout is fitted, and "Use layout's shape" returns it to its designed shape.
 - A Shape menu in the editor for gallery images: keep the picture's own shape, or crop it to square, 4:3, 3:2, 16:9, 3:4 or 2:3. A gallery image with a shape can be positioned.
 
 ### Changed
+- A collage's height now runs from 0.5 to 1.5, so the default 1 sits mid-slider. A taller value from an earlier version is shown as 1.5.
 - The editor dialog shows whether you are editing a collage or a gallery, with an icon and a tinted badge in its header, and the convert button shows the icon of the type it converts to.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 

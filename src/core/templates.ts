@@ -167,6 +167,17 @@ export function bestAspect(imageAspects: number[], t: Template): { aspect: numbe
   return best;
 }
 
+/**
+ * Where a layout picked by hand stands against the shape that crops its pictures least (`best`, from
+ * bestAspect): "fitted" when its kept shape (`pw:aspect`) is that shape, "best" when it keeps no shape and
+ * its designed one already is, otherwise "unfitted". Kept shapes are written to three decimals.
+ */
+export function layoutFit(kept: number | undefined, designed: number, best: number): "fitted" | "best" | "unfitted" {
+  const same = (a: number) => Math.abs(a / best - 1) < 1e-3;
+  if (kept !== undefined) return same(kept) ? "fitted" : "unfitted";
+  return same(designed) ? "best" : "unfitted";
+}
+
 /** Template and overall shape with the best score (least crop, then most moderate shape); ties keep list order. */
 export function pickBestAdaptive(imageAspects: number[], candidates: Template[]): { template: Template; aspect: number; loss: number } | null {
   let best: { template: Template; aspect: number; loss: number } | null = null;

@@ -11,6 +11,7 @@ import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
+import { settingSlider } from "./settingSlider";
 
 type NumberKey = keyof typeof SETTING_RANGES;
 
@@ -50,24 +51,10 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   };
   const hasOverrides = () => Object.keys(own).some((k) => k !== "aspect"); // a locked shape is not a setting
 
-  /**
-   * One setting: a label line (name, a "default" or "custom" tag, the value, and a reset arrow when
-   * overridden) with the slider below at full width. For a collage it edits this collage's override;
-   * for a gallery, the plugin-wide value.
-   */
+  /** One setting's slider. For a collage it edits this collage's override; for a gallery, the plugin-wide value. */
   const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius" | "height") => {
-    const [lo, hi, step] = SETTING_RANGES[key];
     const overridden = perCollage && ownKey !== undefined && own[ownKey] !== undefined;
     const value = overridden ? own[ownKey!]! : plugin.settings[key];
-    const field = el.createDiv({ cls: "pthwk-pop-field" });
-    const top = field.createDiv({ cls: "pthwk-pop-fieldtop" });
-    top.createSpan({ cls: "pthwk-pop-label", text: label });
-    if (perCollage && ownKey) top.createSpan({ cls: "pthwk-pop-tag" + (overridden ? " is-custom" : ""), text: overridden ? "custom" : "default" });
-    const readout = top.createSpan({ cls: "pthwk-pop-value", text: String(value) });
-    const input = field.createEl("input", { type: "range" });
-    input.dataset.key = key;
-    input.min = String(lo); input.max = String(hi); input.step = String(step);
-    input.value = String(value);
     if (perCollage && ownKey) {
       const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
       // Preview while dragging: gap and radius are CSS variables; height rescales the grid's shape.
@@ -80,22 +67,17 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         } else if (v === null) g.style.removeProperty(cssVar);
         else g.style.setProperty(cssVar, `${v}px`);
       };
-      if (overridden) {
-        const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
-        reset.title = "Use the plugin default";
-        reset.setAttribute("aria-label", `Reset ${label} to the plugin default`);
-        reset.addEventListener("click", () => { writeOverride(view!, pos!, ownKey, null); preview(null); refresh(); });
-      }
-      input.addEventListener("input", () => {
-        readout.setText(input.value);
-        preview(Number(input.value));
+      settingSlider(el, {
+        label, range: SETTING_RANGES[key], value, overridden, key,
+        onInput: preview,
+        // Saved to the note when the slider is released: one undo step.
+        onChange: (v) => { writeOverride(view!, pos!, ownKey, v); refresh(); },
+        onReset: () => { writeOverride(view!, pos!, ownKey, null); preview(null); refresh(); },
       });
-      // Saved to the note when the slider is released: one undo step.
-      input.addEventListener("change", () => { writeOverride(view!, pos!, ownKey, Number(input.value)); refresh(); });
     } else {
-      input.addEventListener("input", () => {
-        readout.setText(input.value);
-        plugin.updateSettings({ [key]: Number(input.value) } as Partial<PatchworkSettings>);
+      settingSlider(el, {
+        label, range: SETTING_RANGES[key], value, key,
+        onInput: (v) => plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>),
       });
     }
   };

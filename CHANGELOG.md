@@ -10,6 +10,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
 - The editor dialog has a Height slider for a collage, and a Fit to pictures button that gives a layout picked by hand the shape that crops its pictures least, as Auto does. Height then adjusts from the fitted shape; the editor shows when a layout is fitted, and "Use layout's shape" returns it to its designed shape.
 - A Shape menu in the editor for gallery images: keep the picture's own shape, or crop it to square, 4:3, 3:2, 16:9, 3:4 or 2:3. A gallery image with a shape can be positioned.
+- In the editor, a gallery picture or tray image dragged into a gallery lands between pictures, with a bar showing where before you let go. A tray image is inserted there instead of replacing a picture. Collages still swap and replace, and the cell a drop will land on is now outlined (the outline was hidden behind the picture).
 - Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
 
 ### Changed

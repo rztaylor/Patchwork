@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape,
+  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -144,6 +144,32 @@ test("replaceEmbed swaps the picture and drops the old parameters", () => {
 test("appendEmbed adds a line, quoted for a callout and plain for a gallery", () => {
   assert.equal(appendEmbed("> [!collage]\n> ![[a.jpg]]", "![[b.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
   assert.equal(appendEmbed("![[a.jpg]]\n![[b.jpg]]", "![[c.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+});
+
+test("insertEmbed puts an image before the one at the gap, on its own line", () => {
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+  assert.equal(insertEmbed(g, 0, "![[n.jpg]]"), "![[n.jpg]]\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(insertEmbed(g, 2, "![[n.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[n.jpg]]\n![[c.jpg]]");
+  assert.equal(insertEmbed(g, 3, "![[n.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[n.jpg]]");
+  assert.equal(insertEmbed(g, 9, "![[n.jpg]]"), appendEmbed(g, "![[n.jpg]]")); // past the end: appended
+});
+
+test("insertEmbed keeps a callout's quote marker and embeds sharing a line", () => {
+  assert.equal(insertEmbed("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, "![[n.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[n.jpg]]\n> ![[b.jpg]]");
+  assert.equal(insertEmbed("![[a.jpg]] ![[b.jpg]]", 1, "![[n.jpg]]"), "![[a.jpg]] ![[n.jpg]] ![[b.jpg]]");
+  assert.equal(insertEmbed("", 0, "![[n.jpg]]"), "![[n.jpg]]"); // an empty gallery draft
+});
+
+test("moveToGap: where a picture lands when dropped in a gap, or null when it would not move", () => {
+  // Gaps are numbered 0..n: gap g sits before picture g.
+  assert.equal(moveToGap(0, 3, 4), 2); // first picture to between the 3rd and 4th
+  assert.equal(moveToGap(0, 4, 4), 3); // to the end
+  assert.equal(moveToGap(3, 0, 4), 0); // last picture to the start
+  assert.equal(moveToGap(2, 1, 4), 1);
+  assert.equal(moveToGap(1, 1, 4), null); // just before itself
+  assert.equal(moveToGap(1, 2, 4), null); // just after itself
+  assert.equal(moveToGap(1, 9, 4), null); // out of range
+  assert.equal(moveEmbed("![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]", 0, moveToGap(0, 2, 3)!), "![[b.jpg]]\n![[a.jpg]]\n![[c.jpg]]");
 });
 
 test("appending to a collage then fitting its template switches an explicit template to Auto", () => {

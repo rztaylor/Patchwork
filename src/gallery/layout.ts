@@ -10,6 +10,8 @@ export interface MountOptions {
   cells: HTMLElement[];
   /** Aspect ratio of image i, or NaN while unknown. */
   getAspect: (i: number) => number;
+  /** Shape forced on image i's cell (`pw:crop`, width / height), if any. The image covers the cell. */
+  getCrop?: (i: number) => number | undefined;
   /** Width to lay out at immediately, before the wrapper is attached. */
   initialWidth?: number;
   /** Elements to keep appended to the wrapper after every layout (e.g. the edit button). */
@@ -34,10 +36,12 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   const layout = (width: number): boolean => {
     const aspects = o.cells.map((_, i) => o.getAspect(i));
-    const key = `${width}|${aspects.join(",")}`;
+    // A cropped image's cell takes the crop's shape, known even before the image loads.
+    const shapes = aspects.map((a, i) => o.getCrop?.(i) ?? a);
+    const key = `${width}|${aspects.join(",")}|${shapes.join(",")}`;
     if (key === lastKey) return false; // only a width or aspect change needs a relayout
     lastKey = key;
-    const rows = layoutGalleryRows(aspects, { width, gap: s.gap, maxPerRow: s.maxPerRow });
+    const rows = layoutGalleryRows(shapes, { width, gap: s.gap, maxPerRow: s.maxPerRow });
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
     wrap.style.height = `${total}px`; // explicit, so content can never change the block's size by itself
     wrap.replaceChildren(
@@ -49,7 +53,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
         r.indices.forEach((idx, j) => {
           o.cells[idx].style.width = `${r.widths[j]}px`;
           rowEl.appendChild(o.cells[idx]);
-          // A row that hit the height cap crops its images; keep each focal point in view.
+          // A cropped image, or a row that hit the height cap, is cropped: keep each focal point in view.
           const focus = o.getFocus?.(idx);
           const img = o.cells[idx].querySelector("img");
           if (img) {

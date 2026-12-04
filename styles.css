@@ -335,6 +335,7 @@
 /* Editor footer: the selected image's controls on the left, whole-block buttons stacked on the right */
 .pthwk-footer-block { display: flex; flex-direction: column; justify-content: center; gap: 8px; align-self: stretch; padding-left: 12px; border-left: 1px solid var(--background-modifier-border); }
 .pthwk-actions-label { font-weight: var(--font-semibold); font-size: var(--font-ui-small); }
+.pthwk-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
 .pthwk-actions-end { display: flex; gap: 8px; }
 .pthwk-actions-divider { align-self: stretch; width: 1px; margin: 4px; background: var(--background-modifier-border); }
 .pthwk-panel-actions .pthwk-remove-btn { color: var(--text-error); }

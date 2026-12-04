@@ -89,7 +89,7 @@ Click an image to open it. Left and right arrows (or swipe) move through the sam
 | Parameter | Meaning |
 |---|---|
 | `pw:focus=x,y` | Point of the image (0 to 100 percent) to keep in view when cropped |
-| `pw:crop=16:9` | Force the crop ratio of this image in a gallery |
+| `pw:crop=16:9` | Give this image a fixed shape in a gallery (the editor's Shape menu sets it) |
 | `pw:solo` | Never include this image in a gallery |
 
 ## Without the plugin

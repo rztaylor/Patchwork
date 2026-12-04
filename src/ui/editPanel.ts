@@ -16,6 +16,7 @@ import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
 import { NoteSource, type Block, type PanelSource } from "./panelSource";
 import { renderTemplateGrid } from "./templatePicker";
+import { appendTypeIcon } from "./typeIcons";
 
 const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
@@ -394,7 +395,13 @@ export class EditPanel {
     head.className = "pthwk-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
     this.el.setAttribute("aria-label", this.draft ? name : "Edit images");
-    head.createDiv({ cls: "pthwk-panel-title", text: `${name} · ${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
+    // The badge's icon and word carry the type; its tint only supports them.
+    const title = head.createDiv({ cls: "pthwk-panel-title" });
+    title.createSpan({ text: this.draft ? "New" : "Edit" });
+    const badge = title.createSpan({ cls: `pthwk-type-badge is-${b.kind}` });
+    appendTypeIcon(badge, b.kind);
+    badge.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
+    title.createSpan({ cls: "pthwk-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     const btn = (icon: string, label: string, fn: () => void) => {
       const x = head.createEl("button", { cls: "pthwk-tb-btn" });
       x.type = "button";
@@ -502,7 +509,10 @@ export class EditPanel {
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
     const block = footer.createDiv({ cls: "pthwk-footer-block" });
-    const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
+    const target = b.kind === "collage" ? "gallery" : "collage";
+    const conv = block.createEl("button", { cls: "pthwk-convert-btn" });
+    appendTypeIcon(conv, target);
+    conv.createSpan({ text: `Convert to ${target}` });
     conv.disabled = this.saving;
     conv.title = b.kind === "gallery"
       ? "Turn this gallery into a collage with an automatic layout"

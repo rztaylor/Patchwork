@@ -161,7 +161,19 @@
 }
 .pthwk-panel-footer .pthwk-panel-actions { flex: 1; margin: 0; }
 .pthwk-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
-.pthwk-panel-title { flex: 1; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.pthwk-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+/* Type badge: the icon and word say collage or gallery; the theme-coloured tint only supports them. */
+.pthwk-type-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 7px; border-radius: 999px;
+  font-size: var(--font-ui-medium); line-height: 1.6; color: var(--text-normal);
+  background: rgba(var(--pthwk-type-rgb), .16); border: 1px solid rgba(var(--pthwk-type-rgb), .5);
+}
+.pthwk-type-badge.is-collage { --pthwk-type-rgb: var(--color-orange-rgb, 236, 117, 0); }
+.pthwk-type-badge.is-gallery { --pthwk-type-rgb: var(--color-blue-rgb, 8, 109, 221); }
+.pthwk-type-badge .pthwk-type-icon { width: 18px; height: 18px; color: rgb(var(--pthwk-type-rgb)); }
+.pthwk-panel-count { white-space: nowrap; color: var(--text-muted); font-weight: var(--font-normal); }
+.pthwk-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
+.pthwk-convert-btn .pthwk-type-icon { width: 16px; height: 16px; }
 .pthwk-schematic { display: flex; flex-direction: column; gap: 8px; }
 .pthwk-schematic.is-strip { flex-direction: row; flex-wrap: wrap; }
 .pthwk-schematic-grid { display: grid; gap: 6px; width: min(100%, 640px); margin: 0 auto; }

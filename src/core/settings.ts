@@ -61,7 +61,7 @@ export const SETTING_RANGES = {
   radius: [0, 24, 1],
   collageGap: [0, 24, 1],
   collageRadius: [0, 24, 1],
-  collageHeight: [0.5, 2, 0.1],
+  collageHeight: [0.5, 1.5, 0.1],
   captionSize: [0.75, 1.5, 0.05],
   captionBgOpacity: [0, 100, 5],
 } as const;

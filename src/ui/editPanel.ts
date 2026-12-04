@@ -5,16 +5,17 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySea
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
-import type { PatchworkSettings } from "../core/settings";
+import { bestAspect, cellAspects, collageAspect, layoutFit, parseAspect, resolveTemplate, type Template } from "../core/templates";
+import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
 import { NoteSource, type Block, type PanelSource } from "./panelSource";
+import { settingSlider } from "./settingSlider";
 import { renderTemplateGrid } from "./templatePicker";
 import { appendTypeIcon } from "./typeIcons";
 
@@ -305,6 +306,59 @@ export class EditPanel {
   private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
 
   /**
+   * Under the layout strip: the collage's height (the same `pw:height` the gear popover sets) and, for a
+   * layout picked by hand, "Fit to pictures", which gives it the shape Auto would choose for it.
+   */
+  private shapeControls(parent: HTMLElement, b: Block, chosen: Template | null): void {
+    const defaultHeight = this.getSettings().collageHeight;
+    const own = b.overrides.height;
+    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
+    const base = collageAspect(r, 1);
+    // While dragging only the preview changes; letting go writes the note (one undo step).
+    const preview = (v: number) => {
+      const grid = this.body.querySelector<HTMLElement>(".pthwk-schematic-grid");
+      if (!grid || !base) return;
+      grid.style.aspectRatio = String(base / v);
+      grid.style.setProperty("--pthwk-shape", String(base / v));
+    };
+    settingSlider(parent, {
+      label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
+      overridden: own !== undefined, ariaLabel: "Collage height",
+      onInput: preview,
+      onChange: (v) => this.edit((t) => withOverride(t, "height", v)),
+      onReset: () => this.edit((t) => withOverride(t, "height", null)),
+    });
+    if (!chosen || !base) return;
+    // Fit sets the layout's shape; Height then scales whatever shape it has, as it does for Auto.
+    const fit = bestAspect(aspects, chosen).aspect;
+    const kept = b.overrides.aspect;
+    const state = layoutFit(kept, parseAspect(chosen.aspect) ?? base, fit);
+    const row = parent.createDiv({ cls: "pthwk-fit-row" });
+    if (state === "fitted") {
+      const status = row.createSpan({ cls: "pthwk-fit-state" });
+      setIcon(status.createSpan({ cls: "pthwk-fit-icon" }), "check");
+      status.createSpan({ text: "Fitted to pictures" });
+      status.title = "This layout has the shape that crops these pictures least. Height adjusts from this shape.";
+    } else {
+      const btn = row.createEl("button", { cls: "pthwk-fit-btn" });
+      setIcon(btn.createSpan({ cls: "pthwk-fit-icon" }), "scan");
+      btn.createSpan({ text: "Fit to pictures" });
+      btn.disabled = state === "best" || this.saving;
+      btn.title = state === "best"
+        ? "This layout's own shape already crops these pictures least"
+        : "Give this layout the shape that crops these pictures least (height goes back to 1)";
+      btn.addEventListener("click", () => this.edit((t) => fitLayoutShape(t, fit, defaultHeight)));
+    }
+    if (kept !== undefined) {
+      const back = row.createEl("button", { cls: "pthwk-fit-undo", text: "Use layout's shape" });
+      back.disabled = this.saving;
+      back.title = "Go back to the shape this layout was designed with (height stays as it is)";
+      back.addEventListener("click", () => this.edit(useLayoutShape));
+    }
+  }
+
+  /**
    * Turn a collage into an auto-gallery or the reverse. Blank lines are added where the new block
    * would otherwise merge with a neighbouring quote or paragraph.
    */
@@ -526,6 +580,7 @@ export class EditPanel {
         const strip = side.createDiv();
         const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
+        this.shapeControls(side, b, chosen ? pool.find((t) => t.id === chosen)! : null);
       }
     }
     // A new gallery has nothing to say about layout.
@@ -903,6 +958,8 @@ export class EditPanel {
     // Same shape the page uses: Auto's chosen shape, or the template's own.
     const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
     grid.style.aspectRatio = shape ? String(shape) : t.aspect;
+    // The CSS scales the preview down to fit the room it has; it needs the shape as a number.
+    grid.style.setProperty("--pthwk-shape", String(shape ?? parseAspect(t.aspect)));
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");

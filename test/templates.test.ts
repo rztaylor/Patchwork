@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, mergeTemplates, cellAspects, cropLoss,
-  pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, pickBestAdaptive, totalCropLoss, type Template,
+  pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
 } from "../src/core/templates.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
@@ -219,4 +219,12 @@ test("resolveTemplate: an explicit template keeps its designed shape; collageAsp
   const auto = resolveTemplate(null, imgs, defaults);
   assert.ok(Math.abs(collageAspect(auto, 2)! - auto.aspect! / 2) < 1e-9);
   assert.equal(collageAspect(resolveTemplate(null, [1.5], defaults), 1), null);
+});
+
+test("layoutFit: fitted when the kept shape is the best one, best when the designed shape already is", () => {
+  assert.equal(layoutFit(1.235, 4 / 3, 1.23456), "fitted"); // written to three decimals
+  assert.equal(layoutFit(undefined, 1, 1), "best");
+  assert.equal(layoutFit(undefined, 4 / 3, 1), "unfitted");
+  assert.equal(layoutFit(2, 4 / 3, 1), "unfitted"); // kept from Auto, or the pictures changed since
+  assert.equal(layoutFit(1.5, 1, 1), "unfitted"); // a kept shape counts even if the designed one is best
 });

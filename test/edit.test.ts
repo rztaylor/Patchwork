@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders,
+  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -219,4 +219,38 @@ test("a numeric caption survives, can be changed, and leaves a width alone", () 
   assert.deepEqual([findEmbedSpans(set)[0].embed.params.caption, findEmbedSpans(set)[0].embed.params.width], ["2024", 300]);
   assert.equal(setEmbedCaption(set, "Summer"), "![[a.jpg|Summer|300]]");
   assert.equal(setEmbedCaption(set, null), "![[a.jpg|300]]");
+});
+
+test("withOverride sets and clears one setting on the collage header only", () => {
+  const b = "> [!collage-3b|pw:gap=2] Trip\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(withOverride(b, "height", 1.3), "> [!collage-3b|pw:gap=2 pw:height=1.3] Trip\n> ![[a.jpg]]\n> ![[b.jpg]]");
+  assert.equal(withOverride(withOverride(b, "height", 1.3), "height", null), b);
+  assert.equal(withOverride("> [!collage]\n> ![[a.jpg]]", "height", 0.8), "> [!collage|pw:height=0.8]\n> ![[a.jpg]]");
+  assert.equal(withOverride("> [!collage]", "height", 9), "> [!collage|pw:height=1.5]"); // clamped to the range
+  assert.equal(withOverride("![[a.jpg]]\n![[b.jpg]]", "height", 1.2), "![[a.jpg]]\n![[b.jpg]]"); // a gallery has no header
+});
+
+test("fitLayoutShape keeps the shape and shows it at height 1", () => {
+  const b = "> [!collage-3b|pw:gap=2 pw:height=1.4] Trip\n> ![[a.jpg]]";
+  // Plugin default 1: the height override goes, so the collage is drawn at exactly the fitted shape.
+  assert.equal(fitLayoutShape(b, 1.23456, 1), "> [!collage-3b|pw:gap=2 pw:aspect=1.235] Trip\n> ![[a.jpg]]");
+  // Another default: height 1 is written so the default does not scale the fitted shape.
+  assert.equal(fitLayoutShape(b, 1.5, 1.2), "> [!collage-3b|pw:gap=2 pw:height=1 pw:aspect=1.5] Trip\n> ![[a.jpg]]");
+  // A shape kept from Auto is replaced.
+  assert.equal(fitLayoutShape("> [!collage-2a|pw:aspect=2]", 0.9, 1), "> [!collage-2a|pw:aspect=0.9]");
+});
+
+test("useLayoutShape drops the kept shape and keeps the settings", () => {
+  const b = "> [!collage-3b|pw:gap=2 pw:height=1.2 pw:aspect=0.9] Trip\n> ![[a.jpg]]";
+  assert.equal(useLayoutShape(b), "> [!collage-3b|pw:gap=2 pw:height=1.2] Trip\n> ![[a.jpg]]");
+  assert.equal(useLayoutShape("> [!collage-2a|pw:aspect=2]"), "> [!collage-2a]");
+  assert.equal(useLayoutShape("> [!collage-2a]\n> ![[a.jpg]]"), "> [!collage-2a]\n> ![[a.jpg]]");
+  // Auto keeps its locked shape (that is not a fit), and a gallery has no header.
+  assert.equal(useLayoutShape("> [!collage|pw:aspect=1.2]"), "> [!collage|pw:aspect=1.2]");
+  assert.equal(useLayoutShape("![[a.jpg]]\n![[b.jpg]]"), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("fitLayoutShape leaves Auto collages and other text alone", () => {
+  assert.equal(fitLayoutShape("> [!collage|pw:height=1.4]\n> ![[a.jpg]]", 1.5, 1), "> [!collage|pw:height=1.4]\n> ![[a.jpg]]");
+  assert.equal(fitLayoutShape("![[a.jpg]]\n![[b.jpg]]", 1.5, 1), "![[a.jpg]]\n![[b.jpg]]");
 });

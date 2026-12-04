@@ -66,8 +66,9 @@ test("clearCollageOverrides returns a collage to the plugin defaults, keeping ty
   assert.equal(clearCollageOverrides("> [!note|x]"), "> [!note|x]");
 });
 
-test("height is clamped to 0.5 to 2 and rounded to 0.1", () => {
-  assert.deepEqual(parseCollageMetadata("pw:height=2.5"), { height: 2 });
+test("height is clamped to 0.5 to 1.5 and rounded to 0.1", () => {
+  assert.deepEqual(parseCollageMetadata("pw:height=2.5"), { height: 1.5 });
+  assert.deepEqual(parseCollageMetadata("pw:height=1.8"), { height: 1.5 }); // older notes allowed up to 2
   assert.deepEqual(parseCollageMetadata("pw:height=0.1"), { height: 0.5 });
   assert.deepEqual(parseCollageMetadata("pw:height=1.34"), { height: 1.3 });
 });

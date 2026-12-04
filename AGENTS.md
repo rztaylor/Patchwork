@@ -17,3 +17,4 @@ Read `.agents/facts/*.md` for project facts before changing structure, docs, rel
 - Every edit the plugin makes to a note is plain markdown. Do not add syntax that breaks a note without the plugin.
 - `test-vault/` holds demo and test notes. Strip EXIF/GPS from any photo added to it.
 - Work is tracked on the Flashheart board (key `PAT`).
+- Screenshots are evidence of testing. Where a change or check has something visible to show, such as behaviour in Obsidian, save screenshots, attach them to the ticket and link them in its review. This includes re-checking a ticket already in review. Where nothing is visible, say so instead.

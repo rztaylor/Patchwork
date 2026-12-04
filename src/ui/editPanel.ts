@@ -7,7 +7,7 @@ import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile } from "../core/files";
-import { isImageTarget } from "../core/params";
+import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
@@ -209,6 +209,34 @@ export class EditPanel {
     // Past a collage's ninth image the header cannot name a template for all of them.
     if (!template || aspect === null || template.count !== b.spans.length) return none;
     return (text) => pinLayout(text, template.id, aspect);
+  }
+
+  /**
+   * The "Shape" menu for a gallery image: its own shape, or one of a few fixed crops (`pw:crop`).
+   * A ratio written by hand that is not on the list is shown as custom and kept until another is picked.
+   */
+  private shapeSelect(row: HTMLElement, i: number, crop: CropRatio | undefined): void {
+    const label = row.createEl("label", { cls: "pthwk-shape" });
+    label.createSpan({ text: "Shape" });
+    const select = label.createEl("select", { cls: "dropdown" });
+    select.title = "Crop this picture to a fixed shape in the gallery. The lightbox still shows all of it.";
+    select.createEl("option", { value: "", text: "Original" });
+    const chosen = cropChoice(crop);
+    if (chosen.custom) select.createEl("option", { value: chosen.value, text: `${chosen.value} (custom)` });
+    const groups = new Map<string, HTMLElement>();
+    for (const p of CROP_PRESETS) {
+      let parent: HTMLElement = select;
+      if (p.group) {
+        if (!groups.has(p.group)) groups.set(p.group, select.createEl("optgroup", { attr: { label: p.group } }));
+        parent = groups.get(p.group)!;
+      }
+      parent.createEl("option", { value: p.value, text: p.label });
+    }
+    select.value = chosen.value;
+    select.addEventListener("change", () => {
+      const next = select.value || null;
+      this.edit((t) => setParamOnEmbed(t, i, "crop", next));
+    });
   }
 
   private remove(i: number): void {
@@ -438,8 +466,10 @@ export class EditPanel {
         btn.title = title;
         btn.addEventListener("click", onClick);
       };
-      // Collages only: gallery rows show whole pictures, so there is normally nothing to position.
-      if (b.kind === "collage") {
+      const crop = b.spans[i].embed.params.crop;
+      if (b.kind === "gallery") this.shapeSelect(row, i, crop);
+      // Gallery rows show whole pictures, so only an image given a shape has something to position.
+      if (b.kind === "collage" || crop) {
         textBtn("Position", "Choose which part of the picture stays visible when it is cropped",
           () => { this.mode = { index: i }; this.render(); });
       }
@@ -651,7 +681,7 @@ export class EditPanel {
       // A gallery tile's shape comes from the justified row it lands in: lay the rows out at the note's
       // real width with the real settings, and take this image's width over its row's height.
       const st = this.getSettings();
-      const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
+      const aspects = b.spans.map((sp) => cropAspect(sp.embed.params.crop) ?? this.aspects.get(sp.embed.target) ?? NaN);
       const rows = layoutGalleryRows(aspects, { width: this.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
@@ -920,6 +950,7 @@ export class EditPanel {
       settings: this.getSettings(),
       cells: slots,
       getAspect: (i) => this.aspects.get(b.spans[i].embed.target) ?? NaN,
+      getCrop: (i) => cropAspect(b.spans[i].embed.params.crop),
       getFocus: (i) => b.spans[i].embed.params.focus,
       initialWidth: pageWidth,
     });

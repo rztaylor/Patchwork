@@ -8,6 +8,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
 - Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
+- A Shape menu in the editor for gallery images: keep the picture's own shape, or crop it to square, 4:3, 3:2, 16:9, 3:4 or 2:3. A gallery image with a shape can be positioned.
 
 ### Changed
 - The editor dialog shows whether you are editing a collage or a gallery, with an icon and a tinted badge in its header, and the convert button shows the icon of the type it converts to.
@@ -23,6 +24,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - A caption that is only a number is no longer lost.
 - Converting a collage that sits directly under text now gives a gallery.
 - Focus changes made with the arrow keys are saved even if you press Done or close at once.
+- A gallery image's `pw:crop` shape is now applied; it was read but ignored.
 - The editor can be opened again after it fails to open once.
 - Collage settings and the editor stay with their block when the note changes, including when it is changed outside the editor.
 - Collage settings close when you leave the note.

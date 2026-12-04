@@ -1,7 +1,7 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { parseAlt, parseCalloutType } from "../core/params";
+import { cropAspect, parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
 import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
@@ -153,6 +153,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         settings,
         cells,
         getAspect: (i) => aspectOf(extras[i].img),
+        getCrop: (i) => cropAspect(parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").crop),
         getFocus: (i) => parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").focus,
         initialWidth: Math.floor(grid.clientWidth) || undefined,
       }));

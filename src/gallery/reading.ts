@@ -1,7 +1,7 @@
 // Reading view auto-gallery. A Markdown post-processor finds paragraphs that contain nothing but
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
-import { parseAlt, groupRuns, isImageTarget } from "../core/params";
+import { cropAspect, parseAlt, groupRuns, isImageTarget } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows } from "./layout";
 
@@ -133,6 +133,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     settings: ctx.settings,
     cells,
     getAspect: (i) => aspectOf(units[i]),
+    getCrop: (i) => cropAspect(units[i].params.crop),
     getFocus: (i) => units[i].params.focus,
     hideUntilLaidOut: true,
   });

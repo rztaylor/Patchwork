@@ -3,7 +3,7 @@
 import { App, TFile, editorInfoField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
+import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
@@ -32,7 +32,7 @@ class GalleryWidget extends WidgetType {
     private sourcePath: string,
   ) {
     super();
-    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius]);
+    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.crop, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius]);
   }
 
   eq(o: GalleryWidget) {
@@ -90,6 +90,7 @@ class GalleryWidget extends WidgetType {
       settings: this.settings,
       cells,
       getAspect: (i) => aspects[i],
+      getCrop: (i) => cropAspect(this.embeds[i].params.crop),
       getFocus: (i) => this.embeds[i].params.focus,
       keep: [toolbar],
       initialWidth: lastWidth || view.contentDOM.clientWidth,

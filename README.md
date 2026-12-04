@@ -63,7 +63,7 @@ Collages arrange your photos in a template layout. Your image files are never me
 
 ## Edit visually (Live Preview)
 
-Hover a gallery or collage and use the toolbar to open the editor. **Insert gallery** and **Insert collage** open the same editor on a new block, and the note does not change until you press **Insert**.
+Hover a gallery or collage and use the toolbar to open the editor. With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**. **Insert gallery** and **Insert collage** open the same editor on a new block, and the note does not change until you press **Insert**.
 
 - Drag to swap or reorder; replace, remove or add images.
 - Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
@@ -98,6 +98,8 @@ Use the gear on a block, or Settings, Patchwork.
 ## Lightbox
 
 Click an image to open it. Left and right arrows (or swipe) move through the same gallery or collage, scroll or pinch zooms, and Escape closes.
+
+With the keyboard: in Reading view, Tab to a picture and press Enter. In Live Preview, put the cursor in the block and run **Show the gallery or collage at the cursor in the image viewer**.
 
 ## Parameters
 

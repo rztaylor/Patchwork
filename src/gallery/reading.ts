@@ -3,7 +3,8 @@
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
 import { cropAspect, parseAlt, groupRuns, isImageTarget } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
-import { mountRows } from "./layout";
+import { pictureName } from "../core/keyboard";
+import { makeOpenable, mountRows } from "./layout";
 
 const aspectCache = new Map<string, number>(); // image src -> aspect ratio
 
@@ -111,6 +112,8 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     const cell = document.createElement("div");
     cell.className = "pthwk-cell";
     cell.appendChild(u.host);
+    // Focusable only while the lightbox is on: with it off, Enter would do nothing.
+    if (ctx.settings.lightbox) makeOpenable(cell, pictureName(u.host.getAttribute("alt"), u.host.getAttribute("src") ?? imgFor(u)?.src ?? ""));
     const wire = (img: HTMLImageElement) => {
       if (u.params.caption) img.dataset.pthwkCaption = u.params.caption;
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", () => mountedRef.relayout?.(), { once: true });

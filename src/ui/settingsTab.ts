@@ -29,7 +29,16 @@ export class PatchworkSettingTab extends PluginSettingTab {
     ): Setting => {
       const setting = new Setting(containerEl).setName(name).setDesc(desc);
       let resetEl: ExtraButtonComponent | undefined;
-      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      // A hidden arrow keeps its place (visibility, not display) but must leave the Tab order: Obsidian's
+      // settings move focus themselves and stop at an arrow they cannot focus.
+      const sync = () => {
+        const el = resetEl?.extraSettingsEl;
+        if (!el) return;
+        const hide = this.plugin.settings[key] === DEFAULT_SETTINGS[key];
+        el.toggleClass("pthwk-hidden", hide);
+        el.tabIndex = hide ? -1 : 0;
+        if (hide) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
+      };
       const change = (v: PatchworkSettings[K]) => {
         this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
         sync();

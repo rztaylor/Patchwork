@@ -3,6 +3,7 @@
 // buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
 // the background closes it.
 import { captionBox } from "../core/caption";
+import { pictureName } from "../core/keyboard";
 import { parseAlt } from "../core/params";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
@@ -13,7 +14,8 @@ import {
 const GROUP = ".pthwk-gallery, .pthwk-collage-callout";
 const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
-interface Entry { src: string; caption?: string }
+/** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
+export interface LightboxEntry { src: string; caption?: string; name: string }
 
 let open: Lightbox | null = null;
 let labelCount = 0;
@@ -28,6 +30,28 @@ function captionOf(img: HTMLImageElement): string | undefined {
   const alt = img.closest("span.internal-embed")?.getAttribute("alt") ?? img.alt;
   const caption = alt ? parseAlt(alt).caption : undefined;
   return caption && !FILENAME.test(caption) ? caption : undefined;
+}
+
+/** The images an image opens with (its gallery or collage) and its place among them. */
+function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: number } | null {
+  const group = img.closest(GROUP);
+  if (!group || img.closest("a")) return null;
+  const imgs = Array.from(group.querySelectorAll("img"));
+  const index = imgs.indexOf(img);
+  if (index < 0) return null;
+  const entries = imgs.map((i) => {
+    const caption = captionOf(i);
+    const file = i.closest("span.internal-embed")?.getAttribute("src") ?? i.src;
+    return { src: i.currentSrc || i.src, caption, name: caption ?? pictureName(null, file) };
+  });
+  return { entries, index };
+}
+
+/** Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor). */
+export function openLightbox(doc: Document, entries: LightboxEntry[], index: number): void {
+  if (!entries.length) return;
+  open?.close();
+  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; });
 }
 
 /**
@@ -45,23 +69,31 @@ export function handleImageClick(e: MouseEvent): void {
       ? (target as HTMLImageElement)
       : (target.closest(".pthwk-cell, .pthwk-collage-cell")?.querySelector("img") ?? null);
     if (!img) return;
-    const group = img.closest(GROUP);
-    if (!group || img.closest("a")) return;
-    const imgs = Array.from(group.querySelectorAll("img"));
-    const index = imgs.indexOf(img);
-    if (index < 0) return;
+    const found = groupOf(img);
+    if (!found) return;
     e.preventDefault();
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
-    open?.close();
-    open = new Lightbox(
-      img.ownerDocument,
-      imgs.map((i) => ({ src: i.currentSrc || i.src, caption: captionOf(i) })),
-      index,
-      () => { open = null; },
-    );
+    openLightbox(img.ownerDocument, found.entries, found.index);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
+  }
+}
+
+/** Enter or Space on a focused picture (Reading view makes them focusable) opens it, as a click does. */
+export function handleImageKey(e: KeyboardEvent): void {
+  try {
+    if (!enabled() || (e.key !== "Enter" && e.key !== " ") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const cell = (e.target as Element | null)?.closest?.(".pthwk-cell, .pthwk-collage-cell");
+    if (!cell || cell !== e.target) return;
+    const img = cell.querySelector("img");
+    const found = img ? groupOf(img) : null;
+    if (!found) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openLightbox(cell.ownerDocument, found.entries, found.index);
+  } catch (err) {
+    console.warn("Patchwork: lightbox failed", err);
   }
 }
 
@@ -89,7 +121,7 @@ class Lightbox {
   private moved = false;
   private lastTap = 0;
 
-  constructor(private doc: Document, private entries: Entry[], index: number, private onClose: () => void) {
+  constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void) {
     this.i = index;
     this.previousFocus = doc.activeElement;
 
@@ -180,6 +212,7 @@ class Lightbox {
     this.scale = 1;
     this.t = { x: 0, y: 0 };
     this.img.src = entry.src;
+    this.img.alt = entry.name;
     this.apply();
     const n = this.entries.length;
     this.prevBtn.hidden = n < 2 || this.i === 0;
@@ -306,9 +339,20 @@ class Lightbox {
 
   // --- keyboard ---------------------------------------------------------------------------
 
+  /** The viewer is modal: Tab and Shift+Tab cycle through its buttons and never reach the note behind. */
+  private keepFocusInside(e: KeyboardEvent): void {
+    const stops = [this.root, ...Array.from(this.root.querySelectorAll<HTMLElement>("button")).filter((b) => !b.hidden)];
+    const at = stops.indexOf(this.doc.activeElement as HTMLElement);
+    const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
+    e.preventDefault();
+    e.stopPropagation();
+    stops[next].focus({ preventScroll: true });
+  }
+
   private onKey = (e: KeyboardEvent) => {
     const centre = { x: 0, y: 0 };
     switch (e.key) {
+      case "Tab": this.keepFocusInside(e); return;
       case "Escape": this.close(); break;
       case "ArrowLeft": this.step(-1); break;
       case "ArrowRight": this.step(1); break;

@@ -1,6 +1,6 @@
 # core
 
-Pure logic: embed and parameter parsing, row layout, template selection and the bands a collage prints in, focus and zoom maths, settings validation, lightbox caption placement and styling variables, the text rewrites behind every edit, and a new block's draft history and image stand-ins.
+Pure logic: embed and parameter parsing, row layout, template selection and the bands a collage prints in, focus and zoom maths, settings validation, lightbox caption placement and styling variables, the text rewrites behind every edit, a new block's draft history and image stand-ins, and keyboard helpers (grid arrow moves, Tab order, the picture under the cursor, a picture's accessible name).
 
 - Not here: DOM, Obsidian or CodeMirror calls, file access.
 - Depends on: nothing outside `core/`.

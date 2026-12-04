@@ -1,11 +1,15 @@
-import { MarkdownRenderChild, MarkdownView, Notice, Plugin, TFile } from "obsidian";
+import { type Editor, MarkdownRenderChild, MarkdownView, Notice, Plugin, TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setEditHandler } from "./ui/editBridge";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, refreshAllCollages } from "./collage/render";
-import { closeLightbox, configureLightbox, handleImageClick } from "./lightbox/lightbox";
+import { closeLightbox, configureLightbox, handleImageClick, handleImageKey, openLightbox, type LightboxEntry } from "./lightbox/lightbox";
+import { readBlockLines } from "./core/block";
+import { spanIndexAt } from "./core/keyboard";
+import { findEmbedSpans } from "./core/params";
+import { embedFile } from "./ui/panelSource";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { captionVariables } from "./core/caption";
 import { PatchworkSettingTab } from "./ui/settingsTab";
@@ -146,6 +150,7 @@ export default class PatchworkPlugin extends Plugin {
       if (watched.has(doc)) return;
       watched.add(doc);
       this.registerDomEvent(doc, "click", handleImageClick, true);
+      this.registerDomEvent(doc, "keydown", handleImageKey);
       this.applyVariables(doc);
     };
     watch(document);
@@ -180,6 +185,51 @@ export default class PatchworkPlugin extends Plugin {
       name: "Insert gallery",
       editorCallback: (editor, view) => {
         if (view instanceof MarkdownView) panel.openDraft(editor, view, "gallery");
+      },
+    });
+
+    // Keyboard access: the toolbar and a click on a picture need a mouse, but a keyboard user's cursor
+    // can reach the block's lines. These act on the gallery or collage there.
+    const blockAtCursor = (editor: Editor, view: unknown) => {
+      if (!(view instanceof MarkdownView) || !view.file || !this.noteEnabled(view.file)) return null;
+      const lines = editor.getValue().split("\n");
+      const r = readBlockLines(lines, editor.getCursor().line, this.settings.sameLine);
+      if (!r || (r.kind === "gallery" && !this.settings.enabled)) return null;
+      return { view, from: editor.posToOffset({ line: r.startLine, ch: 0 }), text: lines.slice(r.startLine, r.endLine + 1).join("\n") };
+    };
+    this.addCommand({
+      id: "edit-at-cursor",
+      name: "Edit the gallery or collage at the cursor",
+      editorCheckCallback: (checking, editor, view) => {
+        // Obsidian's editor wraps a CodeMirror view, which the editor dialog works on.
+        const cm = (editor as unknown as { cm?: EditorView }).cm;
+        const b = cm ? blockAtCursor(editor, view) : null;
+        if (!b || !cm) return false;
+        if (!checking) panel.open(cm, b.from);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "view-at-cursor",
+      name: "Show the gallery or collage at the cursor in the image viewer",
+      editorCheckCallback: (checking, editor, view) => {
+        const b = this.settings.lightbox ? blockAtCursor(editor, view) : null;
+        if (!b) return false;
+        if (checking) return true;
+        const spans = findEmbedSpans(b.text);
+        const at = spanIndexAt(spans, editor.posToOffset(editor.getCursor()) - b.from);
+        const entries: LightboxEntry[] = [];
+        let start = 0;
+        spans.forEach((span, i) => {
+          const file = embedFile(this.app, span, b.view.file!.path);
+          if (!file) return;
+          if (i <= at) start = entries.length;
+          const caption = span.embed.params.caption;
+          entries.push({ src: this.app.vault.getResourcePath(file), caption, name: caption ?? file.name });
+        });
+        if (!entries.length) { new Notice("None of these images were found in the vault."); return true; }
+        openLightbox(b.view.containerEl.ownerDocument, entries, start);
+        return true;
       },
     });
   }

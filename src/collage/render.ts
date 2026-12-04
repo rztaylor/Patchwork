@@ -8,7 +8,8 @@ import { cellAspects, collageAspect, resolveTemplate, templateBands, type Templa
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
-import { mountRows, type Mounted } from "../gallery/layout";
+import { makeOpenable, mountRows, type Mounted } from "../gallery/layout";
+import { pictureName } from "../core/keyboard";
 
 const FALLBACK_ASPECT = 1.5;
 const LETTERS = "abcdefghi";
@@ -135,6 +136,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);
+      if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
       bandFor.get(LETTERS[i])!.appendChild(cell);
     });
 
@@ -159,10 +161,11 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       const extras = items.slice(t.count);
       const wrap = document.createElement("div");
       wrap.className = "pthwk-gallery pthwk-extras";
-      const cells = extras.map(({ host }) => {
+      const cells = extras.map(({ host, img }) => {
         const cell = document.createElement("div");
         cell.className = "pthwk-cell";
         cell.appendChild(host);
+        if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
         return cell;
       });
       grid.after(wrap);

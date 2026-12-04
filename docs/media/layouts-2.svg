@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Patchwork collage layouts for 2 images</title>
+<style>
+.bg{fill:#fafafa}
+text{fill:#222;text-anchor:middle}
+.n{fill:#fff;font-size:22px;font-weight:700;dominant-baseline:central}
+.id{font-size:24px;font-weight:700}
+.name{font-size:20px;fill:#555}
+.title{font-size:30px;font-weight:700}
+@media (prefers-color-scheme: dark){.bg{fill:#1e1e1e}text{fill:#eee}.name{fill:#bbb}.n{fill:#fff}}
+</style>
+<rect class="bg" width="900" height="900" rx="16"/>
+<text class="title" x="450" y="50">2 images</text>
+<rect x="26.3" y="215" width="121.8" height="165" rx="3" fill="#e76f51"/><text class="n" x="87.1" y="297.5">1</text><rect x="152" y="215" width="121.8" height="165" rx="3" fill="#f4a261"/><text class="n" x="212.9" y="297.5">2</text><text class="id" x="150" y="416">2a</text><text class="name" x="150" y="442">Side by side</text>
+<rect x="388.1" y="215" width="123.8" height="80.5" rx="3" fill="#e76f51"/><text class="n" x="450" y="255.3">1</text><rect x="388.1" y="299.5" width="123.8" height="80.5" rx="3" fill="#f4a261"/><text class="n" x="450" y="339.8">2</text><text class="id" x="450" y="416">2b</text><text class="name" x="450" y="442">Stacked</text>
+<rect x="626.3" y="215" width="163" height="165" rx="3" fill="#e76f51"/><text class="n" x="707.8" y="297.5">1</text><rect x="793.3" y="215" width="80.5" height="165" rx="3" fill="#f4a261"/><text class="n" x="833.5" y="297.5">2</text><text class="id" x="750" y="416">2c</text><text class="name" x="750" y="442">Wide left, narrow right</text>
+<rect x="176.3" y="495" width="80.5" height="165" rx="3" fill="#e76f51"/><text class="n" x="216.5" y="577.5">1</text><rect x="260.8" y="495" width="163" height="165" rx="3" fill="#f4a261"/><text class="n" x="342.3" y="577.5">2</text><text class="id" x="300" y="696">2d</text><text class="name" x="300" y="722">Narrow left, wide right</text>
+<rect x="517.5" y="495" width="165" height="53" rx="3" fill="#e76f51"/><text class="n" x="600" y="521.5">1</text><rect x="517.5" y="552" width="165" height="108" rx="3" fill="#f4a261"/><text class="n" x="600" y="606">2</text><text class="id" x="600" y="696">2e</text><text class="name" x="600" y="722">Panorama over one</text>
+</svg>

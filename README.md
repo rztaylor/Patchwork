@@ -41,8 +41,26 @@ Collages arrange your photos in a template layout. Your image files are never me
 ```
 
 - `[!collage]` picks the layout that crops your images least. `[!collage-3b]` names a layout.
-- 39 layouts for 2 to 9 images.
+- 49 layouts for 2 to 9 images, including layouts with a panorama across the middle, top or bottom, and bands of wide rows around a row of smaller pictures.
 - A collage holds up to 9 images. Any extra are shown as a gallery straight after it.
+- Collages suit pictures of one orientation, or a panorama with landscapes. Auto reshapes the collage so they are barely cropped. A mix of portrait and landscape pictures is best as a gallery: a collage crops them unless their order happens to match a layout.
+- A layout's name, such as `3b`, never changes once released, so a note that names one keeps its layout.
+
+<details>
+<summary>All layouts</summary>
+
+The numbers show which picture goes where, in the order they appear in the note.
+
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-2.svg" width="400" alt="Collage layouts for 2 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-3.svg" width="400" alt="Collage layouts for 3 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-4.svg" width="400" alt="Collage layouts for 4 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-5.svg" width="400" alt="Collage layouts for 5 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-6.svg" width="400" alt="Collage layouts for 6 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-7.svg" width="400" alt="Collage layouts for 7 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-8.svg" width="400" alt="Collage layouts for 8 images">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-9.svg" width="400" alt="Collage layouts for 9 images">
+
+</details>
 
 <!-- TODO media: template picker (S3). -->
 

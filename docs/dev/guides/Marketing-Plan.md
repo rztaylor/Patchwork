@@ -135,7 +135,7 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
    - Edit visually or in source; every edit is one undo step.
 4. **Quick start**: paste images, or run "Insert collage" (G2).
 5. **Galleries**: rules (consecutive lines, blank line opts out, `pw:solo`), max per row.
-6. **Collages**: `[!collage]` auto, `[!collage-3b]` explicit, 39 templates across 2 to 9 images, auto-fit, more than 9 images spill into a gallery. S3.
+6. **Collages**: `[!collage]` auto, `[!collage-3b]` explicit, 49 templates across 2 to 9 images, auto-fit, more than 9 images spill into a gallery. S3.
 7. **Edit visually** (G3, S4, S5): swap, replace, focus point, captions, layout strip, image tray, convert.
 8. **Gaps, corners and height** (G4, G5, S6, S7): plugin-wide defaults, per-collage overrides stored in the header as `pw:gap`, `pw:radius`, `pw:height`.
 9. **Lightbox** (G6): keys, zoom, captions.
@@ -146,7 +146,7 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
 14. **Install** (community plugins, or manual copy of the three release files; BRAT for betas), **Feedback**, **Licence**.
 
 ### 5.4 Banner text for the PR and announcements
-> Patchwork lays out consecutive images as justified galleries and builds collages from 39 templates, with a lightbox and a visual editor. Everything is stored as ordinary markdown, so your notes keep working without the plugin.
+> Patchwork lays out consecutive images as justified galleries and builds collages from 49 templates, with a lightbox and a visual editor. Everything is stored as ordinary markdown, so your notes keep working without the plugin.
 
 ## 6. Order of work
 1. Close the repo gaps in section 1 (README skeleton, `versions.json`, commit the demo vault, strip EXIF).

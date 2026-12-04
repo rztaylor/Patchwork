@@ -43,6 +43,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Typing above a gallery no longer rebuilds it, and closed editors are released.
 - Images in the editor can be selected with the keyboard, and focus is kept when the editor redraws.
 - Tab no longer gets stuck in Patchwork's settings tab, at a hidden reset arrow.
+- Resting the mouse on a gallery or collage picture no longer shows an "Open … in the image viewer" tooltip.
+- After closing the lightbox opened by a click in Live Preview, typing goes to the note again.
 - Tab stays inside the editor and the lightbox, and focus no longer jumps away after adding a tray image. A selected image's actions are next in the Tab order, not behind the whole tray.
 - Pictures, editor slots and the lightbox image are named by their caption or file name for screen readers, and the editor no longer shows its own name as a hover tooltip.
 - The lightbox and collage spacing work in popout windows.

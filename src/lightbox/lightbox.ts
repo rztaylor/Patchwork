@@ -182,8 +182,19 @@ class Lightbox {
     this.doc.defaultView?.removeEventListener("resize", this.onResize);
     this.leaveHover();
     this.root.remove();
-    (this.previousFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
+    this.restoreFocus();
     this.onClose();
+  }
+
+  /**
+   * Give focus back to where it was. In the editor, a click on a picture leaves focus on the block's
+   * wrapper (Obsidian's callout embed) rather than the text, so typing would go nowhere: focus the
+   * editor's text instead, which keeps its cursor where it was.
+   */
+  private restoreFocus(): void {
+    const prev = this.previousFocus as HTMLElement | null;
+    const text = prev?.closest?.(".cm-editor")?.querySelector<HTMLElement>(".cm-content");
+    (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });
   }
 
   /**

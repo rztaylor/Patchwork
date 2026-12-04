@@ -84,14 +84,6 @@ export function parseTemplateList(json: unknown): { templates: Template[]; error
   return { templates, errors };
 }
 
-/** Merge user templates over defaults: same id replaces; order is defaults then new user ones. */
-export function mergeTemplates(defaults: Template[], user: Template[]): Template[] {
-  const byId = new Map(user.map((t) => [t.id, t]));
-  const out = defaults.map((t) => byId.get(t.id) ?? t);
-  for (const t of user) if (!defaults.some((d) => d.id === t.id)) out.push(t);
-  return out;
-}
-
 /**
  * Aspect ratio (width / height) of each cell, ignoring gaps. Index 0 is image 1. `aspect` overrides the
  * template's own overall shape: cell widths scale with it while heights stay fixed.

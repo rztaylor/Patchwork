@@ -17,7 +17,23 @@ export interface PatchworkSettings {
   lightbox: boolean;
   /** Collage height multiplier: 1 keeps each collage's shape, below 1 is shorter, above 1 taller. */
   collageHeight: number;
+  /** Lightbox caption font: one of the theme's fonts, or a font named in captionFontCustom. */
+  captionFont: CaptionFont;
+  captionFontCustom: string;
+  /** Lightbox caption size, as a multiple of Obsidian's interface text size. */
+  captionSize: number;
+  /** Behind the caption: nothing (a text shadow), a pill around the text, or a band the width of the picture. */
+  captionBackground: CaptionBackground;
+  /** Caption text and background colours, #rrggbb; background opacity in percent. */
+  captionColor: string;
+  captionBgColor: string;
+  captionBgOpacity: number;
 }
+
+export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
+export type CaptionFont = (typeof CAPTION_FONTS)[number];
+export const CAPTION_BACKGROUNDS = ["none", "pill", "band"] as const;
+export type CaptionBackground = (typeof CAPTION_BACKGROUNDS)[number];
 
 export const DEFAULT_SETTINGS: PatchworkSettings = {
   enabled: true,
@@ -29,6 +45,13 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   collageRadius: 6,
   lightbox: true,
   collageHeight: 1,
+  captionFont: "interface",
+  captionFontCustom: "",
+  captionSize: 1,
+  captionBackground: "none",
+  captionColor: "#ffffff",
+  captionBgColor: "#000000",
+  captionBgOpacity: 55,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -39,6 +62,8 @@ export const SETTING_RANGES = {
   collageGap: [0, 24, 1],
   collageRadius: [0, 24, 1],
   collageHeight: [0.5, 1.5, 0.1],
+  captionSize: [0.75, 1.5, 0.05],
+  captionBgOpacity: [0, 100, 5],
 } as const;
 
 /** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */
@@ -47,6 +72,21 @@ export const roundTo = (v: number) => Math.round(v * 1000) / 1000;
 type NumericKey = keyof typeof SETTING_RANGES;
 
 const BOOLEANS = ["enabled", "sameLine", "lightbox"] as const;
+const COLOURS = ["captionColor", "captionBgColor"] as const;
+
+/** Longest custom font name kept. */
+const FONT_NAME_MAX = 100;
+
+/**
+ * Keep a typed font name safe to drop into a CSS value: letters, digits, spaces, quotes, commas,
+ * dots, hyphens and underscores only, so it can never close the declaration or add another.
+ */
+export function cleanFontName(raw: string): string {
+  return raw.replace(/[^\p{L}\p{N} ,.'"_-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, FONT_NAME_MAX).trim();
+}
+
+const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T =>
+  (list as readonly unknown[]).includes(v) ? (v as T) : fallback;
 
 /**
  * Turn whatever was saved (possibly from an older version, edited by hand or corrupt) into valid
@@ -62,6 +102,13 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
     if (typeof v !== "number" || !Number.isFinite(v)) continue;
     const [lo, hi, step] = SETTING_RANGES[key];
     out[key] = roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
+  }
+  out.captionFont = oneOf(CAPTION_FONTS, src.captionFont, DEFAULT_SETTINGS.captionFont);
+  out.captionBackground = oneOf(CAPTION_BACKGROUNDS, src.captionBackground, DEFAULT_SETTINGS.captionBackground);
+  if (typeof src.captionFontCustom === "string") out.captionFontCustom = cleanFontName(src.captionFontCustom);
+  for (const key of COLOURS) {
+    const v = src[key];
+    if (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) out[key] = v.toLowerCase();
   }
   return out;
 }

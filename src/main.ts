@@ -7,6 +7,7 @@ import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick } from "./lightbox/lightbox";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
+import { captionVariables } from "./core/caption";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
@@ -52,6 +53,7 @@ export default class PatchworkPlugin extends Plugin {
   private applyVariables(doc: Document): void {
     doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
     doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
+    for (const [name, value] of Object.entries(captionVariables(this.settings))) doc.body.style.setProperty(name, value);
   }
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */

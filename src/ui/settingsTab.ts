@@ -1,10 +1,12 @@
 // Settings, Patchwork: every option, with changes applied live to whatever is on screen.
-import { App, type ExtraButtonComponent, PluginSettingTab, Setting, type SliderComponent, type ToggleComponent } from "obsidian";
+import { App, type ExtraButtonComponent, PluginSettingTab, Setting } from "obsidian";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
 
+type Key = keyof PatchworkSettings;
 type NumberKey = keyof typeof SETTING_RANGES;
 type BooleanKey = "enabled" | "sameLine" | "lightbox";
+type ColourKey = "captionColor" | "captionBgColor";
 
 export class PatchworkSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: PatchworkPlugin) { super(app, plugin); }
@@ -15,50 +17,70 @@ export class PatchworkSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
 
     const heading = (name: string) => new Setting(containerEl).setName(name).setHeading();
-    // Each setting has Obsidian's usual reset arrow at the right: it is shown only when the value
-    // differs from the default, as in the collage popover.
-    const slider = (name: string, desc: string, key: NumberKey) => {
+    // Settings shown only while another one has a certain value; set once the rows exist.
+    let showDependents = () => {};
+
+    // One setting: its control, and Obsidian's usual reset arrow at the right, shown only when the
+    // value differs from the default, as in the collage popover. `build` adds the control, wires it
+    // to `change`, and returns a function that puts a value back into the control.
+    const control = <K extends Key>(
+      name: string, desc: string, key: K,
+      build: (setting: Setting, change: (v: PatchworkSettings[K]) => void) => (v: PatchworkSettings[K]) => void,
+    ): Setting => {
+      const setting = new Setting(containerEl).setName(name).setDesc(desc);
+      let resetEl: ExtraButtonComponent | undefined;
+      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      const change = (v: PatchworkSettings[K]) => {
+        this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
+        sync();
+        showDependents();
+      };
+      const set = build(setting, change);
+      setting.addExtraButton((b) => {
+        resetEl = b;
+        b.setIcon("rotate-ccw").setTooltip("Reset to default").onClick(() => {
+          change(DEFAULT_SETTINGS[key]);
+          set(DEFAULT_SETTINGS[key]);
+        });
+      });
+      sync();
+      return setting;
+    };
+
+    const slider = (name: string, desc: string, key: NumberKey) => control(name, desc, key, (setting, change) => {
       const [lo, hi, step] = SETTING_RANGES[key];
-      const setting = new Setting(containerEl).setName(name).setDesc(desc);
-      let sliderEl: SliderComponent | undefined;
-      let resetEl: ExtraButtonComponent | undefined;
-      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      let set = (_v: number) => {};
       setting.addSlider((sl) => {
-        sliderEl = sl;
-        sl.setLimits(lo, hi, step).setValue(s[key]).setDynamicTooltip().onChange((v) => {
-          this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
-          sync();
-        });
+        sl.setLimits(lo, hi, step).setValue(s[key]).setDynamicTooltip().onChange(change);
+        set = (v) => sl.setValue(v);
       });
-      setting.addExtraButton((b) => {
-        resetEl = b;
-        b.setIcon("rotate-ccw").setTooltip("Reset to default").onClick(() => {
-          this.plugin.updateSettings({ [key]: DEFAULT_SETTINGS[key] } as Partial<PatchworkSettings>);
-          sliderEl?.setValue(DEFAULT_SETTINGS[key]);
-          sync();
-        });
-      });
-      sync();
-    };
-    const toggle = (name: string, desc: string, key: BooleanKey) => {
-      const setting = new Setting(containerEl).setName(name).setDesc(desc);
-      let toggleEl: ToggleComponent | undefined;
-      let resetEl: ExtraButtonComponent | undefined;
-      const sync = () => resetEl?.extraSettingsEl.toggleClass("pthwk-hidden", this.plugin.settings[key] === DEFAULT_SETTINGS[key]);
+      return (v) => set(v);
+    });
+    const toggle = (name: string, desc: string, key: BooleanKey) => control(name, desc, key, (setting, change) => {
+      let set = (_v: boolean) => {};
       setting.addToggle((t) => {
-        toggleEl = t;
-        t.setValue(s[key]).onChange((v) => { this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>); sync(); });
+        t.setValue(s[key]).onChange(change);
+        set = (v) => t.setValue(v);
       });
-      setting.addExtraButton((b) => {
-        resetEl = b;
-        b.setIcon("rotate-ccw").setTooltip("Reset to default").onClick(() => {
-          this.plugin.updateSettings({ [key]: DEFAULT_SETTINGS[key] } as Partial<PatchworkSettings>);
-          toggleEl?.setValue(DEFAULT_SETTINGS[key]);
-          sync();
+      return (v) => set(v);
+    });
+    const dropdown = <K extends "captionFont" | "captionBackground">(name: string, desc: string, key: K, options: Record<PatchworkSettings[K], string>) =>
+      control(name, desc, key, (setting, change) => {
+        let set = (_v: string) => {};
+        setting.addDropdown((d) => {
+          d.addOptions(options).setValue(s[key]).onChange((v) => change(v as PatchworkSettings[K]));
+          set = (v) => d.setValue(v);
         });
+        return (v) => set(v);
       });
-      sync();
-    };
+    const colour = (name: string, key: ColourKey) => control(name, "", key, (setting, change) => {
+      let set = (_v: string) => {};
+      setting.addColorPicker((c) => {
+        c.setValue(s[key]).onChange(change);
+        set = (v) => c.setValue(v);
+      });
+      return (v) => set(v);
+    });
 
     heading("Auto-gallery");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");
@@ -74,6 +96,34 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
+
+    heading("Lightbox captions");
+    // A stand-in picture with a caption, styled by the same variables as the lightbox's.
+    const preview = containerEl.createDiv({ cls: "pthwk-caption-preview", attr: { "aria-hidden": "true" } });
+    preview.createDiv({ cls: "pthwk-lb-caption" }).createSpan({ cls: "pthwk-lb-caption-text", text: "Sunset over the dunes at Huacachina" });
+    dropdown("Font", "Interface, Text and Monospace follow the fonts chosen in Obsidian's Appearance settings.", "captionFont",
+      { interface: "Interface", text: "Text", monospace: "Monospace", custom: "Custom" });
+    const customFont = control("Custom font", "Font names installed on this device, separated by commas. The first one available is used.", "captionFontCustom", (setting, change) => {
+      let set = (_v: string) => {};
+      setting.addText((t) => {
+        t.setPlaceholder("Georgia, serif").setValue(s.captionFontCustom).onChange(change);
+        set = (v) => t.setValue(v);
+      });
+      return (v) => set(v);
+    });
+    slider("Size", "Relative to Obsidian's interface text size. 1 is the usual size.", "captionSize");
+    dropdown("Background", "Behind the caption: nothing (the text gets a soft shadow), a pill around the text, or a band across the full width of the picture.", "captionBackground",
+      { none: "None", pill: "Pill", band: "Band" });
+    colour("Text colour", "captionColor");
+    const bgColour = colour("Background colour", "captionBgColor");
+    const bgOpacity = slider("Background opacity", "In percent. 0 is fully see-through.", "captionBgOpacity");
+    showDependents = () => {
+      const now = this.plugin.settings;
+      customFont.settingEl.toggleClass("pthwk-hidden", now.captionFont !== "custom");
+      bgColour.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
+      bgOpacity.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
+    };
+    showDependents();
 
     heading("Notes");
     new Setting(containerEl)

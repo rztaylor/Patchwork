@@ -6,7 +6,7 @@ import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget,
 import { nameForNewImage } from "../core/files";
 import { headerOverrides } from "../core/overrides";
 import { findEmbedSpans, parseCalloutType, type EmbedSpan } from "../core/params";
-import { placeCollage, selectedEmbeds, widenToCollages } from "../core/selection";
+import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
 import { embedFile, fileLink, type Block, type PanelSource } from "./panelSource";
 
@@ -151,8 +151,12 @@ export class DraftSource implements PanelSource {
     const used = unchanged
       ? usedSources(this.sources, spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })))
       : new Set<number>();
-    // With none of the selected images used, leave the selection alone and add the block below it.
-    if (!used.size && editor.getSelection()) from = to = { line: to.line, ch: editor.getLine(to.line).length };
+    // With none of the selected images used, leave the selection alone and add the block below it. A
+    // bare insert must also not cut a collage, link, code block or frontmatter in two.
+    if (!used.size) {
+      const at = editor.getSelection() ? { line: to.line, ch: editor.getLine(to.line).length } : from;
+      from = to = safeInsertPosition(editor.getValue().split("\n"), at);
+    }
     const selection = editor.getRange(from, to);
     const before = editor.getLine(from.line).slice(0, from.ch);
     const after = editor.getLine(to.line).slice(to.ch);

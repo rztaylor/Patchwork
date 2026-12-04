@@ -173,6 +173,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - With galleries turned off in settings, Insert gallery (and converting a draft to a gallery) shows a notice saying so and does nothing else.
 - Images from the device, pasted or dropped are previewed from memory and copied into the attachment folder only on Insert. Undo and Redo (buttons and Cmd/Ctrl+Z) act on the draft only.
 - Cancel, Close, Escape or clicking outside discards the draft, asking first if it has images. The dialog covers the whole window and Obsidian's hotkeys are off while it is open. If its note stops being shown all the same, the draft is discarded with a notice.
+- If the cursor is inside a collage or other quote block, an image link, a code block or the frontmatter, the new block goes after it (before a code block that never closes), so nothing is cut in two.
 - With a selection, the selected image embeds prefill the draft, keeping their captions and settings. On Insert, only those still in the collage move into it; all other selected content stays.
 - Works on mobile.
 

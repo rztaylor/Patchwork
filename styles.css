@@ -21,12 +21,22 @@
 }
 .callout[data-callout^="collage"] > .callout-title { display: none; }
 .callout[data-callout^="collage"] > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
+/* A collage is a column of bands, split wherever no picture spans the line. Each band is a grid of
+   its rows; its flex share makes the bands add up to the one grid of the template. */
 .pthwk-collage {
   position: relative;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   gap: var(--pthwk-collage-gap, 4px);
   margin: 0;
+}
+.pthwk-collage-band {
+  display: grid;
+  gap: var(--pthwk-collage-gap, 4px);
+  min-height: 0;
+  /* Basis: the band's own row gaps. Grow: its share of the row height left once all gaps are taken. */
+  flex: calc(var(--pthwk-share, 1) * 1000) 0 calc((var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 4px));
 }
 .pthwk-collage-cell {
   min-width: 0;
@@ -401,3 +411,30 @@
 .pthwk-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }
 
 .pthwk-panel .pthwk-insert:disabled { opacity: .4; cursor: default; }
+
+/* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
+   bands of a collage, never through a picture, and the lines introducing a block stay with it. */
+@media print {
+  .pthwk-toolbar, .pthwk-badge { display: none !important; }
+  /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
+  .pthwk-gallery { height: auto !important; overflow: visible; container-type: inline-size; }
+  /* Rows were laid out at the export window's width, which is wider than the page: resize each row
+     to the page width, keeping its shape (the layout stores its proportions). */
+  .pthwk-row {
+    break-inside: avoid;
+    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-h)) !important;
+  }
+  .pthwk-row > .pthwk-cell { width: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-w)) !important; }
+  /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band
+     moved to the next page takes the rest of the collage with it instead of overlapping what follows. */
+  .pthwk-collage { display: block; aspect-ratio: auto !important; container-type: inline-size; }
+  .pthwk-collage-band {
+    break-inside: avoid;
+    height: calc((100cqw / var(--pthwk-aspect, 1.5) - var(--pthwk-row-gaps, 0) * var(--pthwk-collage-gap, 4px)) * var(--pthwk-share, 1) + (var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 4px));
+  }
+  .pthwk-collage-band + .pthwk-collage-band { margin-top: var(--pthwk-collage-gap, 4px); }
+  /* A block's lead-in stays with its first row: the heading or paragraph just above it (not another
+     block), and a heading just above that paragraph. Reading view wraps each top-level block in a div. */
+  div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery)),
+  div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery)) { break-after: avoid; }
+}

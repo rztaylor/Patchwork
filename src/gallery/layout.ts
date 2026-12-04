@@ -50,8 +50,14 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
         rowEl.className = "pthwk-row";
         rowEl.style.height = `${r.height}px`;
         if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
+        // The same row as proportions of its pictures' total width. Print styles size rows from the
+        // page's width with these, since an exported page is narrower than the width laid out here.
+        const pictures = r.widths.reduce((a, b) => a + b, 0);
+        rowEl.style.setProperty("--pthwk-n", String(r.indices.length));
+        rowEl.style.setProperty("--pthwk-h", String(r.height / pictures));
         r.indices.forEach((idx, j) => {
           o.cells[idx].style.width = `${r.widths[j]}px`;
+          o.cells[idx].style.setProperty("--pthwk-w", String(r.widths[j] / pictures));
           rowEl.appendChild(o.cells[idx]);
           // A cropped image, or a row that hit the height cap, is cropped: keep each focal point in view.
           const focus = o.getFocus?.(idx);

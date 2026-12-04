@@ -117,7 +117,7 @@ Obsidian places the text after the pipe in the rendered `<img>` alt attribute, s
 
 ### 5.2 Collage templates
 
-Templates are plain data (JSON), one per layout. Rendering is CSS Grid.
+Templates are plain data (JSON), one per layout. Rendering is CSS Grid, drawn as a column of bands: the template is split at every horizontal grid line that no picture spans, and each band is a grid of its rows. On screen the bands add up to exactly the one grid of the template; in print a page may break between them (5.5).
 
 ```json
 {
@@ -160,6 +160,16 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Theme-friendly: use Obsidian CSS variables. Rounded corners and gap are settings with defaults of 6px and 4px.
 - Hide the callout chrome for `collage` types. Keep a clean fallback when the plugin is disabled (normal callout, stacked images).
 - Respect `prefers-reduced-motion` for lightbox transitions.
+
+### 5.5 Print and PDF export
+
+Obsidian's Export to PDF prints Reading view. The promise is that no picture is ever cut by a page break; a block does not have to fit on one page (decided 2026-12-04, PAT-54).
+
+- A gallery may continue on the next page between rows, never inside one.
+- A collage may continue on the next page only at a line no picture spans (its band edges, 5.2): "three, two, three" can break after any row; "one large, five small" only below the large picture; a layout whose columns never line up (3b, 3c, 4b, 4d, 5c, 5f) prints whole.
+- A block's lead-in stays with its first row: the heading or paragraph directly above it, and a heading directly above that paragraph. Other headings in the note are left to Obsidian.
+- Blocks keep the shape they have on screen. Gallery rows are sized from the page width, since the export lays them out in a wider window.
+- The toolbar and badges do not print.
 
 ## 6. Interactions
 
@@ -278,7 +288,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
 8. **Insert collage command and template picker.**
 9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
-10. **Polish.** Settings, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and checking the plugin has no debug commands and writes no files of its own into the vault).
+10. **Polish.** Settings, PDF/print CSS (no picture is cut by a page break, 5.5), docs, README with GIFs, release checklist for the community directory (including the name re-check, and checking the plugin has no debug commands and writes no files of its own into the vault).
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 

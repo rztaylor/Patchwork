@@ -13,6 +13,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - In the editor, a gallery picture or tray image dragged into a gallery lands between pictures, with a bar showing where before you let go. A tray image is inserted there instead of replacing a picture. Collages still swap and replace, and the cell a drop will land on is now outlined (the outline was hidden behind the picture).
 - Collage layouts with a panorama (2e, 3f, 4e, 4f, 5g, 7g), band layouts of two, a row of smaller pictures, then two (7f, 8f, 9f), and portrait, landscape, portrait (3g). The README shows every layout.
 - Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
+- Printing and Export to PDF never cut a picture at a page edge. A gallery or collage continues on the next page only between rows (a collage only where no picture spans the line), the heading or line introducing it stays with it, gallery rows fit the page width, and the toolbar does not print.
 
 ### Changed
 - Collage layouts 5a, 5b, 7a, 7c, 8c, 8e, 9c and 9e have row heights that give every cell the same shape, so pictures of one shape are not cropped. Notes that name them keep working.

@@ -52,7 +52,7 @@ Hover a gallery or collage and use the toolbar to open the editor.
 
 - Drag to swap or reorder; replace, remove or add images.
 - Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
-- Add captions (shown in the lightbox).
+- Add captions. They appear only in the lightbox, not under gallery or collage images.
 - Change layout, or convert between gallery and collage.
 
 <!-- TODO media: editor GIF (G3), screenshots S4 and S5. -->

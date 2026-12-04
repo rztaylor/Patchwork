@@ -14,6 +14,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Collage layouts with a panorama (2e, 3f, 4e, 4f, 5g, 7g), band layouts of two, a row of smaller pictures, then two (7f, 8f, 9f), and portrait, landscape, portrait (3g). The README shows every layout.
 - Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
 - Keyboard access: in Reading view, Tab reaches each gallery and collage picture and Enter opens it in the lightbox. Two commands act on the block at the cursor: "Edit the gallery or collage at the cursor" and "Show the gallery or collage at the cursor in the image viewer". The editor's image tray moves with the arrow keys as one Tab stop.
+- "Show the settings of the gallery or collage at the cursor" opens a block's settings popover from the keyboard. In the popover, Tab stays inside, every control shows focus, focus stays put after a reset, and Escape returns to the note where you were.
 - Printing and Export to PDF never cut a picture at a page edge. A gallery or collage continues on the next page only between rows (a collage only where no picture spans the line), the heading or line introducing it stays with it, gallery rows fit the page width, and the toolbar does not print.
 
 ### Changed

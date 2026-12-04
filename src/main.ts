@@ -195,7 +195,7 @@ export default class PatchworkPlugin extends Plugin {
       const lines = editor.getValue().split("\n");
       const r = readBlockLines(lines, editor.getCursor().line, this.settings.sameLine);
       if (!r || (r.kind === "gallery" && !this.settings.enabled)) return null;
-      return { view, from: editor.posToOffset({ line: r.startLine, ch: 0 }), text: lines.slice(r.startLine, r.endLine + 1).join("\n") };
+      return { view, kind: r.kind, from: editor.posToOffset({ line: r.startLine, ch: 0 }), text: lines.slice(r.startLine, r.endLine + 1).join("\n") };
     };
     this.addCommand({
       id: "edit-at-cursor",
@@ -206,6 +206,35 @@ export default class PatchworkPlugin extends Plugin {
         const b = cm ? blockAtCursor(editor, view) : null;
         if (!b || !cm) return false;
         if (!checking) panel.open(cm, b.from);
+        return true;
+      },
+    });
+    this.addCommand({
+      id: "settings-at-cursor",
+      name: "Show the settings of the gallery or collage at the cursor",
+      editorCheckCallback: (checking, editor, view) => {
+        const cm = (editor as unknown as { cm?: EditorView }).cm;
+        const b = cm ? blockAtCursor(editor, view) : null;
+        if (!b || !cm) return false;
+        if (checking) return true;
+        // The editor shows a block's source while it has focus, and draws it once focus leaves (the
+        // popover takes it). Let it draw first, so the popover sits under the block's toolbar Settings
+        // button, as after a click, and previews changes on the block. If it is not drawn, use the cursor.
+        cm.contentDOM.blur();
+        const open = () => {
+          const end = b.from + b.text.length;
+          const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".pthwk-collage, .pthwk-gallery")).find((g) => {
+            try { const p = cm.posAtDOM(g); return p >= b.from && p <= end; } catch { return false; }
+          });
+          const gear = drawn?.querySelector<HTMLElement>(":scope > .pthwk-toolbar button[aria-label='Settings']") ?? undefined;
+          const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
+          openSettingsPopover(this, {
+            anchor: gear ?? cm.contentDOM, kind: b.kind, view: cm, pos: b.from, blockEl: gear ? drawn : undefined,
+            file: b.view.file, at, keyboard: true, returnTo: cm.contentDOM,
+          });
+        };
+        const win = cm.contentDOM.ownerDocument.defaultView ?? window;
+        win.requestAnimationFrame(() => win.requestAnimationFrame(open));
         return true;
       },
     });

@@ -88,7 +88,7 @@ If you select image embeds first, they fill the new block. Those you keep move i
 
 ## Gaps, corners and height
 
-Use the gear on a block, or Settings, Patchwork.
+Use the gear on a block, or Settings, Patchwork. With the keyboard, put the cursor in the block and run **Show the settings of the gallery or collage at the cursor**.
 
 - Plugin-wide defaults apply to every gallery and collage.
 - A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]`. "Use plugin defaults" clears the overrides.

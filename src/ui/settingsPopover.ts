@@ -11,6 +11,7 @@ import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
+import { moveTab, tabStops } from "./focusTrap";
 import { settingSlider } from "./settingSlider";
 
 type NumberKey = keyof typeof SETTING_RANGES;
@@ -21,11 +22,21 @@ let current: { el: HTMLElement; close: () => void; onUpdate: (u: ViewUpdate) => 
 export function updateSettingsPopover(u: ViewUpdate): void { current?.onUpdate(u); }
 export function closeSettingsPopover(): void { current?.close(); }
 
-export interface PopoverOptions extends SettingsRequest { file: TFile | null }
+export interface PopoverOptions extends SettingsRequest {
+  file: TFile | null;
+  /** Where to place the popover instead of below the anchor: the cursor, for the keyboard command. */
+  at?: { left: number; top: number; bottom: number };
+  /** Opened from the keyboard: focus starts on the first setting rather than on the popover itself. */
+  keyboard?: boolean;
+  /** Where Escape returns focus; by default whatever had it when the popover opened. */
+  returnTo?: HTMLElement;
+}
 
 export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions): void {
   current?.close();
   const doc = o.anchor.ownerDocument;
+  // Escape gives focus back here (the note, at the same cursor position).
+  const before = o.returnTo ?? (doc.activeElement as HTMLElement | null);
   const el = doc.createElement("div");
   el.className = "pthwk-popover";
   el.setAttribute("role", "dialog");
@@ -102,6 +113,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       btn.disabled = disabled;
       btn.title = tip;
       btn.setAttribute("aria-label", tip);
+      btn.dataset.key = "revert";
       btn.addEventListener("click", onClick);
     };
     /** Reset some plugin-wide settings to their defaults (galleries, or the collage defaults). */
@@ -153,6 +165,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
     }
+    // The reset button sits at the right, after the switch, in the Tab order too.
+    const revert = foot.querySelector(".pthwk-pop-revert");
+    if (revert) foot.appendChild(revert);
     if (foot.childElementCount) el.appendChild(foot);
   };
 
@@ -161,23 +176,36 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     if (perCollage) own = readOverrides(view!, pos!);
     const active = (doc.activeElement as HTMLElement | null)?.dataset?.key;
     build();
-    // Keep keyboard focus on the control being used (the redraw replaced it).
-    if (active) (el.querySelector(`[data-key="${active}"]`) as HTMLElement | null)?.focus();
+    // Keep keyboard focus on the control being used (the redraw replaced it). A reset arrow or button
+    // that is gone or disabled after its click hands focus to its slider, or the first setting.
+    if (!active) return;
+    const find = (k: string) => el.querySelector<HTMLElement>(`[data-key="${k}"]:not(:disabled)`);
+    (find(active) ?? find(active.split(":")[0]) ?? el.querySelector<HTMLElement>("input"))?.focus();
   };
 
   build();
   doc.body.appendChild(el);
   // Place below the button, kept inside the window.
-  const r = o.anchor.getBoundingClientRect();
+  const r = o.at ?? o.anchor.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight;
   const left = Math.max(8, Math.min(r.left, doc.documentElement.clientWidth - w - 8));
   const top = r.bottom + 6 + h > doc.documentElement.clientHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6;
   el.style.left = `${left}px`;
   el.style.top = `${top}px`;
-  el.focus({ preventScroll: true });
+  if (o.keyboard) (el.querySelector<HTMLElement>("input") ?? el).focus({ preventScroll: true });
+  else el.focus({ preventScroll: true });
+  // Tab and Shift+Tab go round the popover's own controls instead of leaving it open behind.
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) moveTab(e, tabStops(el));
+  });
 
   const onDown = (e: MouseEvent) => { if (!el.contains(e.target as Node)) close(); };
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    close();
+    if (before?.isConnected) before.focus({ preventScroll: true });
+  };
   function close() {
     doc.removeEventListener("mousedown", onDown, true);
     doc.removeEventListener("keydown", onKey, true);

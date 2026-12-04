@@ -8,6 +8,7 @@ import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point
 import { appendEmbed, insertEmbed, moveToGap, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { gridStep, groupAfterAnchor, pictureName } from "../core/keyboard";
+import { moveTab, tabStops } from "./focusTrap";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
@@ -656,17 +657,9 @@ export class EditPanel {
    * tray at the foot of the panel, so they are a Tab or two from the image they act on.
    */
   private keepFocusInside(e: KeyboardEvent): void {
-    const visible = Array.from(this.el.querySelectorAll<HTMLElement>("button, input, select, textarea, [tabindex]"))
-      .filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && !n.hasClass("pthwk-hidden") && n.getClientRects().length > 0);
     const selected = this.el.querySelector(".pthwk-slot.is-selected");
-    const stops = groupAfterAnchor(visible, (n) => !!selected && !!n.closest(".pthwk-panel-actions"),
-      (n) => !!selected && selected.contains(n));
-    if (!stops.length) return;
-    const at = stops.indexOf(this.el.ownerDocument.activeElement as HTMLElement);
-    const n = stops.length;
-    const next = at === -1 ? stops[e.shiftKey ? n - 1 : 0] : stops[(at + (e.shiftKey ? -1 : 1) + n) % n];
-    e.preventDefault();
-    next.focus({ preventScroll: true });
+    moveTab(e, groupAfterAnchor(tabStops(this.el), (n) => !!selected && !!n.closest(".pthwk-panel-actions"),
+      (n) => !!selected && selected.contains(n)));
   }
 
   /** Redraw without dropping keyboard focus, which Escape and the other shortcuts depend on. */

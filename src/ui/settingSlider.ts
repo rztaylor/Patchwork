@@ -32,6 +32,7 @@ export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTM
     const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
     reset.title = "Use the plugin default";
     reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
+    if (o.key) reset.dataset.key = `${o.key}:reset`;
     reset.addEventListener("click", o.onReset);
   }
   const input = field.createEl("input", { type: "range" });

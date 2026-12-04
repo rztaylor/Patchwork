@@ -1,6 +1,9 @@
 // Pointer-based tap and drag for the editor dialog. Uses pointer events instead of HTML5
 // drag-and-drop so the same code works with a mouse, a finger or a pen, and never starts the
-// browser's own image drag. Items are dragged onto drop targets anywhere inside `scope`.
+// browser's own image drag. Items are dragged onto drop targets anywhere inside `scope`, or, with
+// `between`, into the gap before or after a target, shown by a marker in that gap.
+export type Side = "before" | "after";
+
 export interface DragOptions {
   /** Element that listens for pointer events (items live inside it). */
   container: HTMLElement;
@@ -11,10 +14,21 @@ export interface DragOptions {
   /** CSS selector for valid drop targets inside the scope. */
   dropSelector: string;
   onTap: (item: HTMLElement) => void;
-  onDrop: (item: HTMLElement, target: HTMLElement) => void;
+  /** side is set only with `between`: which half of the target (left or right) the pointer was over. */
+  onDrop: (item: HTMLElement, target: HTMLElement, side?: Side) => void;
+  /**
+   * Drop between targets instead of onto them (an ordered row, such as a gallery). The target under the
+   * pointer is outlined no longer; a marker shows the gap the item would land in.
+   */
+  between?: {
+    /** False hides the marker for a gap where a drop would change nothing (next to the dragged item itself). */
+    accepts?: (item: HTMLElement, target: HTMLElement, side: Side) => boolean;
+  };
 }
 
 const THRESHOLD = 6;
+/** How far from the pointer to look for a target when it is over the gap between two of them. */
+const GAP_REACH = 14;
 
 export function enableDrag(o: DragOptions): () => void {
   const closest = (el: EventTarget | null, sel: string): HTMLElement | null =>
@@ -25,9 +39,75 @@ export function enableDrag(o: DragOptions): () => void {
   let dragging = false;
   let ghost: HTMLElement | null = null;
   let over: HTMLElement | null = null;
+  let side: Side | undefined;
+  let marker: HTMLElement | null = null;
   let doc: Document | null = null;
 
-  const clearOver = () => { over?.classList.remove("is-drop-target"); over = null; };
+  const clearOver = () => {
+    over?.classList.remove("is-drop-target");
+    over = null;
+    side = undefined;
+    if (marker) marker.style.display = "none";
+  };
+
+  const valid = (hit: HTMLElement | null, item: HTMLElement): hit is HTMLElement => !!hit && hit !== item && o.scope.contains(hit);
+
+  /** The drop target at a point; between targets, the nearest one within GAP_REACH (gaps are thin). */
+  const targetAt = (item: HTMLElement, x: number, y: number): HTMLElement | null => {
+    const at = (px: number, py: number) => closest(item.ownerDocument.elementFromPoint(px, py), o.dropSelector);
+    const hit = at(x, y);
+    if (hit || !o.between) return valid(hit, item) ? hit : null;
+    for (const [dx, dy] of [[-GAP_REACH, 0], [GAP_REACH, 0], [0, -GAP_REACH], [0, GAP_REACH]]) {
+      const near = at(x + dx, y + dy);
+      if (near) return valid(near, item) || near === item ? near : null;
+    }
+    return null;
+  };
+
+  const sideOf = (target: HTMLElement, x: number): Side => {
+    const r = target.getBoundingClientRect();
+    return x < r.left + r.width / 2 ? "before" : "after";
+  };
+
+  /** A neighbour target in the same row, on the given side, if there is one. */
+  const neighbour = (target: HTMLElement, s: Side): DOMRect | null => {
+    const sib = s === "before" ? target.previousElementSibling : target.nextElementSibling;
+    if (!(sib instanceof HTMLElement) || !sib.matches(o.dropSelector)) return null;
+    const a = target.getBoundingClientRect(), b = sib.getBoundingClientRect();
+    return Math.abs(a.top - b.top) < a.height / 2 ? b : null;
+  };
+
+  /** Show the marker in the middle of the gap on `s` side of target. */
+  const showMarker = (target: HTMLElement, s: Side) => {
+    const r = target.getBoundingClientRect();
+    const n = neighbour(target, s);
+    const x = s === "before" ? (n ? (n.right + r.left) / 2 : r.left) : (n ? (r.right + n.left) / 2 : r.right);
+    if (!marker) {
+      marker = target.ownerDocument.createElement("div");
+      marker.className = "pthwk-drop-marker";
+      target.ownerDocument.body.appendChild(marker);
+    }
+    marker.style.display = "";
+    marker.style.left = `${x}px`;
+    marker.style.top = `${r.top}px`;
+    marker.style.height = `${r.height}px`;
+  };
+
+  /** Point the drop at target (and, between targets, at one of its sides), or at nothing. */
+  const aim = (item: HTMLElement, target: HTMLElement | null, x: number) => {
+    let s: Side | undefined;
+    if (target && o.between) {
+      s = sideOf(target, x);
+      if (target === item || (o.between.accepts && !o.between.accepts(item, target, s))) target = null;
+    }
+    if (target === over && s === side) return;
+    clearOver();
+    if (!target) return;
+    over = target;
+    side = s;
+    if (s) showMarker(target, s);
+    else target.classList.add("is-drop-target");
+  };
 
   /** Forget the current drag completely (used on every way a drag can end). */
   const reset = () => {
@@ -35,6 +115,8 @@ export function enableDrag(o: DragOptions): () => void {
     ghost?.remove();
     ghost = null;
     clearOver();
+    marker?.remove();
+    marker = null;
     doc?.removeEventListener("pointerup", up, true);
     doc?.removeEventListener("pointercancel", up, true);
     src = null;
@@ -77,9 +159,7 @@ export function enableDrag(o: DragOptions): () => void {
       ghost.style.left = `${e.clientX}px`;
       ghost.style.top = `${e.clientY}px`;
     }
-    const hit = closest(src.ownerDocument.elementFromPoint(e.clientX, e.clientY), o.dropSelector);
-    const next = hit && hit !== src && o.scope.contains(hit) ? hit : null;
-    if (next !== over) { clearOver(); over = next; over?.classList.add("is-drop-target"); }
+    aim(src, targetAt(src, e.clientX, e.clientY), e.clientX);
   };
 
   function up(e: PointerEvent): void {
@@ -88,13 +168,15 @@ export function enableDrag(o: DragOptions): () => void {
     const wasDragging = dragging;
     // Decide the drop target from where the pointer was released, not from the last hover: some
     // inputs (touch, fast pointers) send no move over the destination before the release.
-    const hit = wasDragging ? closest(item.ownerDocument.elementFromPoint(e.clientX, e.clientY), o.dropSelector) : null;
-    const target = hit && hit !== item && o.scope.contains(hit) ? hit : over;
+    const hit = wasDragging ? targetAt(item, e.clientX, e.clientY) : null;
+    if (hit) aim(item, hit, e.clientX);
+    const target = over;
+    const at = side;
     if (item.hasPointerCapture?.(e.pointerId)) item.releasePointerCapture(e.pointerId);
     reset();
     if (e.type === "pointercancel") return;
     if (!wasDragging) o.onTap(item);
-    else if (target) o.onDrop(item, target);
+    else if (target) o.onDrop(item, target, at);
   }
 
   // A drag also ends if the item loses its pointer capture or the window loses focus.

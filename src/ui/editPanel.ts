@@ -5,7 +5,7 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySea
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
+import { appendEmbed, insertEmbed, moveToGap, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
@@ -13,7 +13,7 @@ import { mountRows, type Mounted } from "../gallery/layout";
 import { bestAspect, cellAspects, collageAspect, layoutFit, parseAspect, resolveTemplate, type Template } from "../core/templates";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
-import { enableDrag } from "./dragSwap";
+import { enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { NoteSource, type Block, type PanelSource } from "./panelSource";
 import { settingSlider } from "./settingSlider";
 import { renderTemplateGrid } from "./templatePicker";
@@ -420,10 +420,28 @@ export class EditPanel {
     this.render();
   }
 
-  private drop(from: number, to: number, kind: Block["kind"]): void {
+  /** A slot dropped on a collage cell (swap), or into a gallery gap (move there). */
+  private drop(from: number, to: number, kind: Block["kind"], side: Side | undefined): void {
     this.selected = null;
-    if (kind === "collage") this.swap(from, to);
-    else this.move(from, to);
+    if (kind === "collage") { this.swap(from, to); return; }
+    const count = this.read()?.spans.length ?? 0;
+    const dest = moveToGap(from, gapOf(to, side), count);
+    if (dest !== null) this.move(from, dest);
+  }
+
+  /** In a gallery every drag drops between pictures; a drop next to the dragged slot itself would change nothing. */
+  private galleryDrops(b: Block): DragOptions["between"] {
+    if (b.kind !== "gallery") return undefined;
+    return {
+      accepts: (item, target, side) => item.dataset.slot === undefined
+        || moveToGap(Number(item.dataset.slot), gapOf(Number(target.dataset.slot), side), b.spans.length) !== null,
+    };
+  }
+
+  /** A tray image added in gap `gap` as one undo step. */
+  private insertAt(embed: string, gap: number): void {
+    this.edit((text) => insertEmbed(text, gap, embed));
+    this.selected = null;
   }
 
   private onKey = (e: KeyboardEvent) => {
@@ -497,14 +515,16 @@ export class EditPanel {
     btn("x", "Close", () => this.requestClose());
 
     const schematic = b.kind === "collage" ? this.collageSchematic(b) : this.gallerySchematic(b);
-    // Slots can be dragged onto each other; tray images (wired below) onto slots or the add tile.
+    // Collage slots are dragged onto each other; gallery slots between each other. Tray images (wired
+    // below) go onto a collage slot or between gallery slots the same way.
     this.cleanups.push(enableDrag({
       container: schematic,
       scope: this.el,
       itemSelector: "[data-slot]",
       dropSelector: "[data-slot]",
+      between: this.galleryDrops(b),
       onTap: (el) => this.tap(Number(el.dataset.slot)),
-      onDrop: (el, target) => this.drop(Number(el.dataset.slot), Number(target.dataset.slot), b.kind),
+      onDrop: (el, target, side) => this.drop(Number(el.dataset.slot), Number(target.dataset.slot), b.kind, side),
     }));
 
     const actions = doc.createElement("div");
@@ -560,7 +580,7 @@ export class EditPanel {
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
       actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. Drag one onto another to " + (b.kind === "collage" ? "swap them." : "move it.") });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
     }
 
     const main = doc.createElement("div");
@@ -721,11 +741,15 @@ export class EditPanel {
       scope: this.el,
       itemSelector: "[data-tile]",
       dropSelector: "[data-slot]",
+      between: this.galleryDrops(b),
       onTap: (el) => { const f = this.trayList[Number(el.dataset.tile)]; if (f) this.trayPick(f); },
-      onDrop: (el, target) => {
+      onDrop: (el, target, side) => {
         const f = this.trayList[Number(el.dataset.tile)];
-        if (!f) return;
-        if (target.dataset.slot !== undefined) this.applyEmbeds([this.source.linkFor(f)], Number(target.dataset.slot));
+        if (!f || target.dataset.slot === undefined) return;
+        const i = Number(target.dataset.slot);
+        // A collage cell is replaced; in a gallery the image goes into the gap the marker showed.
+        if (b.kind === "gallery") this.insertAt(this.source.linkFor(f), gapOf(i, side));
+        else this.applyEmbeds([this.source.linkFor(f)], i);
       },
     }));
   }
@@ -1024,6 +1048,9 @@ export class EditPanel {
 
   private galleryMounted?: Mounted;
 }
+
+/** The gap a drop lands in: before slot i, or after it. */
+function gapOf(i: number, side: Side | undefined): number { return side === "after" ? i + 1 : i; }
 
 /** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */
 const GALLERY_PREVIEW_WIDTH = 700;

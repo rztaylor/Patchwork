@@ -213,6 +213,31 @@ export function appendEmbed(text: string, newEmbed: string): string {
   return `${text}\n${prefix}${newEmbed}`;
 }
 
+/**
+ * Add an image at gap `at` (0 is before the first image, the image count or more is the end). An image
+ * that starts its line gets the new one on a line of its own above it, with the same quote marker; one
+ * that shares a line with the image before it gets the new one just before it on that line.
+ */
+export function insertEmbed(text: string, at: number, newEmbed: string): string {
+  const spans = findEmbedSpans(text);
+  if (at >= spans.length) return appendEmbed(text, newEmbed);
+  const { from } = spans[Math.max(0, at)];
+  const lead = text.slice(text.lastIndexOf("\n", from - 1) + 1, from);
+  const sep = /^[\s>]*$/.test(lead) ? `\n${lead}` : " ";
+  return text.slice(0, from) + newEmbed + sep + text.slice(from);
+}
+
+/**
+ * Where image `from` ends up (its new index, for moveEmbed) when it is dropped in gap `gap` of `count`
+ * images (gap g sits before image g; gap count is the end). Null when the drop would not move it: the
+ * gaps on either side of the image itself, or a gap out of range.
+ */
+export function moveToGap(from: number, gap: number, count: number): number | null {
+  if (from < 0 || from >= count || gap < 0 || gap > count) return null;
+  const to = gap > from ? gap - 1 : gap;
+  return to === from ? null : to;
+}
+
 /** Keep a caption to one line without characters that would break the embed's syntax. */
 export function cleanCaption(caption: string): string {
   return caption.replace(/[\r\n|\[\]]+/g, " ").replace(/\s+/g, " ").trim();

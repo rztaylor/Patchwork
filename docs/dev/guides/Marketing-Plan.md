@@ -51,9 +51,9 @@ Each is 6 to 12 seconds. Caption text is burned in as a small lower-third only w
 
 ### G2. Insert a collage (9 s)
 1. Command palette, type "Insert collage".
-2. Pick image count 5; the template thumbnails appear; hover two, choose "two large over three small".
-3. Pick five images in the fuzzy picker.
-4. The collage drops into the note, callout chrome hidden.
+2. The editor opens on an empty collage. Click five images in the tray; the count and layout strip follow.
+3. Hover two layouts, choose "two large over three small".
+4. Press Insert. The collage drops into the note, callout chrome hidden.
 
 ### G3. Edit a collage visually (12 s)
 1. Hover the collage, click Edit in the toolbar. The editor dialog opens.
@@ -93,7 +93,7 @@ Size 1600x1000 px PNG (2x capture of a 800 pt-wide pane), cropped to the pane, n
 |---|---|---|---|
 | S1 | China note: heading, text, an auto-gallery of six, a collage of five | The "looks good in a real note" shot. Listing banner. | Reading, light |
 | S2 | Same note | Dark mode twin of S1 | Reading, dark |
-| S3 | Template picker showing the 5-image layouts | Shows the breadth of templates | Insert dialog |
+| S3 | Layout strip showing the 5-image layouts | Shows the breadth of templates | New collage in the editor dialog |
 | S4 | Editor dialog mid-drag with layout strip, image tray and Undo/Redo visible | Visual editing | Live Preview |
 | S5 | Focus-point frame with thirds grid on a portrait crop | Why crops don't cut off faces | Live Preview |
 | S6 | Settings popover open on a collage with an overridden value highlighted | Per-collage overrides | Live Preview |

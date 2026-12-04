@@ -1,33 +1,20 @@
-// The floating editor panel for one gallery or collage. It never owns state about the block: every
-// action is an editor transaction on the note's text, and the panel redraws from the note afterwards.
-import { App, MarkdownView, Notice, TFile, prepareFuzzySearch, setIcon } from "obsidian";
-import { EditorState } from "@codemirror/state";
+// The floating editor panel for one gallery or collage, or for a new collage. It never owns state about
+// the block: every action rewrites the block's text through its source (the note, or a draft), and the
+// panel redraws from that text afterwards.
+import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySearch, setIcon } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { readBlockLines, followBlock } from "../core/block";
-import { ensureEmbed } from "../core/collage";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
-import { isImageFile, nameForNewImage } from "../core/files";
-import { headerOverrides, type CollageOverrides } from "../core/overrides";
-import { findEmbedSpans, isImageTarget, type EmbedSpan } from "../core/params";
+import { isImageFile } from "../core/files";
+import { isImageTarget } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
-import { discardImages, saveNewImage } from "./attachments";
+import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
+import { NoteSource, type Block, type PanelSource } from "./panelSource";
 import { renderTemplateGrid } from "./templatePicker";
-
-interface Block {
-  kind: "collage" | "gallery";
-  from: number;
-  to: number;
-  text: string;
-  templateId: string | null;
-  spans: EmbedSpan[];
-  /** This collage's own setting overrides, from its header. */
-  overrides: CollageOverrides;
-}
 
 const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
@@ -39,9 +26,14 @@ export class EditPanel {
   private overlay: HTMLElement;
   private el: HTMLElement;
   private body: HTMLElement;
-  private leaf: HTMLElement | null;
+  /** Set when editing a block in the note; null for a new collage. */
+  private note: NoteSource | null;
+  private draft: DraftSource | null;
+  /** Keeps Obsidian's hotkeys away from the note while a new collage is open. */
+  private scope: Scope | null = null;
+  private confirm: Modal | null = null;
+  private saving = false;
   private ro: ResizeObserver | null = null;
-  private pos: number;
   private selected: number | null = null;
   private cleanups: (() => void)[] = [];
   private mode: { index: number } | null = null; // set while positioning one image
@@ -54,32 +46,35 @@ export class EditPanel {
   private closed = false;
   /** Saves a keyboard nudge that is still waiting to be written. */
   private flush: (() => void) | null = null;
-  /** The note being edited. The same editor view is reused when its tab opens another note. */
-  private file: TFile | null = null;
-
   constructor(
     private app: App,
-    private view: EditorView,
-    pos: number,
+    private source: PanelSource,
     private templates: Template[],
     private getSettings: () => PatchworkSettings,
     private onClosed: () => void,
   ) {
-    this.pos = pos;
-    this.file = this.noteFile();
-    const doc = view.dom.ownerDocument;
-    this.leaf = view.dom.closest<HTMLElement>(".workspace-leaf-content");
-    // A dimmed overlay covering the note's pane, with the dialog centred in it. Every edit is
-    // already applied to the note, so clicking outside simply closes the dialog.
+    this.note = source instanceof NoteSource ? source : null;
+    this.draft = source instanceof DraftSource ? source : null;
+    const doc = source.doc;
+    // A dimmed overlay with the dialog centred in it: over the note's pane when editing (every edit is
+    // already in the note, so clicking outside simply closes), over the window for a new collage.
     this.overlay = doc.createElement("div");
     this.overlay.className = "pthwk-overlay";
-    this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) this.close(); });
+    if (this.draft) {
+      this.overlay.classList.add("is-draft");
+      // A file dropped beside the dialog must not be opened by the window.
+      this.overlay.addEventListener("dragover", (e) => e.preventDefault());
+      this.overlay.addEventListener("drop", (e) => e.preventDefault());
+      this.scope = new Scope();
+      app.keymap.pushScope(this.scope);
+    }
+    this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.requestClose(); } });
     this.el = doc.createElement("div");
     this.el.className = "pthwk-panel";
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
-    this.el.setAttribute("aria-label", "Edit images");
+    this.el.setAttribute("aria-label", this.draft ? "New collage" : "Edit images");
     this.body = doc.createElement("div");
     this.body.className = "pthwk-panel-body";
     this.el.append(this.body);
@@ -90,47 +85,75 @@ export class EditPanel {
     this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
     doc.body.appendChild(this.overlay);
     this.place();
-    if (this.leaf && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.place()); this.ro.observe(this.leaf); }
+    if (typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.place()); this.ro.observe(source.cover ?? doc.documentElement); }
     this.render();
     this.el.focus({ preventScroll: true });
   }
 
-  /** Cover the note's pane (or the whole window if it cannot be found). */
+  /** Cover the note's pane, or the whole window. */
   private place(): void {
-    const r = (this.leaf ?? this.el.ownerDocument.documentElement).getBoundingClientRect();
+    const r = (this.source.cover ?? this.el.ownerDocument.documentElement).getBoundingClientRect();
     Object.assign(this.overlay.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   }
 
   /** Re-point the panel at another block in the same editor. */
-  retarget(pos: number): void { this.pos = pos; this.selected = null; this.render(); }
+  retarget(pos: number): void { if (this.note) this.note.pos = pos; this.selected = null; this.render(); }
 
-  isFor(view: EditorView): boolean { return this.view === view; }
+  isFor(view: EditorView): boolean { return this.note?.view === view; }
   isClosed(): boolean { return this.closed; }
 
-  /** Close if the note being edited is no longer the one on screen in our editor. */
+  /** Close if the note being edited is no longer the one on screen. */
   closeIfLeft(): void {
-    if (!this.view.dom.isConnected || this.view.dom.offsetParent === null || this.noteFile() !== this.file) this.close();
+    if (this.closed || this.source.stillShown()) return;
+    if (this.draft && !this.saving && this.draft.read().spans.length) new Notice("The new collage was discarded: its note was closed.");
+    this.close();
   }
 
-  private noteFile(): TFile | null {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view as MarkdownView;
-      if (v.containerEl.contains(this.view.dom)) return v.file;
-    }
-    return null;
+  /** Close at the user's request: a new collage with images in it asks before it is thrown away. */
+  private requestClose(): void {
+    if (!this.draft) { this.close(); return; }
+    if (this.saving || this.confirm) return;
+    if (!this.draft.read().spans.length) { this.close(); return; }
+    const modal = new Modal(this.app);
+    this.confirm = modal;
+    modal.titleEl.setText("Discard this collage?");
+    modal.contentEl.createEl("p", { text: "It has not been inserted into the note." });
+    const row = modal.contentEl.createDiv({ cls: "modal-button-container" });
+    row.createEl("button", { text: "Keep editing" }).addEventListener("click", () => modal.close());
+    row.createEl("button", { text: "Discard", cls: "mod-warning" }).addEventListener("click", () => this.close());
+    modal.onClose = () => {
+      this.confirm = null;
+      if (!this.closed) this.el.focus({ preventScroll: true });
+    };
+    modal.open();
   }
 
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    if (this.noteFile() === this.file) this.flush?.(); // never write into another note
+    this.confirm?.close();
+    if (this.note?.sameNote()) this.flush?.(); // never write into another note
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
     this.ro?.disconnect();
     this.overlay.remove();
+    if (this.scope) this.app.keymap.popScope(this.scope);
     if (this.raf) cancelAnimationFrame(this.raf);
+    this.source.dispose();
+    if (this.draft?.stillShown()) this.draft.focusNote();
     this.onClosed();
+  }
+
+  private async insert(): Promise<void> {
+    const draft = this.draft;
+    if (!draft || this.saving || draft.read().spans.length < MIN_IMAGES) return;
+    this.saving = true;
+    this.render();
+    const done = await draft.insert(() => { this.closeIfLeft(); return !this.closed; });
+    this.saving = false;
+    if (done) this.close();
+    else this.render();
   }
 
   /** Redraw on the next frame (once, however many images report in). */
@@ -138,56 +161,29 @@ export class EditPanel {
     if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
   }
 
-  /** Called for every editor update: keep our position pinned to the block as text above it changes. */
+  /** Called for every editor update. */
   onUpdate(u: ViewUpdate): void {
-    if (u.view !== this.view || !u.docChanged) return;
-    this.pos = followBlock(u.startState.doc.toString(), this.pos, u.state.doc.toString(), u.changes.mapPos(this.pos, -1), this.getSettings().sameLine);
-    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
+    if (!this.note || u.view !== this.note.view || !u.docChanged) return;
+    this.note.onUpdate(u);
+    this.scheduleRender();
   }
 
   // --- reading the block ------------------------------------------------------------------
 
-  private read(state: EditorState = this.view.state): Block | null {
-    const doc = state.doc;
-    const line = doc.lineAt(Math.min(this.pos, doc.length));
-    const lines = doc.toString().split("\n");
-    const r = readBlockLines(lines, line.number - 1, this.getSettings().sameLine);
-    if (!r) return null;
-    const from = doc.line(r.startLine + 1).from;
-    const to = doc.line(r.endLine + 1).to;
-    const text = doc.sliceString(from, to);
-    return { kind: r.kind, from, to, text, templateId: r.templateId, spans: findEmbedSpans(text), overrides: r.kind === "collage" ? headerOverrides(text.split("\n")[0]) : {} };
-  }
+  private read(): Block | null { return this.source.read(); }
 
-  /** Apply a rewrite of the block's text as one transaction (one undo step). */
+  /** Apply a rewrite of the block's text as one undo step. */
   private edit(fn: (text: string) => string): void {
-    const b = this.read();
-    if (!b) return;
-    const next = fn(b.text);
-    if (next === b.text) return;
-    this.view.dispatch({ changes: { from: b.from, to: b.to, insert: next }, userEvent: "input.patchwork" });
-  }
-
-  private sourcePath(): string {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view as MarkdownView;
-      if (v.containerEl.contains(this.view.dom)) return v.file?.path ?? "";
-    }
-    return "";
-  }
-
-  private fileFor(span: EmbedSpan): TFile | null {
-    let name = span.embed.target;
-    try { name = decodeURI(name); } catch { /* keep as written */ }
-    const f = this.app.metadataCache.getFirstLinkpathDest(name, this.sourcePath());
-    return f instanceof TFile ? f : null;
+    if (this.saving) return;
+    this.source.edit(fn);
+    // The note reports its own changes through onUpdate; a draft has nothing that would.
+    if (this.draft) this.scheduleRender();
   }
 
   private history(kind: "undo" | "redo"): void {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view as MarkdownView;
-      if (v.containerEl.contains(this.view.dom)) { kind === "undo" ? v.editor.undo() : v.editor.redo(); return; }
-    }
+    if (this.saving) return;
+    this.source.history(kind);
+    if (this.draft) this.scheduleRender();
   }
 
   // --- actions ----------------------------------------------------------------------------
@@ -216,7 +212,7 @@ export class EditPanel {
 
   private remove(i: number): void {
     const b = this.read();
-    if (!b || b.spans.length <= MIN_IMAGES) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
+    if (!b || (!this.draft && b.spans.length <= MIN_IMAGES)) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
     const countOf = (id: string) => this.templates.find((x) => x.id === id)?.count;
     this.edit((t) => fitTemplateToCount(removeEmbed(t, i), countOf)); // one undo step, header included
     this.selected = null;
@@ -224,59 +220,38 @@ export class EditPanel {
 
   // --- adding and replacing images ----------------------------------------------------------
 
-  private linkFor(file: TFile): string {
-    return ensureEmbed(this.app.fileManager.generateMarkdownLink(file, this.sourcePath()));
-  }
-
   /**
-   * Put vault files into the block as one undo step: replace the image at replaceIndex with the first
-   * file (any others are appended), or append them all. A collage whose template no longer fits the
+   * Put image embeds into the block as one undo step: replace the image at replaceIndex with the first
+   * one (any others are appended), or append them all. A collage whose template no longer fits the
    * new count switches to Auto.
    */
-  private applyFiles(files: TFile[], replaceIndex: number | null): void {
+  private applyEmbeds(embeds: string[], replaceIndex: number | null): void {
     const countOf = (id: string) => this.templates.find((x) => x.id === id)?.count;
     const keep = replaceIndex !== null ? this.layoutLock() : (text: string) => text;
     this.edit((text) => {
       let out = keep(text);
-      const queue = [...files];
-      if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, this.linkFor(queue.shift()!));
-      for (const f of queue) {
-        out = appendEmbed(out, this.linkFor(f));
-      }
+      const queue = [...embeds];
+      if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, queue.shift()!);
+      for (const embed of queue) out = appendEmbed(out, embed);
       return fitTemplateToCount(out, countOf);
     });
     this.selected = null;
   }
 
-  /** Save images from disk, paste or drop into the vault, then add or replace them in the block. */
+  /** Add or replace with images from disk, paste or drop. */
   private async addNewFiles(files: File[], replaceIndex: number | null): Promise<void> {
+    if (this.saving) return;
     const images = files.filter(isImageFile);
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
-    const sourcePath = this.sourcePath();
-    const now = new Date();
-    const created: TFile[] = [];
-    try {
-      for (const f of images) created.push(await saveNewImage(this.app, nameForNewImage(f, now), f, sourcePath));
-    } catch (err) {
-      await discardImages(this.app, created);
-      new Notice(`Could not save an image: ${(err as Error).message}`);
-      return;
-    }
-    // Saving takes a moment: never edit if the editor was closed or the note changed meanwhile.
-    if (!this.closed) this.closeIfLeft();
-    if (this.closed) {
-      await discardImages(this.app, created);
-      new Notice("The image was not added: its note was closed.");
-      return;
-    }
-    this.applyFiles(created, replaceIndex);
+    const embeds = await this.source.takeFiles(images, () => { this.closeIfLeft(); return !this.closed; });
+    if (embeds) this.applyEmbeds(embeds, replaceIndex);
   }
 
   /** Clicking a tray image replaces the selected slot, or adds to the end if none is selected. */
   private trayPick(file: TFile): void {
     const b = this.read();
     if (!b) return;
-    this.applyFiles([file], this.selected);
+    this.applyEmbeds([this.source.linkFor(file)], this.selected);
   }
 
   private handlePaste(e: ClipboardEvent): void {
@@ -300,23 +275,14 @@ export class EditPanel {
 
   private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
 
-  /** Text of the line above / below the block, or undefined at the start / end of the note. */
-  private neighbours(b: Block): { prev?: string; next?: string } {
-    const doc = this.view.state.doc;
-    const first = doc.lineAt(b.from).number;
-    const last = doc.lineAt(b.to).number;
-    return {
-      prev: first > 1 ? doc.line(first - 1).text : undefined,
-      next: last < doc.lines ? doc.line(last + 1).text : undefined,
-    };
-  }
-
   /**
    * Turn a collage into an auto-gallery or the reverse. Blank lines are added where the new block
    * would otherwise merge with a neighbouring quote or paragraph.
    */
   private convert(b: Block): void {
-    const { prev, next } = this.neighbours(b);
+    const note = this.note;
+    if (!note) return;
+    const { prev, next } = note.neighbours();
     if (b.kind === "collage") {
       const gallery = collageToGallery(b.text);
       if (!gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
@@ -324,12 +290,12 @@ export class EditPanel {
       // Text directly above would otherwise take the images into its paragraph.
       const pre = prev !== undefined && prev.trim() ? "\n" : "";
       this.edit(() => pre + gallery + post);
-      this.pos += pre.length;
+      note.pos += pre.length;
     } else {
       const pre = prev !== undefined && /^\s*>/.test(prev) ? "\n" : "";
       const post = next !== undefined && next.trim() ? "\n" : "";
       this.edit((t) => pre + galleryToCollage(t) + post);
-      this.pos += pre.length; // the block now starts after the blank line we added
+      note.pos += pre.length; // the block now starts after the blank line we added
     }
     this.selected = null;
   }
@@ -341,7 +307,8 @@ export class EditPanel {
   private split(b: Block, sizes: number[]): void {
     const split = splitCollage(b.text, sizes);
     if (!split) { new Notice("This collage can't be split: it needs one image per line, with nothing else between the images."); return; }
-    const { next } = this.neighbours(b);
+    if (!this.note) return;
+    const { next } = this.note.neighbours();
     const post = next !== undefined && next.trim() ? "\n" : "";
     this.edit(() => split + post);
     this.selected = null;
@@ -372,7 +339,14 @@ export class EditPanel {
   private onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      if (this.mode) { this.leavePosition(); } else this.close();
+      if (this.mode) { this.leavePosition(); } else this.requestClose();
+      return;
+    }
+    // In a new collage, undo and redo must never reach the note behind it.
+    const key = e.key.toLowerCase();
+    if (this.draft && (e.metaKey || e.ctrlKey) && (key === "z" || key === "y")) {
+      e.preventDefault(); e.stopPropagation();
+      this.history(key === "y" || e.shiftKey ? "redo" : "undo");
       return;
     }
     if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -411,8 +385,8 @@ export class EditPanel {
 
     const head = doc.createElement("div");
     head.className = "pthwk-panel-head";
-    const title = head.createDiv({ cls: "pthwk-panel-title", text: b.kind === "collage" ? "Edit collage" : "Edit gallery" });
-    title.setText(`${b.kind === "collage" ? "Edit collage" : "Edit gallery"} · ${b.spans.length} images`);
+    const name = this.draft ? "New collage" : b.kind === "collage" ? "Edit collage" : "Edit gallery";
+    head.createDiv({ cls: "pthwk-panel-title", text: `${name} · ${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     const btn = (icon: string, label: string, fn: () => void) => {
       const x = head.createEl("button", { cls: "pthwk-tb-btn" });
       x.type = "button";
@@ -423,7 +397,7 @@ export class EditPanel {
     };
     btn("undo-2", "Undo", () => this.history("undo"));
     btn("redo-2", "Redo", () => this.history("redo"));
-    btn("x", "Close", () => this.close());
+    btn("x", "Close", () => this.requestClose());
 
     const schematic = b.kind === "collage" ? this.collageSchematic(b) : this.gallerySchematic(b);
     // Slots can be dragged onto each other; tray images (wired below) onto slots or the add tile.
@@ -458,18 +432,19 @@ export class EditPanel {
       textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
         () => replaceInput.click());
       row.append(replaceInput);
-      if (b.kind === "collage") {
+      // A new collage is inserted as one block, so it is not split.
+      if (b.kind === "collage" && !this.draft) {
         const n = b.spans.length;
         textBtn("Split here", i < 1
           ? "This is the first image, so there is nothing before it to split from"
           : "Move this image and the ones after it into a new collage below this one",
           () => this.split(b, [i, n - i]), { disabled: i < 1 });
       }
-      const tooFew = b.spans.length <= MIN_IMAGES;
+      const tooFew = !this.draft && b.spans.length <= MIN_IMAGES;
       // The divider and Remove wrap together on narrow screens.
       const end = row.createSpan({ cls: "pthwk-actions-end" });
       end.createSpan({ cls: "pthwk-actions-divider" });
-      textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : "Remove from this note (the file stays in your vault)",
+      textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : this.draft ? "Take out of this collage" : "Remove from this note (the file stays in your vault)",
         () => this.remove(i), { disabled: tooFew, cls: "pthwk-remove-btn", parent: end });
       // Caption: saved when you press Enter or leave the field.
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
@@ -483,6 +458,8 @@ export class EditPanel {
       };
       cap.addEventListener("change", saveCaption);
       cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
+    } else if (this.draft && b.spans.length < MIN_IMAGES) {
+      actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? "Add one more image to insert the collage." : `Add at least ${MIN_IMAGES} images to make a collage.` });
     } else {
       actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. Drag one onto another to " + (b.kind === "collage" ? "swap them." : "move it.") });
     }
@@ -496,7 +473,10 @@ export class EditPanel {
     const side = main.createDiv({ cls: "pthwk-col" });
     if (b.kind === "collage") {
       const pool = this.templates.filter((t) => t.count === b.spans.length);
-      if (pool.length) {
+      if (b.spans.length < MIN_IMAGES) {
+        side.createEl("h4", { text: "Layout" });
+        side.createDiv({ cls: "pthwk-panel-hint", text: `Add at least ${MIN_IMAGES} images to choose a layout.` });
+      } else if (pool.length) {
         side.createEl("h4", { text: "Layout" });
         const strip = side.createDiv();
         const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
@@ -513,13 +493,22 @@ export class EditPanel {
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
     const block = footer.createDiv({ cls: "pthwk-footer-block" });
-    const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
-    conv.title = b.kind === "collage"
-      ? "Turn this collage into an auto-gallery (the callout title, if any, is dropped)"
-      : "Turn this gallery into a collage with an automatic layout";
-    conv.addEventListener("click", () => this.convert(b));
-    const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
-    done.addEventListener("click", () => this.close());
+    if (this.draft) {
+      const cancel = block.createEl("button", { text: "Cancel" });
+      cancel.disabled = this.saving;
+      cancel.addEventListener("click", () => this.requestClose());
+      const insert = block.createEl("button", { text: this.saving ? "Saving…" : "Insert", cls: "mod-cta pthwk-insert" });
+      insert.disabled = this.saving || b.spans.length < MIN_IMAGES;
+      insert.addEventListener("click", () => void this.insert());
+    } else {
+      const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
+      conv.title = b.kind === "collage"
+        ? "Turn this collage into an auto-gallery (the callout title, if any, is dropped)"
+        : "Turn this gallery into a collage with an automatic layout";
+      conv.addEventListener("click", () => this.convert(b));
+      const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
+      done.addEventListener("click", () => this.close());
+    }
     this.replaceKeepingFocus(head, main, footer);
   }
 
@@ -550,7 +539,7 @@ export class EditPanel {
 
   /** The vault's images, narrowed by the tray's filter and search. */
   private trayFiles(): TFile[] {
-    const sourcePath = this.sourcePath();
+    const sourcePath = this.source.sourcePath();
     let files = this.app.vault.getFiles().filter((f) => isImageTarget(f.path));
     if (this.trayFilter === "note") {
       const used = this.app.metadataCache.resolvedLinks[sourcePath] ?? {};
@@ -599,11 +588,17 @@ export class EditPanel {
       const all = this.trayFiles();
       this.trayList = all.slice(0, TRAY_LIMIT);
       if (!this.trayList.length) { grid.createDiv({ cls: "pthwk-empty", text: "No images found." }); return; }
+      const used = new Set(b.spans.map((s) => this.source.fileFor(s)?.path));
       this.trayList.forEach((f, i) => {
         const t = grid.createEl("button", { cls: "pthwk-imgtile" });
         t.type = "button";
         t.dataset.tile = String(i);
-        t.setAttribute("aria-label", f.name);
+        const inUse = used.has(f.path);
+        t.setAttribute("aria-label", inUse ? `${f.name} (already used)` : f.name);
+        if (inUse) {
+          t.addClass("is-used");
+          setIcon(t.createSpan({ cls: "pthwk-used-mark" }), "check");
+        }
         const img = t.createEl("img");
         img.loading = "lazy"; img.alt = "";
         img.src = this.app.vault.getResourcePath(f);
@@ -625,7 +620,7 @@ export class EditPanel {
       onDrop: (el, target) => {
         const f = this.trayList[Number(el.dataset.tile)];
         if (!f) return;
-        if (target.dataset.slot !== undefined) this.applyFiles([f], Number(target.dataset.slot));
+        if (target.dataset.slot !== undefined) this.applyEmbeds([this.source.linkFor(f)], Number(target.dataset.slot));
       },
     }));
   }
@@ -637,7 +632,7 @@ export class EditPanel {
       // real width with the real settings, and take this image's width over its row's height.
       const st = this.getSettings();
       const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
-      const rows = layoutGalleryRows(aspects, { width: this.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
+      const rows = layoutGalleryRows(aspects, { width: this.note?.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
@@ -658,7 +653,7 @@ export class EditPanel {
   private renderPositionView(b: Block, i: number): void {
     const doc = this.el.ownerDocument;
     const span = b.spans[i];
-    const file = this.fileFor(span);
+    const src = this.source.imageSrc(span);
     const ca = this.cellAspectFor(b, i);
 
     const head = doc.createElement("div");
@@ -676,7 +671,7 @@ export class EditPanel {
     };
     ico("undo-2", "Undo", () => this.history("undo"));
     ico("redo-2", "Redo", () => this.history("redo"));
-    ico("x", "Close", () => this.close());
+    ico("x", "Close", () => this.requestClose());
 
     const main = doc.createElement("div");
     main.className = "pthwk-panel-main";
@@ -688,7 +683,7 @@ export class EditPanel {
     const img = frame.createEl("img");
     img.draggable = false;
     img.alt = "";
-    if (file) img.src = this.app.vault.getResourcePath(file);
+    if (src) img.src = src;
     frame.createDiv({ cls: "pthwk-focus-grid" });
     const readout = main.createDiv({ cls: "pthwk-panel-hint pthwk-focus-readout" });
 
@@ -801,11 +796,11 @@ export class EditPanel {
       this.tap(i);
     });
     const span = b.spans[i];
-    const file = this.fileFor(span);
+    const src = this.source.imageSrc(span);
     const img = doc.createElement("img");
     img.draggable = false;
     img.alt = "";
-    if (file) img.src = this.app.vault.getResourcePath(file);
+    if (src) img.src = src;
     // Show the crop this slot really gets: the focal point converted for the slot's shape.
     const focus = span.embed.params.focus;
     const place = () => {
@@ -832,7 +827,7 @@ export class EditPanel {
     const rm = s.createEl("button", { cls: "pthwk-slot-x" });
     rm.type = "button";
     rm.setAttribute("aria-label", `Remove image ${i + 1}`);
-    rm.title = "Remove from this note";
+    rm.title = this.draft ? "Take out of this collage" : "Remove from this note";
     setIcon(rm, "x");
     rm.addEventListener("click", (e) => { e.stopPropagation(); this.remove(i); this.render(); });
     return s;
@@ -845,6 +840,10 @@ export class EditPanel {
     const wrap = doc.createElement("div");
     wrap.className = "pthwk-schematic";
     const t = r.template;
+    if (this.draft && !b.spans.length) {
+      wrap.createDiv({ cls: "pthwk-draft-empty", text: "Pick images from the list, add them from your device, or paste or drop them here." });
+      return wrap;
+    }
     if (!t) {
       wrap.classList.add("is-strip");
       b.spans.forEach((_, i) => wrap.append(this.slot(b, i)));
@@ -865,7 +864,7 @@ export class EditPanel {
     }
     if (r.overflow.length) {
       const extra = wrap.createDiv({ cls: "pthwk-schematic-extra" });
-      extra.createDiv({ cls: "pthwk-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it; select one and split before it to make a collage of the rest.` });
+      extra.createDiv({ cls: "pthwk-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it${this.draft ? "." : "; select one and split before it to make a collage of the rest."}` });
       const row = extra.createDiv({ cls: "pthwk-schematic is-strip" });
       r.overflow.forEach((i) => row.append(this.slot(b, i)));
       // Slots in the extra row must also take part in dragging.
@@ -880,7 +879,7 @@ export class EditPanel {
     // The same justified rows as the page: lay them out at the note's real width, then scale the whole
     // thing down to fit this column, so tile shapes and crops match what the gallery will look like.
     const doc = this.el.ownerDocument;
-    const pageWidth = Math.floor(this.view.contentDOM.clientWidth) || GALLERY_PREVIEW_WIDTH;
+    const pageWidth = Math.floor(this.note?.view.contentDOM.clientWidth ?? 0) || GALLERY_PREVIEW_WIDTH;
     const inner = doc.createElement("div");
     inner.className = "pthwk-gallery-inner";
     inner.style.width = `${pageWidth}px`;
@@ -919,7 +918,17 @@ export class EditPanelController {
     if (this.panel?.isFor(view)) { this.panel.retarget(pos); return; }
     this.panel?.close();
     this.panel = null;
-    const panel = new EditPanel(this.app, view, pos, this.getTemplates(), this.getSettings, () => { this.panel = null; });
+    this.show(new NoteSource(this.app, view, pos, this.getSettings));
+  }
+
+  /** A new collage at the cursor (or in place of the selected images). */
+  openDraft(editor: Editor, view: MarkdownView): void {
+    this.panel?.close();
+    this.show(new DraftSource(this.app, editor, view));
+  }
+
+  private show(source: PanelSource): void {
+    const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, () => { this.panel = null; });
     // It can close itself while opening (no block to edit); a dead panel must not be kept.
     if (!panel.isClosed()) this.panel = panel;
   }

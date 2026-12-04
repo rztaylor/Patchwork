@@ -1,5 +1,5 @@
 // Thumbnail grid of collage templates, rendered with the same CSS grid data as the real collage.
-// Reusable: the insert modal uses it now, and the "change layout" action will later.
+// Used by the editor dialog's layout strip.
 import type { Template } from "../core/templates";
 
 export interface PickerOptions {

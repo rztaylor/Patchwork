@@ -10,7 +10,6 @@ import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./co
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
-import { InsertCollageModal } from "./ui/insertCollage";
 import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 
@@ -171,7 +170,7 @@ export default class PatchworkPlugin extends Plugin {
       id: "insert-collage",
       name: "Insert collage",
       editorCallback: (editor, view) => {
-        if (view instanceof MarkdownView) new InsertCollageModal(this.app, this.templates, editor, view).open();
+        if (view instanceof MarkdownView) panel.openDraft(editor, view);
       },
     });
   }

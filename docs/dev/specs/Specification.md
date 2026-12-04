@@ -278,7 +278,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
 8. **Insert collage command and template picker.**
 9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
-10. **Polish.** Settings, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and removing the dev aids: the "Debug" commands, `src/debug.ts` and the `debug-loaded.txt` / `debug-log.txt` files written into the vault).
+10. **Polish.** Settings, PDF/print CSS (a gallery never splits across pages), docs, README with GIFs, release checklist for the community directory (including the name re-check, and checking the plugin has no debug commands and writes no files of its own into the vault).
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 

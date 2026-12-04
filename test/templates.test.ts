@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  parseTemplateList, validateTemplate, mergeTemplates, cellAspects, cropLoss,
+  parseTemplateList, validateTemplate, cellAspects, cropLoss,
   pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
 } from "../src/core/templates.ts";
 
@@ -93,14 +93,6 @@ test("parseTemplateList drops invalid and duplicate entries, never throws", () =
   assert.equal(r.templates.length, 1);
   assert.equal(r.errors.length, 3);
   assert.equal(parseTemplateList("nope").templates.length, 0);
-});
-
-test("mergeTemplates: user id replaces default; new ids append", () => {
-  const user: Template[] = [{ ...get("2a"), name: "Mine" }, { ...get("2b"), id: "my-new", name: "New" }];
-  const merged = mergeTemplates(defaults, user);
-  assert.equal(merged.find((t) => t.id === "2a")!.name, "Mine");
-  assert.equal(merged[merged.length - 1].id, "my-new");
-  assert.equal(merged.length, defaults.length + 1);
 });
 
 test("parseAspect", () => {

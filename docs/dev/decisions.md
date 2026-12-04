@@ -1,0 +1,20 @@
+# Decisions
+
+Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
+
+## 2026-12-04: No user-defined collage layouts, and no layout export or import (PAT-17)
+
+- Decision: collages use the built-in layouts only. There are no layout files in the plugin's data folder and no export or import in settings.
+- Why: layout names are written into notes, so a note that names a user layout breaks on any other machine or without that file. A settled built-in set (49 layouts, PAT-18) already covers single-orientation sets, panoramas and bands, and Auto reshapes a collage to fit its pictures.
+- Instead: new layouts can join the built-in set, under the next free letter, if there is demand. A released name is never renamed or reused.
+
+## 2026-12-04: The editor has no "Open file" action for an image (PAT-41)
+
+- Decision: not built, and removed from the spec.
+- Why: the image can already be opened from its link in the note (Cmd/Ctrl-click in Live Preview) and from Obsidian's own right-click menu on images, which Patchwork does not override. Another button would crowd the editor's busiest row.
+
+## 2026-12-04: The editor has no "Keep out of the gallery" action (PAT-42)
+
+- Decision: not built, and removed from the spec.
+- Why: keeping an image out of a gallery is already simple by hand: a blank line, or `pw:solo` on the embed, both in the README. In the editor the button would make the selected image vanish from the dialog and split or dissolve the gallery being edited, from an already busy action row.
+- Later, if people ask: a gallery "Split here", like the collage one.

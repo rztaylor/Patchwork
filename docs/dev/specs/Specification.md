@@ -188,6 +188,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 **Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
 **Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). For a block already in the note, every action is applied to the note immediately (a new collage or gallery works on a draft instead, 6.2), so clicking outside, Escape or Done just closes it. It also closes when its tab is closed or hidden, or shows another note:
+- Header: a type badge, then the image count. There is no "Edit" or "New": a new collage or gallery is told apart by its Insert and Cancel buttons. The badge is an icon and the word Collage or Gallery in a pill: a collage icon of uneven tiles on an orange tint, a gallery icon of equal-height rows on a blue tint, both from the theme's colours. The icon and the word carry the type, so it is clear without colour; the header wraps on narrow screens.
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
 - Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point (collages only), edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
@@ -196,7 +197,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - The image count is derived from the images: `+` adds a slot and `x` removes one, and the layout strip shows only templates for that count. This avoids count mismatches inside the editor. A collage needs at least 2 images.
 - Layout strip (collage): thumbnails of the templates for the current count, after an Auto tile of the same size, filled and ticked while Auto is on.
 - Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Images already used in the block are dimmed and ticked. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images are saved into the attachment folder at once (in a new draft, on Insert).
-- Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
+- Convert: "Convert to collage" / "Convert to gallery", with the icon of the type it converts to, adds or removes the callout wrapper. The header badge changes with it.
 - Described above but not built yet, pending a decision: "open file" (PAT-41), "keep out of the gallery" (PAT-42), and the `+` target, drops between gallery images and the insertion marker (PAT-43).
 
 ### 6.4 Auto-gallery editing

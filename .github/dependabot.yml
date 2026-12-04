@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # The obsidian package requires exact versions of these. Upgrade them by hand with obsidian.
+    ignore:
+      - dependency-name: "@codemirror/state"
+      - dependency-name: "@codemirror/view"
   - package-ecosystem: github-actions
     directory: /
     schedule:

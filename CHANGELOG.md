@@ -13,6 +13,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - In the editor, a gallery picture or tray image dragged into a gallery lands between pictures, with a bar showing where before you let go. A tray image is inserted there instead of replacing a picture. Collages still swap and replace, and the cell a drop will land on is now outlined (the outline was hidden behind the picture).
 - Collage layouts with a panorama (2e, 3f, 4e, 4f, 5g, 7g), band layouts of two, a row of smaller pictures, then two (7f, 8f, 9f), and portrait, landscape, portrait (3g). The README shows every layout.
 - Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
+- Keyboard access: in Reading view, Tab reaches each gallery and collage picture and Enter opens it in the lightbox. Two commands act on the block at the cursor: "Edit the gallery or collage at the cursor" and "Show the gallery or collage at the cursor in the image viewer". The editor's image tray moves with the arrow keys as one Tab stop.
 - Printing and Export to PDF never cut a picture at a page edge. A gallery or collage continues on the next page only between rows (a collage only where no picture spans the line), the heading or line introducing it stays with it, gallery rows fit the page width, and the toolbar does not print.
 
 ### Changed
@@ -41,6 +42,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Images whose file name contains brackets are recognised in markdown-style links.
 - Typing above a gallery no longer rebuilds it, and closed editors are released.
 - Images in the editor can be selected with the keyboard, and focus is kept when the editor redraws.
+- Tab no longer gets stuck in Patchwork's settings tab, at a hidden reset arrow.
+- Tab stays inside the editor and the lightbox, and focus no longer jumps away after adding a tray image. A selected image's actions are next in the Tab order, not behind the whole tray.
+- Pictures, editor slots and the lightbox image are named by their caption or file name for screen readers, and the editor no longer shows its own name as a hover tooltip.
 - The lightbox and collage spacing work in popout windows.
 - Thumbnails in the image pickers no longer stay blank after they have loaded.
 - Closing the lightbox no longer leaves an "Image viewer" or button tooltip on screen.

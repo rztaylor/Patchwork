@@ -7,6 +7,7 @@ import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, insertEmbed, moveToGap, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
+import { gridStep, groupAfterAnchor, pictureName } from "../core/keyboard";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
@@ -22,6 +23,7 @@ import { appendTypeIcon } from "./typeIcons";
 const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
 const TRAY_LIMIT = 60;
+let panelCount = 0;
 
 type TrayFilter = "all" | "note" | "folder";
 
@@ -43,6 +45,10 @@ export class EditPanel {
   private trayQuery = "";
   private trayFilter: TrayFilter = "all";
   private trayList: TFile[] = [];
+  /** The tray image that Tab lands on; arrow keys move it (one Tab stop for the whole tray). */
+  private trayFocus = 0;
+  /** The dialog's name for assistive technology, kept out of aria-label so Obsidian shows no tooltip for it. */
+  private nameEl: HTMLElement;
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
   private raf = 0;
@@ -77,9 +83,13 @@ export class EditPanel {
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
+    this.nameEl = doc.createElement("span");
+    this.nameEl.className = "pthwk-sr-only";
+    this.nameEl.id = `pthwk-panel-name-${++panelCount}`;
+    this.el.setAttribute("aria-labelledby", this.nameEl.id);
     this.body = doc.createElement("div");
     this.body.className = "pthwk-panel-body";
-    this.el.append(this.body);
+    this.el.append(this.nameEl, this.body);
     this.overlay.append(this.el);
     this.el.addEventListener("keydown", this.onKey);
     doc.addEventListener("paste", this.onPaste, true);
@@ -445,6 +455,7 @@ export class EditPanel {
   }
 
   private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) { this.keepFocusInside(e); return; }
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
       if (this.mode) { this.leavePosition(); } else this.requestClose();
@@ -494,7 +505,7 @@ export class EditPanel {
     const head = doc.createElement("div");
     head.className = "pthwk-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
-    this.el.setAttribute("aria-label", this.draft ? name : "Edit images");
+    this.nameEl.textContent = this.draft ? name : "Edit images";
     // The badge's icon and word carry the type; its tint only supports them. A new block is told apart by its
     // Insert and Cancel buttons, so the title needs no "New" or "Edit".
     const title = head.createDiv({ cls: "pthwk-panel-title" });
@@ -569,6 +580,7 @@ export class EditPanel {
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
       const cap = capRow.createEl("input", { type: "text", placeholder: `Caption for image ${i + 1} (shown in the lightbox)` });
       cap.addClass("pthwk-caption");
+      cap.setAttribute("aria-label", `Caption for image ${i + 1}`);
       cap.value = b.spans[i].embed.params.caption ?? "";
       const saveCaption = () => {
         const next = cap.value.trim();
@@ -576,7 +588,8 @@ export class EditPanel {
         this.edit((t) => setCaptionOnEmbed(t, i, next || null));
       };
       cap.addEventListener("change", saveCaption);
-      cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
+      // Tab goes on to the panel, which keeps focus inside it; other keys stay in the field.
+      cap.addEventListener("keydown", (e) => { if (e.key !== "Tab") e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
       actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
     } else {
@@ -637,6 +650,25 @@ export class EditPanel {
     this.replaceKeepingFocus(head, main, footer);
   }
 
+  /**
+   * The dialog is modal: Tab and Shift+Tab wrap around at its ends instead of reaching the note behind.
+   * The selected image's actions (shape, replace, remove, caption) come straight after it, not after the
+   * tray at the foot of the panel, so they are a Tab or two from the image they act on.
+   */
+  private keepFocusInside(e: KeyboardEvent): void {
+    const visible = Array.from(this.el.querySelectorAll<HTMLElement>("button, input, select, textarea, [tabindex]"))
+      .filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && !n.hasClass("pthwk-hidden") && n.getClientRects().length > 0);
+    const selected = this.el.querySelector(".pthwk-slot.is-selected");
+    const stops = groupAfterAnchor(visible, (n) => !!selected && !!n.closest(".pthwk-panel-actions"),
+      (n) => !!selected && selected.contains(n));
+    if (!stops.length) return;
+    const at = stops.indexOf(this.el.ownerDocument.activeElement as HTMLElement);
+    const n = stops.length;
+    const next = at === -1 ? stops[e.shiftKey ? n - 1 : 0] : stops[(at + (e.shiftKey ? -1 : 1) + n) % n];
+    e.preventDefault();
+    next.focus({ preventScroll: true });
+  }
+
   /** Redraw without dropping keyboard focus, which Escape and the other shortcuts depend on. */
   private replaceKeepingFocus(...nodes: HTMLElement[]): void {
     const was = this.el.ownerDocument.activeElement as HTMLElement | null;
@@ -646,6 +678,8 @@ export class EditPanel {
     let selector: string | null = null;
     // A moved image stays focused: Alt+arrow changes which slot is selected.
     if (was!.dataset.slot !== undefined) selector = `[data-slot="${this.selected ?? was!.dataset.slot}"]`;
+    // A tray image's name changes once it is used ("… (already used)"): find it by its place.
+    else if (was!.dataset.tile !== undefined) selector = `[data-tile="${this.trayFocus}"]`;
     else if (was!.getAttribute("aria-label")) selector = `[aria-label="${CSS.escape(was!.getAttribute("aria-label")!)}"]`;
     else if (was!.classList.length) selector = `.${CSS.escape(was!.classList[0])}`;
     const next = selector ? this.body.querySelector<HTMLElement>(selector) : null;
@@ -697,16 +731,45 @@ export class EditPanel {
       const c = chips.createEl("button", { text: label, cls: "pthwk-chip" });
       c.setAttribute("aria-pressed", String(this.trayFilter === f));
       if (this.trayFilter === f) c.addClass("is-selected");
-      c.addEventListener("click", () => { this.trayFilter = f; chips.querySelectorAll("button").forEach((x) => x.removeClass("is-selected")); c.addClass("is-selected"); fill(); });
+      c.addEventListener("click", () => {
+        this.trayFilter = f;
+        this.trayFocus = 0;
+        chips.querySelectorAll("button").forEach((x) => { x.removeClass("is-selected"); x.setAttribute("aria-pressed", "false"); });
+        c.addClass("is-selected");
+        c.setAttribute("aria-pressed", "true");
+        fill();
+      });
     };
     chip("all", "All");
     chip("note", "In this note");
     chip("folder", "This folder");
     const search = parent.createEl("input", { type: "search", placeholder: "Search images" });
     search.addClass("pthwk-search");
+    search.setAttribute("aria-label", "Search images");
     search.value = this.trayQuery;
-    search.addEventListener("input", () => { this.trayQuery = search.value; fill(); });
+    search.addEventListener("input", () => { this.trayQuery = search.value; this.trayFocus = 0; fill(); });
     const grid = parent.createDiv({ cls: "pthwk-tray-grid" });
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "Images in your vault (arrow keys move between them)");
+    // One Tab stop for the whole tray; arrow keys, Home and End move between its images.
+    grid.addEventListener("keydown", (e) => {
+      const tiles = Array.from(grid.querySelectorAll<HTMLElement>("[data-tile]"));
+      const at = tiles.indexOf(e.target as HTMLElement);
+      if (at < 0 || e.altKey || e.metaKey || e.ctrlKey) return;
+      const top = tiles[0].offsetTop;
+      const cols = tiles.filter((t) => t.offsetTop === top).length;
+      const to = gridStep(at, e.key, tiles.length, cols);
+      if (to === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      tiles[to].focus();
+    });
+    grid.addEventListener("focusin", (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tile]");
+      if (!t) return;
+      this.trayFocus = Number(t.dataset.tile);
+      grid.querySelectorAll<HTMLElement>("[data-tile]").forEach((x) => { x.tabIndex = x === t ? 0 : -1; });
+    });
 
     const fill = () => {
       grid.replaceChildren();
@@ -718,6 +781,7 @@ export class EditPanel {
         const t = grid.createEl("button", { cls: "pthwk-imgtile" });
         t.type = "button";
         t.dataset.tile = String(i);
+        t.tabIndex = i === Math.min(this.trayFocus, this.trayList.length - 1) ? 0 : -1;
         const inUse = used.has(f.path);
         t.setAttribute("aria-label", inUse ? `${f.name} (already used)` : f.name);
         if (inUse) {
@@ -917,7 +981,8 @@ export class EditPanel {
     s.dataset.slot = String(i);
     s.tabIndex = 0;
     s.setAttribute("role", "button");
-    s.setAttribute("aria-label", `Image ${i + 1}`);
+    const span0 = b.spans[i];
+    s.setAttribute("aria-label", `Image ${i + 1}: ${span0.embed.params.caption ?? pictureName(null, span0.embed.target)}`);
     s.setAttribute("aria-pressed", String(this.selected === i));
     s.addEventListener("keydown", (e) => {
       if (e.target !== s || (e.key !== "Enter" && e.key !== " ")) return;

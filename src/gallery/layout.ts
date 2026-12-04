@@ -25,6 +25,16 @@ export interface MountOptions {
 
 export interface Mounted { relayout: () => void; dispose: () => void }
 
+/**
+ * Let a picture's cell be reached with Tab and opened with Enter or Space (the lightbox listens), named
+ * by `name`. Reading view only: in the editor, focusable cells would take focus away from the text.
+ */
+export function makeOpenable(cell: HTMLElement, name: string): void {
+  cell.tabIndex = 0;
+  cell.setAttribute("role", "button");
+  cell.setAttribute("aria-label", `Open ${name} in the image viewer`);
+}
+
 export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const s = o.settings;
   wrap.style.setProperty("--pthwk-gap", `${s.gap}px`);

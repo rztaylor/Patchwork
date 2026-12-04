@@ -9,6 +9,11 @@
 .pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border); }
 .pthwk-cell > .internal-embed, .pthwk-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .pthwk-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+/* Reading view pictures can be reached with Tab (Enter opens the viewer); the ring sits inside the
+   picture, since a gallery row leaves no room around it. */
+.pthwk-cell[tabindex]:focus-visible, .pthwk-collage-cell[tabindex]:focus-visible {
+  outline: 3px solid var(--interactive-accent); outline-offset: -3px;
+}
 
 /* Collage (Reading view and Live Preview) */
 .callout[data-callout^="collage"] {
@@ -152,6 +157,7 @@
 .pthwk-empty { grid-column: 1 / -1; padding: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
 .pthwk-hidden { display: none; }
 .pthwk-imgtile.is-used img { opacity: .45; }
+.pthwk-imgtile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 .pthwk-used-mark {
   position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;
   border-radius: 50%; color: var(--text-on-accent); background: var(--interactive-accent);

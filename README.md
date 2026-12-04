@@ -20,7 +20,7 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
    ![[photo-03.jpg]]
    ```
 
-2. Or run the command **Insert collage**, choose a layout, then pick your images.
+2. Or run the command **Insert collage**, add your images, choose a layout if you like, then press **Insert**.
 3. Click any image to open the lightbox.
 
 ## Galleries
@@ -48,7 +48,7 @@ Collages arrange your photos in a template layout. Your image files are never me
 
 ## Edit visually (Live Preview)
 
-Hover a gallery or collage and use the toolbar to open the editor.
+Hover a gallery or collage and use the toolbar to open the editor. **Insert collage** opens the same editor on a new collage, and the note does not change until you press **Insert**.
 
 - Drag to swap or reorder; replace, remove or add images.
 - Set a focus point so crops keep the subject in view (`pw:focus=x,y`).

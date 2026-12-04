@@ -84,12 +84,8 @@
 }
 .pthwk-lb-caption[hidden] { display: none; }
 
-/* Insert collage modal and template picker */
-.pthwk-modal { width: min(720px, 94vw); }
-.pthwk-modal h4 { margin: 14px 0 8px; }
-.pthwk-counts { display: flex; flex-wrap: wrap; gap: 6px; }
-.pthwk-count { min-width: 40px; }
-.pthwk-count.is-selected, .pthwk-tile.is-selected, .pthwk-imgtile.is-selected {
+/* Template picker and image tiles */
+.pthwk-tile.is-selected {
   outline: 2px solid var(--interactive-accent); outline-offset: -2px;
 }
 .pthwk-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
@@ -109,7 +105,6 @@
 .pthwk-thumb-cell:nth-child(2n) { background: var(--color-orange, var(--interactive-accent)); }
 .pthwk-thumb-cell:nth-child(3n) { background: var(--color-green, var(--interactive-accent)); }
 .pthwk-search { width: 100%; }
-.pthwk-imglist { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; max-height: 38vh; overflow-y: auto; }
 .pthwk-imgtile {
   position: relative; display: flex; flex-direction: column; gap: 3px; height: auto; padding: 4px;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m);
@@ -117,20 +112,14 @@
 }
 .pthwk-imgtile img { width: 100%; height: 72px; object-fit: cover; border-radius: 3px; }
 .pthwk-imgname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.pthwk-badge-num {
-  position: absolute; top: 6px; left: 6px; min-width: 20px; padding: 0 5px; border-radius: 10px; text-align: center;
-  font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-on-accent); background: var(--interactive-accent);
-}
 .pthwk-empty { grid-column: 1 / -1; padding: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
-.pthwk-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.pthwk-status { flex: 1; color: var(--text-muted); font-size: var(--font-ui-small); }
-.pthwk-device { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
 .pthwk-hidden { display: none; }
-.pthwk-hint { flex: 1 1 220px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-newtag {
-  position: absolute; top: 6px; right: 6px; padding: 0 6px; border-radius: 8px;
-  font-size: var(--font-ui-smaller); color: var(--text-on-accent); background: var(--color-green, var(--interactive-accent));
+.pthwk-imgtile.is-used img { opacity: .45; }
+.pthwk-used-mark {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border-radius: 50%; color: var(--text-on-accent); background: var(--interactive-accent);
 }
+.pthwk-used-mark .svg-icon { width: 14px; height: 14px; }
 
 /* Toolbar on galleries and collages (editor only) */
 .pthwk-toolbar {
@@ -156,6 +145,12 @@
   display: flex; flex-direction: column; width: min(980px, 100%); height: min(780px, 100%); overflow: hidden;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
+}
+/* A new collage covers the window like a modal, so the discard question and notices sit above it. */
+.pthwk-overlay.is-draft { z-index: var(--layer-modal, 50); }
+.pthwk-draft-empty {
+  display: flex; align-items: center; justify-content: center; min-height: 220px; padding: 24px; text-align: center;
+  border: 2px dashed var(--background-modifier-border); border-radius: var(--radius-m); color: var(--text-muted);
 }
 @media (max-width: 600px) { .pthwk-overlay { padding: 0; } .pthwk-panel { width: 100%; height: 100%; border-radius: 0; } }
 .pthwk-panel-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -344,3 +339,5 @@
 .pthwk-picker .pthwk-auto.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
 
 .pthwk-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }
+
+.pthwk-panel .pthwk-insert:disabled { opacity: .4; cursor: default; }

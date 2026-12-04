@@ -8,6 +8,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
 
+### Changed
+- Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
+
 ### Fixed
 - Consistent spacing around galleries, collages and stacked images.
 - Development logging, debug files and debug commands are no longer part of the plugin.

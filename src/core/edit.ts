@@ -158,6 +158,17 @@ export function fitLayoutShape(text: string, aspect: number, defaultHeight: numb
   return setHeaderAspect(height, aspect) + (nl === -1 ? "" : text.slice(nl));
 }
 
+/**
+ * Undo a fit: drop the collage's kept shape (`pw:aspect`) so a layout picked by hand goes back to its
+ * designed shape. Height and the other settings stay. An Auto collage is left alone.
+ */
+export function useLayoutShape(text: string): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  if (!/\[!collage-[a-z0-9_-]+(?:\|[^\]]*)?\]/i.test(header)) return text;
+  return setHeaderAspect(header, null) + (nl === -1 ? "" : text.slice(nl));
+}
+
 const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;
 
 /**

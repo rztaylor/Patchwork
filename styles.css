@@ -175,8 +175,12 @@
 .pthwk-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
 .pthwk-convert-btn .pthwk-type-icon { width: 16px; height: 16px; }
 /* Editor: "Fit to pictures" under the collage's Height slider */
-.pthwk-fit-row { margin: 2px 0 4px; }
+.pthwk-fit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
 .pthwk-fit-btn { display: inline-flex; align-items: center; gap: 6px; }
+/* The fitted state reads as a status, not a control; its undo sits beside it. */
+.pthwk-fit-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.pthwk-fit-state .pthwk-fit-icon { color: var(--color-green); }
+.pthwk-fit-undo { font-size: var(--font-ui-small); }
 .pthwk-fit-icon { display: inline-flex; }
 .pthwk-fit-icon svg { width: 16px; height: 16px; }
 .pthwk-schematic { display: flex; flex-direction: column; gap: 8px; }

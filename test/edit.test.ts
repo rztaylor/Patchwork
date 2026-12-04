@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape,
+  appendEmbed, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -238,6 +238,16 @@ test("fitLayoutShape keeps the shape and shows it at height 1", () => {
   assert.equal(fitLayoutShape(b, 1.5, 1.2), "> [!collage-3b|pw:gap=2 pw:height=1 pw:aspect=1.5] Trip\n> ![[a.jpg]]");
   // A shape kept from Auto is replaced.
   assert.equal(fitLayoutShape("> [!collage-2a|pw:aspect=2]", 0.9, 1), "> [!collage-2a|pw:aspect=0.9]");
+});
+
+test("useLayoutShape drops the kept shape and keeps the settings", () => {
+  const b = "> [!collage-3b|pw:gap=2 pw:height=1.2 pw:aspect=0.9] Trip\n> ![[a.jpg]]";
+  assert.equal(useLayoutShape(b), "> [!collage-3b|pw:gap=2 pw:height=1.2] Trip\n> ![[a.jpg]]");
+  assert.equal(useLayoutShape("> [!collage-2a|pw:aspect=2]"), "> [!collage-2a]");
+  assert.equal(useLayoutShape("> [!collage-2a]\n> ![[a.jpg]]"), "> [!collage-2a]\n> ![[a.jpg]]");
+  // Auto keeps its locked shape (that is not a fit), and a gallery has no header.
+  assert.equal(useLayoutShape("> [!collage|pw:aspect=1.2]"), "> [!collage|pw:aspect=1.2]");
+  assert.equal(useLayoutShape("![[a.jpg]]\n![[b.jpg]]"), "![[a.jpg]]\n![[b.jpg]]");
 });
 
 test("fitLayoutShape leaves Auto collages and other text alone", () => {

@@ -5,12 +5,12 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySea
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { bestAspect, cellAspects, collageAspect, parseAspect, resolveTemplate, type Template } from "../core/templates";
+import { bestAspect, cellAspects, collageAspect, layoutFit, parseAspect, resolveTemplate, type Template } from "../core/templates";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
@@ -330,17 +330,32 @@ export class EditPanel {
       onReset: () => this.edit((t) => withOverride(t, "height", null)),
     });
     if (!chosen || !base) return;
+    // Fit sets the layout's shape; Height then scales whatever shape it has, as it does for Auto.
     const fit = bestAspect(aspects, chosen).aspect;
-    const shown = base / (own ?? defaultHeight);
-    const fitted = Math.abs(shown / fit - 1) < 1e-3;
-    const btn = parent.createDiv({ cls: "pthwk-fit-row" }).createEl("button", { cls: "pthwk-fit-btn" });
-    setIcon(btn.createSpan({ cls: "pthwk-fit-icon" }), "scan");
-    btn.createSpan({ text: "Fit to pictures" });
-    btn.disabled = fitted || this.saving;
-    btn.title = fitted
-      ? "This layout already has the shape that crops these pictures least"
-      : "Give this layout the shape that crops these pictures least (height goes back to 1)";
-    btn.addEventListener("click", () => this.edit((t) => fitLayoutShape(t, fit, defaultHeight)));
+    const kept = b.overrides.aspect;
+    const state = layoutFit(kept, parseAspect(chosen.aspect) ?? base, fit);
+    const row = parent.createDiv({ cls: "pthwk-fit-row" });
+    if (state === "fitted") {
+      const status = row.createSpan({ cls: "pthwk-fit-state" });
+      setIcon(status.createSpan({ cls: "pthwk-fit-icon" }), "check");
+      status.createSpan({ text: "Fitted to pictures" });
+      status.title = "This layout has the shape that crops these pictures least. Height adjusts from this shape.";
+    } else {
+      const btn = row.createEl("button", { cls: "pthwk-fit-btn" });
+      setIcon(btn.createSpan({ cls: "pthwk-fit-icon" }), "scan");
+      btn.createSpan({ text: "Fit to pictures" });
+      btn.disabled = state === "best" || this.saving;
+      btn.title = state === "best"
+        ? "This layout's own shape already crops these pictures least"
+        : "Give this layout the shape that crops these pictures least (height goes back to 1)";
+      btn.addEventListener("click", () => this.edit((t) => fitLayoutShape(t, fit, defaultHeight)));
+    }
+    if (kept !== undefined) {
+      const back = row.createEl("button", { cls: "pthwk-fit-undo", text: "Use layout's shape" });
+      back.disabled = this.saving;
+      back.title = "Go back to the shape this layout was designed with (height stays as it is)";
+      back.addEventListener("click", () => this.edit(useLayoutShape));
+    }
   }
 
   /**

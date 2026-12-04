@@ -10,7 +10,7 @@ import { isImageFile } from "../core/files";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { bestAspect, cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
+import { bestAspect, cellAspects, collageAspect, parseAspect, resolveTemplate, type Template } from "../core/templates";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
@@ -318,7 +318,9 @@ export class EditPanel {
     // While dragging only the preview changes; letting go writes the note (one undo step).
     const preview = (v: number) => {
       const grid = this.body.querySelector<HTMLElement>(".pthwk-schematic-grid");
-      if (grid && base) grid.style.aspectRatio = String(base / v);
+      if (!grid || !base) return;
+      grid.style.aspectRatio = String(base / v);
+      grid.style.setProperty("--pthwk-shape", String(base / v));
     };
     settingSlider(parent, {
       label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
@@ -941,6 +943,8 @@ export class EditPanel {
     // Same shape the page uses: Auto's chosen shape, or the template's own.
     const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
     grid.style.aspectRatio = shape ? String(shape) : t.aspect;
+    // The CSS scales the preview down to fit the room it has; it needs the shape as a number.
+    grid.style.setProperty("--pthwk-shape", String(shape ?? parseAspect(t.aspect)));
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");

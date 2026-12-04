@@ -181,7 +181,11 @@
 .pthwk-fit-icon svg { width: 16px; height: 16px; }
 .pthwk-schematic { display: flex; flex-direction: column; gap: 8px; }
 .pthwk-schematic.is-strip { flex-direction: row; flex-wrap: wrap; }
-.pthwk-schematic-grid { display: grid; gap: 6px; width: min(100%, 640px); margin: 0 auto; }
+.pthwk-schematic-grid { display: grid; gap: 6px; margin: 0 auto;
+  /* Scaled to fit, centred: never wider than the column or 640px, nor taller than the room it has
+     (half the screen in the one-column layout, where the slider sits below it and should not jump). */
+  --pthwk-preview-room: 50vh;
+  width: min(100%, 640px, calc(var(--pthwk-preview-room) * var(--pthwk-shape, 1.5))); }
 .pthwk-slot {
   position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-s);
   background: var(--background-modifier-border); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -214,11 +218,11 @@
 }
 .pthwk-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pthwk-panel-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-panel { container-type: inline-size; }
+.pthwk-panel { container: pthwk-panel / inline-size; }
 .pthwk-panel-main h4 { margin: 14px 0 8px; }
 .pthwk-panel-main .pthwk-picker { margin-top: 0; }
 .pthwk-panel-main.has-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-@container (max-width: 720px) { .pthwk-panel-main.has-side { display: block; } .pthwk-panel-main.has-side > .pthwk-col + .pthwk-col { margin-top: 12px; } }
+@container pthwk-panel (max-width: 720px) { .pthwk-panel-main.has-side { display: block; } .pthwk-panel-main.has-side > .pthwk-col + .pthwk-col { margin-top: 12px; } }
 
 /* Image tray in the editor dialog */
 .pthwk-tray-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -314,13 +318,11 @@
 
 /* Editor: the dialog itself does not scroll, only the image picker does (wide layout). The layout
    choices are a compact single row so the picker gets the room. */
-@container (min-width: 721px) {
+@container pthwk-panel (min-width: 721px) {
   .pthwk-panel-main.has-side { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
   .pthwk-panel-main.has-side > .pthwk-col { display: flex; flex-direction: column; min-height: 0; }
   .pthwk-panel-main.has-side > .pthwk-col > * { flex: 0 0 auto; }
   .pthwk-panel-main.has-side > .pthwk-col > .pthwk-tray-grid { flex: 1 1 0; min-height: 0; max-height: none; }
-  /* Only if the collage preview itself is taller than the dialog does the left side scroll. */
-  .pthwk-panel-main.has-side > .pthwk-col:first-child { overflow-y: auto; }
 }
 .pthwk-panel-main .pthwk-picker { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
 .pthwk-panel-main .pthwk-tile { width: 64px; padding: 4px; flex: 0 0 auto; }
@@ -328,11 +330,16 @@
 
 /* Editor, wide layout: one scroller per list. The left column never scrolls itself: the extra images
    take the remaining height and scroll in their own box (a gallery preview scrolls inside itself). */
-@container (min-width: 721px) {
+@container pthwk-panel (min-width: 721px) {
   .pthwk-panel-main.has-side > .pthwk-col:first-child { overflow: hidden; }
   .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-schematic:not(.pthwk-gallery-preview) { flex: 1 1 0; min-height: 0; }
   .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-gallery-preview { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   .pthwk-panel-main.has-side .pthwk-schematic > .pthwk-schematic-grid { flex: 0 0 auto; }
+  /* The collage preview fits the column's height: all of it, or 60% when the extra images (past the
+     ninth) are listed below it, so their warning and at least a row of them stay in view. */
+  .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-schematic:not(.pthwk-gallery-preview) { container-type: size; }
+  .pthwk-panel-main.has-side .pthwk-schematic > .pthwk-schematic-grid { --pthwk-preview-room: 100cqh; }
+  .pthwk-panel-main.has-side .pthwk-schematic:has(> .pthwk-schematic-extra) > .pthwk-schematic-grid { --pthwk-preview-room: 60cqh; }
   .pthwk-panel-main.has-side .pthwk-schematic-extra { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .pthwk-panel-main.has-side .pthwk-schematic-extra .pthwk-schematic.is-strip { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
 }
@@ -345,7 +352,7 @@
 .pthwk-actions-divider { align-self: stretch; width: 1px; margin: 4px; background: var(--background-modifier-border); }
 .pthwk-panel-actions .pthwk-remove-btn { color: var(--text-error); }
 .pthwk-panel-actions .pthwk-caption { flex: 1 1 100%; }
-@container (max-width: 600px) {
+@container pthwk-panel (max-width: 600px) {
   .pthwk-panel-footer { flex-wrap: wrap; }
   .pthwk-panel-footer .pthwk-panel-actions { flex-basis: 100%; }
   .pthwk-footer-block { flex: 1; flex-direction: row; padding-left: 0; border-left: 0; }

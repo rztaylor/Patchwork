@@ -16,6 +16,7 @@ const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 interface Entry { src: string; caption?: string }
 
 let open: Lightbox | null = null;
+let labelCount = 0;
 let enabled: () => boolean = () => true;
 
 /** Let the plugin switch the lightbox off (setting) without removing the click handler. */
@@ -107,7 +108,12 @@ class Lightbox {
     this.root.tabIndex = -1;
     this.root.setAttribute("role", "dialog");
     this.root.setAttribute("aria-modal", "true");
-    this.root.setAttribute("aria-label", "Image viewer");
+    // Named through a hidden label, not aria-label: Obsidian shows a hover tooltip for every
+    // aria-label, and one for the whole screen stayed behind after the viewer closed (PAT-60).
+    const label = el("span", "pthwk-sr-only");
+    label.id = `pthwk-lb-label-${++labelCount}`;
+    label.textContent = "Image viewer";
+    this.root.setAttribute("aria-labelledby", label.id);
     this.stage = el("div", "pthwk-lb-stage");
     this.img = el("img", "pthwk-lb-img") as HTMLImageElement;
     this.img.draggable = false;
@@ -120,7 +126,7 @@ class Lightbox {
     this.captionEl = el("div", "pthwk-lb-caption");
     this.captionText = el("span", "pthwk-lb-caption-text");
     this.captionEl.appendChild(this.captionText);
-    this.root.append(this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
+    this.root.append(label, this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
 
     this.root.addEventListener("wheel", this.onWheel, { passive: false });
     this.root.addEventListener("click", this.onBackgroundClick);
@@ -142,9 +148,22 @@ class Lightbox {
     if (!this.root.isConnected) return;
     this.doc.removeEventListener("keydown", this.onKey, true);
     this.doc.defaultView?.removeEventListener("resize", this.onResize);
+    this.leaveHover();
     this.root.remove();
     (this.previousFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
     this.onClose();
+  }
+
+  /**
+   * A removed element gets no pointerout, so a tooltip Obsidian is showing for a button under the
+   * pointer (Close, say, when Escape closes the viewer) would stay on screen. Say the pointer left.
+   */
+  private leaveHover(): void {
+    const hovered = this.root.querySelectorAll(":hover");
+    const under = hovered[hovered.length - 1];
+    const Pointer = this.doc.defaultView?.PointerEvent;
+    if (!under || !Pointer) return;
+    under.dispatchEvent(new Pointer("pointerout", { bubbles: true, pointerType: "mouse", isPrimary: true }));
   }
 
   // --- navigation -------------------------------------------------------------------------

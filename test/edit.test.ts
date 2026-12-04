@@ -226,7 +226,7 @@ test("withOverride sets and clears one setting on the collage header only", () =
   assert.equal(withOverride(b, "height", 1.3), "> [!collage-3b|pw:gap=2 pw:height=1.3] Trip\n> ![[a.jpg]]\n> ![[b.jpg]]");
   assert.equal(withOverride(withOverride(b, "height", 1.3), "height", null), b);
   assert.equal(withOverride("> [!collage]\n> ![[a.jpg]]", "height", 0.8), "> [!collage|pw:height=0.8]\n> ![[a.jpg]]");
-  assert.equal(withOverride("> [!collage]", "height", 9), "> [!collage|pw:height=2]"); // clamped to the range
+  assert.equal(withOverride("> [!collage]", "height", 9), "> [!collage|pw:height=1.5]"); // clamped to the range
   assert.equal(withOverride("![[a.jpg]]\n![[b.jpg]]", "height", 1.2), "![[a.jpg]]\n![[b.jpg]]"); // a gallery has no header
 });
 

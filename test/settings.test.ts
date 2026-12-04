@@ -20,6 +20,7 @@ test("numbers are clamped to their range and rounded to their step", () => {
   assert.equal(sanitizeSettings({ maxPerRow: 9999 }).maxPerRow, SETTING_RANGES.maxPerRow[1]);
   assert.equal(sanitizeSettings({ maxPerRow: 0 }).maxPerRow, SETTING_RANGES.maxPerRow[0]);
   assert.equal(sanitizeSettings({ collageHeight: 1.34 }).collageHeight, 1.3);
+  assert.equal(sanitizeSettings({ collageHeight: 2 }).collageHeight, 1.5); // older settings allowed up to 2
   assert.equal(sanitizeSettings({ maxPerRow: 3.6 }).maxPerRow, 4);
   assert.equal(sanitizeSettings({ gap: -5 }).gap, 0);
 });

@@ -395,9 +395,9 @@ export class EditPanel {
     head.className = "pthwk-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
     this.el.setAttribute("aria-label", this.draft ? name : "Edit images");
-    // The badge's icon and word carry the type; its tint only supports them.
+    // The badge's icon and word carry the type; its tint only supports them. A new block is told apart by its
+    // Insert and Cancel buttons, so the title needs no "New" or "Edit".
     const title = head.createDiv({ cls: "pthwk-panel-title" });
-    title.createSpan({ text: this.draft ? "New" : "Edit" });
     const badge = title.createSpan({ cls: `pthwk-type-badge is-${b.kind}` });
     appendTypeIcon(badge, b.kind);
     badge.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });

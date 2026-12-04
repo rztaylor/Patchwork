@@ -24,6 +24,12 @@
 > ![[peru-lagoon.jpg]]
 > ![[cuba-capitolio.jpg]]
 
+## 2e: Panorama over one
+
+> [!collage-2e]
+> ![[china-forbidden-panorama.jpg]]
+> ![[peru-lagoon.jpg]]
+
 ## 3a: Three in a row
 
 > [!collage-3a]
@@ -59,6 +65,20 @@
 > ![[china-forbidden-panorama.jpg]]
 > ![[sa-zebras.jpg]]
 
+## 3f: Panorama over two
+
+> [!collage-3f]
+> ![[china-forbidden-panorama.jpg]]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+
+## 3g: Portrait, landscape, portrait
+
+> [!collage-3g]
+> ![[cuba-capitolio.jpg]]
+> ![[peru-lagoon.jpg]]
+> ![[peru-silencio.jpg]]
+
 ## 4a: Two by two
 
 > [!collage-4a]
@@ -90,6 +110,22 @@
 > ![[sa-zebras.jpg]]
 > ![[peru-silencio.jpg]]
 > ![[cuba-car-square.jpg]]
+
+## 4e: Panorama over three
+
+> [!collage-4e]
+> ![[china-forbidden-panorama.jpg]]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+
+## 4f: Three over panorama
+
+> [!collage-4f]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[peru-oasis-panorama.jpg]]
 
 ## 5a: Two over three
 
@@ -144,6 +180,15 @@
 > ![[cuba-car-square.jpg]]
 > ![[sa-elephants.jpg]]
 > ![[china-moon-gate.jpg]]
+
+## 5g: Two, panorama, two
+
+> [!collage-5g]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-forbidden-panorama.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[cuba-car.jpg]]
 
 ## 6a: Three by two
 
@@ -250,6 +295,28 @@
 > ![[peru-lagoon.jpg]]
 > ![[cuba-capitolio.jpg]]
 
+## 7f: Two, three, two
+
+> [!collage-7f]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[cuba-car.jpg]]
+> ![[sa-river.jpg]]
+> ![[peru-cloister.jpg]]
+> ![[china-lanterns.jpg]]
+
+## 7g: Three, panorama, three
+
+> [!collage-7g]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[china-forbidden-panorama.jpg]]
+> ![[cuba-car.jpg]]
+> ![[sa-river.jpg]]
+> ![[peru-cloister.jpg]]
+
 ## 8a: Four by two
 
 > [!collage-8a]
@@ -308,6 +375,18 @@
 > ![[peru-lagoon.jpg]]
 > ![[cuba-capitolio.jpg]]
 > ![[china-forbidden-panorama.jpg]]
+> ![[sa-zebras.jpg]]
+
+## 8f: Two, four, two
+
+> [!collage-8f]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[cuba-car.jpg]]
+> ![[sa-river.jpg]]
+> ![[peru-cloister.jpg]]
+> ![[china-lanterns.jpg]]
 > ![[sa-zebras.jpg]]
 
 ## 9a: Three by three
@@ -374,3 +453,16 @@
 > ![[sa-zebras.jpg]]
 > ![[peru-silencio.jpg]]
 > ![[cuba-car-square.jpg]]
+
+## 9f: Two, five, two
+
+> [!collage-9f]
+> ![[peru-lagoon.jpg]]
+> ![[sa-elephants.jpg]]
+> ![[china-pagoda.jpg]]
+> ![[cuba-car.jpg]]
+> ![[sa-river.jpg]]
+> ![[peru-cloister.jpg]]
+> ![[china-lanterns.jpg]]
+> ![[sa-zebras.jpg]]
+> ![[peru-oasis-trees.jpg]]

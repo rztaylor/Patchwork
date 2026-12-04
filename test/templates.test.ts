@@ -13,13 +13,57 @@ const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < e
 
 test("default templates are all valid", () => {
   assert.deepEqual(errors, []);
-  assert.equal(defaults.length, 39);
+  assert.equal(defaults.length, 49);
 });
 
-test("default set has 3 to 6 templates for every count from 2 to 9", () => {
+test("default set has 5 to 7 templates for every count from 2 to 9", () => {
   for (let n = 2; n <= 9; n++) {
     const k = defaults.filter((t) => t.count === n).length;
-    assert.ok(k >= 3 && k <= 6, `count ${n} has ${k}`);
+    assert.ok(k >= 5 && k <= 7, `count ${n} has ${k}`);
+  }
+});
+
+test("released layout names are all still there: a name is never renamed or removed", () => {
+  // Notes store these names. Add new layouts with the next free letter; never edit this list.
+  const released = [
+    "2a", "2b", "2c", "2d", "2e",
+    "3a", "3b", "3c", "3d", "3e", "3f", "3g",
+    "4a", "4b", "4c", "4d", "4e", "4f",
+    "5a", "5b", "5c", "5d", "5e", "5f", "5g",
+    "6a", "6b", "6c", "6d", "6e",
+    "7a", "7b", "7c", "7d", "7e", "7f", "7g",
+    "8a", "8b", "8c", "8d", "8e", "8f",
+    "9a", "9b", "9c", "9d", "9e", "9f",
+  ];
+  const ids = new Set(defaults.map((t) => t.id));
+  for (const id of released) assert.ok(ids.has(id), `${id} is missing`);
+  for (const t of defaults) assert.equal(t.id, `${t.count}${t.id.slice(1)}`, `${t.id}: name starts with its count`);
+});
+
+test("evened layouts: every cell has the same shape, so matching pictures are not cropped", () => {
+  for (const id of ["5a", "5b", "7a", "7c", "8c", "8e", "9c", "9e"]) {
+    const c = cellAspects(get(id));
+    for (const a of c) near(a, c[0], 1e-9);
+    assert.ok(pickBestAdaptive(Array(get(id).count).fill(c[0]), [get(id)])!.loss < 1e-9, id);
+  }
+});
+
+test("Auto: a panorama followed by 2 to 4 landscapes keeps the panorama uncropped", () => {
+  for (const n of [2, 3, 4]) {
+    const imgs = [3, ...Array(n).fill(1.5)];
+    const r = resolveTemplate(null, imgs, defaults);
+    const c = cellAspects(r.template!, r.aspect!);
+    near(cropLoss(imgs[0], c[0]), 0, 1e-3);
+    assert.ok(r.template!.count === n + 1, `${n}: ${r.template!.id}`);
+  }
+});
+
+test("band layouts fit 7 to 9 matching landscapes with no crop", () => {
+  for (const id of ["7f", "8f", "9f", "7g"]) {
+    const t = get(id);
+    const imgs = Array(t.count).fill(1.5);
+    if (id === "7g") imgs[3] = 3; // three, panorama, three
+    assert.ok(bestAspect(imgs, t).loss < 1e-3, id);
   }
 });
 

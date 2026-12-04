@@ -133,8 +133,14 @@ Templates are plain data (JSON), one per layout. Rendering is CSS Grid.
 
 - `areas` is a `grid-template-areas` description. Letters a to i map to images 1 to 9 in order.
 - The block is rendered at the full available width with the fixed `aspect` ratio. Each cell uses `object-fit: cover` with the image's focus point.
-- Ship 3 to 6 templates for each count from 2 to 9 (39 in the current draft). Include, for example: 2 side by side, 2 stacked, 2 uneven; 3 in a row, 1 large plus 2 small (left, right, top, bottom); 4 as 2x2, 1 large plus 3; 5 as 2+3, 3+2, 1 large plus 4; 6 as 3x2, 2x3, 1 large plus 5; 7, 8, 9 as grids and featured variants. For 5 or more images, offer several layouts with two or more large images (for example two large over three small, three large over six small), not only one large image plus small ones.
-- The default set is reviewed by the user as a generated contact sheet of thumbnails (after the scaffold, and again once rendering exists), then adjusted.
+- The built-in set is 49 templates, 5 to 7 for each count from 2 to 9 (settled 2026-12-04, PAT-18): grids, one large plus small, two or three large plus small, and:
+  - panorama layouts, one full-width cell above, below or between rows: 2e, 3f, 4e, 4f, 5g, 7g;
+  - band layouts, a row of smaller cells between two rows of two: 7f (2-3-2), 8f (2-4-2), 9f (2-5-2);
+  - 3g portrait, landscape, portrait.
+- Rows of different counts get row heights that give every cell the same shape (5a, 5b, 7a, 7c, 8c, 8e, 9c, 9e), so pictures of one shape fill them without cropping once Auto fits the overall shape.
+- Pictures of one orientation, or a panorama with landscapes, fit with little or no crop: Auto reshapes the collage. Mixed portraits and landscapes crop whatever the layout, because the order of the pictures decides the fit; the README points them to galleries. Names carry no orientation for the same reason.
+- Template names are `<count><letter>`. A released name is never renamed, removed or reused for a different layout, because notes store it; a new layout takes the next free letter for its count. `test/templates.test.ts` holds the released list.
+- `scripts/contact-sheet.mjs` generates, from `src/templates/default.json`, the review page `docs/dev/specs/template-contact-sheet.html` and one square sheet per count, `docs/media/layouts-2.svg` to `layouts-9.svg`, shown in the README. Rerun it whenever the set changes.
 - Template files can be added by the user: a folder of JSON files in the plugin's data directory, plus export/import in settings. Invalid templates are dropped with a console warning, never crash.
 - Template ids are the callout type: `[!collage-3b]`. A plain `[!collage]` means auto.
 
@@ -285,4 +291,4 @@ v2 candidates: adjustable dividers, `span`, reorder-to-minimise-crop.
 - **Obsidian internals change.** A forum thread reports an older image-grid CSS snippet broke when Obsidian changed how images are wrapped. Prefer public APIs, keep DOM assumptions few and isolated, and add a visual regression test notes file.
 - **Auto-gallery surprises.** Any consecutive images now change appearance for the whole vault. Provide the global toggle, the blank-line opt-out, `pw:solo`, and per-note `patchwork: false`.
 - **Prior art.** AutoGallery (GPL-3.0, row layouts, caption parameters), Figure Layouts, Image Rows and Wraps, Drag Image Auto Arrange, Photo Row Layout, Image Grid, Simple Gallery. Borrow ideas, do not copy code. Do not fork GPL code.
-- **Open:** the exact default template set (to be reviewed from the contact sheet); whether to auto-gallery images on the same line (setting, default off).
+- **Open:** whether to auto-gallery images on the same line (setting, default off).

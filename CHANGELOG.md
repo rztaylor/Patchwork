@@ -5,15 +5,17 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
-- Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
+- Justified auto-galleries, 49 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
 - Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
 - The editor dialog has a Height slider for a collage, and a Fit to pictures button that gives a layout picked by hand the shape that crops its pictures least, as Auto does. Height then adjusts from the fitted shape; the editor shows when a layout is fitted, and "Use layout's shape" returns it to its designed shape.
 - A Shape menu in the editor for gallery images: keep the picture's own shape, or crop it to square, 4:3, 3:2, 16:9, 3:4 or 2:3. A gallery image with a shape can be positioned.
 - In the editor, a gallery picture or tray image dragged into a gallery lands between pictures, with a bar showing where before you let go. A tray image is inserted there instead of replacing a picture. Collages still swap and replace, and the cell a drop will land on is now outlined (the outline was hidden behind the picture).
+- Collage layouts with a panorama (2e, 3f, 4e, 4f, 5g, 7g), band layouts of two, a row of smaller pictures, then two (7f, 8f, 9f), and portrait, landscape, portrait (3g). The README shows every layout.
 - Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
 
 ### Changed
+- Collage layouts 5a, 5b, 7a, 7c, 8c, 8e, 9c and 9e have row heights that give every cell the same shape, so pictures of one shape are not cropped. Notes that name them keep working.
 - The lightbox caption sits on the bottom edge of the picture, as wide as the picture, instead of at the bottom of the screen, and hides while you zoom in.
 - A collage's height now runs from 0.5 to 1.5, so the default 1 sits mid-slider. A taller value from an earlier version is shown as 1.5.
 - The editor dialog shows whether you are editing a collage or a gallery, with an icon and a tinted badge in its header, and the convert button shows the icon of the type it converts to.

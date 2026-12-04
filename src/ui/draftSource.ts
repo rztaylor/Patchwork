@@ -1,12 +1,12 @@
-// A new collage in the editor dialog. The note and the vault are untouched until insert(): changes
+// A new collage or gallery in the editor dialog. The note and the vault are untouched until insert(): changes
 // go to a draft with its own undo history, and images from outside the vault are held in memory.
 import { App, Editor, MarkdownView, Notice, TFile } from "obsidian";
 import { buildCollageBlock, padBlock } from "../core/collage";
-import { newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
+import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
 import { nameForNewImage } from "../core/files";
 import { headerOverrides } from "../core/overrides";
 import { findEmbedSpans, parseCalloutType, type EmbedSpan } from "../core/params";
-import { placeCollage, selectedEmbeds, widenToCollages } from "../core/selection";
+import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
 import { embedFile, fileLink, type Block, type PanelSource } from "./panelSource";
 
@@ -25,7 +25,7 @@ export class DraftSource implements PanelSource {
   private sources: Placed[] = [];
   private selection = "";
 
-  constructor(private app: App, private editor: Editor, private view: MarkdownView) {
+  constructor(private app: App, private editor: Editor, private view: MarkdownView, kind: Block["kind"]) {
     this.doc = view.containerEl.ownerDocument;
     this.file = view.file;
     const embeds: string[] = [];
@@ -40,7 +40,7 @@ export class DraftSource implements PanelSource {
         if (file) embeds.push(e.text);
       }
     }
-    this.draft = newHistory(buildCollageBlock(null, embeds));
+    this.draft = newHistory(kind === "collage" ? buildCollageBlock(null, embeds) : embeds.length ? buildGalleryBlock(embeds) : EMPTY_GALLERY);
   }
 
   /** The selected range, widened to whole collages where it touches one. */
@@ -55,12 +55,15 @@ export class DraftSource implements PanelSource {
     };
   }
 
+  pageWidth(): number { return Math.floor(this.view.contentEl.querySelector(".cm-content")?.clientWidth ?? 0); }
+
   read(): Block {
     const text = this.draft.present;
-    const header = text.split("\n")[0];
+    const kind = draftKind(text);
+    const header = kind === "collage" ? text.split("\n")[0] : "";
     const type = /\[!([A-Za-z0-9_-]+)/.exec(header);
     return {
-      kind: "collage",
+      kind,
       text,
       templateId: (type && parseCalloutType(type[1])?.templateId) || null,
       spans: findEmbedSpans(text),
@@ -107,12 +110,12 @@ export class DraftSource implements PanelSource {
   }
 
   /**
-   * Save the waiting images and write the collage into the note, as one editor change. Returns false,
+   * Save the waiting images and write the block into the note, as one editor change. Returns false,
    * leaving the note and the vault as they were, if that could not be done.
    */
   async insert(stillOpen: () => boolean): Promise<boolean> {
     const sourcePath = this.sourcePath();
-    const { text, spans } = this.read();
+    const { kind, text, spans } = this.read();
     const created: TFile[] = [];
     const links = new Map<string, string>();
     try {
@@ -131,24 +134,29 @@ export class DraftSource implements PanelSource {
     }
     if (!stillOpen()) {
       await discardImages(this.app, created);
-      new Notice("The collage was not inserted: its note was closed.");
+      new Notice(`The ${kind} was not inserted: its note was closed.`);
       return false;
     }
-    this.write(resolvePending(text, links), spans);
+    const block = resolvePending(text, links);
+    this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
     return true;
   }
 
   private write(block: string, spans: EmbedSpan[]): void {
     const editor = this.editor;
     let { from, to } = this.selectionRange();
-    // The selected images that are in the collage move into it. If the selection is no longer what it
+    // The selected images that are in the new block move into it. If the selection is no longer what it
     // was (the note changed under us), none do and nothing is taken out of the note.
     const unchanged = !!editor.getSelection() && editor.getRange(from, to) === this.selection;
     const used = unchanged
       ? usedSources(this.sources, spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })))
       : new Set<number>();
-    // With none of the selected images used, leave the selection alone and add the block below it.
-    if (!used.size && editor.getSelection()) from = to = { line: to.line, ch: editor.getLine(to.line).length };
+    // With none of the selected images used, leave the selection alone and add the block below it. A
+    // bare insert must also not cut a collage, link, code block or frontmatter in two.
+    if (!used.size) {
+      const at = editor.getSelection() ? { line: to.line, ch: editor.getLine(to.line).length } : from;
+      from = to = safeInsertPosition(editor.getValue().split("\n"), at);
+    }
     const selection = editor.getRange(from, to);
     const before = editor.getLine(from.line).slice(0, from.ch);
     const after = editor.getLine(to.line).slice(to.ch);

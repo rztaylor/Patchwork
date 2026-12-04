@@ -1,9 +1,32 @@
-// A new collage before it is inserted: its text, its own undo history, and the stand-ins for images
+// A new collage or gallery before it is inserted: its text, its own undo history, and the stand-ins for images
 // that are not in the vault yet. Pure, no DOM or Obsidian imports.
+import { buildCollageBlock, ensureEmbed } from "./collage.ts";
+import { collageToGallery, galleryToCollage, setEmbedParam } from "./edit.ts";
 import { findEmbedSpans } from "./params.ts";
 
 /** A collage with no images. The text helpers in edit.ts build on it. */
 export const EMPTY_COLLAGE = "> [!collage]";
+
+/** A gallery with no images. */
+export const EMPTY_GALLERY = "";
+
+export function draftKind(text: string): "collage" | "gallery" {
+  return /^\s*>/.test(text) ? "collage" : "gallery";
+}
+
+/**
+ * The block for a new gallery: one embed per line, so it is a gallery with either same-line setting.
+ * pw:solo is dropped, as it would keep that image out of the gallery it was just put into.
+ */
+export function buildGalleryBlock(embeds: string[]): string {
+  return embeds.map((e) => setEmbedParam(ensureEmbed(e), "solo", null)).join("\n");
+}
+
+/** A draft as the other kind of block. Unlike a block in a note, it may have no images yet. */
+export function convertDraft(text: string): string {
+  if (draftKind(text) === "gallery") return text ? galleryToCollage(text) : buildCollageBlock(null, []);
+  return collageToGallery(text) ?? EMPTY_GALLERY;
+}
 
 export interface History {
   readonly past: readonly string[];

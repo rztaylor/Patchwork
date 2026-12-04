@@ -165,12 +165,15 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Opens only for images inside our galleries and collages. It replaces Obsidian's built-in in-place image zoom for those images (which has no next/previous); other images keep Obsidian's behaviour. Images wrapped in links are left alone.
 - In Live Preview a click opens the lightbox, so each auto-gallery has a small `</>` button (shown on hover, always on touch) that reveals the source for editing.
 
-### 6.2 Insert collage command
-- Command palette: "Insert collage". It opens the editor dialog (6.3) on a new, empty draft; there is no separate insert window.
-- Nothing is written to the note or the vault until Insert. The footer is Cancel and Insert, and Insert needs 2 images. Insert writes one collage block at the cursor, as one undo step.
-- The image count comes from the images added, and the layout strip follows it; a layout can only be chosen once there are 2. A click in the image tray adds an image, or replaces the selected one. Any image can be removed, down to none. Split here and Convert are not offered.
+### 6.2 Insert collage and Insert gallery commands
+- Command palette: "Insert collage" and "Insert gallery". Each opens the editor dialog (6.3) on a new, empty draft of that kind; there is no separate insert window.
+- Nothing is written to the note or the vault until Insert. The footer is Cancel and Insert, and Insert needs 2 images. Insert writes one block at the cursor, as one undo step.
+- The image count comes from the images added, and the layout strip follows it; a layout can only be chosen once there are 2. A gallery draft has no layout strip. A click in the image tray adds an image, or replaces the selected one. Any image can be removed, down to none. Split here is not offered. Convert switches the draft between collage and gallery, as an undo step of the draft.
+- A gallery is inserted as one image embed per line, with blank lines added where it would otherwise merge with neighbouring images, quotes or text. `pw:solo` is dropped from images put into it.
+- With galleries turned off in settings, Insert gallery (and converting a draft to a gallery) shows a notice saying so and does nothing else.
 - Images from the device, pasted or dropped are previewed from memory and copied into the attachment folder only on Insert. Undo and Redo (buttons and Cmd/Ctrl+Z) act on the draft only.
 - Cancel, Close, Escape or clicking outside discards the draft, asking first if it has images. The dialog covers the whole window and Obsidian's hotkeys are off while it is open. If its note stops being shown all the same, the draft is discarded with a notice.
+- If the cursor is inside a collage or other quote block, a table, an image link, a code block or the frontmatter, the new block goes after it (before a code block that never closes), so nothing is cut in two.
 - With a selection, the selected image embeds prefill the draft, keeping their captions and settings. On Insert, only those still in the collage move into it; all other selected content stays.
 - Works on mobile.
 
@@ -184,7 +187,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 **Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
-**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). For a block already in the note, every action is applied to the note immediately (a new collage works on a draft instead, 6.2), so clicking outside, Escape or Done just closes it. It also closes when its tab is closed or hidden, or shows another note:
+**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). For a block already in the note, every action is applied to the note immediately (a new collage or gallery works on a draft instead, 6.2), so clicking outside, Escape or Done just closes it. It also closes when its tab is closed or hidden, or shows another note:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
 - Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point (collages only), edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
@@ -192,7 +195,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Caption: a text field for the selected image, stored as the first text segment of the embed (`![[a.jpg|Caption|pw:focus=…]]`) and shown in the lightbox.
 - The image count is derived from the images: `+` adds a slot and `x` removes one, and the layout strip shows only templates for that count. This avoids count mismatches inside the editor. A collage needs at least 2 images.
 - Layout strip (collage): thumbnails of the templates for the current count, after an Auto tile of the same size, filled and ticked while Auto is on.
-- Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Images already used in the block are dimmed and ticked. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images are saved into the attachment folder at once (in a new collage, on Insert).
+- Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Images already used in the block are dimmed and ticked. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images are saved into the attachment folder at once (in a new draft, on Insert).
 - Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
 - Described above but not built yet, pending a decision: "open file" (PAT-41), "keep out of the gallery" (PAT-42), and the `+` target, drops between gallery images and the insertion marker (PAT-43).
 

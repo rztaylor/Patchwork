@@ -24,6 +24,8 @@ export interface PanelSource {
   /** The note element the dialog covers, or null to cover the whole window. */
   readonly cover: HTMLElement | null;
   readonly doc: Document;
+  /** Width of the note's text, for previewing gallery rows; 0 if it cannot be measured. */
+  pageWidth(): number;
   read(): Block | null;
   /** Rewrite the block's text as one undo step. */
   edit(fn: (text: string) => string): void;
@@ -108,6 +110,8 @@ export class NoteSource implements PanelSource {
   }
 
   read(): Block | null { return this.locate(); }
+
+  pageWidth(): number { return Math.floor(this.view.contentDOM.clientWidth); }
 
   edit(fn: (text: string) => string): void {
     const b = this.locate();

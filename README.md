@@ -20,7 +20,7 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
    ![[photo-03.jpg]]
    ```
 
-2. Or run the command **Insert collage**, add your images, choose a layout if you like, then press **Insert**.
+2. Or run the command **Insert gallery** or **Insert collage**, add your images (and choose a collage layout if you like), then press **Insert**.
 3. Click any image to open the lightbox.
 
 ## Galleries
@@ -48,12 +48,26 @@ Collages arrange your photos in a template layout. Your image files are never me
 
 ## Edit visually (Live Preview)
 
-Hover a gallery or collage and use the toolbar to open the editor. **Insert collage** opens the same editor on a new collage, and the note does not change until you press **Insert**.
+Hover a gallery or collage and use the toolbar to open the editor. **Insert gallery** and **Insert collage** open the same editor on a new block, and the note does not change until you press **Insert**.
 
 - Drag to swap or reorder; replace, remove or add images.
 - Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
 - Add captions. They appear only in the lightbox, not under gallery or collage images.
 - Change layout, or convert between gallery and collage.
+
+### Where a new block goes
+
+**Insert gallery** and **Insert collage** put the new block at the cursor, with blank lines to keep it apart from the text around it. They never cut something in two:
+
+| If the cursor is in | The new block goes |
+| --- | --- |
+| a collage, callout or quote | after the whole block |
+| a table | after the table |
+| an image link | at the end of that line |
+| a code block | after it (before it, if it is never closed) |
+| the note's properties (frontmatter) | after them |
+
+If you select image embeds first, they fill the new block. Those you keep move into it when you press **Insert**; other selected text and images stay in the note.
 
 <!-- TODO media: editor GIF (G3), screenshots S4 and S5. -->
 

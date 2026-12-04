@@ -1,8 +1,9 @@
-// The floating editor panel for one gallery or collage, or for a new collage. It never owns state about
+// The floating editor panel for one gallery or collage, or for a new one. It never owns state about
 // the block: every action rewrites the block's text through its source (the note, or a draft), and the
 // panel redraws from that text afterwards.
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySearch, setIcon } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
+import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
 import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
 import { isImageFile } from "../core/files";
@@ -26,10 +27,10 @@ export class EditPanel {
   private overlay: HTMLElement;
   private el: HTMLElement;
   private body: HTMLElement;
-  /** Set when editing a block in the note; null for a new collage. */
+  /** Set when editing a block in the note; null for a new one. */
   private note: NoteSource | null;
   private draft: DraftSource | null;
-  /** Keeps Obsidian's hotkeys away from the note while a new collage is open. */
+  /** Keeps Obsidian's hotkeys away from the note while a new block is open. */
   private scope: Scope | null = null;
   private confirm: Modal | null = null;
   private saving = false;
@@ -74,7 +75,6 @@ export class EditPanel {
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
-    this.el.setAttribute("aria-label", this.draft ? "New collage" : "Edit images");
     this.body = doc.createElement("div");
     this.body.className = "pthwk-panel-body";
     this.el.append(this.body);
@@ -105,18 +105,18 @@ export class EditPanel {
   /** Close if the note being edited is no longer the one on screen. */
   closeIfLeft(): void {
     if (this.closed || this.source.stillShown()) return;
-    if (this.draft && !this.saving && this.draft.read().spans.length) new Notice("The new collage was discarded: its note was closed.");
+    if (this.draft && !this.saving && this.draft.read().spans.length) new Notice(`The new ${this.draft.read().kind} was discarded: its note was closed.`);
     this.close();
   }
 
-  /** Close at the user's request: a new collage with images in it asks before it is thrown away. */
+  /** Close at the user's request: a new block with images in it asks before it is thrown away. */
   private requestClose(): void {
     if (!this.draft) { this.close(); return; }
     if (this.saving || this.confirm) return;
     if (!this.draft.read().spans.length) { this.close(); return; }
     const modal = new Modal(this.app);
     this.confirm = modal;
-    modal.titleEl.setText("Discard this collage?");
+    modal.titleEl.setText(`Discard this ${this.draft.read().kind}?`);
     modal.contentEl.createEl("p", { text: "It has not been inserted into the note." });
     const row = modal.contentEl.createDiv({ cls: "modal-button-container" });
     row.createEl("button", { text: "Keep editing" }).addEventListener("click", () => modal.close());
@@ -280,6 +280,13 @@ export class EditPanel {
    * would otherwise merge with a neighbouring quote or paragraph.
    */
   private convert(b: Block): void {
+    // A gallery would not display as one, so a draft is not turned into it (a block in the note still is).
+    if (this.draft && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
+    if (this.draft) {
+      this.edit(convertDraft);
+      this.selected = null;
+      return;
+    }
     const note = this.note;
     if (!note) return;
     const { prev, next } = note.neighbours();
@@ -385,7 +392,8 @@ export class EditPanel {
 
     const head = doc.createElement("div");
     head.className = "pthwk-panel-head";
-    const name = this.draft ? "New collage" : b.kind === "collage" ? "Edit collage" : "Edit gallery";
+    const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
+    this.el.setAttribute("aria-label", this.draft ? name : "Edit images");
     head.createDiv({ cls: "pthwk-panel-title", text: `${name} · ${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     const btn = (icon: string, label: string, fn: () => void) => {
       const x = head.createEl("button", { cls: "pthwk-tb-btn" });
@@ -444,7 +452,7 @@ export class EditPanel {
       // The divider and Remove wrap together on narrow screens.
       const end = row.createSpan({ cls: "pthwk-actions-end" });
       end.createSpan({ cls: "pthwk-actions-divider" });
-      textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : this.draft ? "Take out of this collage" : "Remove from this note (the file stays in your vault)",
+      textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : this.draft ? `Take out of this ${b.kind}` : "Remove from this note (the file stays in your vault)",
         () => this.remove(i), { disabled: tooFew, cls: "pthwk-remove-btn", parent: end });
       // Caption: saved when you press Enter or leave the field.
       const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
@@ -459,7 +467,7 @@ export class EditPanel {
       cap.addEventListener("change", saveCaption);
       cap.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? "Add one more image to insert the collage." : `Add at least ${MIN_IMAGES} images to make a collage.` });
+      actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
     } else {
       actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. Drag one onto another to " + (b.kind === "collage" ? "swap them." : "move it.") });
     }
@@ -483,7 +491,8 @@ export class EditPanel {
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
       }
     }
-    if (b.kind === "gallery") {
+    // A new gallery has nothing to say about layout.
+    if (b.kind === "gallery" && !this.draft) {
       side.createEl("h4", { text: "Layout" });
       side.createDiv({ cls: "pthwk-panel-hint", text: "Galleries arrange themselves. Convert to a collage to choose a layout." });
     }
@@ -493,6 +502,12 @@ export class EditPanel {
     footer.className = "pthwk-panel-footer";
     footer.append(actions);
     const block = footer.createDiv({ cls: "pthwk-footer-block" });
+    const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
+    conv.disabled = this.saving;
+    conv.title = b.kind === "gallery"
+      ? "Turn this gallery into a collage with an automatic layout"
+      : this.draft ? "Make this a gallery instead" : "Turn this collage into an auto-gallery (the callout title, if any, is dropped)";
+    conv.addEventListener("click", () => this.convert(b));
     if (this.draft) {
       const cancel = block.createEl("button", { text: "Cancel" });
       cancel.disabled = this.saving;
@@ -501,11 +516,6 @@ export class EditPanel {
       insert.disabled = this.saving || b.spans.length < MIN_IMAGES;
       insert.addEventListener("click", () => void this.insert());
     } else {
-      const conv = block.createEl("button", { text: b.kind === "collage" ? "Convert to gallery" : "Convert to collage" });
-      conv.title = b.kind === "collage"
-        ? "Turn this collage into an auto-gallery (the callout title, if any, is dropped)"
-        : "Turn this gallery into a collage with an automatic layout";
-      conv.addEventListener("click", () => this.convert(b));
       const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
       done.addEventListener("click", () => this.close());
     }
@@ -632,7 +642,7 @@ export class EditPanel {
       // real width with the real settings, and take this image's width over its row's height.
       const st = this.getSettings();
       const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? NaN);
-      const rows = layoutGalleryRows(aspects, { width: this.note?.view.contentDOM.clientWidth || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
+      const rows = layoutGalleryRows(aspects, { width: this.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
@@ -827,7 +837,7 @@ export class EditPanel {
     const rm = s.createEl("button", { cls: "pthwk-slot-x" });
     rm.type = "button";
     rm.setAttribute("aria-label", `Remove image ${i + 1}`);
-    rm.title = this.draft ? "Take out of this collage" : "Remove from this note";
+    rm.title = this.draft ? `Take out of this ${b.kind}` : "Remove from this note";
     setIcon(rm, "x");
     rm.addEventListener("click", (e) => { e.stopPropagation(); this.remove(i); this.render(); });
     return s;
@@ -841,7 +851,7 @@ export class EditPanel {
     wrap.className = "pthwk-schematic";
     const t = r.template;
     if (this.draft && !b.spans.length) {
-      wrap.createDiv({ cls: "pthwk-draft-empty", text: "Pick images from the list, add them from your device, or paste or drop them here." });
+      wrap.append(this.emptyDraft());
       return wrap;
     }
     if (!t) {
@@ -873,13 +883,24 @@ export class EditPanel {
     return wrap;
   }
 
+  private emptyDraft(): HTMLElement {
+    const empty = this.el.ownerDocument.createElement("div");
+    empty.className = "pthwk-draft-empty";
+    empty.textContent = "Pick images from the list, add them from your device, or paste or drop them here.";
+    return empty;
+  }
+
   private gallerySchematic(b: Block): HTMLElement {
     const wrap = this.el.ownerDocument.createElement("div");
     wrap.className = "pthwk-schematic pthwk-gallery-preview";
     // The same justified rows as the page: lay them out at the note's real width, then scale the whole
     // thing down to fit this column, so tile shapes and crops match what the gallery will look like.
     const doc = this.el.ownerDocument;
-    const pageWidth = Math.floor(this.note?.view.contentDOM.clientWidth ?? 0) || GALLERY_PREVIEW_WIDTH;
+    if (this.draft && !b.spans.length) {
+      wrap.append(this.emptyDraft());
+      return wrap;
+    }
+    const pageWidth = this.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
     const inner = doc.createElement("div");
     inner.className = "pthwk-gallery-inner";
     inner.style.width = `${pageWidth}px`;
@@ -909,6 +930,8 @@ export class EditPanel {
 /** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */
 const GALLERY_PREVIEW_WIDTH = 700;
 
+const GALLERIES_OFF = 'Galleries are turned off, so these images would not show as one. Turn on "Lay out consecutive images" in Patchwork\'s settings.';
+
 /** Owns the single open panel. */
 export class EditPanelController {
   private panel: EditPanel | null = null;
@@ -921,10 +944,11 @@ export class EditPanelController {
     this.show(new NoteSource(this.app, view, pos, this.getSettings));
   }
 
-  /** A new collage at the cursor (or in place of the selected images). */
-  openDraft(editor: Editor, view: MarkdownView): void {
+  /** A new collage or gallery at the cursor (or in place of the selected images). */
+  openDraft(editor: Editor, view: MarkdownView, kind: Block["kind"]): void {
+    if (kind === "gallery" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
     this.panel?.close();
-    this.show(new DraftSource(this.app, editor, view));
+    this.show(new DraftSource(this.app, editor, view, kind));
   }
 
   private show(source: PanelSource): void {

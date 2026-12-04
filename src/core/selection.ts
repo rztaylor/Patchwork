@@ -87,3 +87,59 @@ export function widenToCollages(lines: string[], from: number, to: number): { fr
   };
   return { from: grow(from).start, to: grow(to).end };
 }
+
+const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+export interface Position { line: number; ch: number }
+
+/**
+ * Where to put a new block asked for at `pos`. A position that would cut something in two (a collage
+ * or other quote block, a table, an image link, a code block, the frontmatter) moves to just after it, or
+ * before a code block that never closes. Any other position is returned unchanged.
+ */
+export function safeInsertPosition(lines: string[], pos: Position): Position {
+  const endOf = (line: number): Position => ({ line, ch: lines[line].length });
+  const { line, ch } = pos;
+
+  let body = 0; // first line after the frontmatter
+  if (lines[0]?.trim() === "---") {
+    const close = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
+    if (close > 0) {
+      if (line <= close) return endOf(close);
+      body = close + 1;
+    }
+  }
+
+  const fence = fenceTracker();
+  let open = -1;
+  for (let i = body; i < lines.length; i++) {
+    if (!fence.line(lines[i])) continue;
+    if (fence.open) { open = i; continue; }
+    const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));
+    if (inside) return endOf(i);
+    open = -1;
+  }
+  if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };
+
+  const quoted = (i: number) => /^\s*>/.test(lines[i] ?? "");
+  if (quoted(line)) {
+    let start = line;
+    let end = line;
+    while (start > 0 && quoted(start - 1)) start--;
+    while (quoted(end + 1)) end++;
+    return line === start && ch === 0 ? pos : endOf(end);
+  }
+
+  // A table is a delimiter row under a header, then every following line with a pipe.
+  const piped = (i: number) => (lines[i] ?? "").includes("|");
+  for (let i = body + 1; i < lines.length; i++) {
+    if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
+    const start = i - 1;
+    let end = i;
+    while (piped(end + 1)) end++;
+    if (line >= start && line <= end) return line === start && ch === 0 ? pos : endOf(end);
+    i = end;
+  }
+
+  return findEmbedSpans(lines[line] ?? "").some((s) => ch > s.from && ch < s.to) ? endOf(line) : pos;
+}

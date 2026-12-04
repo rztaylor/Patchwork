@@ -7,6 +7,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ### Added
 - Justified auto-galleries, 39 collage templates, lightbox, visual editor, and per-collage gap, corner and height overrides.
 - README, repository workflow, CI, and release automation.
+- Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
 
 ### Changed
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
@@ -14,6 +15,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ### Fixed
 - Consistent spacing around galleries, collages and stacked images.
 - Development logging, debug files and debug commands are no longer part of the plugin.
+- Inserting with the cursor inside a collage, table, image link, code block or frontmatter no longer breaks it.
 - Insert collage no longer deletes selected text or unused images, and keeps their captions and settings.
 - The editor closes when you leave its note, and no longer takes pastes meant for elsewhere.
 - The stated minimum Obsidian version is now 1.6.6, which the plugin needs to add images.

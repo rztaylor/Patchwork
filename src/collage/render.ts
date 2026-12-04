@@ -4,7 +4,7 @@
 import { cropAspect, parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
-import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
+import { cellAspects, collageAspect, resolveTemplate, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
@@ -102,9 +102,26 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const shape = collageAspect(resolved, heightMultiplier) ?? undefined;
     grid.dataset.baseAspect = String(collageAspect(resolved, 1));
     grid.style.aspectRatio = String(shape);
-    grid.style.gridTemplateColumns = t.columns;
-    grid.style.gridTemplateRows = t.rows;
-    grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
+    // Print styles size each band from the shape, so they need it as a variable too. (The settings
+    // popover's live Height preview sets only aspect-ratio; the note is re-rendered when it saves.)
+    if (shape) grid.style.setProperty("--pthwk-aspect", String(shape));
+    // The grid is drawn as stacked bands, split wherever no picture spans the line (see styles.css).
+    // On screen they add up to the same grid; in print a page may break between bands, never
+    // through a picture.
+    const bands = templateBands(t);
+    grid.style.setProperty("--pthwk-row-gaps", String(bands.reduce((n, b) => n + b.tracks, 0) - 1));
+    const bandFor = new Map<string, HTMLElement>();
+    for (const b of bands) {
+      const band = document.createElement("div");
+      band.className = "pthwk-collage-band";
+      band.style.setProperty("--pthwk-share", String(b.share));
+      band.style.setProperty("--pthwk-tracks", String(b.tracks));
+      band.style.gridTemplateColumns = t.columns;
+      band.style.gridTemplateRows = b.rows;
+      band.style.gridTemplateAreas = b.areas.map((a) => `'${a}'`).join(" ");
+      for (const l of b.areas.join(" ").split(/\s+/)) bandFor.set(l, band);
+      grid.appendChild(band);
+    }
 
     items.slice(0, t.count).forEach(({ host, img }, i) => {
       const cell = document.createElement("div");
@@ -118,7 +135,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);
-      grid.appendChild(cell);
+      bandFor.get(LETTERS[i])!.appendChild(cell);
     });
 
     // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).

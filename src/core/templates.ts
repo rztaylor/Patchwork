@@ -106,6 +106,45 @@ export function cellAspects(t: Template, aspect?: number): number[] {
   });
 }
 
+/** A horizontal slice of a template made of whole rows, with no picture crossing its top or bottom edge. */
+export interface Band {
+  /** grid-template-rows for the slice. */
+  rows: string;
+  /** grid-template-areas rows for the slice. */
+  areas: string[];
+  /** Number of row tracks, so the slice holds tracks - 1 gaps. */
+  tracks: number;
+  /** The slice's fraction of the template's total row height (gaps aside). */
+  share: number;
+}
+
+/**
+ * Split a template at every horizontal grid line that no picture spans. A printed collage may only
+ * continue on the next page at these lines, so no picture is ever cut by a page break. A template
+ * with no such line is one band.
+ */
+export function templateBands(t: Template): Band[] {
+  const rows = tracks(t.rows)!;
+  const rowSum = rows.reduce((a, b) => a + b, 0);
+  const rowNames = t.rows.trim().split(/\s+/);
+  const grid = t.areas.map((r) => r.trim().split(/\s+/));
+  const bands: Band[] = [];
+  let start = 0;
+  for (let r = 1; r <= grid.length; r++) {
+    const cut = r === grid.length || grid[r].every((ch, c) => ch !== grid[r - 1][c]);
+    if (!cut) continue;
+    const slice = rows.slice(start, r);
+    bands.push({
+      rows: rowNames.slice(start, r).join(" "),
+      areas: t.areas.slice(start, r),
+      tracks: r - start,
+      share: slice.reduce((a, b) => a + b, 0) / rowSum,
+    });
+    start = r;
+  }
+  return bands;
+}
+
 /** Fraction of the image's area removed when cropped to fill a cell (0 = no loss). */
 export function cropLoss(imageAspect: number, cellAspect: number): number {
   if (!(imageAspect > 0) || !(cellAspect > 0)) return 0;

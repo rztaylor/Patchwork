@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-04: Printing never cuts a picture, but a block may span pages (PAT-54)
+
+- Decision: in print and PDF export a gallery or collage may continue on the next page, but only between rows: for a collage, at a line no picture spans. The heading or paragraph introducing a block stays with its first row. The earlier promise, "a gallery never splits across pages", is dropped.
+- Why: a test print of all 49 layouts kept each block whole and cut no picture, but wasted pages and left 17 headings alone at the foot of a page, and a gallery taller than a page cannot be kept whole at all.
+- Rules out: keeping every block on one page, and scaling a block down to fit a page.
+
 ## 2026-12-04: No user-defined collage layouts, and no layout export or import (PAT-17)
 
 - Decision: collages use the built-in layouts only. There are no layout files in the plugin's data folder and no export or import in settings.

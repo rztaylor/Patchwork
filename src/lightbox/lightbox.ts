@@ -2,6 +2,7 @@
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
 // buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
 // the background closes it.
+import { captionBox } from "../core/caption";
 import { parseAlt } from "../core/params";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
@@ -73,6 +74,7 @@ class Lightbox {
   private nextBtn: HTMLButtonElement;
   private counter: HTMLElement;
   private captionEl: HTMLElement;
+  private captionText: HTMLElement;
   private previousFocus: Element | null;
 
   private i: number;
@@ -116,6 +118,8 @@ class Lightbox {
     const closeBtn = button("pthwk-lb-close", "Close", "×", () => this.close());
     this.counter = el("div", "pthwk-lb-counter");
     this.captionEl = el("div", "pthwk-lb-caption");
+    this.captionText = el("span", "pthwk-lb-caption-text");
+    this.captionEl.appendChild(this.captionText);
     this.root.append(this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
 
     this.root.addEventListener("wheel", this.onWheel, { passive: false });
@@ -127,6 +131,7 @@ class Lightbox {
     this.stage.addEventListener("pointercancel", this.onPointerUp);
     doc.addEventListener("keydown", this.onKey, true);
     this.img.addEventListener("load", () => this.apply());
+    doc.defaultView?.addEventListener("resize", this.onResize);
 
     doc.body.appendChild(this.root);
     this.root.focus({ preventScroll: true });
@@ -136,6 +141,7 @@ class Lightbox {
   close(): void {
     if (!this.root.isConnected) return;
     this.doc.removeEventListener("keydown", this.onKey, true);
+    this.doc.defaultView?.removeEventListener("resize", this.onResize);
     this.root.remove();
     (this.previousFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
     this.onClose();
@@ -160,7 +166,7 @@ class Lightbox {
     this.prevBtn.hidden = n < 2 || this.i === 0;
     this.nextBtn.hidden = n < 2 || this.i === n - 1;
     this.counter.textContent = n > 1 ? `${this.i + 1} / ${n}` : "";
-    this.captionEl.textContent = entry.caption ?? "";
+    this.captionText.textContent = entry.caption ?? "";
     this.captionEl.hidden = !entry.caption;
     // Warm the cache for the neighbours so stepping feels instant.
     for (const j of [this.i - 1, this.i + 1]) {
@@ -176,7 +182,22 @@ class Lightbox {
     this.t = clampPan(this.t, this.scale, { w: this.img.offsetWidth, h: this.img.offsetHeight }, this.viewSize());
     this.img.style.transform = `translate(${this.t.x}px, ${this.t.y}px) scale(${this.scale})`;
     this.root.classList.toggle("is-zoomed", this.scale > 1);
+    this.placeCaption();
   }
+
+  /** Put the caption on the bottom edge of the picture as fitted to the screen (zoom hides it). */
+  private placeCaption(): void {
+    if (this.scale > 1) return;
+    const box = captionBox({ w: this.img.offsetWidth, h: this.img.offsetHeight }, this.viewSize());
+    const st = this.captionEl.style;
+    st.left = `${box.left}px`;
+    st.width = `${box.width}px`;
+    st.bottom = `${box.bottom}px`;
+    st.maxHeight = `${box.maxHeight}px`;
+    st.setProperty("--pthwk-caption-inset", `${box.inset}px`);
+  }
+
+  private onResize = () => this.apply();
 
   /** Pointer position relative to the viewport centre. */
   private fromCentre(clientX: number, clientY: number): Point {

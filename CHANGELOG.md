@@ -9,8 +9,10 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - README, repository workflow, CI, and release automation.
 - Insert gallery command: pick or upload pictures in the editor dialog, then insert them as plain image embeds. A new draft can be switched between gallery and collage.
 - A Shape menu in the editor for gallery images: keep the picture's own shape, or crop it to square, 4:3, 3:2, 16:9, 3:4 or 2:3. A gallery image with a shape can be positioned.
+- Lightbox caption settings: font, size, text colour, and an optional pill or full-width band background with its own colour and opacity, with a live preview in the settings.
 
 ### Changed
+- The lightbox caption sits on the bottom edge of the picture, as wide as the picture, instead of at the bottom of the screen, and hides while you zoom in.
 - The editor dialog shows whether you are editing a collage or a gallery, with an icon and a tinted badge in its header, and the convert button shows the icon of the type it converts to.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 

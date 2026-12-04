@@ -40,3 +40,33 @@ test("unknown keys are dropped", () => {
 test("defaults are inside their own ranges", () => {
   assert.deepEqual(sanitizeSettings(DEFAULT_SETTINGS), DEFAULT_SETTINGS);
 });
+
+test("caption choices outside their list fall back to the default", () => {
+  const s = sanitizeSettings({ captionFont: "comic", captionBackground: "stripes" });
+  assert.equal(s.captionFont, DEFAULT_SETTINGS.captionFont);
+  assert.equal(s.captionBackground, DEFAULT_SETTINGS.captionBackground);
+  const t = sanitizeSettings({ captionFont: "custom", captionBackground: "band" });
+  assert.equal(t.captionFont, "custom");
+  assert.equal(t.captionBackground, "band");
+});
+
+test("caption colours must be #rrggbb; they are kept in lower case", () => {
+  assert.equal(sanitizeSettings({ captionColor: "#FFCC00" }).captionColor, "#ffcc00");
+  assert.equal(sanitizeSettings({ captionColor: "red" }).captionColor, DEFAULT_SETTINGS.captionColor);
+  assert.equal(sanitizeSettings({ captionBgColor: "#fff" }).captionBgColor, DEFAULT_SETTINGS.captionBgColor);
+  assert.equal(sanitizeSettings({ captionBgColor: "#123456; color: red" }).captionBgColor, DEFAULT_SETTINGS.captionBgColor);
+});
+
+test("a custom font name keeps only characters a font name needs", () => {
+  assert.equal(sanitizeSettings({ captionFontCustom: "  'Source Serif 4', Georgia  " }).captionFontCustom, "'Source Serif 4', Georgia");
+  assert.equal(sanitizeSettings({ captionFontCustom: "Arial; } body { display: none" }).captionFontCustom, "Arial body display none");
+  assert.equal(sanitizeSettings({ captionFontCustom: 42 }).captionFontCustom, "");
+  assert.equal(sanitizeSettings({ captionFontCustom: "x".repeat(500) }).captionFontCustom.length, 100);
+});
+
+test("caption size and background opacity are clamped to their ranges", () => {
+  assert.equal(sanitizeSettings({ captionSize: 9 }).captionSize, SETTING_RANGES.captionSize[1]);
+  assert.equal(sanitizeSettings({ captionSize: 0.1 }).captionSize, SETTING_RANGES.captionSize[0]);
+  assert.equal(sanitizeSettings({ captionBgOpacity: 150 }).captionBgOpacity, 100);
+  assert.equal(sanitizeSettings({ captionBgOpacity: 33 }).captionBgOpacity, 35);
+});

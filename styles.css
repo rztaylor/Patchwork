@@ -77,12 +77,34 @@
   padding: 2px 10px; border-radius: 12px; background: rgba(0, 0, 0, .55);
   font-size: var(--font-ui-small, 13px); pointer-events: none;
 }
+/* The caption sits on the picture's bottom edge, as wide as the picture (placed by the lightbox).
+   Its look comes from the caption settings, as --pthwk-caption-* variables on the body. */
 .pthwk-lb-caption {
-  position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom));
-  padding: 0 64px; text-align: center; font-size: var(--font-ui-medium, 15px); pointer-events: none;
-  text-shadow: 0 0 4px #000, 0 1px 3px #000;
+  position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; overflow: hidden;
+  display: flex; justify-content: center; align-items: flex-end;
+  padding: .6em calc(1em + var(--pthwk-caption-inset, 0px)) max(.75em, env(safe-area-inset-bottom));
+  background: var(--pthwk-caption-band-bg, transparent);
+  font-family: var(--pthwk-caption-font, var(--font-interface));
+  font-size: calc(var(--font-ui-medium, 15px) * var(--pthwk-caption-scale, 1));
+  line-height: 1.35; text-align: center; color: var(--pthwk-caption-color, #fff);
+  text-shadow: var(--pthwk-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
+  pointer-events: none; transition: opacity .15s ease-out;
 }
 .pthwk-lb-caption[hidden] { display: none; }
+.pthwk-lb-caption-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
+  max-width: 100%; overflow-wrap: anywhere;
+  padding: .25em .8em; border-radius: .85em; background: var(--pthwk-caption-pill-bg, transparent);
+}
+.pthwk-lightbox.is-zoomed .pthwk-lb-caption { opacity: 0; }
+
+/* Settings preview: a stand-in picture with a caption styled like the lightbox's. */
+.pthwk-caption-preview {
+  position: relative; width: min(100%, 420px); aspect-ratio: 16 / 9; margin: 4px 0 12px auto; overflow: hidden;
+  border-radius: var(--radius-m);
+  background: linear-gradient(180deg, #8fb8de 0%, #cfe3f1 46%, #e9d9b5 47%, #b9a173 72%, #6f5b3a 100%);
+}
+.pthwk-caption-preview .pthwk-lb-caption { font-size: calc(var(--font-ui-small, 13px) * var(--pthwk-caption-scale, 1)); }
 
 /* Template picker and image tiles */
 .pthwk-tile.is-selected {

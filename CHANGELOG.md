@@ -43,3 +43,4 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Images in the editor can be selected with the keyboard, and focus is kept when the editor redraws.
 - The lightbox and collage spacing work in popout windows.
 - Thumbnails in the image pickers no longer stay blank after they have loaded.
+- Closing the lightbox no longer leaves an "Image viewer" or button tooltip on screen.

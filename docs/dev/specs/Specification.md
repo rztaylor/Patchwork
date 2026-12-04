@@ -180,6 +180,7 @@ Obsidian's Export to PDF prints Reading view. The promise is that no picture is 
 - The caption sits on the bottom edge of the picture as fitted to the screen, as wide as the picture, for wide and tall pictures alike, and follows window resizes. It fades out while zoomed in. A long caption wraps (at most five lines) and never grows past the picture.
 - Caption look (settings, plugin-wide): font (Interface, Text or Monospace from Obsidian's Appearance settings, or Custom: typed font names, each quoted and falling back to the interface font), size (0.75 to 1.5 times the interface text size), background (None: a text shadow; Pill: a rounded shape behind the text; Band: a strip across the picture's full width), text colour, and background colour with opacity in percent. Colours are fixed, not themed, because the caption is always over a photo. Defaults keep the original look: interface font, white text with a shadow, no background.
 - Pure DOM, no library. Must work on mobile.
+- Screen readers announce it as a dialog named "Image viewer". The name gets no hover tooltip, and closing the viewer leaves no tooltip from it or its buttons on screen.
 - Opens only for images inside our galleries and collages. It replaces Obsidian's built-in in-place image zoom for those images (which has no next/previous); other images keep Obsidian's behaviour. Images wrapped in links are left alone.
 - In Live Preview a click opens the lightbox, so each auto-gallery has a small `</>` button (shown on hover, always on touch) that reveals the source for editing.
 

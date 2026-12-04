@@ -72,7 +72,7 @@ Each is 6 to 12 seconds. Caption text is burned in as a small lower-third only w
 
 ### G5. Gallery settings (8 s)
 1. Gear on an auto-gallery. The popover says it edits the plugin-wide defaults.
-2. Row height 240 → 160 → 320; max per row 4 → 2; gap and corners as in G4.
+2. Max per row 4 → 2 → 4; gap and corners as in G4.
 3. Switch to a second note: same settings are applied everywhere.
 
 ### G6. Lightbox (7 s)
@@ -134,7 +134,7 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
    - Collages are a normal callout, so without the plugin your notes still read fine.
    - Edit visually or in source; every edit is one undo step.
 4. **Quick start**: paste images, or run "Insert collage" (G2).
-5. **Galleries**: rules (consecutive lines, blank line opts out, `pw:solo`), row height, max per row.
+5. **Galleries**: rules (consecutive lines, blank line opts out, `pw:solo`), max per row.
 6. **Collages**: `[!collage]` auto, `[!collage-3b]` explicit, 39 templates across 2 to 9 images, auto-fit, more than 9 images spill into a gallery. S3.
 7. **Edit visually** (G3, S4, S5): swap, replace, focus point, captions, layout strip, image tray, convert.
 8. **Gaps, corners and height** (G4, G5, S6, S7): plugin-wide defaults, per-collage overrides stored in the header as `pw:gap`, `pw:radius`, `pw:height`.

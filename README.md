@@ -27,7 +27,7 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
 
 - Rows are justified: every row, including the last, runs from edge to edge.
 - A blank line ends a gallery. Add `pw:solo` to an embed to keep it out: `![[photo.jpg|pw:solo]]`.
-- Settings: target row height, most images per row, gap and corner radius.
+- Settings: most images per row, gap and corner radius.
 
 ## Collages
 

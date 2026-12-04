@@ -100,7 +100,7 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   return build(aspects, sizes, o);
 }
 
-/** The row height the justified layout aims for before the user's multiplier is applied (px). */
+/** The row height the justified layout aims for (px). */
 export const ROW_TARGET_PX = 240;
 
 /**

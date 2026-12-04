@@ -9,6 +9,6 @@
 
 ## Direction
 
-Submit to the Obsidian community plugin directory with a README, demo GIFs and screenshots (`docs/dev/guides/Marketing-Plan.md`), then polish: captions under images, template import and export.
+Submit to the Obsidian community plugin directory with a README, demo GIFs and screenshots (`docs/dev/guides/Marketing-Plan.md`), then polish: template import and export.
 
 Current version: `0.1.0`, held until further testing is done.

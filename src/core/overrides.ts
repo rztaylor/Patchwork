@@ -9,9 +9,11 @@ export interface CollageOverrides {
   radius?: number;
   /** Height multiplier (1 keeps the collage's shape); undefined follows the default. */
   height?: number;
+  /** Overall shape (width / height) kept from Auto when the editor locks a layout. Not a user setting. */
+  aspect?: number;
 }
 
-export type OverrideKey = keyof CollageOverrides;
+export type OverrideKey = Exclude<keyof CollageOverrides, "aspect">;
 
 const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
   roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
@@ -33,6 +35,7 @@ export function parseCollageMetadata(meta: string): CollageOverrides {
     if ((key === "gap" || key === "radius" || key === "height") && val !== undefined && val !== "" && Number.isFinite(Number(val))) {
       out[key] = clampTo(Number(val), rangeFor(key));
     }
+    if (key === "aspect" && Number(val) > 0 && Number.isFinite(Number(val))) out.aspect = Number(val);
   }
   return out;
 }
@@ -43,6 +46,7 @@ export function formatCollageMetadata(o: CollageOverrides): string {
   if (o.gap !== undefined) parts.push(`pw:gap=${o.gap}`);
   if (o.radius !== undefined) parts.push(`pw:radius=${o.radius}`);
   if (o.height !== undefined) parts.push(`pw:height=${o.height}`);
+  if (o.aspect !== undefined) parts.push(`pw:aspect=${Math.round(o.aspect * 1000) / 1000}`);
   return parts.join(" ");
 }
 
@@ -69,10 +73,26 @@ export function setCollageOverride(headerLine: string, key: OverrideKey, value: 
   return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
 }
 
-/** Remove every override from a collage header line, so the collage follows the plugin defaults again. */
+/** Set or clear (null) the kept overall shape in a collage header line. */
+export function setHeaderAspect(headerLine: string, aspect: number | null): string {
+  const m = HEADER_SPLIT.exec(headerLine);
+  if (!m) return headerLine;
+  const o = headerOverrides(headerLine);
+  if (aspect === null) {
+    if (o.aspect === undefined) return headerLine;
+    delete o.aspect;
+  } else o.aspect = aspect;
+  const meta = formatCollageMetadata(o);
+  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
+}
+
+/** Remove every setting override from a collage header line, so it follows the plugin defaults again. */
 export function clearCollageOverrides(headerLine: string): string {
   const m = HEADER_SPLIT.exec(headerLine);
-  return m ? `${m[1]}${m[2]}` : headerLine;
+  if (!m) return headerLine;
+  // The kept shape belongs to the layout, not to the settings, so it stays.
+  const meta = formatCollageMetadata({ aspect: headerOverrides(headerLine).aspect });
+  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
 }
 
 export interface CollageStyle { gap: number; radius: number; height: number }

@@ -24,6 +24,13 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match manifest version $v" >&2
             exit 1
           fi
+      - name: Release notes from the changelog
+        run: |
+          awk -v head="## [$GITHUB_REF_NAME]" '/^## /{on = index($0, head) == 1; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "CHANGELOG.md has no section for $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -34,4 +41,4 @@ jobs:
           pre=""
           case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css \
-            --title "$GITHUB_REF_NAME" --generate-notes $pre
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $pre

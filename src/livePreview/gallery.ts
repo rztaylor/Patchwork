@@ -1,6 +1,6 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows, and shows the plain source while the cursor is in the run.
-import { App, TFile } from "obsidian";
+import { App, TFile, editorInfoField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
@@ -18,23 +18,26 @@ export const refreshGalleries = StateEffect.define<null>();
 const aspectCache = new Map<string, number>(); // resolved file path -> aspect ratio
 const heightCache = new Map<string, number>(); // run key -> last laid-out height
 let lastWidth = 0;
+// Keyed by DOM, because an unchanged gallery keeps its element while the widget object is replaced.
+const mountedByDom = new WeakMap<HTMLElement, Mounted>();
 
 class GalleryWidget extends WidgetType {
-  private mounted?: Mounted;
   private key: string;
 
   constructor(
     private app: App,
     private settings: PatchworkSettings,
-    private from: number,
     private embeds: ImageEmbed[],
+    /** Path of the note this editor shows: links are resolved from there. */
+    private sourcePath: string,
   ) {
     super();
-    this.key = JSON.stringify([embeds.map((e) => [e.target, e.params.focus]), settings.maxPerRow, settings.gap, settings.radius]);
+    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius]);
   }
 
   eq(o: GalleryWidget) {
-    return o.from === this.from && o.key === this.key;
+    // Position is left out on purpose: typing above a gallery must not rebuild it.
+    return o.key === this.key;
   }
 
   /** Lets the editor size its height map correctly before the widget is rendered. */
@@ -46,7 +49,6 @@ class GalleryWidget extends WidgetType {
     const wrap = document.createElement("div");
     wrap.className = "pthwk-gallery";
 
-    const src = this.app.workspace.getActiveFile()?.path ?? "";
     const aspects: number[] = [];
     const cacheKeys: string[] = [];
     let mounted: Mounted | undefined;
@@ -57,7 +59,7 @@ class GalleryWidget extends WidgetType {
       img.draggable = false;
       let name = e.target;
       try { name = decodeURI(e.target); } catch { /* keep as written */ }
-      const file = this.app.metadataCache.getFirstLinkpathDest(name, src);
+      const file = this.app.metadataCache.getFirstLinkpathDest(name, this.sourcePath);
       const cacheKey = file instanceof TFile ? file.path : name;
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
@@ -77,8 +79,8 @@ class GalleryWidget extends WidgetType {
     // Clicking an image opens the lightbox (see lightbox.ts); the toolbar offers the editor panel and
     // the plain source. It is shown on hover, and always on touch devices.
     const toolbar = createToolbar({
-      onEdit: () => requestEdit({ view, pos: this.from }),
-      onSource: () => revealSource({ view, pos: this.from }),
+      onEdit: () => requestEdit({ view, pos: view.posAtDOM(wrap) }),
+      onSource: () => revealSource({ view, pos: view.posAtDOM(wrap) }),
       onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 
@@ -97,11 +99,11 @@ class GalleryWidget extends WidgetType {
         view.requestMeasure();
       },
     });
-    this.mounted = mounted;
+    mountedByDom.set(wrap, mounted);
     return wrap;
   }
 
-  destroy() { this.mounted?.dispose(); }
+  destroy(dom: HTMLElement) { mountedByDom.get(dom)?.dispose(); }
   ignoreEvent() { return true; }
 }
 
@@ -116,6 +118,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
       const lines: string[] = [];
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
       if (isDisabledByFrontmatter(lines)) return Decoration.none;
+      const sourcePath = state.field(editorInfoField, false)?.file?.path ?? "";
       const sel = state.selection.ranges;
       const stacked: number[] = [];
       const runs = findImageRuns(lines, settings.sameLine, stacked);
@@ -126,7 +129,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
         const to = state.doc.line(run.endLine + 1).to;
         // Cursor or selection touching the run: show plain source.
         if (sel.some((r) => r.from <= to + 1 && r.to >= from - 1)) continue;
-        ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, from, run.embeds), block: true }).range(from, to));
+        ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, run.embeds, sourcePath), block: true }).range(from, to));
       }
     } catch (e) { console.warn("Patchwork: failed to build gallery decorations", e); }
     return Decoration.set(ranges, true);
@@ -136,15 +139,4 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
     update(value, tr) { return tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshGalleries)) ? build(tr.state) : value; },
     provide: (f) => EditorView.decorations.from(f),
   });
-}
-
-/** Debug helper: reports how a collage callout is built in the live DOM. */
-export function describeCalloutDom(): string {
-  const lines = Array.from(document.querySelectorAll(".cm-content .HyperMD-callout, .cm-content .cm-callout"));
-  if (!lines.length) return "No callout lines found in an editor. Open note 22 in Live Preview with the cursor outside the callout.";
-  const first = lines[0] as HTMLElement;
-  const chain: string[] = [];
-  for (let el: HTMLElement | null = first; el && !el.classList.contains("cm-content"); el = el.parentElement)
-    chain.push(`${el.tagName.toLowerCase()}.${Array.from(el.classList).join(".")}`);
-  return [`callout line elements: ${lines.length}`, `first line chain (inner to outer): ${chain.join("  <  ")}`].join("\n");
 }

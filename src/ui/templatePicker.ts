@@ -29,11 +29,14 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
     return b;
   };
 
+  // Auto is a tile the size of the others, drawn as a button (filled while on) rather than a layout.
   if (o.showAuto) {
-    const auto = document.createElement("div");
-    auto.className = "pthwk-thumb pthwk-thumb-auto";
-    auto.textContent = "Auto";
-    parent.append(tile("Auto", o.selectedId === null, () => o.onPick(null), auto, "Auto: pick the best layout for the images"));
+    const on = o.selectedId === null;
+    const label = document.createElement("span");
+    label.textContent = on ? "✓ Auto" : "Auto";
+    const auto = tile("Auto", on, () => o.onPick(null), label, "Auto: pick the best layout for the images");
+    auto.classList.add("pthwk-auto");
+    parent.append(auto);
   }
 
   for (const t of templates) {

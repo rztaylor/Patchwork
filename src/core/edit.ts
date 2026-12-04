@@ -1,7 +1,7 @@
 // Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
-import { formatCollageMetadata, headerOverrides, setHeaderAspect } from "./overrides.ts";
+import { formatCollageMetadata, headerOverrides, setCollageOverride, setHeaderAspect, type OverrideKey } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
@@ -136,6 +136,26 @@ export function pinLayout(text: string, id: string, aspect: number): string {
   const header = nl === -1 ? text : text.slice(0, nl);
   if (!/\[!collage(?:\|[^\]]*)?\]/i.test(header)) return text;
   return setHeaderAspect(setTemplateId(header, id), aspect) + (nl === -1 ? "" : text.slice(nl));
+}
+
+/** Set or clear (null) one of a collage's own setting overrides on its header line (the first line). */
+export function withOverride(text: string, key: OverrideKey, value: number | null): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  return setCollageOverride(header, key, value) + (nl === -1 ? "" : text.slice(nl));
+}
+
+/**
+ * Give a collage's chosen layout the overall shape `aspect` (the one that crops its images least) and
+ * show it at exactly that shape: the height becomes 1, by clearing the override when the plugin default
+ * is 1 and writing `pw:height=1` otherwise. An Auto collage, which fits itself, is left alone.
+ */
+export function fitLayoutShape(text: string, aspect: number, defaultHeight: number): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  if (!/\[!collage-[a-z0-9_-]+(?:\|[^\]]*)?\]/i.test(header)) return text;
+  const height = setCollageOverride(header, "height", defaultHeight === 1 ? null : 1);
+  return setHeaderAspect(height, aspect) + (nl === -1 ? "" : text.slice(nl));
 }
 
 const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;

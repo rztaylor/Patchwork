@@ -174,6 +174,11 @@
 .pthwk-panel-count { white-space: nowrap; color: var(--text-muted); font-size: var(--font-ui-medium); font-weight: var(--font-normal); }
 .pthwk-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
 .pthwk-convert-btn .pthwk-type-icon { width: 16px; height: 16px; }
+/* Editor: "Fit to pictures" under the collage's Height slider */
+.pthwk-fit-row { margin: 2px 0 4px; }
+.pthwk-fit-btn { display: inline-flex; align-items: center; gap: 6px; }
+.pthwk-fit-icon { display: inline-flex; }
+.pthwk-fit-icon svg { width: 16px; height: 16px; }
 .pthwk-schematic { display: flex; flex-direction: column; gap: 8px; }
 .pthwk-schematic.is-strip { flex-direction: row; flex-wrap: wrap; }
 .pthwk-schematic-grid { display: grid; gap: 6px; width: min(100%, 640px); margin: 0 auto; }

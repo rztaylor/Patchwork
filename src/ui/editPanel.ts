@@ -5,16 +5,17 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySea
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId } from "../core/edit";
+import { appendEmbed, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
-import type { PatchworkSettings } from "../core/settings";
+import { bestAspect, cellAspects, collageAspect, resolveTemplate, type Template } from "../core/templates";
+import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag } from "./dragSwap";
 import { NoteSource, type Block, type PanelSource } from "./panelSource";
+import { settingSlider } from "./settingSlider";
 import { renderTemplateGrid } from "./templatePicker";
 import { appendTypeIcon } from "./typeIcons";
 
@@ -305,6 +306,42 @@ export class EditPanel {
   private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
 
   /**
+   * Under the layout strip: the collage's height (the same `pw:height` the gear popover sets) and, for a
+   * layout picked by hand, "Fit to pictures", which gives it the shape Auto would choose for it.
+   */
+  private shapeControls(parent: HTMLElement, b: Block, chosen: Template | null): void {
+    const defaultHeight = this.getSettings().collageHeight;
+    const own = b.overrides.height;
+    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
+    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
+    const base = collageAspect(r, 1);
+    // While dragging only the preview changes; letting go writes the note (one undo step).
+    const preview = (v: number) => {
+      const grid = this.body.querySelector<HTMLElement>(".pthwk-schematic-grid");
+      if (grid && base) grid.style.aspectRatio = String(base / v);
+    };
+    settingSlider(parent, {
+      label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
+      overridden: own !== undefined, ariaLabel: "Collage height",
+      onInput: preview,
+      onChange: (v) => this.edit((t) => withOverride(t, "height", v)),
+      onReset: () => this.edit((t) => withOverride(t, "height", null)),
+    });
+    if (!chosen || !base) return;
+    const fit = bestAspect(aspects, chosen).aspect;
+    const shown = base / (own ?? defaultHeight);
+    const fitted = Math.abs(shown / fit - 1) < 1e-3;
+    const btn = parent.createDiv({ cls: "pthwk-fit-row" }).createEl("button", { cls: "pthwk-fit-btn" });
+    setIcon(btn.createSpan({ cls: "pthwk-fit-icon" }), "scan");
+    btn.createSpan({ text: "Fit to pictures" });
+    btn.disabled = fitted || this.saving;
+    btn.title = fitted
+      ? "This layout already has the shape that crops these pictures least"
+      : "Give this layout the shape that crops these pictures least (height goes back to 1)";
+    btn.addEventListener("click", () => this.edit((t) => fitLayoutShape(t, fit, defaultHeight)));
+  }
+
+  /**
    * Turn a collage into an auto-gallery or the reverse. Blank lines are added where the new block
    * would otherwise merge with a neighbouring quote or paragraph.
    */
@@ -526,6 +563,7 @@ export class EditPanel {
         const strip = side.createDiv();
         const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
+        this.shapeControls(side, b, chosen ? pool.find((t) => t.id === chosen)! : null);
       }
     }
     // A new gallery has nothing to say about layout.

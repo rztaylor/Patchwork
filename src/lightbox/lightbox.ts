@@ -3,7 +3,6 @@
 // buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
 // the background closes it.
 import { parseAlt } from "../core/params";
-import { debugLog } from "../debug";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
   type Point,
@@ -37,11 +36,11 @@ export function handleImageClick(e: MouseEvent): void {
   try {
     if (!enabled()) return;
     const target = e.target as Element | null;
-    debugLog(`click button=${e.button} target=${(target as HTMLElement | null)?.tagName}.${(target as HTMLElement | null)?.className} at ${e.clientX},${e.clientY}`);
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!target?.closest) return;
-    const img = target instanceof HTMLImageElement
-      ? target
+    // Tag names, not instanceof: a popout window has its own element classes.
+    const img = target.tagName === "IMG"
+      ? (target as HTMLImageElement)
       : (target.closest(".pthwk-cell, .pthwk-collage-cell")?.querySelector("img") ?? null);
     if (!img) return;
     const group = img.closest(GROUP);
@@ -60,7 +59,6 @@ export function handleImageClick(e: MouseEvent): void {
       () => { open = null; },
     );
   } catch (err) {
-    debugLog(`lightbox error: ${(err as Error)?.stack ?? err}`);
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
 }
@@ -139,7 +137,7 @@ class Lightbox {
     if (!this.root.isConnected) return;
     this.doc.removeEventListener("keydown", this.onKey, true);
     this.root.remove();
-    if (this.previousFocus instanceof HTMLElement) this.previousFocus.focus({ preventScroll: true });
+    (this.previousFocus as HTMLElement | null)?.focus?.({ preventScroll: true });
     this.onClose();
   }
 
@@ -199,7 +197,7 @@ class Lightbox {
   };
 
   private onDoubleClick = (e: MouseEvent) => {
-    if (!(e.target instanceof HTMLImageElement)) return;
+    if ((e.target as Element).tagName !== "IMG") return;
     this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(e.clientX, e.clientY));
   };
 

@@ -10,3 +10,20 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - Consistent spacing around galleries, collages and stacked images.
+- Development logging, debug files and debug commands are no longer part of the plugin.
+- Insert collage no longer deletes selected text or unused images, and keeps their captions and settings.
+- The editor closes when you leave its note, and no longer takes pastes meant for elsewhere.
+- The stated minimum Obsidian version is now 1.6.6, which the plugin needs to add images.
+- A caption that is only a number is no longer lost.
+- Converting a collage that sits directly under text now gives a gallery.
+- Focus changes made with the arrow keys are saved even if you press Done or close at once.
+- The editor can be opened again after it fails to open once.
+- Collage settings and the editor stay with their block when the note changes, including when it is changed outside the editor.
+- Collage settings close when you leave the note.
+- Live Preview galleries find images relative to their own note, not the active one.
+- Images inside nested code blocks are no longer turned into galleries.
+- Images whose file name contains brackets are recognised in markdown-style links.
+- Typing above a gallery no longer rebuilds it, and closed editors are released.
+- Images in the editor can be selected with the keyboard, and focus is kept when the editor redraws.
+- The lightbox and collage spacing work in popout windows.
+- Thumbnails in the image pickers no longer stay blank after they have loaded.

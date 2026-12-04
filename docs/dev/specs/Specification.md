@@ -95,6 +95,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 |---|---|
 | `pw:focus=x,y` | Focal point: the point of the image (percentages, 0 to 100) that should stay in view when a cell crops it. For each cell the renderer works out the crop position that centres that point as far as the crop allows (from the image and cell shapes), so the subject stays framed when the template, the image count or the window changes. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). Set by dragging the image in the editor, which stores the point at the centre of the frame. |
 | `pw:crop=16:9` | Force this image's cell crop ratio in auto-gallery rows. |
+| `pw:caption=2024` | A caption that is only a number, which would otherwise be read as a width. The editor writes it. |
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
 | `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
 
@@ -168,6 +169,7 @@ For `[!collage]` and optionally for auto-gallery grouping:
 - Command palette: "Insert collage".
 - Modal: choose image count, show thumbnails of that count's templates (rendered from the same CSS with placeholders), pick one, then pick images from the vault (fuzzy file suggester; multi-select if possible; also use the images currently selected or already in the note when relevant).
 - Writes the callout block at the cursor. Works on mobile.
+- With a selection, only the selected images that go into the collage move into it, keeping their captions and settings; all other selected content stays.
 
 ### 6.3 Editing collages and galleries (Live Preview)
 
@@ -179,7 +181,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 **Toolbar.** Three small icon buttons at the top right of each block (left of Obsidian's own source button on a collage): Edit, Source (reveals the plain markdown) and Settings. Shown on hover, always on touch, and when focused with the keyboard. Live Preview only; Reading view stays read-only.
 
-**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it:
+**Editor dialog** (a large dialog centred over the note's pane with a dimmed backdrop; full screen on phones). Every action is applied to the note immediately, so clicking outside, Escape or Done just closes it. It also closes when its tab is closed or hidden, or shows another note:
 - A schematic of the block: for a collage, the template with the real images in their slots; for a gallery, the images in order. Undo and Redo buttons act on the editor's history.
 - Drag one slot onto another: a collage swaps them; a gallery moves the image (insertion marker). Tap one image then another to swap (the touch fallback). Alt+arrow keys move the selected image.
 - Click an image for its actions: remove (from the note only, never the vault), replace from disk, replace from the clipboard (Cmd/Ctrl+V with the slot selected), set focus point (collages only), edit caption, open file; for galleries also "keep out of the gallery" (`pw:solo`).
@@ -189,6 +191,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Layout strip (collage): thumbnails of the templates for the current count, after an Auto tile of the same size, filled and ticked while Auto is on (the insert window uses the same).
 - Image tray: vault images with search, plus shortcuts for images already in this note and images in the note's folder. Drop on a slot to replace it; drop on `+` or between gallery images to add. Files dropped from the desktop and pasted images work as in Insert collage.
 - Convert: "Make this a collage" / "Make this a gallery" adds or removes the callout wrapper.
+- Described above but not built yet, pending a decision: "open file" (PAT-41), "keep out of the gallery" (PAT-42), and the `+` target, drops between gallery images and the insertion marker (PAT-43).
 
 ### 6.4 Auto-gallery editing
 - Reordering uses the editor panel (6.3), shared with collage swapping, which resolves the problem of Live Preview making in-place reordering close to impossible (Obsidian's own image drag also scrambled lines in the test vault). Source editing stays possible. Tracked as ticket PAT-2.

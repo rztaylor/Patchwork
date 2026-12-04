@@ -212,3 +212,11 @@ test("removeStrayCollageHeaders keeps the real header and drops headers left ins
   assert.equal(removeStrayCollageHeaders(clean), clean);
   assert.equal(removeStrayCollageHeaders("![[a.jpg]]\n> [!collage]"), "![[a.jpg]]\n> [!collage]");
 });
+
+test("a numeric caption survives, can be changed, and leaves a width alone", () => {
+  const set = setEmbedCaption("![[a.jpg|300]]", "2024");
+  assert.equal(set, "![[a.jpg|pw:caption=2024|300]]");
+  assert.deepEqual([findEmbedSpans(set)[0].embed.params.caption, findEmbedSpans(set)[0].embed.params.width], ["2024", 300]);
+  assert.equal(setEmbedCaption(set, "Summer"), "![[a.jpg|Summer|300]]");
+  assert.equal(setEmbedCaption(set, null), "![[a.jpg|300]]");
+});

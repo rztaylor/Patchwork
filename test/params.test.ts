@@ -1,3 +1,4 @@
+import { findEmbedSpans } from "../src/core/params.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isDisabledByFrontmatter, groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget } from "../src/core/params.ts";
@@ -160,4 +161,14 @@ test("findImageRuns: a single image or blank-separated images are not stacked", 
   const stacked: number[] = [];
   findImageRuns(["![[a.jpg]]", "", "![[b.jpg]]"], false, stacked);
   assert.deepEqual(stacked, []);
+});
+
+test("a shorter fence inside a longer one does not end the code block", () => {
+  assert.equal(findImageRuns(["````", "```", "![[a.jpg]]", "![[b.jpg]]", "```", "````"]).length, 0);
+  assert.equal(findImageRuns(["~~~", "```", "~~~", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+});
+
+test("a markdown image whose name has brackets is recognised", () => {
+  assert.equal(parseImageLine("![](photo%20(1).jpg)")?.[0].target, "photo%20(1).jpg");
+  assert.equal(findEmbedSpans("![a](x(2).png) tail)")[0].text, "![a](x(2).png)");
 });

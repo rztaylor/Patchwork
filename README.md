@@ -48,9 +48,7 @@ Collages arrange your photos in a template layout. Your image files are never me
 
 <details>
 <summary>All layouts</summary>
-
-The numbers show which picture goes where, in the order they appear in the note.
-
+<p>The numbers show which picture goes where, in the order they appear in the note.</p>
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-2.svg" width="400" alt="Collage layouts for 2 images">
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-3.svg" width="400" alt="Collage layouts for 3 images">
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-4.svg" width="400" alt="Collage layouts for 4 images">
@@ -59,7 +57,6 @@ The numbers show which picture goes where, in the order they appear in the note.
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-7.svg" width="400" alt="Collage layouts for 7 images">
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-8.svg" width="400" alt="Collage layouts for 8 images">
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-9.svg" width="400" alt="Collage layouts for 9 images">
-
 </details>
 
 <!-- TODO media: template picker (S3). -->

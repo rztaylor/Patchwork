@@ -9,7 +9,7 @@ export const READABLE_LINE_EM = 16;
 /** Gap between a floated picture and the text beside it, in em (styles.css uses the same). */
 export const FLOAT_GAP_EM = 1;
 
-/** The floated width in percent: the picture's own `pw:width`, else the plugin default, clamped. */
+/** The floated width in percent: the picture's own width (`pw:float=right,30`), else the plugin default, clamped. */
 export function floatWidth(params: EmbedParams, defaultWidth: number): number {
   const [lo, hi] = FLOAT_WIDTH_RANGE;
   return Math.min(hi, Math.max(lo, params.floatWidth ?? defaultWidth));

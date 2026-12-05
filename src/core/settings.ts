@@ -28,7 +28,7 @@ export interface PatchworkSettings {
   captionColor: string;
   captionBgColor: string;
   captionBgOpacity: number;
-  /** Default width of a floated picture (`pw:float`) without its own `pw:width`, percent of the column. */
+  /** Default width of a floated picture (`pw:float`) without a width of its own, percent of the column. */
   floatWidth: number;
 }
 

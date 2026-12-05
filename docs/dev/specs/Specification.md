@@ -98,8 +98,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 | `pw:crop=16:9` | Give this image's cell a fixed shape (width:height) in auto-gallery rows. The image covers the cell, framed by its focal point, and the row is laid out with that shape. Ignored in collages, where the template sets each cell's shape. The editor's Shape menu sets it; any other ratio can be written by hand. The lightbox still shows the whole picture. |
 | `pw:caption=2024` | A caption that is only a number, which would otherwise be read as a width. The editor writes it. |
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
-| `pw:float=left` | Float this single picture to the left or right (`left`, `right`); the text after it wraps beside it (5.6). Like `pw:solo`, the picture is never part of an auto-gallery. Ignored inside collages, lists, tables and callouts, and on pictures wrapped in a link. Any other value is ignored. |
-| `pw:width=40` | Width of a floated picture, in percent of the column, clamped to 20 to 60. Without it the plugin's default float width applies (6.5). Has no effect on a picture that does not float. A bare number (Obsidian's pixel width) is ignored on a floated picture. |
+| `pw:float=left,40` | Float this single picture to the left or right (`left`, `right`); the text after it wraps beside it (5.6). The optional number after the comma is its width in percent of the column, clamped to 20 to 60; without it the plugin's default float width applies (6.5), and a width that is not a number is ignored. Like `pw:solo`, the picture is never part of an auto-gallery. Ignored inside collages, lists, tables and callouts, and on pictures wrapped in a link. Any side other than `left` or `right` is ignored, with its width. A bare number (Obsidian's pixel width) is ignored on a floated picture. |
 | `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
 
 Captions are shown only in the lightbox, never under images. Without the plugin, the text after the pipe becomes alt text or a caption. That is harmless.
@@ -180,13 +179,13 @@ Obsidian's Export to PDF prints Reading view. The promise is that no picture is 
 Opt-in text wrap beside one picture (decided 2026-12-05, PAT-63). Nothing floats unless the author writes `pw:float` or picks a side with the alignment control (6.6).
 
 ```markdown
-![[harbour.jpg|The harbour at dawn|pw:float=right|pw:width=40]]
+![[harbour.jpg|The harbour at dawn|pw:float=right,40]]
 We walked down to the harbour before breakfast. The text of this paragraph,
 and of the paragraphs after it, wraps to the left of the picture.
 ```
 
 - **Which pictures.** A single image embed in a top-level paragraph of the note (in Live Preview, a top-level line). The picture may share its paragraph with text: the text after it wraps. Not inside collages, other callouts, lists or tables, and not when wrapped in a link: there `pw:float` is ignored. A floated picture is never part of an auto-gallery, as with `pw:solo`.
-- **Width.** `pw:width` in percent of the column (20 to 60), else the default float width setting (40%). A percentage, not pixels, so the picture keeps its share of the column when the window or the page changes. Height follows the picture's own shape; nothing is cropped.
+- **Width.** The number after the comma (`pw:float=right,40`), in percent of the column (20 to 60), else the default float width setting (40%). A percentage, not pixels, so the picture keeps its share of the column when the window or the page changes. Height follows the picture's own shape; nothing is cropped.
 - **Side and spacing.** Only the side the author wrote; there is no automatic or alternating side. A gap of about one line separates the picture from the text beside it and below it. Theme-friendly rounded corners use the gallery corner radius.
 - **Where the wrap ends.** Text wraps until the next heading, gallery, collage, picture that is not floated, table, code or maths block, quote or callout, or horizontal rule; that block starts below the picture. A second floated picture also starts below the first, so floated pictures never sit side by side.
 - **Readable line.** A picture floats only when at least 16em of text width is left beside it (column width minus picture width minus gap). Otherwise it is shown as an ordinary picture, exactly as without the plugin. One rule covers phones, narrow panes and paper sizes.
@@ -263,11 +262,11 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 ### 6.6 Alignment control for single pictures (planned, PAT-65)
 - In Live Preview, a picture that can float (5.6) shows a small control over its top corner on hover, and always on touch, like the block toolbar: three icon buttons, Left, None and Right, with the current choice shown as selected.
-- Left and Right write `pw:float` into the picture's embed, and `pw:width` with the default width only if it has none; None removes both. Each click is one undo step, and the link, caption and other parameters are kept. The result shows at once: the picture moves to its side at its width (in Live Preview the text stays below it, 5.6).
+- Left and Right write `pw:float` into the picture's embed with the default width (`pw:float=right,40`), or change only the side if it already has a width; None removes `pw:float`. Each click is one undo step, and the link, caption and other parameters are kept. The result shows at once: the picture moves to its side at its width (in Live Preview the text stays below it, 5.6).
 - Not shown on pictures in a gallery, collage, list, table or other callout, or wrapped in a link, nor in Reading view. It does not print.
 - A setting turns the control off everywhere, for people who never float pictures; `pw:float` written by hand still works.
 - Keyboard: Live Preview pictures are not Tab stops (6.1), so commands act on the picture at the cursor, like the existing at-cursor commands. Each button is named for its action ("Float picture left", "Don't float picture", "Float picture right") without a hover tooltip from that name.
-- Width is set by `pw:width` by hand in the first version. A width control can follow if people ask for it.
+- Width is set by hand, after the comma in `pw:float`, in the first version. A width control can follow if people ask for it.
 
 ## 7. Architecture
 
@@ -293,7 +292,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 | Obsidian Publish / export without plugin | Same as disabled. |
 | Image fails to load | Show a neutral placeholder cell, keep layout stable. |
 | Template missing or invalid | Fall back to auto. |
-| Floated picture without the plugin | Shown as an ordinary picture; `pw:float` and `pw:width` become part of its alt text. |
+| Floated picture without the plugin | Shown as an ordinary picture; `pw:float` becomes part of its alt text. |
 | Image count mismatch | Fall back to the nearest template. More than 9 images: the first 9 form the collage and the rest are shown as a gallery after it. |
 
 ## 9. Mobile

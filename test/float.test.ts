@@ -12,20 +12,37 @@ test("pw:float takes left or right; anything else is ignored", () => {
   assert.equal(parseParams(["pw:float=up"]).caption, undefined); // never shown as a caption
 });
 
-test("pw:width is a percentage clamped to 20..60; a bare number stays Obsidian's width", () => {
-  assert.equal(parseParams(["pw:width=40"]).floatWidth, 40);
-  assert.equal(parseParams(["pw:width=35%"]).floatWidth, 35);
-  assert.equal(parseParams(["pw:width=90"]).floatWidth, 60);
-  assert.equal(parseParams(["pw:width=5"]).floatWidth, 20);
-  assert.equal(parseParams(["pw:width=wide"]).floatWidth, undefined);
-  const p = parseParams(["Caption", "300", "pw:width=30"]);
+test("pw:float takes an optional width after a comma: a percentage clamped to 20..60", () => {
+  const p = parseParams(["pw:float=right,30"]);
+  assert.equal(p.float, "right");
+  assert.equal(p.floatWidth, 30);
+  assert.equal(parseParams(["pw:float=left, 35%"]).floatWidth, 35);
+  assert.equal(parseParams(["pw:float=left,90"]).floatWidth, 60);
+  assert.equal(parseParams(["pw:float=left,5"]).floatWidth, 20);
+  assert.equal(parseParams(["pw:float=left,33.6"]).floatWidth, 34);
+  assert.equal(parseParams(["pw:float=right"]).floatWidth, undefined);
+});
+
+test("pw:float: a bad width is ignored and the side kept; a bad side ignores the whole value", () => {
+  const p = parseParams(["pw:float=right,wide"]);
+  assert.equal(p.float, "right");
+  assert.equal(p.floatWidth, undefined);
+  assert.equal(parseParams(["pw:float=right,"]).float, "right");
+  const q = parseParams(["pw:float=up,30"]);
+  assert.equal(q.float, undefined);
+  assert.equal(q.floatWidth, undefined);
+});
+
+test("a bare number stays Obsidian's width; pw:width is not a parameter", () => {
+  const p = parseParams(["Caption", "300", "pw:float=left,30"]);
   assert.equal(p.width, 300);
   assert.equal(p.floatWidth, 30);
   assert.equal(p.caption, "Caption");
+  assert.equal(parseParams(["pw:float=left", "pw:width=30"]).floatWidth, undefined);
 });
 
 test("floatWidth: the picture's own width, else the default", () => {
-  assert.equal(floatWidth(parseParams(["pw:float=left", "pw:width=25"]), 40), 25);
+  assert.equal(floatWidth(parseParams(["pw:float=left,25"]), 40), 25);
   assert.equal(floatWidth(parseParams(["pw:float=left"]), 40), 40);
   assert.equal(floatWidth(parseParams(["pw:float=left"]), 99), FLOAT_WIDTH_RANGE[1]);
 });
@@ -57,11 +74,11 @@ test("findFloatLines: a floated picture on a top-level line, with its side and w
     "![[a.jpg|Caption|pw:float=right]]",
     "Text after it.",
     "",
-    "![B|pw:float=left|pw:width=30](b.jpg)",
+    "![B|pw:float=left,30](b.jpg)",
   ], 40);
   assert.deepEqual(found, [
     { line: 2, from: 0, to: 33, side: "right", width: 40 },
-    { line: 5, from: 0, to: 37, side: "left", width: 30 },
+    { line: 5, from: 0, to: 28, side: "left", width: 30 },
   ]);
 });
 

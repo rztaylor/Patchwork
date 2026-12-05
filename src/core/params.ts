@@ -13,7 +13,7 @@ export interface EmbedParams {
   width?: number;
   /** Float this single picture to one side so the text beside it wraps (`pw:float`). */
   float?: "left" | "right";
-  /** Width of a floated picture, percent of the column, already clamped to 20-60 (`pw:width`). */
+  /** Width of a floated picture, percent of the column, already clamped to 20-60 (`pw:float=right,30`). */
   floatWidth?: number;
 }
 
@@ -94,11 +94,14 @@ export function parseParams(segments: string[]): EmbedParams {
         const c = /^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/.exec(val);
         if (c && +c[1] > 0 && +c[2] > 0) out.crop = { w: +c[1], h: +c[2] };
       } else if (key === "float") {
-        const side = val.toLowerCase();
-        if (side === "left" || side === "right") out.float = side;
-      } else if (key === "width") {
-        const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(val);
-        if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
+        // pw:float=right or pw:float=right,30 (width in percent of the column; a bad width is ignored).
+        const [sideText, widthText = ""] = val.split(",", 2);
+        const side = sideText.trim().toLowerCase();
+        if (side === "left" || side === "right") {
+          out.float = side;
+          const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(widthText.trim());
+          if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
+        }
       } else if (key === "span") {
         const n = Number(val);
         if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;

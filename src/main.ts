@@ -17,6 +17,8 @@ import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from
 import { setSettingsHandler } from "./ui/editBridge";
 import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
+import { processFloats } from "./float/reading";
+import { floatPlugin } from "./livePreview/float";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -143,6 +145,19 @@ export default class PatchworkPlugin extends Plugin {
         },
       });
     });
+    // Floated pictures (pw:float): opt-in per picture, so not tied to the auto-gallery switch.
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      if (disabledFor(ctx.frontmatter)) return;
+      processFloats(el, {
+        settings: this.settings,
+        addCleanup: (host, fn) => {
+          const child = new MarkdownRenderChild(host);
+          child.onunload = fn;
+          ctx.addChild(child);
+        },
+      });
+    });
+    this.registerEditorExtension(floatPlugin(() => this.settings));
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
     // Popout windows have their own document: wire up each one, now and as they open.
     const watched = new Set<Document>();

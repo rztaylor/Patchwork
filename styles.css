@@ -429,6 +429,34 @@
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
    bands of a collage, never through a picture, and the lines introducing a block stay with it. */
+/* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside
+   the picture (src/float/apply.ts); without them the picture is exactly as Obsidian draws it. */
+.pthwk-float {
+  display: block; box-sizing: border-box; width: var(--pthwk-float-width, 40%) !important; max-width: none;
+  margin-top: .25em; margin-bottom: 1em; break-inside: avoid;
+}
+.pthwk-float img { display: block; width: 100% !important; height: auto !important; max-width: 100%; border-radius: var(--pthwk-float-radius, 4px); }
+/* The line break after the picture would leave an empty line beside it. */
+.pthwk-float + br { display: none; }
+/* Reading view and print: the picture floats and the text after it wraps. A second floated picture,
+   and the paragraph it starts, begins below the first. */
+.markdown-preview-view .pthwk-float { clear: both; }
+.markdown-preview-view .pthwk-float-left { float: left; margin-right: 1em; }
+.markdown-preview-view .pthwk-float-right { float: right; margin-left: 1em; }
+/* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched. */
+.markdown-preview-view:has(.pthwk-float) :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .pthwk-gallery),
+/* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. */
+.markdown-preview-view:has(.pthwk-float) :is(.el-table, .table-wrapper, div:has(> table)),
+.markdown-preview-view:has(.pthwk-float) p:has(> .pthwk-float),
+.markdown-preview-view:has(.pthwk-float) p:has(> :is(.internal-embed, img):not(.pthwk-float)) { clear: both; }
+/* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
+.markdown-preview-view:has(.pthwk-float) :is(ul, ol) { display: flow-root; }
+/* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
+   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. */
+.markdown-source-view .cm-line > .pthwk-float { display: block; }
+.markdown-source-view .cm-line > .pthwk-float-left { margin-right: auto; }
+.markdown-source-view .cm-line > .pthwk-float-right { margin-left: auto; }
+
 @media print {
   .pthwk-toolbar, .pthwk-badge { display: none !important; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */

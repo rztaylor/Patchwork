@@ -9,8 +9,17 @@ export interface EmbedParams {
   solo: boolean;
   /** Collage v2: number of cells to span. */
   span?: number;
-  /** Obsidian's own width parameter; ignored inside galleries. */
+  /** Obsidian's own width parameter; ignored inside galleries and on floated pictures. */
   width?: number;
+  /** Float this single picture to one side so the text beside it wraps (`pw:float`). */
+  float?: "left" | "right";
+  /** Width of a floated picture, percent of the column, already clamped to 20-60 (`pw:width`). */
+  floatWidth?: number;
+}
+
+/** A picture that never joins an auto-gallery: marked solo, or floated. */
+export function standsAlone(p: EmbedParams): boolean {
+  return p.solo || p.float !== undefined;
 }
 
 export interface ImageEmbed {
@@ -84,6 +93,12 @@ export function parseParams(segments: string[]): EmbedParams {
       } else if (key === "crop") {
         const c = /^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/.exec(val);
         if (c && +c[1] > 0 && +c[2] > 0) out.crop = { w: +c[1], h: +c[2] };
+      } else if (key === "float") {
+        const side = val.toLowerCase();
+        if (side === "left" || side === "right") out.float = side;
+      } else if (key === "width") {
+        const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(val);
+        if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
       } else if (key === "span") {
         const n = Number(val);
         if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;
@@ -152,7 +167,7 @@ export interface ImageRun {
 }
 
 /** Lines that end a paragraph in Markdown without being blank (headings, lists, quotes, rules, tables). */
-const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
+export const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
 
 /**
  * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
@@ -176,7 +191,7 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
  * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.
  * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
- * Embeds marked pw:solo never join a run and split it. Frontmatter and fenced code are skipped.
+ * Embeds marked pw:solo or pw:float never join a run and split it. Frontmatter and fenced code are skipped.
  * If `stacked` is given, it receives the zero-based index of every image line that is not in a run
  * and directly follows another such line, so the editor can space plain stacked images.
  */
@@ -194,7 +209,7 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
     const first = runs.length;
     const close = () => { if (cur && cur.embeds.length >= 2) runs.push(cur); cur = null; };
     for (const { line, embeds } of p) {
-      if (embeds!.some((e) => e.params.solo)) { close(); continue; }
+      if (embeds!.some((e) => standsAlone(e.params))) { close(); continue; }
       if (cur) { cur.endLine = line; cur.embeds.push(...embeds!); }
       else cur = { startLine: line, endLine: line, embeds: [...embeds!] };
     }

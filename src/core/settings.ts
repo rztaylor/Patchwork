@@ -30,7 +30,7 @@ export interface PatchworkSettings {
   captionBgOpacity: number;
   /** Default width of a floated picture (`pw:float`) without a width of its own, percent of the column. */
   floatWidth: number;
-  /** Show Left, None and Right buttons on pictures that can float, in Live Preview. */
+  /** Show Left, Centre, Right and None buttons on pictures that can float or be centred, in Live Preview. */
   floatControl: boolean;
   /** Cap the height of single pictures that have no size of their own, at display time. */
   limitHeight: boolean;

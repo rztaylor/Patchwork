@@ -103,9 +103,9 @@ export class PatchworkSettingTab extends PluginSettingTab {
     slider("Corner radius", "In pixels.", "collageRadius");
     slider("Collage height", "Scales the height of every collage. 1 keeps each collage's own shape; lower is shorter, higher is taller. A single collage can set its own in its settings.", "collageHeight");
 
-    heading("Floated pictures");
+    heading("Floated and centred pictures");
     slider("Default width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
-    toggle("Alignment buttons", "In Live Preview, show Left, None and Right buttons on a picture that can float, to write or remove pw:float. Off hides them; pw:float typed by hand still works.", "floatControl");
+    toggle("Alignment buttons", "In Live Preview, show Left, Centre, Right and None buttons on a single picture, to write or remove pw:float and pw:center. Off hides them; pw:float and pw:center typed by hand still work.", "floatControl");
 
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");

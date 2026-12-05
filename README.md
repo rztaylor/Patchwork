@@ -100,7 +100,19 @@ We walked down to the harbour before breakfast. This text wraps to the left of t
 - Where fewer than about sixteen characters of text would fit beside it, on a phone or in a narrow pane, the picture shows as an ordinary picture instead.
 - Text wraps in Reading view and in print. Live Preview shows the picture at its width and side, with the text below it.
 - Pictures in lists, tables, callouts and collages, and pictures wrapped in a link, do not float.
-- In Live Preview, hover a picture for **Left**, **None** and **Right** buttons, next to Obsidian's own. With the keyboard, put the cursor on the picture and run **Float the picture at the cursor left** (or right), or **Stop floating the picture at the cursor**. Settings can hide the buttons.
+- In Live Preview, hover a picture for **Left**, **Centre**, **Right** and **None** buttons, next to Obsidian's own. With the keyboard, put the cursor on the picture and run **Float the picture at the cursor left** (or right), **Centre the picture at the cursor**, or **Stop floating or centring the picture at the cursor**. Settings can hide the buttons.
+
+## Centred pictures
+
+Many themes put a picture that is narrower than the page against the left edge. Add `pw:center` to centre one picture, or use the **Centre** button.
+
+```markdown
+![[lioness.jpg|The lioness|pw:center|300]]
+```
+
+- The picture keeps its size. Put `pw:center` before a size such as `|300`: Obsidian only reads the size when it comes last. The button does this for you.
+- Text after the picture starts on the line below it.
+- It works in Reading view, Live Preview and print, for the same pictures that can float. A picture with `pw:float` as well floats instead.
 
 ## Tall pictures
 
@@ -108,7 +120,7 @@ Turn on **Limit the height of single pictures** in Settings, Patchwork, and a si
 
 - Nothing is written to your notes. Change the height and every open note follows at once.
 - A picture you have given a size (`![[photo.jpg|300]]`) is shown at that size, as are pictures sized by other plugins.
-- Galleries, collages and floated pictures are not affected, nor are notes with `patchwork: false`.
+- Galleries, collages and floated pictures are not affected, nor are notes with `patchwork: false`. A centred picture is limited too, and stays centred.
 
 ## Gaps, corners and height
 
@@ -132,6 +144,7 @@ With the keyboard: in Reading view, Tab to a picture and press Enter. In Live Pr
 | `pw:focus=x,y` | Point of the image (0 to 100 percent) to keep in view when cropped |
 | `pw:crop=16:9` | Give this image a fixed shape in a gallery (the editor's Shape menu sets it) |
 | `pw:solo` | Never include this image in a gallery |
+| `pw:center` | Centre this picture in the column at its own size |
 | `pw:float=right,40` | Float this picture to the `left` or `right` and wrap the text beside it; the optional number is its width in percent of the column (20 to 60) |
 
 ## Without the plugin

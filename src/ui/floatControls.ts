@@ -1,9 +1,12 @@
-// Live Preview pieces on a single picture that can float (pw:float): Left, None and Right buttons in
-// Obsidian's own hover bar on the picture, and a hint in the space beside a floated picture.
+// Live Preview pieces on a single picture that can float or be centred (pw:float, pw:center): Left,
+// Centre, Right and None buttons in Obsidian's own hover bar on the picture, and a hint in the space
+// beside a floated picture.
 // Obsidian's bar (div.embed-actions holding div.embed-action buttons) is not public API. Where it is
 // missing, a bar with the same classes is made, so the buttons still sit in that corner and Obsidian's
 // styles still apply.
 import { setIcon } from "obsidian";
+
+import type { Align } from "../core/float";
 
 export type FloatSide = "left" | "right";
 
@@ -13,10 +16,12 @@ export type FloatSide = "left" | "right";
  * a picture with text wrapping beside it.
  */
 type Shape = { rect: [x: number, y: number, w: number, h: number]; lines: string };
-const CHOICES: { side: FloatSide | null; icon: Shape; label: string }[] = [
-  { side: "left", icon: { rect: [3, 4, 8, 8], lines: "M15 5h6M15 8.5h6M15 12h6M3 16h18M3 20h18" }, label: "Float picture left" },
-  { side: null, icon: { rect: [7, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Don't float picture" },
-  { side: "right", icon: { rect: [13, 4, 8, 8], lines: "M3 5h6M3 8.5h6M3 12h6M3 16h18M3 20h18" }, label: "Float picture right" },
+const CHOICES: { align: Align | null; icon: Shape; label: string }[] = [
+  { align: "left", icon: { rect: [3, 4, 8, 8], lines: "M15 5h6M15 8.5h6M15 12h6M3 16h18M3 20h18" }, label: "Float picture left" },
+  { align: "center", icon: { rect: [7, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Centre picture" },
+  { align: "right", icon: { rect: [13, 4, 8, 8], lines: "M3 5h6M3 8.5h6M3 12h6M3 16h18M3 20h18" }, label: "Float picture right" },
+  // As Obsidian draws it: the picture on its own line, against the theme's side, the text below.
+  { align: null, icon: { rect: [3, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Don't float or centre picture" },
 ];
 
 function drawIcon(parent: HTMLElement, { rect: [x, y, width, height], lines }: Shape): void {
@@ -34,13 +39,13 @@ function drawIcon(parent: HTMLElement, { rect: [x, y, width, height], lines }: S
  */
 const BAR_MIN_WIDTH = 80;
 
-const handlers = new WeakMap<HTMLElement, (side: FloatSide | null) => void>();
+const handlers = new WeakMap<HTMLElement, (align: Align | null) => void>();
 
 /**
- * Show the alignment buttons on `embed` (Obsidian's `.image-embed` element), with `side` selected
- * (undefined: None). `onPick` runs with the side clicked; calling again updates both.
+ * Show the alignment buttons on `embed` (Obsidian's `.image-embed` element), with `align` selected
+ * (undefined: None). `onPick` runs with the choice clicked; calling again updates both.
  */
-export function setAlignButtons(embed: HTMLElement, side: FloatSide | undefined, onPick: (side: FloatSide | null) => void): void {
+export function setAlignButtons(embed: HTMLElement, align: Align | undefined, onPick: (align: Align | null) => void): void {
   handlers.set(embed, onPick);
   let group = embed.querySelector<HTMLElement>(":scope > .embed-actions > .pthwk-align");
   if (!group) {
@@ -48,17 +53,17 @@ export function setAlignButtons(embed: HTMLElement, side: FloatSide | undefined,
     group = bar.createDiv({ cls: "pthwk-align" });
     for (const choice of CHOICES) {
       // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
-      const b = group.createDiv({ cls: "embed-action pthwk-align-btn", attr: { role: "button", "aria-label": choice.label, "data-side": choice.side ?? "none" } });
+      const b = group.createDiv({ cls: "embed-action pthwk-align-btn", attr: { role: "button", "aria-label": choice.label, "data-align": choice.align ?? "none" } });
       drawIcon(b, choice.icon);
       // mousedown, not click: stop the editor moving its cursor or selecting the picture.
       b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
-      b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); handlers.get(embed)?.(choice.side); });
+      b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); handlers.get(embed)?.(choice.align); });
     }
     bar.prepend(group);
   }
-  const current = side ?? "none";
+  const current = align ?? "none";
   for (const b of Array.from(group.children) as HTMLElement[]) {
-    const on = b.dataset.side === current;
+    const on = b.dataset.align === current;
     b.toggleClass("is-active", on);
     b.setAttribute("aria-pressed", String(on));
   }

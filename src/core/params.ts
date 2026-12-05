@@ -15,11 +15,13 @@ export interface EmbedParams {
   float?: "left" | "right";
   /** Width of a floated picture, percent of the column, already clamped to 20-60 (`pw:float=right,30`). */
   floatWidth?: number;
+  /** Centre this single picture in the column (`pw:center`). Ignored on a picture that floats. */
+  center?: true;
 }
 
-/** A picture that never joins an auto-gallery: marked solo, or floated. */
+/** A picture that never joins an auto-gallery: marked solo, floated or centred. */
 export function standsAlone(p: EmbedParams): boolean {
-  return p.solo || p.float !== undefined;
+  return p.solo || p.float !== undefined || p.center === true;
 }
 
 export interface ImageEmbed {
@@ -86,6 +88,7 @@ export function parseParams(segments: string[]): EmbedParams {
       const key = m[1].toLowerCase();
       const val = (m[2] ?? "").trim();
       if (key === "solo") out.solo = true;
+      else if (key === "center") out.center = true;
       else if (key === "caption") { if (val) out.caption = val; }
       else if (key === "focus") {
         const f = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(val);

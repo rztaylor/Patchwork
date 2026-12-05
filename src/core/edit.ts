@@ -85,6 +85,7 @@ export function setEmbedParam(embed: string, key: string, value: string | null):
 }
 
 const FLOAT_SEGMENT = /^\s*pw:float(=|\s*$)/i;
+const CENTER_SEGMENT = /^\s*pw:center\s*(=.*)?$/i;
 const FLOAT_WIDTH_TEXT = /^\s*\d+(?:\.\d+)?\s*%?\s*$/;
 
 /**
@@ -104,6 +105,27 @@ export function setEmbedFloat(embed: string, side: "left" | "right" | null, defa
     const value = `pw:float=${side},${FLOAT_WIDTH_TEXT.test(written) ? written : defaultWidth}`;
     return at < 0 ? [...rest, value] : rest.map((seg) => (FLOAT_SEGMENT.test(seg) ? value : seg));
   });
+}
+
+/** Obsidian's own size (`300` or `300x200`). Obsidian reads it only as the last segment. */
+const SIZE_SEGMENT = /^\s*\d+(x\d+)?\s*$/;
+
+/**
+ * Give an embed one alignment: float it left or right (setEmbedFloat), centre it (`pw:center`), or
+ * neither (null). Choosing one removes the other, so a picture never carries both; a picture already
+ * aligned as asked is returned unchanged. The link and the other parameters are kept. `pw:center` goes
+ * before a size at the end, which must stay last for Obsidian to read it (a centred picture keeps its size).
+ */
+export function setEmbedAlign(embed: string, align: "left" | "right" | "center" | null, defaultWidth: number): string {
+  if (align === "center") {
+    return mapSegments(embed, (segments) => {
+      const kept = segments.filter((seg) => !FLOAT_SEGMENT.test(seg));
+      if (kept.some((seg) => CENTER_SEGMENT.test(seg))) return kept;
+      const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);
+      return sized ? [...kept.slice(0, -1), "pw:center", kept[kept.length - 1]] : [...kept, "pw:center"];
+    });
+  }
+  return setEmbedFloat(mapSegments(embed, (segments) => segments.filter((seg) => !CENTER_SEGMENT.test(seg))), align, defaultWidth);
 }
 
 /** Rewrite the `|`-separated segments after an embed's link (wikilink) or in its alt text (markdown). */

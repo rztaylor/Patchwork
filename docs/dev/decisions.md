@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-05: A single picture can be centred, one picture at a time, with `pw:center` (PAT-70)
+
+- Decision: `pw:center` in a picture's embed centres it in the column, in Reading view, Live Preview and print, at whatever size it already has. It applies where `pw:float` does (top-level single pictures, not in galleries, collages, lists, tables, callouts or links) and keeps the picture out of auto-galleries. A picture is floated or centred, not both: `pw:float` wins on screen, and the alignment control writes only one. The control gains a Centre button and its order becomes Left, Centre, Right, None; None now means "as Obsidian draws it" and removes both. `pw:center` is written before a size, because Obsidian reads a size only from the last part after a pipe.
+- Why: some good themes leave a picture narrower than the column against the left edge. A plugin-wide setting would change every note at once, and the author may want only some pictures in the middle; a parameter in the embed is plain markdown that survives without the plugin as alt text. Putting Centre between Left and Right matches the order of text alignment buttons, with None, which is not a position, at the end.
+- Rules out: a plugin-wide centring setting; centring galleries or collages, which already fill the width; right-aligning a picture without text wrap.
+
 ## 2026-12-05: Tall single pictures are limited at display time, never by writing a size into the note (PAT-69)
 
 - Decision: an opt-in setting draws a single picture with no size of its own no taller than a maximum height, keeping its shape, with CSS only. Any size the author or another plugin gave a picture wins. Centring is a separate choice made per picture (`pw:center`, PAT-70), not part of this setting.

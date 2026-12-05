@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat,
+  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat, setEmbedAlign,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -311,4 +311,18 @@ test("setEmbedFloat: markdown embeds keep their link and title", () => {
   assert.equal(setEmbedFloat("![](a%20b.jpg \"Title\")", "left", 40), "![pw:float=left,40](a%20b.jpg \"Title\")");
   assert.equal(setEmbedFloat("![Cap|pw:float=left,30](a.jpg)", "right", 40), "![Cap|pw:float=right,30](a.jpg)");
   assert.equal(setEmbedFloat("![Cap|pw:float=left,30](a.jpg)", null, 40), "![Cap](a.jpg)");
+});
+
+test("setEmbedAlign: one alignment at a time, the rest of the embed kept", () => {
+  assert.equal(setEmbedAlign("![[a.jpg|Cap]]", "center", 40), "![[a.jpg|Cap|pw:center]]");
+  assert.equal(setEmbedAlign("![[a.jpg|pw:center|Cap]]", "center", 40), "![[a.jpg|pw:center|Cap]]");
+  assert.equal(setEmbedAlign("![[a.jpg|pw:float=right,30|Cap]]", "center", 40), "![[a.jpg|Cap|pw:center]]");
+  assert.equal(setEmbedAlign("![[a.jpg|pw:center|Cap]]", "left", 40), "![[a.jpg|Cap|pw:float=left,40]]");
+  assert.equal(setEmbedAlign("![[a.jpg|pw:float=right,30|pw:center]]", "left", 40), "![[a.jpg|pw:float=left,30]]");
+  assert.equal(setEmbedAlign("![[a.jpg|pw:center|pw:float=left]]", null, 40), "![[a.jpg]]");
+  assert.equal(setEmbedAlign("![Cap|pw:center](a.jpg)", "right", 40), "![Cap|pw:float=right,40](a.jpg)");
+  // Obsidian reads a size only at the end, so pw:center goes before it.
+  assert.equal(setEmbedAlign("![[a.jpg|Cap|300]]", "center", 40), "![[a.jpg|Cap|pw:center|300]]");
+  assert.equal(setEmbedAlign("![Cap|300x200](a.jpg)", "center", 40), "![Cap|pw:center|300x200](a.jpg)");
+  assert.equal(setEmbedAlign("![[a.jpg|300]]", "center", 40), "![[a.jpg|pw:center|300]]");
 });

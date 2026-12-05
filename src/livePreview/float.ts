@@ -5,11 +5,11 @@
 // in the note and styles it.
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { findFloatablePictures, floatableAt, floatEditAt, type FloatablePicture } from "../core/float";
+import { alignEditAt, alignOf, findFloatablePictures, floatableAt, type Align, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
-import { clearFloat, pruneFloats, releaseFloats, setFloat } from "../float/apply";
-import { removeAlignButtons, removeFloatHint, setAlignButtons, setFloatHint, type FloatSide } from "../ui/floatControls";
+import { clearCenter, clearFloat, pruneFloats, releaseFloats, setCenter, setFloat } from "../float/apply";
+import { removeAlignButtons, removeFloatHint, setAlignButtons, setFloatHint } from "../ui/floatControls";
 import { refreshGalleries } from "./gallery";
 
 /** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
@@ -67,6 +67,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
           this.key = key;
         }
         const floated = new Set<HTMLElement>();
+        const centred = new Set<HTMLElement>();
         const controlled = new Set<HTMLElement>();
         for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(PICTURES))) {
           if (el.tagName === "IMG" && el.parentElement?.closest(".internal-embed")) continue;
@@ -79,15 +80,21 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
             if (setFloat(el, { side: match.side, width: match.width, radius: settings.radius }, view.contentDOM)) changed = true;
             if (box) setFloatHint(box, match.side, match.width);
             floated.add(el);
+          } else if (match.center) {
+            if (setCenter(el)) changed = true;
+            centred.add(el);
           }
           if (box && settings.floatControl) {
-            setAlignButtons(box, match.side, (side) => this.pick(box, side));
+            setAlignButtons(box, alignOf(match), (align) => this.pick(box, align));
             controlled.add(box);
           }
         }
         // A picture whose pw:float was removed keeps its element when Obsidian reuses it.
         view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-float]").forEach((el) => {
           if (!floated.has(el)) { clearFloat(el); removeFloatHint(el); changed = true; }
+        });
+        view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-center]").forEach((el) => {
+          if (!centred.has(el)) { clearCenter(el); changed = true; }
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".pthwk-align").forEach((group) => {
           const box = group.closest<HTMLElement>(".image-embed");
@@ -108,14 +115,14 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       return floatableAt(this.pictures, line.number - 1, pos - line.from);
     }
 
-    /** A button was clicked: write or remove pw:float on that picture, as one undo step. */
-    private pick(box: HTMLElement, side: FloatSide | null) {
+    /** A button was clicked: write or remove pw:float or pw:center on that picture, as one undo step. */
+    private pick(box: HTMLElement, align: Align | null) {
       const { view } = this;
       let pos: number;
       try { pos = view.posAtDOM(box); } catch { return; }
       const line = view.state.doc.lineAt(pos);
       const s = getSettings();
-      const edit = floatEditAt(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from, side, s.floatWidth, galleriesOf(s));
+      const edit = alignEditAt(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from, align, s.floatWidth, galleriesOf(s));
       if (!edit) return;
       view.dispatch({ changes: { from: line.from + edit.from, to: line.from + edit.to, insert: edit.insert }, userEvent: "input" });
     }
@@ -128,6 +135,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         if (box) removeAlignButtons(box);
       });
       this.view.contentDOM.querySelectorAll<HTMLElement>(".pthwk-float-hint").forEach((hint) => hint.remove());
+      this.view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-center]").forEach(clearCenter);
       releaseFloats(this.view.contentDOM);
     }
   });

@@ -56,8 +56,6 @@ export function choiceField<T extends string>(parent: HTMLElement, o: {
   overridden?: boolean;
   onPick: (v: T) => void;
   onReset?: () => void;
-  /** What the reset arrow returns to, for its tooltip; "the plugin default" if not set. */
-  resetTo?: string;
 }): HTMLElement {
   const field = parent.createDiv({ cls: "pthwk-pop-field" });
   const top = field.createDiv({ cls: "pthwk-pop-fieldtop" });
@@ -66,9 +64,8 @@ export function choiceField<T extends string>(parent: HTMLElement, o: {
   top.createSpan({ cls: "pthwk-pop-value", text: o.choices.find((c) => c.value === o.value)?.label ?? "" });
   if (o.overridden && o.onReset) {
     const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
-    const to = o.resetTo ?? "the plugin default";
-    reset.title = `Use ${to}`;
-    reset.setAttribute("aria-label", `Reset ${o.label} to ${to}`);
+    reset.title = "Use the plugin default";
+    reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
     reset.dataset.key = `${o.key}:reset`;
     reset.addEventListener("click", o.onReset);
   }

@@ -19,8 +19,6 @@ export interface SettingSliderOptions {
   onChange?: (value: number) => void;
   /** Return to the default; the arrow is shown only while overridden. */
   onReset?: () => void;
-  /** What the reset arrow returns to, for its tooltip; "the plugin default" if not set. */
-  resetTo?: string;
 }
 
 export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTMLInputElement {
@@ -32,9 +30,8 @@ export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTM
   const readout = top.createSpan({ cls: "pthwk-pop-value", text: String(o.value) });
   if (o.overridden && o.onReset) {
     const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
-    const to = o.resetTo ?? "the plugin default";
-    reset.title = `Use ${to}`;
-    reset.setAttribute("aria-label", `Reset ${o.label} to ${to}`);
+    reset.title = "Use the plugin default";
+    reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
     if (o.key) reset.dataset.key = `${o.key}:reset`;
     reset.addEventListener("click", o.onReset);
   }

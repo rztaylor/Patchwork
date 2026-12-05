@@ -129,7 +129,7 @@ Use the gear on a block, or Settings, Patchwork. With the keyboard, put the curs
 - Plugin-wide defaults apply to every gallery and collage.
 - A frame keeps pictures with similar edges apart: None, Hairline or Thick, in Auto, White, Black, Grey or Accent. It takes no space, so layouts do not move.
 - A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]`. "Use plugin defaults" clears the overrides.
-- A note can give all its galleries their own gap, corner radius and frame: choose **This note** in a gallery's gear. They are saved as properties (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`); "Use the settings for all galleries" removes them.
+- A gallery's gear sets the gap, corner radius and frame for every gallery in that note. They are saved as properties (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`); "Reset to plugin defaults" removes them. Settings for every gallery, including most images per row, are in Settings, Patchwork.
 
 <!-- TODO media: GIFs G4 and G5, screenshots S6 and S7. -->
 

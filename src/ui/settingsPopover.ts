@@ -1,8 +1,8 @@
 // The small settings popover opened from a block's toolbar.
-//  - A collage: its own overrides of the plugin defaults (gap, corner radius, height, frame and frame
-//    colour), written to the note, with a reset beside each value and one button to return the whole
+//  - A collage: its own overrides of the plugin defaults (gap, corner radius, height, frame, frame
+//    colour and captions), written to the note, with a reset beside each value and one button to return the whole
 //    collage to the defaults.
-//  - A gallery: the gap, corner radius and frame for every gallery in this note (a gallery has no header
+//  - A gallery: the gap, corner radius, frame and captions for every gallery in this note (a gallery has no header
 //    to hold its own), saved in the note's properties, with the same resets. The plugin-wide gallery
 //    settings are changed only in the settings tab. To style one gallery on its own, convert it to a
 //    collage in the editor.
@@ -17,7 +17,7 @@ import { SETTING_RANGES } from "../core/settings";
 import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
-import { choiceField, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES } from "./choiceField";
+import { choiceField, COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES } from "./choiceField";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
 import { moveTab, tabStops } from "./focusTrap";
 import { settingSlider } from "./settingSlider";
@@ -155,6 +155,25 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     if (frame !== "none") field("frameColor", colorKey, "Frame colour", FRAME_COLOR_CHOICES);
   };
 
+  /** Where captions show: this collage's own choice, or every gallery's in this note. */
+  const captionsField = () => {
+    if (perCollage) {
+      choiceField(el, {
+        label: "Captions", choices: COLLAGE_CAPTION_CHOICES, value: own.captions ?? plugin.settings.collageCaptions, key: "captions",
+        overridden: own.captions !== undefined,
+        onPick: (v) => { writeChoice(view!, pos!, "captions", v); refresh(); },
+        onReset: () => { writeChoice(view!, pos!, "captions", null); refresh(); },
+      });
+    } else if (inNote()) {
+      choiceField(el, {
+        label: "Captions", choices: GALLERY_CAPTION_CHOICES, value: noteOwn.galleryCaptions ?? plugin.settings.galleryCaptions, key: "galleryCaptions",
+        overridden: noteOwn.galleryCaptions !== undefined,
+        onPick: (v) => writeNote({ galleryCaptions: v }),
+        onReset: () => writeNote({ galleryCaptions: null }),
+      });
+    }
+  };
+
   const check = (parent: HTMLElement, label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
     const row = parent.createEl("label", { cls: "pthwk-pop-check" });
     if (title) row.title = title;
@@ -195,6 +214,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Corner radius", "collageRadius", "radius");
       slider("Height", "collageHeight", "height");
       frameFields("collageFrame", "collageFrameColor");
+      captionsField();
       addReset("Reset to plugin defaults", !hasOverrides(), () => {
         clearOverrides(view!, pos!);
         const g = liveGrid();
@@ -209,8 +229,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Gap", "gap");
       slider("Corner radius", "radius");
       frameFields("frame", "frameColor");
+      captionsField();
       addReset("Reset to plugin defaults", Object.keys(noteOwn).length === 0, () =>
-        writeNote({ gap: null, radius: null, frame: null, frameColor: null }));
+        writeNote({ gap: null, radius: null, frame: null, frameColor: null, galleryCaptions: null }));
     } else {
       // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
       el.createDiv({ cls: "pthwk-pop-hint", text: o.kind === "gallery"

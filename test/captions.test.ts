@@ -1,4 +1,4 @@
-// PAT-75 spike: captions shown in the note (overlaid on pictures, or under gallery pictures).
+// Captions shown in the note (overlaid on pictures, or under gallery pictures): PAT-75 spike, PAT-71.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
@@ -84,4 +84,22 @@ test("noteCaption: Obsidian's file-name alt text is not a caption", async () => 
   assert.equal(noteCaption("pw:caption=2024"), "2024");
   assert.equal(noteCaption("300"), undefined);
   assert.equal(noteCaption(null), undefined);
+});
+
+test("withChoice sets and clears a collage's captions on its header line only", async () => {
+  const { withChoice } = await import("../src/core/edit.ts");
+  const text = "> [!collage-3d|pw:gap=2]\n> ![[a.jpg|pw:captions=overlay]]\n> ![[b.jpg]]";
+  const set = withChoice(text, "captions", "overlay");
+  assert.equal(set, "> [!collage-3d|pw:gap=2 pw:captions=overlay]\n> ![[a.jpg|pw:captions=overlay]]\n> ![[b.jpg]]");
+  assert.equal(withChoice(set, "captions", null), text);
+  assert.equal(withChoice("> [!collage]", "captions", "lightbox"), "> [!collage|pw:captions=lightbox]");
+});
+
+test("shownCaption: a caption read from parameters is shown unless it is only a file name", async () => {
+  const { shownCaption } = await import("../src/core/caption.ts");
+  assert.equal(shownCaption("Lunch in Havana"), "Lunch in Havana");
+  assert.equal(shownCaption("2024"), "2024");
+  assert.equal(shownCaption("cuba-car.jpg"), undefined);
+  assert.equal(shownCaption(undefined), undefined);
+  assert.equal(shownCaption(""), undefined);
 });

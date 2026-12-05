@@ -21,6 +21,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Centre a single picture with `pw:center`, or the new Centre button beside Left and Right (now Left, Centre, Right, None) and the command "Centre the picture at the cursor". The picture keeps its size and is centred in Reading view, Live Preview and print; None, and the renamed command "Stop floating or centring the picture at the cursor", remove it.
 - Frames for gallery and collage pictures, so pictures with similar edges no longer seem to run into each other: None, Hairline or Thick, in Auto (follows the theme), White, Black, Grey or Accent, each tuned for light and dark themes. Set them for galleries and collages in Settings or the toolbar popover; a single collage can choose its own (`pw:frame=thick pw:frame-color=white`). Frames take no space, so layouts do not move.
 - A note can give its galleries their own gap, corner radius, frame and frame colour, saved as properties in the note (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`). A gallery's settings popover now sets and resets these for its note, as a collage's does for that collage.
+- Captions in the note: galleries can show captions underneath or overlaid on their pictures, and collages overlaid, as well as in the lightbox. Set the defaults in Settings; a note can choose its galleries' captions (`patchwork-captions`) and a collage its own (`pw:captions=overlay`), from the gear popover or the editor. Overlaid captions use the lightbox caption's look at their own size and stop at two lines; captions underneath keep each row lined up. Small collage cells show none.
 - Limit the height of single pictures: an optional setting shows a single picture with no size of its own no taller than a maximum height (500 pixels by default), keeping its shape, so a portrait no longer fills the screen. Nothing is written to the note; a size you give a picture always wins, and galleries, collages and floated pictures are not affected.
 
 ### Changed
@@ -32,6 +33,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- The frame and caption choices in a block's settings popover no longer leave their name as a tooltip on screen after the popover closes.
 - Consistent spacing around galleries, collages and stacked images.
 - Development logging, debug files and debug commands are no longer part of the plugin.
 - Inserting with the cursor inside a collage, table, image link, code block or frontmatter no longer breaks it.

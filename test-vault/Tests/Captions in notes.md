@@ -1,4 +1,4 @@
-Spike for PAT-75: captions shown in the note, not only in the lightbox. Change **Settings → Patchwork → Captions** (Gallery captions, Collage captions, Caption size in notes) and the lightbox caption look, and watch the pictures below.
+Captions shown in the note, not only in the lightbox (PAT-71). Change the defaults in **Settings → Patchwork → Captions** (Gallery captions, Collage captions, Caption size in notes) and the lightbox caption look. A gallery's gear sets Captions for every gallery in this note (the property `patchwork-captions`); a collage's gear, or its editor, sets its own (`pw:captions`). Try a narrow window: small collage cells drop their captions.
 
 ## Gallery: short, long, missing and number captions
 

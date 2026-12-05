@@ -5,6 +5,7 @@ import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
 import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
+import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
@@ -66,6 +67,8 @@ class GalleryWidget extends WidgetType {
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
       if (e.params.caption) img.dataset.pthwkCaption = e.params.caption;
+      // Screen readers hear the caption once, from the picture: the caption drawn on the page is hidden.
+      img.alt = shownCaption(e.params.caption) ?? "";
       img.addEventListener("load", () => {
         if (img.naturalWidth && img.naturalHeight) {
           aspects[i] = img.naturalWidth / img.naturalHeight;
@@ -93,7 +96,7 @@ class GalleryWidget extends WidgetType {
       getAspect: (i) => aspects[i],
       getCrop: (i) => cropAspect(this.embeds[i].params.crop),
       getFocus: (i) => this.embeds[i].params.focus,
-      getCaption: (i) => this.embeds[i].params.caption,
+      getCaption: (i) => shownCaption(this.embeds[i].params.caption),
       keep: [toolbar],
       initialWidth: lastWidth || view.contentDOM.clientWidth,
       onLayout: (total, width) => {

@@ -84,9 +84,9 @@ body.theme-dark {
     inset 0 0 0 var(--pthwk-collage-frame-edge, 0px) var(--pthwk-frame-line),
     inset 0 0 0 var(--pthwk-collage-frame-width, 0px) var(--pthwk-collage-frame-color, transparent);
 }
-/* Captions in the note (PAT-75 spike). Overlaid: on the picture's bottom edge, in the lightbox caption's
-   font, background and colours, at most two lines. Underneath (galleries): a one-line band below every
-   picture of a row that has a caption, so the row stays aligned. */
+/* Captions in the note. Overlaid: on the picture's bottom edge, in the lightbox caption's font, background
+   and colours, at most two lines. Underneath (galleries): a one-line band below every picture of a row
+   that has a caption, so the row stays aligned. The editor dialog's previews (slots) look the same. */
 body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, .9) * 1.35 + 6px); }
 .pthwk-cell-caption {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
@@ -102,22 +102,24 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
   max-width: 100%; box-sizing: border-box; overflow-wrap: break-word;
   padding: .1em .5em; background: var(--pthwk-caption-pill-bg, transparent); border-radius: .85em;
 }
-/* A cell too small to hold a caption without hiding the picture shows none (the lightbox still has it). */
-:is(.pthwk-captions-overlay .pthwk-cell, .pthwk-captions-overlay .pthwk-collage-cell) { container: pthwk-cell / size; }
+/* A collage cell too small to hold a caption without hiding the picture shows none (the lightbox still
+   has it). Galleries keep theirs: hiding some captions in a row looks like a mistake. */
+.pthwk-captions-overlay .pthwk-collage-cell { container: pthwk-cell / size; }
 @container pthwk-cell (max-width: 110px) or (max-height: 90px) { .pthwk-cell-caption { display: none; } }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell { background: none; border-radius: 0; overflow: visible; }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell > :is(.internal-embed, img) {
+:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under :is(.pthwk-cell, .pthwk-slot) { background: none; border-radius: 0; overflow: visible; }
+.pthwk-gallery.pthwk-captions-under .pthwk-cell > :is(.internal-embed, img),
+.pthwk-gallery-inner.pthwk-captions-under .pthwk-slot > img {
   height: calc(100% - var(--pthwk-band, 0px)); overflow: hidden;
   border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border);
 }
 .pthwk-gallery.pthwk-captions-under .pthwk-cell::after { bottom: var(--pthwk-band, 0px); border-radius: var(--pthwk-radius, 4px); }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell-caption {
-  position: static; height: var(--pthwk-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
+:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption {
+  position: absolute; top: auto; height: var(--pthwk-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
   background: none; text-shadow: none; color: var(--text-muted); text-align: left;
   font-family: var(--font-interface); line-height: 1.35;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell-caption > span { display: inline; background: none; padding: 0; }
+:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption > span { display: inline; background: none; padding: 0; }
 .pthwk-badge {
   position: absolute; top: 6px; right: 6px; z-index: 1;
   max-width: 70%; padding: 2px 8px; border-radius: 10px;
@@ -603,7 +605,8 @@ body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-pr
      to the page width, keeping its shape (the layout stores its proportions). */
   .pthwk-row {
     break-inside: avoid;
-    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-h)) !important;
+    /* plus the caption band, when captions are underneath */
+    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-h) + var(--pthwk-band, 0px)) !important;
   }
   .pthwk-row > .pthwk-cell { width: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-w)) !important; }
   /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band

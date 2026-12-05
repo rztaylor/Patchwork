@@ -5,13 +5,16 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile, prepareFuzzySea
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { dragPosition, focusToPosition, formatFocus, positionToFocus, type Point } from "../core/focus";
-import { appendEmbed, insertEmbed, moveToGap, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../core/edit";
+import { appendEmbed, insertEmbed, moveToGap, collageToGallery, fitTemplateToCount, galleryToCollage, moveEmbed, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, splitCollage, removeStrayCollageHeaders, pinLayout, swapEmbeds, withTemplateId, withOverride, withChoice, fitLayoutShape, useLayoutShape } from "../core/edit";
+import { shownCaption } from "../core/caption";
+import { noteGalleryOverrides, withNoteGallery } from "../core/noteSettings";
+import { choiceField, COLLAGE_CAPTION_CHOICES } from "./choiceField";
 import { isImageFile } from "../core/files";
 import { gridStep, groupAfterAnchor, pictureName } from "../core/keyboard";
 import { moveTab, tabStops } from "./focusTrap";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
-import { mountRows, type Mounted } from "../gallery/layout";
+import { addCellCaption, mountRows, type Mounted } from "../gallery/layout";
 import { bestAspect, cellAspects, collageAspect, layoutFit, parseAspect, resolveTemplate, type Template } from "../core/templates";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
@@ -316,6 +319,17 @@ export class EditPanel {
 
   private setLayout(id: string | null): void { this.edit((t) => withTemplateId(t, id)); }
 
+  /** Where this collage's captions show: its own choice (`pw:captions`, as the gear popover sets) or the default. */
+  private captionControls(parent: HTMLElement, b: Block): void {
+    const own = b.overrides.captions;
+    choiceField(parent, {
+      label: "Captions", choices: COLLAGE_CAPTION_CHOICES, value: own ?? this.getSettings().collageCaptions, key: "captions",
+      overridden: own !== undefined,
+      onPick: (v) => this.edit((t) => withChoice(t, "captions", v)),
+      onReset: () => this.edit((t) => withChoice(t, "captions", null)),
+    });
+  }
+
   /**
    * Under the layout strip: the collage's height (the same `pw:height` the gear popover sets) and, for a
    * layout picked by hand, "Fit to pictures", which gives it the shape Auto would choose for it.
@@ -616,6 +630,7 @@ export class EditPanel {
         renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => this.setLayout(id) });
         this.shapeControls(side, b, chosen ? pool.find((t) => t.id === chosen)! : null);
       }
+      if (b.spans.length) this.captionControls(side, b);
     }
     // A new gallery has nothing to say about layout.
     if (b.kind === "gallery" && !this.draft) {
@@ -1046,9 +1061,13 @@ export class EditPanel {
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
     const cellAspect = cellAspects(t, shape);
+    // The caption style the collage will have, so the preview shows it too.
+    const overlay = (b.overrides.captions ?? this.getSettings().collageCaptions) === "overlay";
+    grid.classList.toggle("pthwk-captions-overlay", overlay);
     for (let i = 0; i < t.count && i < b.spans.length; i++) {
       const s = this.slot(b, i, cellAspect[i]);
       s.style.gridArea = LETTERS[i];
+      if (overlay) addCellCaption(s, shownCaption(b.spans[i].embed.params.caption));
       grid.append(s);
     }
     if (r.overflow.length) {
@@ -1086,11 +1105,12 @@ export class EditPanel {
     const slots = b.spans.map((_, i) => this.slot(b, i));
     this.galleryMounted?.dispose();
     this.galleryMounted = mountRows(inner, {
-      settings: this.getSettings(),
+      settings: this.gallerySettings(),
       cells: slots,
       getAspect: (i) => this.aspects.get(b.spans[i].embed.target) ?? NaN,
       getCrop: (i) => cropAspect(b.spans[i].embed.params.crop),
       getFocus: (i) => b.spans[i].embed.params.focus,
+      getCaption: (i) => shownCaption(b.spans[i].embed.params.caption),
       initialWidth: pageWidth,
     });
     wrap.append(inner);
@@ -1105,6 +1125,13 @@ export class EditPanel {
   }
 
   private galleryMounted?: Mounted;
+
+  /** The settings this note's galleries use: the plugin's, with the note's own properties (gap, captions...). */
+  private gallerySettings(): PatchworkSettings {
+    const file = this.app.vault.getFileByPath(this.source.sourcePath());
+    const fm = file ? this.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
+    return withNoteGallery(this.getSettings(), noteGalleryOverrides(fm));
+  }
 }
 
 /** The gap a drop lands in: before slot i, or after it. */

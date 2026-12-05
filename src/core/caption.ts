@@ -78,11 +78,15 @@ export function captionVariables(s: PatchworkSettings): Record<string, string> {
   };
 }
 
+/** A caption already read from a picture's parameters, unless it is only an image file name. */
+export function shownCaption(caption: string | undefined): string | undefined {
+  return caption && !isImageTarget(caption) ? caption : undefined;
+}
+
 /**
  * The caption to show in the note for a rendered picture's alt text: its caption, never parameters or a bare
  * width, and not the file name Obsidian puts in the alt text of a picture that has no caption.
  */
 export function noteCaption(alt: string | null): string | undefined {
-  const caption = alt ? parseAlt(alt).caption : undefined;
-  return caption && !isImageTarget(caption) ? caption : undefined;
+  return alt ? shownCaption(parseAlt(alt).caption) : undefined;
 }

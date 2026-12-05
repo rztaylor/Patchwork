@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
-import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, floatEditAt, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
+import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {
@@ -133,8 +133,8 @@ test("findFloatablePictures: every single top-level picture, floated or not, wit
     "![[b.jpg|pw:float=left,30]]",
   ], 40, null);
   assert.deepEqual(found, [
-    { line: 0, from: 0, to: 18, side: undefined, width: 40 },
-    { line: 3, from: 0, to: 27, side: "left", width: 30 },
+    { line: 0, from: 0, to: 18, side: undefined, center: false, width: 40 },
+    { line: 3, from: 0, to: 27, side: "left", center: false, width: 30 },
   ]);
 });
 
@@ -161,20 +161,49 @@ test("floatableAt: the picture under the cursor, or the only one on the line", (
   assert.equal(floatableAt(pictures, 4, 2), undefined);
 });
 
-test("floatEditAt: the replacement for the picture at a spot, or null where nothing can float", () => {
+test("alignEditAt: the replacement for the picture at a spot, or null where nothing can float", () => {
   const lines = ["Intro.", "", "Text ![[a.jpg|Cap]] more", "", "![[b.jpg]]", "![[c.jpg]]"];
-  assert.deepEqual(floatEditAt(lines, 2, 7, "right", 40, null), { line: 2, from: 5, to: 19, insert: "![[a.jpg|Cap|pw:float=right,40]]" });
-  assert.equal(floatEditAt(lines, 0, 0, "left", 40, null), null);
-  assert.equal(floatEditAt(lines, 4, 0, "left", 40, { sameLine: false }), null); // in a gallery
-  assert.equal(floatEditAt(lines, 4, 0, "left", 40, null)?.insert, "![[b.jpg|pw:float=left,40]]");
+  assert.deepEqual(alignEditAt(lines, 2, 7, "right", 40, null), { line: 2, from: 5, to: 19, insert: "![[a.jpg|Cap|pw:float=right,40]]" });
+  assert.equal(alignEditAt(lines, 0, 0, "left", 40, null), null);
+  assert.equal(alignEditAt(lines, 4, 0, "left", 40, { sameLine: false }), null); // in a gallery
+  assert.equal(alignEditAt(lines, 4, 0, "left", 40, null)?.insert, "![[b.jpg|pw:float=left,40]]");
   // Already as asked: no edit.
-  assert.equal(floatEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, "left", 40, null), null);
-  assert.equal(floatEditAt(["![[a.jpg]]"], 0, 0, null, 40, null), null);
-  assert.equal(floatEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
+  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, "left", 40, null), null);
+  assert.equal(alignEditAt(["![[a.jpg]]"], 0, 0, null, 40, null), null);
+  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
 });
 
 test("settings: the alignment buttons are on by default and keep a saved choice", () => {
   assert.equal(DEFAULT_SETTINGS.floatControl, true);
   assert.equal(sanitizeSettings({ floatControl: false }).floatControl, false);
   assert.equal(sanitizeSettings({ floatControl: "no" }).floatControl, true);
+});
+
+test("pw:center: parsed as a flag, keeps a picture out of galleries", () => {
+  assert.equal(parseParams(["pw:center"]).center, true);
+  assert.equal(parseParams(["PW:Center"]).center, true);
+  assert.equal(parseParams(["Cap"]).center, undefined);
+  assert.equal(parseParams(["pw:center"]).caption, undefined); // never shown as a caption
+  assert.equal(standsAlone(parseParams(["pw:center"])), true);
+  const runs = findImageRuns(["![[a.jpg]]", "![[b.jpg|pw:center]]", "![[c.jpg]]", "![[d.jpg]]"], false);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[2, 3]]);
+});
+
+test("findFloatablePictures: a centred picture is reported, in the same places a float may be", () => {
+  const found = findFloatablePictures(["![[a.jpg|pw:center]]", "", "![[b.jpg|pw:center|pw:float=right]]", "", "- ![[c.jpg|pw:center]]"], 40, null);
+  assert.deepEqual(found.map((p) => [p.line, p.side, p.center]), [[0, undefined, true], [2, "right", true]]);
+});
+
+test("alignEditAt: Centre writes pw:center and drops pw:float; Left, Right and None drop pw:center", () => {
+  assert.equal(alignEditAt(["![[a.jpg|Cap]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
+  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30|Cap]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
+  assert.equal(alignEditAt(["![[a.jpg|pw:center|Cap]]"], 0, 0, "right", 40, null)?.insert, "![[a.jpg|Cap|pw:float=right,40]]");
+  assert.equal(alignEditAt(["![[a.jpg|pw:center|300]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg|300]]");
+  assert.equal(alignEditAt(["![The lioness|pw:center](a.jpg)"], 0, 0, null, 40, null)?.insert, "![The lioness](a.jpg)");
+  // Already as asked: no edit.
+  assert.equal(alignEditAt(["![[a.jpg|pw:center]]"], 0, 0, "center", 40, null), null);
+  // A hand-written pw:center beside pw:float: the float wins on screen, so Centre still has work to do.
+  assert.equal(alignEditAt(["![[a.jpg|pw:center|pw:float=left]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|pw:center]]");
+  // Not where a picture cannot be aligned.
+  assert.equal(alignEditAt(["- ![[a.jpg]]"], 0, 2, "center", 40, null), null);
 });

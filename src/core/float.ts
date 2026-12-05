@@ -1,6 +1,7 @@
-// Floated pictures (pw:float): which pictures may float, how wide, whether a column has room for
-// text beside them, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
-import { setEmbedFloat } from "./edit.ts";
+// Floated and centred pictures (pw:float, pw:center): which pictures may be aligned, how wide a float
+// is, whether a column has room for text beside it, and which picture the alignment commands act on.
+// Pure; no DOM, no Obsidian imports.
+import { setEmbedAlign } from "./edit.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
@@ -40,10 +41,18 @@ export interface FloatLine {
 /** Lines that start a list item or a quote; lines after them in the same paragraph belong to them. */
 const CONTAINER_START = /^\s{0,3}([-*+]\s|\d+[.)]\s|>)/;
 
-/** A picture that may float, floated or not: what the alignment buttons and commands act on. */
+/** How a single picture is aligned: floated to a side, or centred. */
+export type Align = "left" | "right" | "center";
+
+/** A picture that may float or be centred, aligned or not: what the alignment buttons and commands act on. */
 export interface FloatablePicture extends Omit<FloatLine, "side"> {
   side: "left" | "right" | undefined;
+  /** `pw:center` is written. A float wins over it on screen. */
+  center: boolean;
 }
+
+/** The alignment a picture shows: its float, else centred, else none. */
+export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? "center" : undefined);
 
 /**
  * Every floated picture that may float: an image embed with `pw:float=left|right` on a top-level
@@ -51,7 +60,9 @@ export interface FloatablePicture extends Omit<FloatLine, "side"> {
  * or collages), tables, or inside a link.
  */
 export function findFloatLines(lines: string[], defaultWidth: number): FloatLine[] {
-  return findFloatablePictures(lines, defaultWidth, null).filter((p): p is FloatLine => p.side !== undefined);
+  return findFloatablePictures(lines, defaultWidth, null)
+    .filter((p): p is FloatablePicture & FloatLine => p.side !== undefined)
+    .map(({ center: _center, ...line }) => line);
 }
 
 /**
@@ -82,7 +93,8 @@ export function findFloatablePictures(lines: string[], defaultWidth: number, gal
     if (inContainer || /^\s/.test(text) || inGallery.has(i)) continue;
     for (const span of findEmbedSpans(text)) {
       if (text[span.from - 1] === "[" && text.startsWith("](", span.to)) continue;
-      out.push({ line: i, from: span.from, to: span.to, side: span.embed.params.float, width: floatWidth(span.embed.params, defaultWidth) });
+      const { params } = span.embed;
+      out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth) });
     }
   }
   return out;
@@ -99,15 +111,15 @@ export function floatableAt<T extends { line: number; from: number; to: number }
 export interface LineEdit { line: number; from: number; to: number; insert: string }
 
 /**
- * Float the picture at `line`, `ch` left or right, or stop floating it (null): the edit to make, or
- * null when no picture there can float or it is already as asked.
+ * Float the picture at `line`, `ch` left or right, centre it, or neither (null): the edit to make, or
+ * null when no picture there can be aligned or it is already as asked.
  */
-export function floatEditAt(
-  lines: string[], line: number, ch: number, side: "left" | "right" | null, defaultWidth: number, galleries: { sameLine: boolean } | null,
+export function alignEditAt(
+  lines: string[], line: number, ch: number, align: Align | null, defaultWidth: number, galleries: { sameLine: boolean } | null,
 ): LineEdit | null {
   const picture = floatableAt(findFloatablePictures(lines, defaultWidth, galleries), line, ch);
   if (!picture) return null;
   const old = lines[line].slice(picture.from, picture.to);
-  const insert = setEmbedFloat(old, side, defaultWidth);
+  const insert = setEmbedAlign(old, align, defaultWidth);
   return insert === old ? null : { line, from: picture.from, to: picture.to, insert };
 }

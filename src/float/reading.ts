@@ -1,9 +1,9 @@
-// Reading view (and print): float the pictures marked pw:float where they stand, inside their own
-// paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
+// Reading view (and print): float the pictures marked pw:float, and centre those marked pw:center, where
+// they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
 import { parseAlt, isImageTarget } from "../core/params";
 import { floatWidth } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
-import { clearFloat, setFloat } from "./apply";
+import { clearCenter, clearFloat, setCenter, setFloat } from "./apply";
 
 export interface FloatContext {
   settings: PatchworkSettings;
@@ -11,7 +11,7 @@ export interface FloatContext {
   addCleanup: (host: HTMLElement, fn: () => void) => void;
 }
 
-/** Pictures may float only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
+/** Pictures may float or be centred only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
 const NOT_HERE = "li, blockquote, .callout, table, a, .pthwk-gallery, .pthwk-collage";
 
 function isImageEmbed(node: Element): boolean {
@@ -29,9 +29,13 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
         if (!(node.instanceOf(HTMLElement)) || !isImageEmbed(node) || node.querySelector("a")) continue;
         const img = node.tagName === "IMG" ? (node as HTMLImageElement) : node.querySelector("img");
         const params = parseAlt(node.getAttribute("alt") ?? img?.alt ?? "");
-        if (!params.float) continue;
-        setFloat(node, { side: params.float, width: floatWidth(params, ctx.settings.floatWidth), radius: ctx.settings.radius }, p);
-        ctx.addCleanup(node, () => clearFloat(node));
+        if (params.float) {
+          setFloat(node, { side: params.float, width: floatWidth(params, ctx.settings.floatWidth), radius: ctx.settings.radius }, p);
+          ctx.addCleanup(node, () => clearFloat(node));
+        } else if (params.center) {
+          setCenter(node);
+          ctx.addCleanup(node, () => clearCenter(node));
+        }
       }
     });
   } catch (e) {

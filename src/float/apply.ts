@@ -1,4 +1,4 @@
-// Floating a picture on screen and on paper. A floated picture is styled only while its column leaves a
+// Floating or centring a picture on screen and on paper. A floated picture is styled only while its column leaves a
 // readable line beside it (core/float.ts); otherwise it is left exactly as Obsidian draws it. One
 // ResizeObserver per window re-decides as columns change width (window resize, phone rotation, print).
 import { floatFits } from "../core/float";
@@ -115,4 +115,21 @@ export function pruneFloats(host: HTMLElement): void {
 export function releaseFloats(host: HTMLElement): void {
   byHost.get(host)?.forEach((el) => clearFloat(el));
   release(host);
+}
+
+/**
+ * Centre a picture in its column (`pw:center`): CSS only (styles.css), so it holds on screen and on paper
+ * at any width. Returns true when the picture changed.
+ */
+export function setCenter(el: HTMLElement): boolean {
+  if (el.dataset.pthwkCenter !== undefined) return false;
+  el.dataset.pthwkCenter = "";
+  el.addClass("pthwk-center");
+  return true;
+}
+
+/** Put a centred picture back as Obsidian drew it. */
+export function clearCenter(el: HTMLElement): void {
+  el.removeClass("pthwk-center");
+  delete el.dataset.pthwkCenter;
 }

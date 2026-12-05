@@ -463,6 +463,16 @@ body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-pr
 .markdown-source-view .cm-line > .pthwk-float { display: block; }
 .markdown-source-view .cm-line > .pthwk-float-left { margin-right: auto; }
 .markdown-source-view .cm-line > .pthwk-float-right { margin-left: auto; }
+/* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
+   in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
+   below it. A bare <img> (a Markdown link) keeps its own width. */
+.pthwk-center { display: block; margin-left: auto; margin-right: auto; }
+.pthwk-center:not(img) { width: fit-content; max-width: 100%; }
+/* Live Preview draws the picture inline-flex inside its line (see the float rules above). */
+.markdown-source-view .cm-line > .pthwk-center { display: block; margin-left: auto; margin-right: auto; }
+.pthwk-center img { display: block; margin-left: auto; margin-right: auto; }
+.pthwk-center + br { display: none; }
+
 /* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
    picture's element, so it is placed from the picture's edge and sized as a share of its width. */
 .pthwk-float-hint { display: none; }
@@ -480,7 +490,7 @@ body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-pr
 .pthwk-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
 .markdown-source-view [data-pthwk-float] .image-resize-corner { display: none; }
-/* Left, None and Right, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
+/* Left, Centre, Right and None, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
 .pthwk-align { display: flex; gap: inherit; }
 .pthwk-align:not(:last-child) { padding-inline-end: var(--size-2-2, 4px); border-inline-end: 1px solid var(--background-modifier-border); }
 .embed-actions .embed-action.pthwk-align-btn.is-active { color: var(--text-accent); background-color: var(--background-modifier-active-hover); }

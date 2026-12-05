@@ -12,6 +12,7 @@ import { findEmbedSpans } from "./core/params";
 import { embedFile } from "./ui/panelSource";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { captionVariables } from "./core/caption";
+import { frameVariables } from "./core/frame";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
@@ -62,6 +63,7 @@ export default class PatchworkPlugin extends Plugin {
     doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
     doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
     for (const [name, value] of Object.entries(captionVariables(this.settings))) doc.body.style.setProperty(name, value);
+    for (const [name, value] of Object.entries(frameVariables(this.settings))) doc.body.style.setProperty(name, value);
     doc.body.style.setProperty("--pthwk-max-height", `${this.settings.maxHeight}px`);
     doc.body.toggleClass("pthwk-limit-height", this.settings.limitHeight);
   }
@@ -201,6 +203,7 @@ export default class PatchworkPlugin extends Plugin {
       doc.body.style.removeProperty("--pthwk-collage-gap");
       doc.body.style.removeProperty("--pthwk-collage-radius");
       doc.body.style.removeProperty("--pthwk-max-height");
+      for (const name of Object.keys(frameVariables(DEFAULT_SETTINGS))) doc.body.style.removeProperty(name);
       doc.body.removeClass("pthwk-limit-height");
     }));
     this.register(closeLightbox);

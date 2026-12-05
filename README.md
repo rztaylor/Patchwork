@@ -67,7 +67,7 @@ Hover a gallery or collage and use the toolbar to open the editor. With the keyb
 
 - Drag to swap or reorder; replace, remove or add images.
 - Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
-- Add captions. They appear only in the lightbox, not under gallery or collage images.
+- Add captions. They show in the lightbox, and can also show on or under the pictures in the note (see Captions).
 - Change layout, or convert between gallery and collage.
 
 ### Where a new block goes
@@ -132,6 +132,14 @@ Use the gear on a block, or Settings, Patchwork. With the keyboard, put the curs
 - A gallery's gear sets the gap, corner radius and frame for every gallery in that note. They are saved as properties (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`); "Reset to plugin defaults" removes them. Settings for every gallery, including most images per row, are in Settings, Patchwork.
 
 <!-- TODO media: GIFs G4 and G5, screenshots S6 and S7. -->
+
+## Captions
+
+Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. It always shows in the lightbox. In Settings, Patchwork, choose whether captions also show in the note:
+
+- Galleries: Lightbox only, Underneath the pictures, or Overlaid on the pictures. A gallery's gear sets this for every gallery in its note (the property `patchwork-captions`).
+- Collages: Lightbox only, or Overlaid. A collage's gear, or the editor, sets its own (`pw:captions=overlay` in its header).
+- Overlaid captions use the lightbox caption's font, background and colours, at their own size, and stop at two lines. Captions underneath are one line, and each row keeps its pictures lined up. Small collage cells show no caption.
 
 ## Lightbox
 

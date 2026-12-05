@@ -41,6 +41,12 @@ export default class PatchworkPlugin extends Plugin {
     this.applySettings();
   }
 
+  /** The settings file changed outside the plugin (Obsidian Sync, or edited by hand): load and apply it. */
+  async onExternalSettingsChange(): Promise<void> {
+    this.settings = sanitizeSettings(await this.loadData());
+    this.applySettings();
+  }
+
   /** Push the current settings to the editors, Reading view, collages and lightbox. */
   applySettings(): void {
     const s = this.settings;
@@ -50,7 +56,7 @@ export default class PatchworkPlugin extends Plugin {
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
     this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
-    refreshAllCollages();
+    refreshAllCollages(this.documents(), this.templates, () => this.settings);
   }
 
   /** The main window's document and any popout windows'. */

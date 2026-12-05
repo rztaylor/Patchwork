@@ -2,7 +2,7 @@
 // swatches for the frame colour. Shared by the settings popover and the settings tab, so both look
 // and behave the same. In the popover it can carry the same label line as a slider (a "default" or
 // "custom" tag and a reset arrow).
-import { FRAME_COLORS, FRAME_STYLES, type FrameColor, type FrameStyle } from "../core/settings";
+import { COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, type CollageCaptions, type FrameColor, type FrameStyle, type GalleryCaptions } from "../core/settings";
 
 export interface Choice<T extends string> { value: T; label: string; title?: string; swatch?: boolean }
 
@@ -22,16 +22,35 @@ export const FRAME_COLOR_CHOICES: Choice<FrameColor>[] = FRAME_COLORS.map((value
   }[value],
 }));
 
+const CAPTION_LABELS = { lightbox: "Lightbox", under: "Underneath", overlay: "Overlaid" } as const;
+const CAPTION_TITLES = {
+  lightbox: "Captions show only in the lightbox",
+  under: "Captions show underneath the pictures, one line each",
+  overlay: "Captions show on the pictures, at most two lines each",
+} as const;
+
+export const GALLERY_CAPTION_CHOICES: Choice<GalleryCaptions>[] = GALLERY_CAPTIONS.map((value) => ({
+  value, label: CAPTION_LABELS[value], title: CAPTION_TITLES[value],
+}));
+
+/** Collages have no "underneath": their cells have fixed shapes. */
+export const COLLAGE_CAPTION_CHOICES: Choice<CollageCaptions>[] = COLLAGE_CAPTIONS.map((value) => ({
+  value, label: CAPTION_LABELS[value], title: CAPTION_TITLES[value],
+}));
+
 /**
  * The row of buttons, one per choice, with the current one pressed. Each button is marked with
  * `${key}:${value}` so focus can be found again after a redraw.
  */
 export function choiceButtons<T extends string>(parent: HTMLElement, o: {
   label: string; choices: Choice<T>[]; value: T; key?: string; onPick: (v: T) => void;
+  /** Id of a visible element naming the row. Without one the row gets aria-label, which Obsidian shows as a tooltip. */
+  labelledBy?: string;
 }): HTMLElement {
   const row = parent.createDiv({ cls: "pthwk-choices" });
   row.setAttribute("role", "group");
-  row.setAttribute("aria-label", o.label);
+  if (o.labelledBy) row.setAttribute("aria-labelledby", o.labelledBy);
+  else row.setAttribute("aria-label", o.label);
   for (const c of o.choices) {
     const btn = row.createEl("button", { cls: c.swatch ? "pthwk-swatch" : "pthwk-choice" });
     if (c.swatch) {
@@ -59,7 +78,8 @@ export function choiceField<T extends string>(parent: HTMLElement, o: {
 }): HTMLElement {
   const field = parent.createDiv({ cls: "pthwk-pop-field" });
   const top = field.createDiv({ cls: "pthwk-pop-fieldtop" });
-  top.createSpan({ cls: "pthwk-pop-label", text: o.label });
+  const label = top.createSpan({ cls: "pthwk-pop-label", text: o.label });
+  label.id = `pthwk-choice-${++choiceLabels}`;
   if (o.overridden !== undefined) top.createSpan({ cls: "pthwk-pop-tag" + (o.overridden ? " is-custom" : ""), text: o.overridden ? "custom" : "default" });
   top.createSpan({ cls: "pthwk-pop-value", text: o.choices.find((c) => c.value === o.value)?.label ?? "" });
   if (o.overridden && o.onReset) {
@@ -69,6 +89,8 @@ export function choiceField<T extends string>(parent: HTMLElement, o: {
     reset.dataset.key = `${o.key}:reset`;
     reset.addEventListener("click", o.onReset);
   }
-  choiceButtons(field, o);
+  choiceButtons(field, { ...o, labelledBy: label.id });
   return field;
 }
+
+let choiceLabels = 0;

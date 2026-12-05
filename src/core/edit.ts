@@ -1,7 +1,7 @@
 // Pure helpers that rewrite note text for the editing actions: change a collage's layout, swap or
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
-import { formatCollageMetadata, headerOverrides, setCollageOverride, setHeaderAspect, type OverrideKey } from "./overrides.ts";
+import { formatCollageMetadata, headerOverrides, setCollageChoice, setCollageOverride, setHeaderAspect, type ChoiceKey, type ChoiceValue, type OverrideKey } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
@@ -187,6 +187,13 @@ export function withOverride(text: string, key: OverrideKey, value: number | nul
   const nl = text.indexOf("\n");
   const header = nl === -1 ? text : text.slice(0, nl);
   return setCollageOverride(header, key, value) + (nl === -1 ? "" : text.slice(nl));
+}
+
+/** Set or clear (null) one of a collage's own chosen settings (frame, frame colour, captions) on its header line. */
+export function withChoice<K extends ChoiceKey>(text: string, key: K, value: ChoiceValue<K> | null): string {
+  const nl = text.indexOf("\n");
+  const header = nl === -1 ? text : text.slice(0, nl);
+  return setCollageChoice(header, key, value) + (nl === -1 ? "" : text.slice(nl));
 }
 
 /**

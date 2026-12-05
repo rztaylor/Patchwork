@@ -7,13 +7,15 @@
 // Anything not set follows the plugin-wide gallery settings. Images per row stays plugin-wide, since rows
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
 // these are ordinary properties. Pure; no DOM, no Obsidian.
-import { FRAME_COLORS, FRAME_STYLES, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type PatchworkSettings } from "./settings.ts";
+import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
 
 export interface NoteGalleryOverrides {
   gap?: number;
   radius?: number;
   frame?: FrameStyle;
   frameColor?: FrameColor;
+  /** Where this note's gallery captions show (PAT-75 spike). */
+  galleryCaptions?: GalleryCaptions;
 }
 
 export type NoteGalleryKey = keyof NoteGalleryOverrides;
@@ -24,6 +26,7 @@ export const NOTE_KEYS: Record<NoteGalleryKey, string> = {
   radius: "patchwork-radius",
   frame: "patchwork-frame",
   frameColor: "patchwork-frame-color",
+  galleryCaptions: "patchwork-captions",
 };
 
 const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
@@ -49,6 +52,8 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
   const radius = number(fm[NOTE_KEYS.radius], SETTING_RANGES.radius);
   const frame = choice(FRAME_STYLES, fm[NOTE_KEYS.frame]);
   const frameColor = choice(FRAME_COLORS, fm[NOTE_KEYS.frameColor]);
+  const captions = choice(GALLERY_CAPTIONS, fm[NOTE_KEYS.galleryCaptions]);
+  if (captions !== undefined) out.galleryCaptions = captions;
   if (gap !== undefined) out.gap = gap;
   if (radius !== undefined) out.radius = radius;
   if (frame !== undefined) out.frame = frame;

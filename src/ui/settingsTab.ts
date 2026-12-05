@@ -2,11 +2,13 @@
 import { App, type ExtraButtonComponent, PluginSettingTab, Setting } from "obsidian";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type PatchworkPlugin from "../main";
+import { choiceButtons, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, type Choice } from "./choiceField";
 
 type Key = keyof PatchworkSettings;
 type NumberKey = keyof typeof SETTING_RANGES;
 type BooleanKey = "enabled" | "sameLine" | "lightbox" | "floatControl" | "limitHeight";
 type ColourKey = "captionColor" | "captionBgColor";
+type ChoiceKey = "frame" | "frameColor" | "collageFrame" | "collageFrameColor";
 
 export class PatchworkSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: PatchworkPlugin) { super(app, plugin); }
@@ -91,17 +93,35 @@ export class PatchworkSettingTab extends PluginSettingTab {
       return (v) => set(v);
     });
 
+    // A row of buttons (frame style, frame colour swatches), redrawn on each change to show the choice.
+    const choices = <K extends ChoiceKey>(name: string, desc: string, key: K, list: Choice<PatchworkSettings[K]>[]) =>
+      control(name, desc, key, (setting, change) => {
+        const host = setting.controlEl.createDiv({ cls: "pthwk-choices-host" });
+        const draw = (v: PatchworkSettings[K]) => {
+          host.empty();
+          choiceButtons(host, { label: name, choices: list, value: v, onPick: (p) => { change(p); draw(p); } });
+        };
+        draw(s[key]);
+        return draw;
+      });
+    const frameDesc = "Drawn just inside each picture's edge, so pictures with similar edges don't run into each other. Takes no space: the layout stays the same.";
+    const colourDesc = "Auto follows the theme. Each colour is adjusted for light and dark themes.";
+
     heading("Auto-gallery");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");
     toggle("Also images on one line", "Treat several images on the same line (separated by spaces) as a gallery too.", "sameLine");
     slider("Most images per row", "A row never holds more images than this. Narrow screens use fewer.", "maxPerRow");
     slider("Gap between images", "In pixels.", "gap");
     slider("Corner radius", "In pixels.", "radius");
+    choices("Frame", frameDesc, "frame", FRAME_STYLE_CHOICES);
+    const frameColour = choices("Frame colour", colourDesc, "frameColor", FRAME_COLOR_CHOICES);
 
     heading("Collage");
     slider("Gap between images", "In pixels.", "collageGap");
     slider("Corner radius", "In pixels.", "collageRadius");
     slider("Collage height", "Scales the height of every collage. 1 keeps each collage's own shape; lower is shorter, higher is taller. A single collage can set its own in its settings.", "collageHeight");
+    choices("Frame", frameDesc + " A single collage can set its own.", "collageFrame", FRAME_STYLE_CHOICES);
+    const collageFrameColour = choices("Frame colour", colourDesc, "collageFrameColor", FRAME_COLOR_CHOICES);
 
     heading("Floated and centred pictures");
     slider("Default width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
@@ -135,6 +155,8 @@ export class PatchworkSettingTab extends PluginSettingTab {
     showDependents = () => {
       const now = this.plugin.settings;
       maxHeight.settingEl.toggleClass("pthwk-hidden", !now.limitHeight);
+      frameColour.settingEl.toggleClass("pthwk-hidden", now.frame === "none");
+      collageFrameColour.settingEl.toggleClass("pthwk-hidden", now.collageFrame === "none");
       customFont.settingEl.toggleClass("pthwk-hidden", now.captionFont !== "custom");
       bgColour.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
       bgOpacity.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");

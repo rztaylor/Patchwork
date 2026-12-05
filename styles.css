@@ -53,6 +53,37 @@
 .pthwk-collage-cell > .internal-embed,
 .pthwk-collage-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .pthwk-collage-cell img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; max-width: none; }
+/* Picture frames (settings frame and frame colour, a collage's pw:frame and pw:frame-color). Drawn
+   as inset shadows over each picture's edge, so they take no layout space and follow the corner
+   radius. The colour presets are tuned per theme; a thick frame also gets a fine edge line, so a white
+   frame still shows on a white page. */
+body {
+  --pthwk-frame-auto: rgba(0, 0, 0, .28);
+  --pthwk-frame-white: #f6f4ef;
+  --pthwk-frame-black: #1e1e1e;
+  --pthwk-frame-grey: #9b9b9b;
+  --pthwk-frame-accent: var(--interactive-accent);
+  --pthwk-frame-line: rgba(0, 0, 0, .2);
+}
+body.theme-dark {
+  --pthwk-frame-auto: rgba(255, 255, 255, .38);
+  --pthwk-frame-white: #e9e5dd;
+  --pthwk-frame-black: #0c0c0c;
+  --pthwk-frame-grey: #777777;
+  --pthwk-frame-line: rgba(255, 255, 255, .18);
+}
+.pthwk-cell, .pthwk-collage-cell { position: relative; }
+.pthwk-cell::after, .pthwk-collage-cell::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 var(--pthwk-frame-edge, 0px) var(--pthwk-frame-line),
+    inset 0 0 0 var(--pthwk-frame-width, 0px) var(--pthwk-frame-color, transparent);
+}
+.pthwk-collage-cell::after {
+  box-shadow:
+    inset 0 0 0 var(--pthwk-collage-frame-edge, 0px) var(--pthwk-frame-line),
+    inset 0 0 0 var(--pthwk-collage-frame-width, 0px) var(--pthwk-collage-frame-color, transparent);
+}
 .pthwk-badge {
   position: absolute; top: 6px; right: 6px; z-index: 1;
   max-width: 70%; padding: 2px 8px; border-radius: 10px;
@@ -315,6 +346,30 @@
 .pthwk-slot img, .pthwk-focus-frame img { position: absolute; inset: 0; }
 .pthwk-focus-frame { position: relative; }
 .pthwk-schematic-grid { contain: layout; }
+
+/* Choice buttons (frame style and frame colour) in the popover and the settings tab */
+.pthwk-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pthwk-pop-field .pthwk-choices { margin-top: 8px; }
+/* In the settings tab, keep the row on one line beside the description. */
+.pthwk-choices-host { flex: 0 0 auto; }
+.pthwk-choices-host .pthwk-choices { flex-wrap: nowrap; }
+.pthwk-choices > button { box-shadow: none; }
+/* Two classes deep, to win over Obsidian's own button background. */
+.pthwk-choices > .pthwk-choice { height: auto; padding: 3px 10px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); background: var(--background-primary); font-size: var(--font-ui-small); }
+.pthwk-choices > .pthwk-choice.is-active { border-color: var(--interactive-accent); background: var(--interactive-accent); color: var(--text-on-accent); }
+.pthwk-choices > .pthwk-swatch {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--text-faint); background: var(--pthwk-swatch);
+}
+.pthwk-swatch[data-color="auto"] { --pthwk-swatch: linear-gradient(135deg, #f6f4ef 50%, #2a2a2a 50%); }
+.pthwk-swatch[data-color="white"] { --pthwk-swatch: var(--pthwk-frame-white); }
+.pthwk-swatch[data-color="black"] { --pthwk-swatch: var(--pthwk-frame-black); }
+.pthwk-swatch[data-color="grey"] { --pthwk-swatch: var(--pthwk-frame-grey); }
+.pthwk-swatch[data-color="accent"] { --pthwk-swatch: var(--pthwk-frame-accent); }
+.pthwk-choices > .pthwk-swatch.is-active { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
+.pthwk-choices > button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.pthwk-swatch.is-active:focus-visible { outline-offset: 4px; }
+.pthwk-popover .pthwk-swatch:focus-visible { border-radius: 50%; }
 
 /* Settings popover from the block toolbar */
 .pthwk-popover {

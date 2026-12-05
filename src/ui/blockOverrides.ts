@@ -2,7 +2,10 @@
 // Every write is one editor transaction, so it is one undo step.
 import type { EditorView } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
-import { clearCollageOverrides, headerOverrides, setCollageOverride, type CollageOverrides, type OverrideKey } from "../core/overrides";
+import {
+  clearCollageOverrides, headerOverrides, setCollageChoice, setCollageOverride,
+  type ChoiceKey, type ChoiceValue, type CollageOverrides, type OverrideKey,
+} from "../core/overrides";
 
 function headerLine(view: EditorView, pos: number): { from: number; to: number; text: string } | null {
   const doc = view.state.doc;
@@ -28,6 +31,11 @@ function rewrite(view: EditorView, pos: number, fn: (header: string) => string):
 /** Set (or, with null, clear) one override on this collage. */
 export function writeOverride(view: EditorView, pos: number, key: OverrideKey, value: number | null): void {
   rewrite(view, pos, (h) => setCollageOverride(h, key, value));
+}
+
+/** Set (or, with null, clear) this collage's frame or frame colour. */
+export function writeChoice<K extends ChoiceKey>(view: EditorView, pos: number, key: K, value: ChoiceValue<K> | null): void {
+  rewrite(view, pos, (h) => setCollageChoice(h, key, value));
 }
 
 /** Return this collage to the plugin defaults. */

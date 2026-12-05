@@ -3,6 +3,7 @@
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
 import { cropAspect, parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
+import { frameValues } from "../core/frame";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
 import { cellAspects, collageAspect, resolveTemplate, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
@@ -98,6 +99,13 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     // that sets its own overrides them for itself only.
     if (own.gap !== undefined) grid.style.setProperty("--pthwk-collage-gap", `${own.gap}px`);
     if (own.radius !== undefined) grid.style.setProperty("--pthwk-collage-radius", `${own.radius}px`);
+    // A collage's own frame or colour: whichever it does not set still follows the default.
+    if (own.frame !== undefined) {
+      const f = frameValues(own.frame, "auto");
+      grid.style.setProperty("--pthwk-collage-frame-width", f.width);
+      grid.style.setProperty("--pthwk-collage-frame-edge", f.edge);
+    }
+    if (own.frameColor !== undefined) grid.style.setProperty("--pthwk-collage-frame-color", frameValues("none", own.frameColor).color);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
     // The height multiplier (the collage's own, else the plugin default) then scales the height.
     const shape = collageAspect(resolved, heightMultiplier) ?? undefined;

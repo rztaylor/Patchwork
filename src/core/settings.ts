@@ -10,9 +10,15 @@ export interface PatchworkSettings {
   /** Auto-gallery gap between images (px) and corner radius (px). */
   gap: number;
   radius: number;
+  /** Auto-gallery frame drawn inside each picture's edge, and its colour. */
+  frame: FrameStyle;
+  frameColor: FrameColor;
   /** Collage gap and corner radius (px). */
   collageGap: number;
   collageRadius: number;
+  /** Collage frame and its colour; a collage can set its own. */
+  collageFrame: FrameStyle;
+  collageFrameColor: FrameColor;
   /** Click or tap an image in a gallery or collage to open the lightbox. */
   lightbox: boolean;
   /** Collage height multiplier: 1 keeps each collage's shape, below 1 is shorter, above 1 taller. */
@@ -42,6 +48,12 @@ export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as con
 export type CaptionFont = (typeof CAPTION_FONTS)[number];
 export const CAPTION_BACKGROUNDS = ["none", "pill", "band"] as const;
 export type CaptionBackground = (typeof CAPTION_BACKGROUNDS)[number];
+/** A frame drawn inside each picture's edge: none, a thin line, or a thick border. */
+export const FRAME_STYLES = ["none", "hairline", "thick"] as const;
+export type FrameStyle = (typeof FRAME_STYLES)[number];
+/** Frame colours: a fixed selection, each tuned for light and dark themes in styles.css. */
+export const FRAME_COLORS = ["auto", "white", "black", "grey", "accent"] as const;
+export type FrameColor = (typeof FRAME_COLORS)[number];
 
 export const DEFAULT_SETTINGS: PatchworkSettings = {
   enabled: true,
@@ -49,8 +61,12 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   maxPerRow: 4,
   gap: 6,
   radius: 4,
+  frame: "none",
+  frameColor: "auto",
   collageGap: 4,
   collageRadius: 6,
+  collageFrame: "none",
+  collageFrameColor: "auto",
   lightbox: true,
   collageHeight: 1,
   captionFont: "interface",
@@ -119,6 +135,8 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   }
   out.captionFont = oneOf(CAPTION_FONTS, src.captionFont, DEFAULT_SETTINGS.captionFont);
   out.captionBackground = oneOf(CAPTION_BACKGROUNDS, src.captionBackground, DEFAULT_SETTINGS.captionBackground);
+  for (const key of ["frame", "collageFrame"] as const) out[key] = oneOf(FRAME_STYLES, src[key], DEFAULT_SETTINGS[key]);
+  for (const key of ["frameColor", "collageFrameColor"] as const) out[key] = oneOf(FRAME_COLORS, src[key], DEFAULT_SETTINGS[key]);
   if (typeof src.captionFontCustom === "string") out.captionFontCustom = cleanFontName(src.captionFontCustom);
   for (const key of COLOURS) {
     const v = src[key];

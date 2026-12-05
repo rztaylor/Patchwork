@@ -1,15 +1,17 @@
 // The small settings popover opened from a block's toolbar.
-//  - A collage: its own overrides of the plugin defaults (gap, corner radius, height), written to the note,
-//    with a reset beside each value and one button to return the whole collage to the defaults.
+//  - A collage: its own overrides of the plugin defaults (gap, corner radius, height, frame and frame
+//    colour), written to the note, with a reset beside each value and one button to return the whole
+//    collage to the defaults.
 //  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
 //    gallery on its own, convert it to a collage in the editor.
 import { setIcon, type TFile } from "obsidian";
 import { followBlock } from "../core/block";
-import { type CollageOverrides } from "../core/overrides";
+import { type ChoiceKey, type CollageOverrides } from "../core/overrides";
 import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
-import { clearOverrides, readOverrides, writeOverride } from "./blockOverrides";
+import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
+import { choiceField, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES } from "./choiceField";
 import { refFromCollage, type SettingsRequest } from "./editBridge";
 import { moveTab, tabStops } from "./focusTrap";
 import { settingSlider } from "./settingSlider";
@@ -93,6 +95,30 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     }
   };
 
+  /**
+   * The frame and frame-colour buttons. For a collage they edit this collage's override (one undo step
+   * per click); otherwise the plugin-wide value. The colour is shown only while there is a frame.
+   */
+  const frameFields = (styleKey: "frame" | "collageFrame", colorKey: "frameColor" | "collageFrameColor") => {
+    const field = <K extends ChoiceKey>(ownKey: K, key: typeof styleKey | typeof colorKey, label: string, choices: typeof FRAME_STYLE_CHOICES | typeof FRAME_COLOR_CHOICES) => {
+      const overridden = perCollage && own[ownKey] !== undefined;
+      const value = (overridden ? own[ownKey] : plugin.settings[key]) as string;
+      choiceField(el, {
+        label, choices: choices as { value: string; label: string }[], value, key,
+        overridden: perCollage ? overridden : undefined,
+        onPick: (v) => {
+          if (perCollage) writeChoice(view!, pos!, ownKey, v as never);
+          else plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
+          refresh();
+        },
+        onReset: () => { writeChoice(view!, pos!, ownKey, null); refresh(); },
+      });
+    };
+    field("frame", styleKey, "Frame", FRAME_STYLE_CHOICES);
+    const frame = perCollage ? own.frame ?? plugin.settings[styleKey] : plugin.settings[styleKey];
+    if (frame !== "none") field("frameColor", colorKey, "Frame colour", FRAME_COLOR_CHOICES);
+  };
+
   const check = (parent: HTMLElement, label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
     const row = parent.createEl("label", { cls: "pthwk-pop-check" });
     if (title) row.title = title;
@@ -138,6 +164,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
       slider("Height", "collageHeight", "height");
+      frameFields("collageFrame", "collageFrameColor");
       addReset("Reset to plugin defaults", !hasOverrides(), () => {
         clearOverrides(view!, pos!);
         const g = liveGrid();
@@ -152,12 +179,14 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Most per row", "maxPerRow");
       slider("Gap", "gap");
       slider("Corner radius", "radius");
-      addSettingsReset(["maxPerRow", "gap", "radius"]);
+      frameFields("frame", "frameColor");
+      addSettingsReset(["maxPerRow", "gap", "radius", "frame", "frameColor"]);
     } else {
       slider("Gap", "collageGap");
       slider("Corner radius", "collageRadius");
       slider("Height", "collageHeight");
-      addSettingsReset(["collageGap", "collageRadius", "collageHeight"]);
+      frameFields("collageFrame", "collageFrameColor");
+      addSettingsReset(["collageGap", "collageRadius", "collageHeight", "collageFrame", "collageFrameColor"]);
     }
 
     if (o.file) {
@@ -180,7 +209,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     // that is gone or disabled after its click hands focus to its slider, or the first setting.
     if (!active) return;
     const find = (k: string) => el.querySelector<HTMLElement>(`[data-key="${k}"]:not(:disabled)`);
-    (find(active) ?? find(active.split(":")[0]) ?? el.querySelector<HTMLElement>("input"))?.focus();
+    const setting = active.split(":")[0];
+    (find(active) ?? find(setting) ?? el.querySelector<HTMLElement>(`[data-key^="${setting}:"].is-active`) ?? el.querySelector<HTMLElement>("input"))?.focus();
   };
 
   build();

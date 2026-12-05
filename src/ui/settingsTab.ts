@@ -5,7 +5,7 @@ import type PatchworkPlugin from "../main";
 
 type Key = keyof PatchworkSettings;
 type NumberKey = keyof typeof SETTING_RANGES;
-type BooleanKey = "enabled" | "sameLine" | "lightbox";
+type BooleanKey = "enabled" | "sameLine" | "lightbox" | "floatControl";
 type ColourKey = "captionColor" | "captionBgColor";
 
 export class PatchworkSettingTab extends PluginSettingTab {
@@ -105,6 +105,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Floated pictures");
     slider("Default width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
+    toggle("Alignment buttons", "In Live Preview, show Left, None and Right buttons on a picture that can float, to write or remove pw:float. Off hides them; pw:float typed by hand still works.", "floatControl");
 
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");

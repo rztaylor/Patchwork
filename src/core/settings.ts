@@ -30,6 +30,8 @@ export interface PatchworkSettings {
   captionBgOpacity: number;
   /** Default width of a floated picture (`pw:float`) without a width of its own, percent of the column. */
   floatWidth: number;
+  /** Show Left, None and Right buttons on pictures that can float, in Live Preview. */
+  floatControl: boolean;
 }
 
 export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   captionBgColor: "#000000",
   captionBgOpacity: 55,
   floatWidth: 40,
+  floatControl: true,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -75,7 +78,7 @@ export const roundTo = (v: number) => Math.round(v * 1000) / 1000;
 
 type NumericKey = keyof typeof SETTING_RANGES;
 
-const BOOLEANS = ["enabled", "sameLine", "lightbox"] as const;
+const BOOLEANS = ["enabled", "sameLine", "lightbox", "floatControl"] as const;
 const COLOURS = ["captionColor", "captionBgColor"] as const;
 
 /** Longest custom font name kept. */

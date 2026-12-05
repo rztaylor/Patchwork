@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape,
+  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -279,4 +279,36 @@ test("useLayoutShape drops the kept shape and keeps the settings", () => {
 test("fitLayoutShape leaves Auto collages and other text alone", () => {
   assert.equal(fitLayoutShape("> [!collage|pw:height=1.4]\n> ![[a.jpg]]", 1.5, 1), "> [!collage|pw:height=1.4]\n> ![[a.jpg]]");
   assert.equal(fitLayoutShape("![[a.jpg]]\n![[b.jpg]]", 1.5, 1), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("setEmbedFloat: Left or Right adds pw:float with the default width when it has none", () => {
+  assert.equal(setEmbedFloat("![[a.jpg]]", "right", 40), "![[a.jpg|pw:float=right,40]]");
+  assert.equal(setEmbedFloat("![[a.jpg|Cap|300|pw:focus=20,30]]", "left", 35), "![[a.jpg|Cap|300|pw:focus=20,30|pw:float=left,35]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right]]", "left", 40), "![[a.jpg|pw:float=left,40]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right,wide]]", "left", 40), "![[a.jpg|pw:float=left,40]]");
+});
+
+test("setEmbedFloat: changing side keeps the width as written and the parameter where it was", () => {
+  assert.equal(setEmbedFloat("![[a.jpg|Cap|pw:float=right,30|pw:solo]]", "left", 40), "![[a.jpg|Cap|pw:float=left,30|pw:solo]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right, 35%]]", "left", 40), "![[a.jpg|pw:float=left, 35%]]");
+  assert.equal(setEmbedFloat("![[a.jpg|PW:Float=Right,90]]", "left", 40), "![[a.jpg|pw:float=left,90]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=up,30]]", "right", 40), "![[a.jpg|pw:float=right,30]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right,30]]", "right", 40), "![[a.jpg|pw:float=right,30]]");
+  // The side it already has: nothing to change, not even a width added.
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right]]", "right", 40), "![[a.jpg|pw:float=right]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float= Right ,wide]]", "right", 40), "![[a.jpg|pw:float= Right ,wide]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right,30|pw:float=left]]", "left", 40), "![[a.jpg|pw:float=left,30]]");
+});
+
+test("setEmbedFloat: None removes pw:float and its width, and nothing else", () => {
+  assert.equal(setEmbedFloat("![[a.jpg|Cap|pw:float=right,30|pw:solo]]", null, 40), "![[a.jpg|Cap|pw:solo]]");
+  assert.equal(setEmbedFloat("![[a.jpg|pw:float=right]]", null, 40), "![[a.jpg]]");
+  assert.equal(setEmbedFloat("![[a.jpg|Cap]]", null, 40), "![[a.jpg|Cap]]");
+});
+
+test("setEmbedFloat: markdown embeds keep their link and title", () => {
+  assert.equal(setEmbedFloat("![Cap](a.jpg)", "right", 40), "![Cap|pw:float=right,40](a.jpg)");
+  assert.equal(setEmbedFloat("![](a%20b.jpg \"Title\")", "left", 40), "![pw:float=left,40](a%20b.jpg \"Title\")");
+  assert.equal(setEmbedFloat("![Cap|pw:float=left,30](a.jpg)", "right", 40), "![Cap|pw:float=right,30](a.jpg)");
+  assert.equal(setEmbedFloat("![Cap|pw:float=left,30](a.jpg)", null, 40), "![Cap](a.jpg)");
 });

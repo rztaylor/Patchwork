@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
-import { floatFits, floatWidth, findFloatLines, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
+import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, floatEditAt, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {
@@ -123,4 +123,58 @@ test("settings: default float width 40, kept to 20..60 in steps of 5", () => {
   assert.equal(sanitizeSettings({ floatWidth: 90 }).floatWidth, 60);
   assert.equal(sanitizeSettings({ floatWidth: 33 }).floatWidth, 35);
   assert.equal(sanitizeSettings({ floatWidth: "x" }).floatWidth, 40);
+});
+
+test("findFloatablePictures: every single top-level picture, floated or not, with its side if any", () => {
+  const found = findFloatablePictures([
+    "![[a.jpg|Caption]]",
+    "Text after it.",
+    "",
+    "![[b.jpg|pw:float=left,30]]",
+  ], 40, null);
+  assert.deepEqual(found, [
+    { line: 0, from: 0, to: 18, side: undefined, width: 40 },
+    { line: 3, from: 0, to: 27, side: "left", width: 30 },
+  ]);
+});
+
+test("findFloatablePictures: pictures in an auto-gallery are left out while galleries are on", () => {
+  const lines = ["![[a.jpg]]", "![[b.jpg]]", "", "![[c.jpg]]", "", "![[d.jpg|pw:float=right]]", "![[e.jpg]]"];
+  assert.deepEqual(findFloatablePictures(lines, 40, { sameLine: false }).map((p) => p.line), [3, 5, 6]);
+  assert.deepEqual(findFloatablePictures(lines, 40, null).map((p) => p.line), [0, 1, 3, 5, 6]);
+  // Several on one line form a gallery only with same-line detection on.
+  assert.deepEqual(findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, { sameLine: true }), []);
+  assert.equal(findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, { sameLine: false }).length, 2);
+});
+
+test("findFloatablePictures: the same places as findFloatLines are left out", () => {
+  const lines = ["- ![[a.jpg]]", "> ![[b.jpg]]", "| ![[c.jpg]] |", "", "[![[d.jpg]]](https://example.com)", "    ![[e.jpg]]"];
+  assert.deepEqual(findFloatablePictures(lines, 40, null), []);
+});
+
+test("floatableAt: the picture under the cursor, or the only one on the line", () => {
+  const pictures = findFloatablePictures(["![[a.jpg]] and ![[b.jpg]]", "", "Text ![[c.jpg]]", "", "Text only"], 40, null);
+  assert.equal(floatableAt(pictures, 0, 3)?.from, 0);
+  assert.equal(floatableAt(pictures, 0, 17)?.from, 15);
+  assert.equal(floatableAt(pictures, 0, 12), undefined); // between two pictures
+  assert.equal(floatableAt(pictures, 2, 0)?.from, 5); // the only one on its line
+  assert.equal(floatableAt(pictures, 4, 2), undefined);
+});
+
+test("floatEditAt: the replacement for the picture at a spot, or null where nothing can float", () => {
+  const lines = ["Intro.", "", "Text ![[a.jpg|Cap]] more", "", "![[b.jpg]]", "![[c.jpg]]"];
+  assert.deepEqual(floatEditAt(lines, 2, 7, "right", 40, null), { line: 2, from: 5, to: 19, insert: "![[a.jpg|Cap|pw:float=right,40]]" });
+  assert.equal(floatEditAt(lines, 0, 0, "left", 40, null), null);
+  assert.equal(floatEditAt(lines, 4, 0, "left", 40, { sameLine: false }), null); // in a gallery
+  assert.equal(floatEditAt(lines, 4, 0, "left", 40, null)?.insert, "![[b.jpg|pw:float=left,40]]");
+  // Already as asked: no edit.
+  assert.equal(floatEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, "left", 40, null), null);
+  assert.equal(floatEditAt(["![[a.jpg]]"], 0, 0, null, 40, null), null);
+  assert.equal(floatEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
+});
+
+test("settings: the alignment buttons are on by default and keep a saved choice", () => {
+  assert.equal(DEFAULT_SETTINGS.floatControl, true);
+  assert.equal(sanitizeSettings({ floatControl: false }).floatControl, false);
+  assert.equal(sanitizeSettings({ floatControl: "no" }).floatControl, true);
 });

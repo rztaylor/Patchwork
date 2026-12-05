@@ -427,6 +427,15 @@
 
 .pthwk-panel .pthwk-insert:disabled { opacity: .4; cursor: default; }
 
+/* Height limit for single pictures (opt-in setting): a picture with no size of its own is no taller than
+   the limit and keeps its shape, on screen and on paper. Display only; the note is never changed. Left
+   alone: a size in the embed (Obsidian's width attribute) or set by another plugin (an inline width),
+   pictures in galleries, collages and floats, and notes with patchwork: false. */
+body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-preview)
+  img:not([width], [style*="width"], .pthwk-gallery img, .pthwk-collage img, .callout[data-callout^="collage"] img, .pthwk-float img, .pthwk-off img) {
+  max-height: var(--pthwk-max-height, 500px); width: auto; height: auto;
+}
+
 /* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside
    the picture (src/float/apply.ts); without them the picture is exactly as Obsidian draws it. */
 .pthwk-float {

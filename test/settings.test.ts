@@ -71,3 +71,14 @@ test("caption size and background opacity are clamped to their ranges", () => {
   assert.equal(sanitizeSettings({ captionBgOpacity: 150 }).captionBgOpacity, 100);
   assert.equal(sanitizeSettings({ captionBgOpacity: 33 }).captionBgOpacity, 35);
 });
+
+test("the height limit for single pictures is off by default and clamped to its range in pixels", () => {
+  assert.equal(DEFAULT_SETTINGS.limitHeight, false);
+  assert.equal(DEFAULT_SETTINGS.maxHeight, 500);
+  assert.equal(sanitizeSettings({ limitHeight: true }).limitHeight, true);
+  assert.equal(sanitizeSettings({ limitHeight: "yes" }).limitHeight, false);
+  assert.equal(sanitizeSettings({ maxHeight: 50 }).maxHeight, SETTING_RANGES.maxHeight[0]);
+  assert.equal(sanitizeSettings({ maxHeight: 99999 }).maxHeight, SETTING_RANGES.maxHeight[1]);
+  assert.equal(sanitizeSettings({ maxHeight: 612 }).maxHeight, 620);
+  assert.equal(sanitizeSettings({ maxHeight: "tall" }).maxHeight, 500);
+});

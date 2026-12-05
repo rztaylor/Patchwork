@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-05: Tall single pictures are limited at display time, never by writing a size into the note (PAT-69)
+
+- Decision: an opt-in setting draws a single picture with no size of its own no taller than a maximum height, keeping its shape, with CSS only. Any size the author or another plugin gave a picture wins. Centring is a separate choice made per picture (`pw:center`, PAT-70), not part of this setting.
+- Why: a portrait at full column width pushes the text far down. Writing Obsidian's own width (`|333`) into each embed was considered: it survives without the plugin, but the width would be fixed once written, so a later change to the setting could not reach it, and the plugin could not tell its own widths from ones the author typed. Calculating at display time lets the setting change freely and stays out of the way of sizes set by hand or by other plugins. The earlier idea of giving each picture a width from its shape (PAT-66) was rejected because it would override Obsidian's own size controls.
+- Rules out: writing pixel sizes into notes for this purpose (spec goal 2 stands); a plugin-wide centring setting.
+
 ## 2026-12-05: The alignment buttons join Obsidian's own hover bar on a picture; a hint marks where text will wrap (PAT-65)
 
 - Decision: Left, None and Right sit first in Obsidian's hover bar on a Live Preview picture (with Zoom and Edit), not in a bar of Patchwork's own. Where that bar is missing, Patchwork makes one with the same classes in the same corner. A floated picture in Live Preview shows a dashed hint in the space beside it, and Obsidian's resize corner is hidden on a picture with `pw:float`. The buttons use icons drawn for Patchwork, a small picture beside lines of text, and the hint ends in a dimmed up arrow.
@@ -19,7 +25,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 - Decision: reverse the non-goal "no text flow around images" for one case. A single picture marked `pw:float=left|right` (see the entry above for its width), or set with an alignment control on the picture, floats at a percentage width and the text after it wraps, in Reading view and print. Nothing floats automatically. In Live Preview the picture shows at its width and side but text does not wrap. Spec 5.6 and 6.6; built by PAT-64 and PAT-65.
 - Why: after reviewing AutoGallery, text beside a smaller picture is the one layout galleries and collages cannot give a travel or journal note. Keeping it opt-in keeps the promise that single images are untouched by default. AutoGallery found that wrapping in the editor breaks the cursor, so Live Preview does not wrap.
 - Rules out: automatic floating of single pictures by their shape, floating galleries or collages (a collage small enough to wrap text beside it has pictures too small to enjoy; collages use the full width), two floated pictures side by side, and splitting Obsidian's paragraphs to float pictures (it needs Obsidian's private section list).
-- Still open, each with a spike: sizing single pictures by shape (PAT-66), per-note gallery settings in frontmatter (PAT-67), choosing a gallery's row split by hand (PAT-68).
+- Still open, each with a spike: per-note gallery settings in frontmatter (PAT-67), choosing a gallery's row split by hand (PAT-68). Sizing single pictures by shape (PAT-66) was rejected; see the PAT-69 entry above.
 
 ## 2026-12-04: Printing never cuts a picture, but a block may span pages (PAT-54)
 

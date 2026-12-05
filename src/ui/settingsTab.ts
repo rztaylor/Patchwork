@@ -5,7 +5,7 @@ import type PatchworkPlugin from "../main";
 
 type Key = keyof PatchworkSettings;
 type NumberKey = keyof typeof SETTING_RANGES;
-type BooleanKey = "enabled" | "sameLine" | "lightbox" | "floatControl";
+type BooleanKey = "enabled" | "sameLine" | "lightbox" | "floatControl" | "limitHeight";
 type ColourKey = "captionColor" | "captionBgColor";
 
 export class PatchworkSettingTab extends PluginSettingTab {
@@ -109,6 +109,8 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
+    toggle("Limit the height of single pictures", "A single picture with no size of its own is shown no taller than the maximum height, keeping its shape, so a portrait is not a tall tower. Nothing is written to the note. A size you give a picture (![[photo.jpg|300]]) always wins; galleries, collages and floated pictures are not affected.", "limitHeight");
+    const maxHeight = slider("Maximum height", "In pixels.", "maxHeight");
 
     heading("Lightbox captions");
     // A stand-in picture with a caption, styled by the same variables as the lightbox's.
@@ -132,6 +134,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     const bgOpacity = slider("Background opacity", "In percent. 0 is fully see-through.", "captionBgOpacity");
     showDependents = () => {
       const now = this.plugin.settings;
+      maxHeight.settingEl.toggleClass("pthwk-hidden", !now.limitHeight);
       customFont.settingEl.toggleClass("pthwk-hidden", now.captionFont !== "custom");
       bgColour.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
       bgOpacity.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");

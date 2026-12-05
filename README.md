@@ -102,6 +102,14 @@ We walked down to the harbour before breakfast. This text wraps to the left of t
 - Pictures in lists, tables, callouts and collages, and pictures wrapped in a link, do not float.
 - In Live Preview, hover a picture for **Left**, **None** and **Right** buttons, next to Obsidian's own. With the keyboard, put the cursor on the picture and run **Float the picture at the cursor left** (or right), or **Stop floating the picture at the cursor**. Settings can hide the buttons.
 
+## Tall pictures
+
+Turn on **Limit the height of single pictures** in Settings, Patchwork, and a single picture is shown no taller than the maximum height you choose (500 pixels by default), keeping its shape, so a portrait is not a tower that pushes your text off the screen.
+
+- Nothing is written to your notes. Change the height and every open note follows at once.
+- A picture you have given a size (`![[photo.jpg|300]]`) is shown at that size, as are pictures sized by other plugins.
+- Galleries, collages and floated pictures are not affected, nor are notes with `patchwork: false`.
+
 ## Gaps, corners and height
 
 Use the gear on a block, or Settings, Patchwork. With the keyboard, put the cursor in the block and run **Show the settings of the gallery or collage at the cursor**.

@@ -20,6 +20,7 @@ import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
 import { floatEditAt } from "./core/float";
+import { NOTE_OFF_CLASS, noteSwitchAttributes } from "./livePreview/noteSwitch";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -61,6 +62,8 @@ export default class PatchworkPlugin extends Plugin {
     doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
     doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
     for (const [name, value] of Object.entries(captionVariables(this.settings))) doc.body.style.setProperty(name, value);
+    doc.body.style.setProperty("--pthwk-max-height", `${this.settings.maxHeight}px`);
+    doc.body.toggleClass("pthwk-limit-height", this.settings.limitHeight);
   }
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
@@ -123,6 +126,9 @@ export default class PatchworkPlugin extends Plugin {
     // Live Preview's callout widgets, so these post-processors cover both views.
     const disabledFor = (frontmatter: unknown) =>
       (frontmatter as Record<string, unknown> | undefined | null)?.patchwork === false;
+    // A note with patchwork: false is marked, so features drawn by CSS alone (the height limit) skip it.
+    this.registerMarkdownPostProcessor((el, ctx) => { el.toggleClass(NOTE_OFF_CLASS, disabledFor(ctx.frontmatter)); });
+    this.registerEditorExtension(noteSwitchAttributes);
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (disabledFor(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
@@ -193,6 +199,8 @@ export default class PatchworkPlugin extends Plugin {
     this.register(() => watched.forEach((doc) => {
       doc.body.style.removeProperty("--pthwk-collage-gap");
       doc.body.style.removeProperty("--pthwk-collage-radius");
+      doc.body.style.removeProperty("--pthwk-max-height");
+      doc.body.removeClass("pthwk-limit-height");
     }));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));

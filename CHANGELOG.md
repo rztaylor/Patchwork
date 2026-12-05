@@ -23,6 +23,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - A note can give its galleries their own gap, corner radius, frame and frame colour, saved as properties in the note (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`). A gallery's settings popover now sets and resets these for its note, as a collage's does for that collage.
 - Captions in the note: galleries can show captions underneath or overlaid on their pictures, and collages overlaid, as well as in the lightbox. Set the defaults in Settings; a note can choose its galleries' captions (`patchwork-captions`) and a collage its own (`pw:captions=overlay`), from the gear popover or the editor. Overlaid captions use the lightbox caption's look at their own size and stop at two lines; captions underneath keep each row lined up. Small collage cells show none.
 - Limit the height of single pictures: an optional setting shows a single picture with no size of its own no taller than a maximum height (500 pixels by default), keeping its shape, so a portrait no longer fills the screen. Nothing is written to the note; a size you give a picture always wins, and galleries, collages and floated pictures are not affected.
+- Settings changed outside the plugin, for example by Obsidian Sync from another device, apply at once without restarting Obsidian. Invalid values are cleaned up as at startup.
 
 ### Changed
 - The settings popover on a gallery or collage changes only that note's galleries or that collage. The settings for every gallery and collage, including images per row, are changed in Settings, Patchwork, which the popover's Plugin settings link opens.
@@ -33,6 +34,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- A collage's Edit and Settings buttons work straight after Patchwork is turned on or updated, without reopening the note.
+- Changing the collage height or collage captions in Settings updates collages already shown in Live Preview, without reopening the note.
 - The frame and caption choices in a block's settings popover no longer leave their name as a tooltip on screen after the popover closes.
 - Consistent spacing around galleries, collages and stacked images.
 - Development logging, debug files and debug commands are no longer part of the plugin.

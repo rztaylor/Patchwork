@@ -27,7 +27,7 @@ Patchwork turns runs of images in your notes into tidy justified galleries and t
 
 - Rows are justified: every row, including the last, runs from edge to edge.
 - A blank line ends a gallery. Add `pw:solo` to an embed to keep it out: `![[photo.jpg|pw:solo]]`.
-- Settings: most images per row, gap and corner radius.
+- Settings: most images per row, gap, corner radius and frame.
 
 ## Collages
 
@@ -122,12 +122,14 @@ Turn on **Limit the height of single pictures** in Settings, Patchwork, and a si
 - A picture you have given a size (`![[photo.jpg|300]]`) is shown at that size, as are pictures sized by other plugins.
 - Galleries, collages and floated pictures are not affected, nor are notes with `patchwork: false`. A centred picture is limited too, and stays centred.
 
-## Gaps, corners and height
+## Gaps, corners, frames and height
 
 Use the gear on a block, or Settings, Patchwork. With the keyboard, put the cursor in the block and run **Show the settings of the gallery or collage at the cursor**.
 
 - Plugin-wide defaults apply to every gallery and collage.
-- A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]`. "Use plugin defaults" clears the overrides.
+- A frame keeps pictures with similar edges apart: None, Hairline or Thick, in Auto, White, Black, Grey or Accent. It takes no space, so layouts do not move.
+- A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]`. "Use plugin defaults" clears the overrides.
+- A note can give all its galleries their own gap, corner radius and frame: choose **This note** in a gallery's gear. They are saved as properties (`patchwork-gap`, `patchwork-radius`, `patchwork-frame`, `patchwork-frame-color`); "Use the settings for all galleries" removes them.
 
 <!-- TODO media: GIFs G4 and G5, screenshots S6 and S7. -->
 

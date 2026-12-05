@@ -32,10 +32,9 @@ test("frameValues: widths for each style and a theme colour variable for each pr
   assert.deepEqual(frameValues("thick", "white"), { width: "4px", edge: "1px", color: "var(--pthwk-frame-white)" });
 });
 
-test("frameVariables gives gallery and collage variables from the settings", () => {
+test("frameVariables gives the collage defaults; galleries set their own frame", () => {
   const v = frameVariables({ ...DEFAULT_SETTINGS, frame: "hairline", frameColor: "black", collageFrame: "thick", collageFrameColor: "accent" });
-  assert.equal(v["--pthwk-frame-width"], "1px");
-  assert.equal(v["--pthwk-frame-color"], "var(--pthwk-frame-black)");
+  assert.equal(v["--pthwk-frame-width"], undefined);
   assert.equal(v["--pthwk-collage-frame-width"], "4px");
   assert.equal(v["--pthwk-collage-frame-edge"], "1px");
   assert.equal(v["--pthwk-collage-frame-color"], "var(--pthwk-frame-accent)");

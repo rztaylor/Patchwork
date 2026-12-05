@@ -350,6 +350,8 @@ body.theme-dark {
 /* Choice buttons (frame style and frame colour) in the popover and the settings tab */
 .pthwk-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pthwk-pop-field .pthwk-choices { margin-top: 8px; }
+/* The gallery popover's All galleries / This note switch, under its title. */
+.pthwk-popover > .pthwk-pop-scope { margin: 0 0 8px; }
 /* In the settings tab, keep the row on one line beside the description. */
 .pthwk-choices-host { flex: 0 0 auto; }
 .pthwk-choices-host .pthwk-choices { flex-wrap: nowrap; }

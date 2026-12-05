@@ -1,6 +1,6 @@
 # ui
 
-User controls: toolbar, the alignment buttons (Left, Centre, Right, None) and the hint on a picture that can float or be centred (`floatControls.ts`), editor dialog (editing blocks and making new ones), drag handling, settings popover and tab with their shared controls (a slider in `settingSlider.ts`, choice buttons and colour swatches in `choiceField.ts`), keeping Tab inside a dialog (`focusTrap.ts`), and saving new images to the vault.
+User controls: toolbar, the alignment buttons (Left, Centre, Right, None) and the hint on a picture that can float or be centred (`floatControls.ts`), editor dialog (editing blocks and making new ones), drag handling, settings popover (which also writes a note's own gallery properties) and tab with their shared controls (a slider in `settingSlider.ts`, choice buttons and colour swatches in `choiceField.ts`), keeping Tab inside a dialog (`focusTrap.ts`), and saving new images to the vault.
 
 - Not here: text rewriting rules (`core/edit.ts`); the page rendering of blocks (`gallery/`, `collage/`).
 - Note edits are single editor transactions built from `core/` helpers.

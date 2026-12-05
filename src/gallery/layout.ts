@@ -2,6 +2,7 @@
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
 import { layoutGalleryRows, ROW_TARGET_PX } from "../core/rows";
+import { frameValues } from "../core/frame";
 import type { PatchworkSettings } from "../core/settings";
 
 export interface MountOptions {
@@ -64,6 +65,11 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const s = o.settings;
   wrap.style.setProperty("--pthwk-gap", `${s.gap}px`);
   wrap.style.setProperty("--pthwk-radius", `${s.radius}px`);
+  // The frame is set per gallery too, since a note can give its galleries their own.
+  const frame = frameValues(s.frame, s.frameColor);
+  wrap.style.setProperty("--pthwk-frame-width", frame.width);
+  wrap.style.setProperty("--pthwk-frame-edge", frame.edge);
+  wrap.style.setProperty("--pthwk-frame-color", frame.color);
 
   let lastKey = "";
   let raf = 0;

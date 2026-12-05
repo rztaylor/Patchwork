@@ -4,6 +4,7 @@ import { App, TFile, editorInfoField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
+import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
@@ -32,7 +33,7 @@ class GalleryWidget extends WidgetType {
     private sourcePath: string,
   ) {
     super();
-    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.crop, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius]);
+    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.crop, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius, settings.frame, settings.frameColor]);
   }
 
   eq(o: GalleryWidget) {
@@ -114,11 +115,13 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
   const build = (state: EditorState): DecorationSet => {
     const ranges: Range<Decoration>[] = [];
     try {
-      const settings = getSettings();
-      if (!settings.enabled) return Decoration.none;
+      const plugin = getSettings();
+      if (!plugin.enabled) return Decoration.none;
       const lines: string[] = [];
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
       if (isDisabledByFrontmatter(lines)) return Decoration.none;
+      // The note's own gallery settings (its properties), read from its text so an edit shows at once.
+      const settings = withNoteGallery(plugin, noteGalleryOverridesFromLines(lines));
       const sourcePath = state.field(editorInfoField, false)?.file?.path ?? "";
       const sel = state.selection.ranges;
       const stacked: number[] = [];

@@ -42,12 +42,23 @@ export interface PatchworkSettings {
   limitHeight: boolean;
   /** That cap, in pixels. */
   maxHeight: number;
+  /** Where gallery captions show: only in the lightbox, under each picture, or over its bottom edge. */
+  galleryCaptions: GalleryCaptions;
+  /** Where collage captions show by default: only in the lightbox, or over each cell's bottom edge. */
+  collageCaptions: CollageCaptions;
+  /** Size of captions shown in the note (over or under pictures), a multiple of the small interface text size. */
+  noteCaptionSize: number;
 }
 
 export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
 export type CaptionFont = (typeof CAPTION_FONTS)[number];
 export const CAPTION_BACKGROUNDS = ["none", "pill", "band"] as const;
 export type CaptionBackground = (typeof CAPTION_BACKGROUNDS)[number];
+/** Where captions show in the note. Collages have no "under": their cells have fixed shapes. */
+export const GALLERY_CAPTIONS = ["lightbox", "under", "overlay"] as const;
+export type GalleryCaptions = (typeof GALLERY_CAPTIONS)[number];
+export const COLLAGE_CAPTIONS = ["lightbox", "overlay"] as const;
+export type CollageCaptions = (typeof COLLAGE_CAPTIONS)[number];
 /** A frame drawn inside each picture's edge: none, a thin line, or a thick border. */
 export const FRAME_STYLES = ["none", "hairline", "thick"] as const;
 export type FrameStyle = (typeof FRAME_STYLES)[number];
@@ -80,6 +91,9 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   floatControl: true,
   limitHeight: false,
   maxHeight: 500,
+  galleryCaptions: "lightbox",
+  collageCaptions: "lightbox",
+  noteCaptionSize: 0.9,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -94,6 +108,7 @@ export const SETTING_RANGES = {
   captionBgOpacity: [0, 100, 5],
   floatWidth: [20, 60, 5],
   maxHeight: [200, 1600, 20],
+  noteCaptionSize: [0.7, 1.2, 0.05],
 } as const;
 
 /** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */
@@ -137,6 +152,8 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   out.captionBackground = oneOf(CAPTION_BACKGROUNDS, src.captionBackground, DEFAULT_SETTINGS.captionBackground);
   for (const key of ["frame", "collageFrame"] as const) out[key] = oneOf(FRAME_STYLES, src[key], DEFAULT_SETTINGS[key]);
   for (const key of ["frameColor", "collageFrameColor"] as const) out[key] = oneOf(FRAME_COLORS, src[key], DEFAULT_SETTINGS[key]);
+  out.galleryCaptions = oneOf(GALLERY_CAPTIONS, src.galleryCaptions, DEFAULT_SETTINGS.galleryCaptions);
+  out.collageCaptions = oneOf(COLLAGE_CAPTIONS, src.collageCaptions, DEFAULT_SETTINGS.collageCaptions);
   if (typeof src.captionFontCustom === "string") out.captionFontCustom = cleanFontName(src.captionFontCustom);
   for (const key of COLOURS) {
     const v = src[key];

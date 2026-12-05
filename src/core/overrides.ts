@@ -2,7 +2,7 @@
 //   > [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]
 // Obsidian keeps and ignores unknown metadata, so without the plugin the callout still shows normally.
 // Galleries have no header, so they only use the plugin-wide settings. Pure; no DOM, no Obsidian.
-import { FRAME_COLORS, FRAME_STYLES, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle } from "./settings.ts";
+import { COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, roundTo, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle } from "./settings.ts";
 
 export interface CollageOverrides {
   gap?: number;
@@ -12,6 +12,8 @@ export interface CollageOverrides {
   /** Frame style and colour; undefined follows the default. */
   frame?: FrameStyle;
   frameColor?: FrameColor;
+  /** Where this collage's captions show; undefined follows the default (PAT-75 spike). */
+  captions?: CollageCaptions;
   /** Overall shape (width / height) kept from Auto when the editor locks a layout. Not a user setting. */
   aspect?: number;
 }
@@ -19,12 +21,12 @@ export interface CollageOverrides {
 /** The numeric overrides, edited with sliders. */
 export type OverrideKey = "gap" | "radius" | "height";
 /** The overrides chosen from a list, edited with buttons. */
-export type ChoiceKey = "frame" | "frameColor";
+export type ChoiceKey = "frame" | "frameColor" | "captions";
 export type ChoiceValue<K extends ChoiceKey> = NonNullable<CollageOverrides[K]>;
 
-const CHOICES: { [K in ChoiceKey]: readonly ChoiceValue<K>[] } = { frame: FRAME_STYLES, frameColor: FRAME_COLORS };
+const CHOICES: { [K in ChoiceKey]: readonly ChoiceValue<K>[] } = { frame: FRAME_STYLES, frameColor: FRAME_COLORS, captions: COLLAGE_CAPTIONS };
 /** How each choice is written in the header. */
-const CHOICE_TOKEN: Record<ChoiceKey, string> = { frame: "frame", frameColor: "frame-color" };
+const CHOICE_TOKEN: Record<ChoiceKey, string> = { frame: "frame", frameColor: "frame-color", captions: "captions" };
 
 const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
   roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
@@ -49,7 +51,7 @@ export function parseCollageMetadata(meta: string): CollageOverrides {
     if ((key === "gap" || key === "radius" || key === "height") && val !== undefined && val !== "" && Number.isFinite(Number(val))) {
       out[key] = clampTo(Number(val), rangeFor(key));
     }
-    for (const c of ["frame", "frameColor"] as const) {
+    for (const c of ["frame", "frameColor", "captions"] as const) {
       if (key === CHOICE_TOKEN[c] && isChoice(c, val)) (out as Record<ChoiceKey, string>)[c] = val!.toLowerCase();
     }
     if (key === "aspect" && Number(val) > 0 && Number.isFinite(Number(val))) out.aspect = Number(val);
@@ -65,6 +67,7 @@ export function formatCollageMetadata(o: CollageOverrides): string {
   if (o.height !== undefined) parts.push(`pw:height=${o.height}`);
   if (o.frame !== undefined) parts.push(`pw:frame=${o.frame}`);
   if (o.frameColor !== undefined) parts.push(`pw:frame-color=${o.frameColor}`);
+  if (o.captions !== undefined) parts.push(`pw:captions=${o.captions}`);
   if (o.aspect !== undefined) parts.push(`pw:aspect=${Math.round(o.aspect * 1000) / 1000}`);
   return parts.join(" ");
 }

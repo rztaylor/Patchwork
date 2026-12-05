@@ -111,3 +111,13 @@ export const ROW_TARGET_PX = 240;
 export function layoutGalleryRows(aspects: number[], o: { width: number; gap: number; maxPerRow: number }): Row[] {
   return layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: ROW_TARGET_PX });
 }
+
+/**
+ * Which rows get a caption band under their pictures (captions underneath): a row where any picture has
+ * a caption gives every picture in it the same band, so the row stays aligned; a row with none gets no
+ * band. The band is added below the pictures, so it does not count toward the row's target height or
+ * cap, and the pictures keep their size.
+ */
+export function captionBands(rows: Row[], hasCaption: (i: number) => boolean): boolean[] {
+  return rows.map((r) => r.indices.some(hasCaption));
+}

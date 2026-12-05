@@ -6,7 +6,7 @@ import {
 } from "../src/core/noteSettings.ts";
 
 test("the property names sit beside patchwork: false", () => {
-  assert.deepEqual(NOTE_KEYS, { gap: "patchwork-gap", radius: "patchwork-radius", frame: "patchwork-frame", frameColor: "patchwork-frame-color" });
+  assert.deepEqual(NOTE_KEYS, { gap: "patchwork-gap", radius: "patchwork-radius", frame: "patchwork-frame", frameColor: "patchwork-frame-color", galleryCaptions: "patchwork-captions" });
 });
 
 test("noteGalleryOverrides reads the note's properties", () => {

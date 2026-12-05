@@ -3,13 +3,14 @@
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
 import { cropAspect, parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
+import { noteCaption } from "../core/caption";
 import { frameValues } from "../core/frame";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
 import { cellAspects, collageAspect, resolveTemplate, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
-import { makeOpenable, mountRows, type Mounted } from "../gallery/layout";
+import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
 import { pictureName } from "../core/keyboard";
 
 const FALLBACK_ASPECT = 1.5;
@@ -82,7 +83,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const heightMultiplier = own.height ?? settings.collageHeight;
     const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, own.aspect);
     const inEditor = !!callout.closest(".cm-editor");
-    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
+    const captions = own.captions ?? settings.collageCaptions;
+    const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, captions, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
     if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;
     lastKey.set(callout, key);
 
@@ -90,11 +92,17 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     extrasMounted.get(callout)?.dispose();
     content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
     const t = resolved.template;
-    if (!t) return; // fewer than 2 images: leave the plain stack
+    if (!t) {
+      // Fewer than 2 images (or no templates yet): leave the plain stack, putting back any pictures the
+      // removed grid held, so they are never lost.
+      items.forEach(({ host }) => { if (!host.isConnected || !content.contains(host)) content.append(host); });
+      return;
+    }
 
     const grid = document.createElement("div");
     grid.className = "pthwk-collage";
     grid.dataset.template = t.id;
+    grid.classList.toggle("pthwk-captions-overlay", captions === "overlay");
     // Gap and corner radius default to the plugin-wide values (CSS variables on the page); a collage
     // that sets its own overrides them for itself only.
     if (own.gap !== undefined) grid.style.setProperty("--pthwk-collage-gap", `${own.gap}px`);
@@ -138,12 +146,14 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       cell.style.gridArea = LETTERS[i];
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
-      const focus = parseAlt(host.getAttribute("alt") ?? img.alt ?? "").focus;
+      const params = parseAlt(host.getAttribute("alt") ?? img.alt ?? "");
+      const focus = params.focus;
       if (focus && Number.isFinite(aspects[i])) {
         const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);
+      if (captions === "overlay") addCellCaption(cell, noteCaption(host.getAttribute("alt") ?? img.alt));
       if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
       bandFor.get(LETTERS[i])!.appendChild(cell);
     });
@@ -183,6 +193,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
         getAspect: (i) => aspectOf(extras[i].img),
         getCrop: (i) => cropAspect(parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").crop),
         getFocus: (i) => parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").focus,
+        getCaption: (i) => noteCaption(extras[i].host.getAttribute("alt") ?? extras[i].img.alt),
+        captions,
         initialWidth: Math.floor(grid.clientWidth) || undefined,
       }));
     }
@@ -202,8 +214,19 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
  */
 const refreshers = new Set<() => void>();
 
-/** Re-render every attached collage (after a setting changed). */
-export function refreshAllCollages(): void { refreshers.forEach((fn) => fn()); }
+/**
+ * Re-render every attached collage (after a setting changed). Live Preview collages can lose their refresher
+ * once Obsidian unloads the callout's render child, so collages already drawn in `docs` are redrawn too.
+ */
+export function refreshAllCollages(docs: Iterable<Document> = [], templates: Template[] = [], getSettings?: () => PatchworkSettings): void {
+  refreshers.forEach((fn) => fn());
+  if (!getSettings || templates.length === 0) return; // templates not loaded yet: nothing has been drawn
+  for (const doc of docs) {
+    doc.querySelectorAll<HTMLElement>(".callout.pthwk-collage-callout").forEach((callout) => {
+      renderCollage(callout, templates, () => {}, getSettings);
+    });
+  }
+}
 
 export function attachCollage(callout: HTMLElement, templates: Template[], getSettings: () => PatchworkSettings): () => void {
   let raf = 0;

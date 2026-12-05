@@ -2,6 +2,7 @@
 // Pure; no DOM, no Obsidian.
 import type { PatchworkSettings } from "./settings";
 import type { Size } from "./zoom";
+import { isImageTarget, parseAlt } from "./params.ts";
 
 export interface CaptionBox {
   /** Pixels from the left of the screen to the picture's left edge. */
@@ -69,9 +70,19 @@ export function captionVariables(s: PatchworkSettings): Record<string, string> {
   return {
     "--pthwk-caption-font": font,
     "--pthwk-caption-scale": String(s.captionSize),
+    "--pthwk-note-caption-scale": String(s.noteCaptionSize),
     "--pthwk-caption-color": s.captionColor,
     "--pthwk-caption-shadow": s.captionBackground === "none" ? CAPTION_SHADOW : "none",
     "--pthwk-caption-pill-bg": s.captionBackground === "pill" ? bg : "transparent",
     "--pthwk-caption-band-bg": s.captionBackground === "band" ? bg : "transparent",
   };
+}
+
+/**
+ * The caption to show in the note for a rendered picture's alt text: its caption, never parameters or a bare
+ * width, and not the file name Obsidian puts in the alt text of a picture that has no caption.
+ */
+export function noteCaption(alt: string | null): string | undefined {
+  const caption = alt ? parseAlt(alt).caption : undefined;
+  return caption && !isImageTarget(caption) ? caption : undefined;
 }

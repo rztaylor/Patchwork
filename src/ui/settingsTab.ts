@@ -75,7 +75,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       });
       return (v) => set(v);
     });
-    const dropdown = <K extends "captionFont" | "captionBackground">(name: string, desc: string, key: K, options: Record<PatchworkSettings[K], string>) =>
+    const dropdown = <K extends "captionFont" | "captionBackground" | "galleryCaptions" | "collageCaptions">(name: string, desc: string, key: K, options: Record<PatchworkSettings[K], string>) =>
       control(name, desc, key, (setting, change) => {
         let set = (_v: string) => {};
         setting.addDropdown((d) => {
@@ -131,6 +131,13 @@ export class PatchworkSettingTab extends PluginSettingTab {
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
     toggle("Limit the height of single pictures", "A single picture with no size of its own is shown no taller than the maximum height, keeping its shape, so a portrait is not a tall tower. Nothing is written to the note. A size you give a picture (![[photo.jpg|300]]) always wins; galleries, collages and floated pictures are not affected.", "limitHeight");
     const maxHeight = slider("Maximum height", "In pixels.", "maxHeight");
+
+    heading("Captions");
+    dropdown("Gallery captions", "Where a gallery picture's caption shows. A note can choose its own with the property patchwork-captions.", "galleryCaptions",
+      { lightbox: "Lightbox only", under: "Underneath the pictures", overlay: "Overlaid on the pictures" });
+    dropdown("Collage captions", "Where a collage picture's caption shows. A single collage can set its own (pw:captions in its header).", "collageCaptions",
+      { lightbox: "Lightbox only", overlay: "Overlaid on the pictures" });
+    slider("Caption size in notes", "Captions over or under pictures in the note. Relative to Obsidian's small interface text size. Overlaid captions use the lightbox caption's font, background and colours below.", "noteCaptionSize");
 
     heading("Lightbox captions");
     // A stand-in picture with a caption, styled by the same variables as the lightbox's.

@@ -1,9 +1,9 @@
 // Shared DOM side of the auto-gallery: lays cells out as justified rows inside a wrapper and keeps
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
-import { layoutGalleryRows, ROW_TARGET_PX } from "../core/rows";
+import { captionBands, layoutGalleryRows, ROW_TARGET_PX } from "../core/rows";
 import { frameValues } from "../core/frame";
-import type { PatchworkSettings } from "../core/settings";
+import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
 
 export interface MountOptions {
   settings: PatchworkSettings;
@@ -22,6 +22,29 @@ export interface MountOptions {
   /** Hide the wrapper until the first real layout (avoids a flash of full-size images). */
   hideUntilLaidOut?: boolean;
   onLayout?: (totalHeight: number, width: number) => void;
+  /** Caption of image i, shown in the note when captions are under or over the pictures. */
+  getCaption?: (i: number) => string | undefined;
+  /** Where captions show; defaults to the gallery setting (a collage's extra pictures pass the collage's). */
+  captions?: GalleryCaptions;
+}
+
+/** Rough height of the caption band under a row, in px, for the editor's height estimate only. */
+const UNDER_BAND_ESTIMATE = 22;
+
+/**
+ * Add the caption, shown in the note, to a picture's cell. Hidden from screen readers: the cell is already
+ * named after the caption ("Open <caption> in the image viewer"), and the picture keeps it as alt text.
+ */
+export function addCellCaption(cell: HTMLElement, text: string | undefined): void {
+  cell.querySelector(":scope > .pthwk-cell-caption")?.remove();
+  if (!text) return;
+  const cap = cell.ownerDocument.createElement("div");
+  cap.className = "pthwk-cell-caption";
+  cap.setAttribute("aria-hidden", "true");
+  const span = cell.ownerDocument.createElement("span");
+  span.textContent = text;
+  cap.append(span);
+  cell.append(cap);
 }
 
 export interface Mounted { relayout: () => void; dispose: () => void }
@@ -70,6 +93,11 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   wrap.style.setProperty("--pthwk-frame-width", frame.width);
   wrap.style.setProperty("--pthwk-frame-edge", frame.edge);
   wrap.style.setProperty("--pthwk-frame-color", frame.color);
+  const captions = o.captions ?? s.galleryCaptions;
+  wrap.classList.toggle("pthwk-captions-under", captions === "under");
+  wrap.classList.toggle("pthwk-captions-overlay", captions === "overlay");
+  const caption = (i: number) => (captions === "lightbox" ? undefined : o.getCaption?.(i));
+  o.cells.forEach((cell, i) => addCellCaption(cell, caption(i)));
 
   let lastKey = "";
   let raf = 0;
@@ -84,12 +112,17 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     lastKey = key;
     const rows = layoutGalleryRows(shapes, { width, gap: s.gap, maxPerRow: s.maxPerRow });
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
-    wrap.style.height = `${total}px`; // explicit, so content can never change the block's size by itself
+    // Captions underneath: a band below each row that has one, sized by CSS from the caption font.
+    const bands = captions === "under" ? captionBands(rows, (i) => !!caption(i)) : rows.map(() => false);
+    const nBands = bands.filter(Boolean).length;
+    // explicit, so content can never change the block's size by itself
+    wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--pthwk-under-h))` : `${total}px`;
     wrap.replaceChildren(
       ...rows.map((r, ri) => {
         const rowEl = document.createElement("div");
         rowEl.className = "pthwk-row";
-        rowEl.style.height = `${r.height}px`;
+        rowEl.style.height = bands[ri] ? `calc(${r.height}px + var(--pthwk-under-h))` : `${r.height}px`;
+        rowEl.style.setProperty("--pthwk-band", bands[ri] ? "var(--pthwk-under-h)" : "0px");
         if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
         // The same row as proportions of its pictures' total width. Print styles size rows from the
         // page's width with these, since an exported page is narrower than the width laid out here.
@@ -115,7 +148,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
       ...(o.keep ?? []),
     );
     if (o.hideUntilLaidOut) wrap.style.visibility = "";
-    o.onLayout?.(total, width);
+    o.onLayout?.(total + nBands * UNDER_BAND_ESTIMATE, width);
     return true;
   };
 

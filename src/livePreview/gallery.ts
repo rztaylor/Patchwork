@@ -33,7 +33,7 @@ class GalleryWidget extends WidgetType {
     private sourcePath: string,
   ) {
     super();
-    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.crop, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius, settings.frame, settings.frameColor]);
+    this.key = JSON.stringify([sourcePath, embeds.map((e) => [e.target, e.params.focus, e.params.crop, e.params.caption]), settings.maxPerRow, settings.gap, settings.radius, settings.frame, settings.frameColor, settings.galleryCaptions]);
   }
 
   eq(o: GalleryWidget) {
@@ -93,6 +93,7 @@ class GalleryWidget extends WidgetType {
       getAspect: (i) => aspects[i],
       getCrop: (i) => cropAspect(this.embeds[i].params.crop),
       getFocus: (i) => this.embeds[i].params.focus,
+      getCaption: (i) => this.embeds[i].params.caption,
       keep: [toolbar],
       initialWidth: lastWidth || view.contentDOM.clientWidth,
       onLayout: (total, width) => {

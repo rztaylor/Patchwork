@@ -4,6 +4,7 @@
 import { cropAspect, parseAlt, groupRuns, isImageTarget, standsAlone } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { pictureName } from "../core/keyboard";
+import { noteCaption } from "../core/caption";
 import { makeOpenable, mountRows } from "./layout";
 
 const aspectCache = new Map<string, number>(); // image src -> aspect ratio
@@ -138,6 +139,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     getAspect: (i) => aspectOf(units[i]),
     getCrop: (i) => cropAspect(units[i].params.crop),
     getFocus: (i) => units[i].params.focus,
+    getCaption: (i) => noteCaption(units[i].host.getAttribute("alt") ?? imgFor(units[i])?.alt ?? null),
     hideUntilLaidOut: true,
   });
   mountedRef.relayout = mounted.relayout;

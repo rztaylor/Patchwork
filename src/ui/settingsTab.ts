@@ -103,6 +103,9 @@ export class PatchworkSettingTab extends PluginSettingTab {
     slider("Corner radius", "In pixels.", "collageRadius");
     slider("Collage height", "Scales the height of every collage. 1 keeps each collage's own shape; lower is shorter, higher is taller. A single collage can set its own in its settings.", "collageHeight");
 
+    heading("Floated pictures");
+    slider("Default width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
+
     heading("Images");
     toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
 

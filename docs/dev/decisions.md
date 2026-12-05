@@ -2,9 +2,15 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-05: A floated picture's width goes in the same parameter as its side (PAT-64)
+
+- Decision: `pw:float=right,30` sets both side and width; the width is optional (`pw:float=right` uses the default). There is no separate `pw:width`.
+- Why: a width means nothing on a picture that does not float, so a separate parameter could be left behind doing nothing. One parameter is one thing to learn, matches `pw:focus=x,y`, and is not confused with Obsidian's own pixel width (`|300`). The alignment control's None removes one parameter. Nothing had been released, so nothing breaks.
+- Rules out: a general `pw:width` for pictures that do not float; sizing single pictures by shape (PAT-66) would need its own parameter.
+
 ## 2026-12-05: Text may wrap beside a single picture the author floats; collages never float (PAT-63)
 
-- Decision: reverse the non-goal "no text flow around images" for one case. A single picture marked `pw:float=left|right`, or set with an alignment control on the picture, floats at a percentage width and the text after it wraps, in Reading view and print. Nothing floats automatically. In Live Preview the picture shows at its width and side but text does not wrap. Spec 5.6 and 6.6; built by PAT-64 and PAT-65.
+- Decision: reverse the non-goal "no text flow around images" for one case. A single picture marked `pw:float=left|right` (see the entry above for its width), or set with an alignment control on the picture, floats at a percentage width and the text after it wraps, in Reading view and print. Nothing floats automatically. In Live Preview the picture shows at its width and side but text does not wrap. Spec 5.6 and 6.6; built by PAT-64 and PAT-65.
 - Why: after reviewing AutoGallery, text beside a smaller picture is the one layout galleries and collages cannot give a travel or journal note. Keeping it opt-in keeps the promise that single images are untouched by default. AutoGallery found that wrapping in the editor breaks the cursor, so Live Preview does not wrap.
 - Rules out: automatic floating of single pictures by their shape, floating galleries or collages (a collage small enough to wrap text beside it has pictures too small to enjoy; collages use the full width), two floated pictures side by side, and splitting Obsidian's paragraphs to float pictures (it needs Obsidian's private section list).
 - Still open, each with a spike: sizing single pictures by shape (PAT-66), per-note gallery settings in frontmatter (PAT-67), choosing a gallery's row split by hand (PAT-68).

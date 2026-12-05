@@ -86,6 +86,21 @@ If you select image embeds first, they fill the new block. Those you keep move i
 
 <!-- TODO media: editor GIF (G3), screenshots S4 and S5. -->
 
+## Text beside a picture
+
+Add `pw:float=left` or `pw:float=right` to a single picture and the text after it wraps beside it, as in a magazine. Nothing floats unless you ask.
+
+```markdown
+![[harbour.jpg|The harbour at dawn|pw:float=right,40]]
+We walked down to the harbour before breakfast. This text wraps to the left of the picture.
+```
+
+- The number after the comma is the picture's share of the column, from 20 to 60 percent. Without it (`pw:float=right`), the default from Settings applies (40%).
+- The wrap ends at the next heading, gallery, collage, ordinary picture, table, code block, quote, callout or rule.
+- Where fewer than about sixteen characters of text would fit beside it, on a phone or in a narrow pane, the picture shows as an ordinary picture instead.
+- Text wraps in Reading view and in print. Live Preview shows the picture at its width and side, with the text below it.
+- Pictures in lists, tables, callouts and collages, and pictures wrapped in a link, do not float.
+
 ## Gaps, corners and height
 
 Use the gear on a block, or Settings, Patchwork. With the keyboard, put the cursor in the block and run **Show the settings of the gallery or collage at the cursor**.
@@ -108,10 +123,11 @@ With the keyboard: in Reading view, Tab to a picture and press Enter. In Live Pr
 | `pw:focus=x,y` | Point of the image (0 to 100 percent) to keep in view when cropped |
 | `pw:crop=16:9` | Give this image a fixed shape in a gallery (the editor's Shape menu sets it) |
 | `pw:solo` | Never include this image in a gallery |
+| `pw:float=right,40` | Float this picture to the `left` or `right` and wrap the text beside it; the optional number is its width in percent of the column (20 to 60) |
 
 ## Without the plugin
 
-Galleries are plain consecutive images and collages are normal callouts, so nothing is lost if you disable or uninstall Patchwork.
+Galleries are plain consecutive images, collages are normal callouts and floated pictures are ordinary pictures, so nothing is lost if you disable or uninstall Patchwork.
 
 ## Known limits
 

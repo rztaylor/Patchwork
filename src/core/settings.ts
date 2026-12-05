@@ -28,6 +28,8 @@ export interface PatchworkSettings {
   captionColor: string;
   captionBgColor: string;
   captionBgOpacity: number;
+  /** Default width of a floated picture (`pw:float`) without a width of its own, percent of the column. */
+  floatWidth: number;
 }
 
 export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   captionColor: "#ffffff",
   captionBgColor: "#000000",
   captionBgOpacity: 55,
+  floatWidth: 40,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -64,6 +67,7 @@ export const SETTING_RANGES = {
   collageHeight: [0.5, 1.5, 0.1],
   captionSize: [0.75, 1.5, 0.05],
   captionBgOpacity: [0, 100, 5],
+  floatWidth: [20, 60, 5],
 } as const;
 
 /** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */

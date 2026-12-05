@@ -1,7 +1,7 @@
 // Reading view auto-gallery. A Markdown post-processor finds paragraphs that contain nothing but
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
-import { cropAspect, parseAlt, groupRuns, isImageTarget } from "../core/params";
+import { cropAspect, parseAlt, groupRuns, isImageTarget, standsAlone } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { pictureName } from "../core/keyboard";
 import { makeOpenable, mountRows } from "./layout";
@@ -61,7 +61,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
       // Under strict line breaks the DOM cannot tell lines from spaces, so accept the paragraph.
       if (!s.sameLine && !ctx.strictLineBreaks && !found.lineSeparated) return;
 
-      const runs = groupRuns(found.units.map((u) => u.params.solo));
+      const runs = groupRuns(found.units.map((u) => standsAlone(u.params)));
       if (runs.length === 0) return;
 
       // Rebuild the paragraph in source order: each run becomes a gallery, and the images between
@@ -77,7 +77,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
           i = run[1] + 1;
         } else {
           if (!plain) { plain = p.cloneNode(false) as HTMLElement; pieces.push(plain); }
-          // Stay stacked, as without the plugin, but spaced like a gallery block.
+          // Stay stacked, as without the plugin, but spaced like a gallery block (a floated picture floats here).
           if (plain.firstChild) found.units[i].host.classList.add("pthwk-stacked");
           plain.appendChild(found.units[i].host);
           i++;

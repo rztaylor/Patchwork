@@ -466,8 +466,9 @@
 }
 .markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="right"] { right: calc(100% + 1em); }
 .markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="left"] { left: calc(100% + 1em); }
-.pthwk-float-hint-icon { display: flex; }
-.pthwk-float-hint-icon .svg-icon { width: 20px; height: 20px; }
+.pthwk-float-hint-text { margin-block: auto; }
+.pthwk-float-hint-arrow { display: flex; opacity: 0.7; }
+.pthwk-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
 .markdown-source-view [data-pthwk-float] .image-resize-corner { display: none; }
 /* Left, None and Right, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */

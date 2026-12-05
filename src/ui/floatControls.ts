@@ -7,11 +7,26 @@ import { setIcon } from "obsidian";
 
 export type FloatSide = "left" | "right";
 
-const CHOICES: { side: FloatSide | null; icon: string; label: string }[] = [
-  { side: "left", icon: "align-start-vertical", label: "Float picture left" },
-  { side: null, icon: "image", label: "Don't float picture" },
-  { side: "right", icon: "align-end-vertical", label: "Float picture right" },
+/**
+ * Each button's icon: a picture (the box) and lines of text, drawn as Obsidian draws its own icons (24px
+ * grid, stroked in the current colour), so they match Zoom and Edit beside them. No built-in icon shows
+ * a picture with text wrapping beside it.
+ */
+type Shape = { rect: [x: number, y: number, w: number, h: number]; lines: string };
+const CHOICES: { side: FloatSide | null; icon: Shape; label: string }[] = [
+  { side: "left", icon: { rect: [3, 4, 8, 8], lines: "M15 5h6M15 8.5h6M15 12h6M3 16h18M3 20h18" }, label: "Float picture left" },
+  { side: null, icon: { rect: [7, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Don't float picture" },
+  { side: "right", icon: { rect: [13, 4, 8, 8], lines: "M3 5h6M3 8.5h6M3 12h6M3 16h18M3 20h18" }, label: "Float picture right" },
 ];
+
+function drawIcon(parent: HTMLElement, { rect: [x, y, width, height], lines }: Shape): void {
+  const svg = parent.createSvg("svg", {
+    cls: ["svg-icon", "pthwk-align-icon"],
+    attr: { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" },
+  });
+  svg.createSvg("rect", { attr: { x, y, width, height, rx: 1 } });
+  svg.createSvg("path", { attr: { d: lines } });
+}
 
 /**
  * Obsidian hides its bar on a picture narrower than this. It decides once, when it builds the picture,
@@ -34,7 +49,7 @@ export function setAlignButtons(embed: HTMLElement, side: FloatSide | undefined,
     for (const choice of CHOICES) {
       // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
       const b = group.createDiv({ cls: "embed-action pthwk-align-btn", attr: { role: "button", "aria-label": choice.label, "data-side": choice.side ?? "none" } });
-      setIcon(b, choice.icon);
+      drawIcon(b, choice.icon);
       // mousedown, not click: stop the editor moving its cursor or selecting the picture.
       b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
       b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); handlers.get(embed)?.(choice.side); });
@@ -69,8 +84,9 @@ export function setFloatHint(embed: HTMLElement, side: FloatSide, width: number)
   let hint = embed.querySelector<HTMLElement>(":scope > .pthwk-float-hint");
   if (!hint) {
     hint = embed.createDiv({ cls: "pthwk-float-hint", attr: { "aria-hidden": "true" } });
-    setIcon(hint.createDiv({ cls: "pthwk-float-hint-icon" }), "wrap-text");
     hint.createDiv({ cls: "pthwk-float-hint-text", text: "Text wraps here in Reading view and print" });
+    // At the foot of the box: the text below the picture moves up into this space.
+    setIcon(hint.createDiv({ cls: "pthwk-float-hint-arrow" }), "arrow-up-from-line");
   }
   hint.dataset.side = side;
   // The hint is placed inside the picture, so its width is given as a share of the picture's width.

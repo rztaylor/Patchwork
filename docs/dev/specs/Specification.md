@@ -31,7 +31,7 @@ Non-goals
 
 ## 3. Decisions already made
 
-- Any run of 2 or more image embeds on consecutive lines, with nothing else in the paragraph, becomes an auto-gallery without needing a marker. A blank line between them prevents it. Single images are untouched unless the author floats one (`pw:float`).
+- Any run of 2 or more image embeds on consecutive lines, with nothing else in the paragraph, becomes an auto-gallery without needing a marker. A blank line between them prevents it. Single images are untouched unless the author floats one (`pw:float`) or turns on the height limit for single pictures (5.7), which only changes how they are drawn.
 - Collage uses a callout block (`collage` callout type), because it is an explicit layout choice.
 - Per-image parameters go after a pipe in the embed (`pw:focus=30,20`, `pw:solo`), never altering the link.
 - Collage cells crop to fit (`object-fit: cover`) with an optional focal point. Auto-gallery rows are justified and do not crop unless `pw:crop` is given. Text flows only around a floated single picture, never around a gallery or collage.
@@ -193,6 +193,15 @@ and of the paragraphs after it, wraps to the left of the picture.
 - **Live Preview.** Text does not wrap. A floated line in the editor has no height, so the lines after it would paint over the picture and the cursor would misbehave (AutoGallery hit the same limit). The picture is shown at its width, against its side, with the text below it, so the author sees the size and side they chose; wrapping is seen in Reading view and in print. A faint dashed box fills the space beside the picture, saying "Text wraps here in Reading view and print", with a dimmed arrow at its foot pointing up from a line: the text below moves up into this space. It is shown only while the picture floats, takes no clicks, is hidden from screen readers and does not print. Obsidian's resize corner is hidden on a picture with `pw:float`: its drag writes a pixel width, which a floated picture ignores.
 - **Lightbox.** A floated picture keeps Obsidian's own click behaviour, like any other single picture (6.1).
 - **Print.** On paper the picture is never cut at a page edge. A floated picture that does not fit at the foot of a page moves to the next page, as CSS floats do, and the text that would have wrapped beside it stays where it is.
+### 5.7 Height limit for single pictures
+
+Opt-in setting, off by default (decided 2026-12-05, PAT-69). Obsidian draws a single picture at the full width of the column, so a portrait becomes a tower that pushes the text far down.
+
+- **Rule.** With the setting on, a single picture with no size of its own is drawn no taller than the maximum height (pixels, 200 to 1600 in steps of 20, default 500), keeping its shape. Obsidian's limit to the column width still applies, so a picture is at most as wide as the column and at most as tall as the limit, whichever comes first. A landscape is capped only where the column is wide enough to make it taller than the limit; a picture smaller than both is unchanged (never enlarged).
+- **Display only.** Nothing is written to the note, so changing the setting updates every open note at once, and without the plugin the picture is drawn as Obsidian draws it.
+- **A size always wins.** A picture with a size in its embed (`![[photo.jpg|300]]`, `![alt|300](photo.jpg)`, or a size from dragging its corner), or a width set by another plugin, is drawn exactly as without this setting.
+- **Which pictures.** Pictures in Reading view, Live Preview and print, including pictures in callouts, lists and tables and Markdown-link images. Not pictures in auto-galleries or collages, which have their own layout, and not a floated picture while it floats (5.6), whose width it sets itself; a floated picture shown as an ordinary picture on a narrow column is capped like one. Not in a note with `patchwork: false`.
+- **Alignment.** The capped picture keeps the theme's alignment (most themes put it on the left). Centring a picture is a separate, per-picture choice (PAT-70).
 
 ## 6. Interactions
 
@@ -255,7 +264,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Standard Obsidian settings tab (Settings, Patchwork) holds the **plugin-wide defaults**. Each gallery and collage has a toolbar gear that opens a small popover. Changes apply live in Live Preview and Reading view, and are saved (validated, clamped to ranges) in the plugin's data file.
 - **Collages have their own settings that override the defaults.** They are stored in the callout header's metadata, so they live in the note and survive without the plugin: `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2]` (`pw:height` is a height multiplier: 1 keeps the shape, below 1 is shorter, above 1 taller; range 0.5 to 1.5 in steps of 0.1, so the default 1 sits mid-slider, and a value above 1.5 written by an earlier version is read as 1.5; an older `pw:fit` or `pw:nofit` is ignored). The collage popover, and the Height slider in the editor dialog (6.3), edit only that collage: each value shows whether it is the default or overridden, has a reset arrow, and "Use plugin defaults" clears every override in one undo step. Anything not overridden follows the defaults, including later changes to them.
 - **Galleries have no header, so they use only the plugin-wide gallery settings.** Their popover edits those defaults (and says so). To style one gallery on its own, convert it to a collage in the editor.
-- Options: auto-gallery on or off, same-line detection, most images per row, gap and corner radius for galleries; gap, corner radius and height for collages; lightbox on or off; lightbox caption font, size, background and colours (settings tab only, with a live preview); for floated pictures, the default float width (20% to 60%, default 40%) and the alignment buttons on or off (default on), settings tab only. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
+- Options: auto-gallery on or off, same-line detection, most images per row, gap and corner radius for galleries; gap, corner radius and height for collages; lightbox on or off; lightbox caption font, size, background and colours (settings tab only, with a live preview); for floated pictures, the default float width (20% to 60%, default 40%) and the alignment buttons on or off (default on), settings tab only; the height limit for single pictures on or off (default off) and its maximum height (5.7), settings tab only. The popover also has the per-note switch (`patchwork: false`; also the command "Turn Patchwork on or off in this note") and a link to the full tab.
 - Keyboard: from the command "Show the settings of the gallery or collage at the cursor", the popover opens under the block's toolbar Settings button, as after a click (the editor draws the block once the popover takes focus), or at the cursor if the block is not drawn, with focus on its first setting. Arrow keys change a slider and each change is saved, as releasing a dragged slider is. Tab and Shift+Tab go round the popover's controls; after a reset, focus moves to that setting's slider. Escape closes it and returns focus to where it was: the note, at the same cursor position. Every control shows a focus ring.
 - In the settings tab, a reset arrow hidden because its value is the default is also out of the Tab order, so Tab runs through every control.
 - Not in the first version: toolbar hover behaviour. It is in the polish milestone.
@@ -283,6 +292,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Respect Obsidian's "strict line breaks" setting. Both modes produce a single paragraph for consecutive lines, so detection works on paragraph content (ignore `<br>` and whitespace text nodes between embeds). With strict line breaks on, Reading view cannot tell images on one line from images on separate lines, so any image-only paragraph of 2+ images qualifies there.
 - Reading view post-processing sees image embeds as bare `span.internal-embed` elements before Obsidian renders them (the `<img>` appears later), so detection uses the embed's `src` and the layout waits for the image to load. A paragraph containing `pw:solo` images is rebuilt in source order: galleries for the runs, plain stacked images in between.
 - Floated pictures: which pictures may float, the clamped width and the readable-line rule are pure functions in `src/core/`. Reading view floats the existing embed in place with CSS and never splits paragraphs; the blocks that end a wrap carry `clear: both`, which does nothing where nothing floats. Live Preview shows the picture as a block at its width and side, with no CSS float. The alignment buttons and the hint are added to Obsidian's own picture element by the same editor plugin; the edit for a click or command is a pure function too.
+- Height limit for single pictures: CSS only. A body class turns it on and a body variable holds the height; the rule skips pictures with a width (attribute or inline style), galleries, collages, floated pictures and anything marked as being in a note with `patchwork: false`. That mark is a class set by a post-processor on Reading view sections and by an editor attribute in Live Preview, from the note's frontmatter.
 - Never throw out of a post-processor or CM extension. Fail by leaving the default rendering.
 
 ## 8. Graceful degradation
@@ -294,6 +304,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 | Image fails to load | Show a neutral placeholder cell, keep layout stable. |
 | Template missing or invalid | Fall back to auto. |
 | Floated picture without the plugin | Shown as an ordinary picture; `pw:float` becomes part of its alt text. |
+| Height limit without the plugin | Nothing to lose: it is a display setting, and pictures are drawn at Obsidian's full width. |
 | Image count mismatch | Fall back to the nearest template. More than 9 images: the first 9 form the collage and the rest are shown as a gallery after it. |
 
 ## 9. Mobile
@@ -345,6 +356,5 @@ After the first release: text wrap beside floated pictures (workstream "Text wra
 - **Prior art.** AutoGallery (GPL-3.0, row layouts, caption parameters), Figure Layouts, Image Rows and Wraps, Drag Image Auto Arrange, Photo Row Layout, Image Grid, Simple Gallery. Borrow ideas, do not copy code. Do not fork GPL code.
 - **Open:** whether to auto-gallery images on the same line (setting, default off).
 - **Open, each to be settled by a spike** (ideas from AutoGallery, 2026-12-05):
-  - Sizing single pictures by their shape (PAT-66): an opt-in setting that gives each single picture a centred width from its aspect ratio, so a portrait is not a full-width tower. It might instead only set the default width of floated pictures.
   - Per-note gallery settings in frontmatter (PAT-67): keys beside `patchwork: false` that set gap, corner radius or images per row for every gallery in one note, since galleries have no header of their own (6.5).
   - Choosing a gallery's row split by hand (PAT-68): `pw:rows=1,3` on the first picture fixes the first rows; pictures it does not cover are laid out automatically, so an out-of-date list never hides one.

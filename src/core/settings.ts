@@ -32,6 +32,10 @@ export interface PatchworkSettings {
   floatWidth: number;
   /** Show Left, None and Right buttons on pictures that can float, in Live Preview. */
   floatControl: boolean;
+  /** Cap the height of single pictures that have no size of their own, at display time. */
+  limitHeight: boolean;
+  /** That cap, in pixels. */
+  maxHeight: number;
 }
 
 export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
@@ -58,6 +62,8 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   captionBgOpacity: 55,
   floatWidth: 40,
   floatControl: true,
+  limitHeight: false,
+  maxHeight: 500,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -71,6 +77,7 @@ export const SETTING_RANGES = {
   captionSize: [0.75, 1.5, 0.05],
   captionBgOpacity: [0, 100, 5],
   floatWidth: [20, 60, 5],
+  maxHeight: [200, 1600, 20],
 } as const;
 
 /** Strip floating-point noise from a stepped value (0.1 + 0.2 style). */
@@ -78,7 +85,7 @@ export const roundTo = (v: number) => Math.round(v * 1000) / 1000;
 
 type NumericKey = keyof typeof SETTING_RANGES;
 
-const BOOLEANS = ["enabled", "sameLine", "lightbox", "floatControl"] as const;
+const BOOLEANS = ["enabled", "sameLine", "lightbox", "floatControl", "limitHeight"] as const;
 const COLOURS = ["captionColor", "captionBgColor"] as const;
 
 /** Longest custom font name kept. */

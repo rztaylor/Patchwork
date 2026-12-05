@@ -100,6 +100,7 @@ We walked down to the harbour before breakfast. This text wraps to the left of t
 - Where fewer than about sixteen characters of text would fit beside it, on a phone or in a narrow pane, the picture shows as an ordinary picture instead.
 - Text wraps in Reading view and in print. Live Preview shows the picture at its width and side, with the text below it.
 - Pictures in lists, tables, callouts and collages, and pictures wrapped in a link, do not float.
+- In Live Preview, hover a picture for **Left**, **None** and **Right** buttons, next to Obsidian's own. With the keyboard, put the cursor on the picture and run **Float the picture at the cursor left** (or right), or **Stop floating the picture at the cursor**. Settings can hide the buttons.
 
 ## Gaps, corners and height
 

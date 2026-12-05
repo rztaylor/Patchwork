@@ -427,8 +427,6 @@
 
 .pthwk-panel .pthwk-insert:disabled { opacity: .4; cursor: default; }
 
-/* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
-   bands of a collage, never through a picture, and the lines introducing a block stay with it. */
 /* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside
    the picture (src/float/apply.ts); without them the picture is exactly as Obsidian draws it. */
 .pthwk-float {
@@ -456,9 +454,41 @@
 .markdown-source-view .cm-line > .pthwk-float { display: block; }
 .markdown-source-view .cm-line > .pthwk-float-left { margin-right: auto; }
 .markdown-source-view .cm-line > .pthwk-float-right { margin-left: auto; }
+/* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
+   picture's element, so it is placed from the picture's edge and sized as a share of its width. */
+.pthwk-float-hint { display: none; }
+.markdown-source-view .pthwk-float > .pthwk-float-hint {
+  position: absolute; top: 0; bottom: 0; width: var(--pthwk-hint-width, 150%); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--size-4-2, 8px);
+  padding: var(--size-4-3, 12px); border: 1px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m, 8px);
+  color: var(--text-faint); font-size: var(--font-ui-small); line-height: var(--line-height-tight, 1.3); text-align: center;
+  pointer-events: none; user-select: none;
+}
+.markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="right"] { right: calc(100% + 1em); }
+.markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="left"] { left: calc(100% + 1em); }
+.pthwk-float-hint-text { margin-block: auto; }
+.pthwk-float-hint-arrow { display: flex; opacity: 0.7; }
+.pthwk-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
+/* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
+.markdown-source-view [data-pthwk-float] .image-resize-corner { display: none; }
+/* Left, None and Right, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
+.pthwk-align { display: flex; gap: inherit; }
+.pthwk-align:not(:last-child) { padding-inline-end: var(--size-2-2, 4px); border-inline-end: 1px solid var(--background-modifier-border); }
+.embed-actions .embed-action.pthwk-align-btn.is-active { color: var(--text-accent); background-color: var(--background-modifier-active-hover); }
+/* Obsidian decides to hide its bar on a small picture once, sometimes before the picture has a width;
+   Patchwork measures again and marks pictures wide enough for the bar. */
+@media (hover: hover) {
+  .cm-content .image-embed.no-hover-actions.pthwk-bar-room:hover .embed-actions { opacity: 1; pointer-events: auto; }
+}
+/* On touch there is no hover: the buttons are always shown, like the gallery toolbar. */
+@media (hover: none) {
+  .cm-content .image-embed.pthwk-bar-room .embed-actions:has(> .pthwk-align) { opacity: 1; pointer-events: auto; }
+}
 
+/* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
+   bands of a collage, never through a picture, and the lines introducing a block stay with it. */
 @media print {
-  .pthwk-toolbar, .pthwk-badge { display: none !important; }
+  .pthwk-toolbar, .pthwk-badge, .pthwk-align, .pthwk-float-hint { display: none !important; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
   .pthwk-gallery { height: auto !important; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row

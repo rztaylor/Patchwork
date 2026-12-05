@@ -1,6 +1,6 @@
 # ui
 
-User controls: toolbar, editor dialog (editing blocks and making new ones), drag handling, settings popover and tab, keeping Tab inside a dialog (`focusTrap.ts`), and saving new images to the vault.
+User controls: toolbar, the alignment buttons and the hint on a picture that can float (`floatControls.ts`), editor dialog (editing blocks and making new ones), drag handling, settings popover and tab, keeping Tab inside a dialog (`focusTrap.ts`), and saving new images to the vault.
 
 - Not here: text rewriting rules (`core/edit.ts`); the page rendering of blocks (`gallery/`, `collage/`).
 - Note edits are single editor transactions built from `core/` helpers.

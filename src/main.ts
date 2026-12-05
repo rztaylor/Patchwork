@@ -19,6 +19,7 @@ import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
+import { floatEditAt } from "./core/float";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -158,6 +159,23 @@ export default class PatchworkPlugin extends Plugin {
       });
     });
     this.registerEditorExtension(floatPlugin(() => this.settings));
+    // Keyboard route to the alignment buttons: Live Preview pictures are not Tab stops, but the cursor
+    // can reach a picture's line. Each command is offered only when it would change that picture.
+    const floatCommand = (id: string, name: string, side: "left" | "right" | null) => this.addCommand({
+      id, name,
+      editorCheckCallback: (checking, editor, view) => {
+        if (!(view instanceof MarkdownView) || !this.noteEnabled(view.file)) return false;
+        const s = this.settings;
+        const cursor = editor.getCursor();
+        const edit = floatEditAt(editor.getValue().split("\n"), cursor.line, cursor.ch, side, s.floatWidth, s.enabled ? { sameLine: s.sameLine } : null);
+        if (!edit) return false;
+        if (!checking) editor.replaceRange(edit.insert, { line: edit.line, ch: edit.from }, { line: edit.line, ch: edit.to });
+        return true;
+      },
+    });
+    floatCommand("float-left-at-cursor", "Float the picture at the cursor left", "left");
+    floatCommand("float-right-at-cursor", "Float the picture at the cursor right", "right");
+    floatCommand("float-none-at-cursor", "Stop floating the picture at the cursor", null);
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
     // Popout windows have their own document: wire up each one, now and as they open.
     const watched = new Set<Document>();

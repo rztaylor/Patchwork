@@ -81,18 +81,40 @@ export function setEmbedParam(embed: string, key: string, value: string | null):
     if (value !== null) kept.push(value === "" ? `pw:${key}` : `pw:${key}=${value}`);
     return kept;
   };
+  return mapSegments(embed, apply);
+}
+
+const FLOAT_SEGMENT = /^\s*pw:float(=|\s*$)/i;
+const FLOAT_WIDTH_TEXT = /^\s*\d+(?:\.\d+)?\s*%?\s*$/;
+
+/**
+ * Float an embed left or right, or stop floating it (null). A new float gets the default width
+ * (`pw:float=right,40`); a float that has a width keeps it as written and only changes side; the
+ * side it already has changes nothing. The parameter stays where it was among the others; the link
+ * and the rest are untouched.
+ */
+export function setEmbedFloat(embed: string, side: "left" | "right" | null, defaultWidth: number): string {
+  return mapSegments(embed, (segments) => {
+    const at = segments.findIndex((seg) => FLOAT_SEGMENT.test(seg));
+    const rest = segments.filter((seg, k) => k === at || !FLOAT_SEGMENT.test(seg));
+    if (side === null) return rest.filter((seg) => !FLOAT_SEGMENT.test(seg));
+    // Side and width as the parser reads them: the text before the first comma, and after it up to any second one.
+    const [sideText = "", written = ""] = at < 0 ? [] : segments[at].split("=").slice(1).join("=").split(",");
+    if (sideText.trim().toLowerCase() === side) return segments;
+    const value = `pw:float=${side},${FLOAT_WIDTH_TEXT.test(written) ? written : defaultWidth}`;
+    return at < 0 ? [...rest, value] : rest.map((seg) => (FLOAT_SEGMENT.test(seg) ? value : seg));
+  });
+}
+
+/** Rewrite the `|`-separated segments after an embed's link (wikilink) or in its alt text (markdown). */
+function mapSegments(embed: string, apply: (segments: string[]) => string[]): string {
   const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
   if (wiki) {
-    const segs = wiki[2] ? wiki[2].slice(1).split("|") : [];
-    const next = apply(segs);
+    const next = apply(wiki[2] ? wiki[2].slice(1).split("|") : []);
     return `![[${wiki[1]}${next.length ? "|" + next.join("|") : ""}]]`;
   }
   const md = /^!\[([^\]]*)\]\(([\s\S]*)\)$/.exec(embed);
-  if (md) {
-    const segs = md[1] ? md[1].split("|") : [];
-    const next = apply(segs);
-    return `![${next.join("|")}](${md[2]})`;
-  }
+  if (md) return `![${apply(md[1] ? md[1].split("|") : []).join("|")}](${md[2]})`;
   return embed;
 }
 
@@ -259,14 +281,7 @@ export function setEmbedCaption(embed: string, caption: string | null): string {
     const rest = i === -1 ? segments.filter((seg) => seg.trim() !== "") : segments.filter((_, k) => k !== i && segments[k].trim() !== "");
     return written ? [written, ...rest] : rest;
   };
-  const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
-  if (wiki) {
-    const next = apply(wiki[2] ? wiki[2].slice(1).split("|") : []);
-    return `![[${wiki[1]}${next.length ? "|" + next.join("|") : ""}]]`;
-  }
-  const md = /^!\[([^\]]*)\]\(([\s\S]*)\)$/.exec(embed);
-  if (md) return `![${apply(md[1] ? md[1].split("|") : []).join("|")}](${md[2]})`;
-  return embed;
+  return mapSegments(embed, apply);
 }
 
 /** Apply setEmbedCaption to the i-th image embed of a block of text. */

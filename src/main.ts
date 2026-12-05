@@ -13,6 +13,7 @@ import { embedFile } from "./ui/panelSource";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { captionVariables } from "./core/caption";
 import { frameVariables } from "./core/frame";
+import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { setSettingsHandler } from "./ui/editBridge";
@@ -145,7 +146,8 @@ export default class PatchworkPlugin extends Plugin {
       // Strict line breaks is an Obsidian editor option with no public accessor.
       const strict = !!(this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("strictLineBreaks");
       processGalleries(el, {
-        settings: this.settings,
+        // The note's own gallery settings (its properties) over the plugin's.
+        settings: withNoteGallery(this.settings, noteGalleryOverrides(ctx.frontmatter)),
         strictLineBreaks: strict,
         addCleanup: (host, fn) => {
           const child = new MarkdownRenderChild(host);

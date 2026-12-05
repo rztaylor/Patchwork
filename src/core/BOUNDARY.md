@@ -1,6 +1,6 @@
 # core
 
-Pure logic: embed and parameter parsing, row layout, template selection and the bands a collage prints in, which pictures can float and which float, the readable-line rule and the edit that floats the picture at the cursor (`float.ts`), focus and zoom maths, settings validation, lightbox caption placement and styling variables, picture frame variables (`frame.ts`), the text rewrites behind every edit, a new block's draft history and image stand-ins, and keyboard helpers (grid arrow moves, Tab order, the picture under the cursor, a picture's accessible name).
+Pure logic: embed and parameter parsing, row layout, template selection and the bands a collage prints in, which pictures can float and which float, the readable-line rule and the edit that floats the picture at the cursor (`float.ts`), focus and zoom maths, settings validation, lightbox caption placement and styling variables, picture frame variables (`frame.ts`), a note's own gallery settings read from its properties (`noteSettings.ts`), the text rewrites behind every edit, a new block's draft history and image stand-ins, and keyboard helpers (grid arrow moves, Tab order, the picture under the cursor, a picture's accessible name).
 
 - Not here: DOM, Obsidian or CodeMirror calls, file access.
 - Depends on: nothing outside `core/`.

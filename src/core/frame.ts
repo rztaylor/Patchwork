@@ -19,14 +19,13 @@ export function frameValues(style: FrameStyle, color: FrameColor): FrameValues {
   return { width: `${WIDTH[style]}px`, edge: style === "thick" ? "1px" : "0px", color: `var(--pthwk-frame-${color})` };
 }
 
-/** The page-wide frame variables: galleries, and collage defaults (a collage can override its own). */
+/**
+ * The page-wide frame variables: the collage defaults (a collage can override its own). Each gallery sets
+ * its own frame on its wrapper, since a note can give its galleries their own.
+ */
 export function frameVariables(s: PatchworkSettings): Record<string, string> {
-  const g = frameValues(s.frame, s.frameColor);
   const c = frameValues(s.collageFrame, s.collageFrameColor);
   return {
-    "--pthwk-frame-width": g.width,
-    "--pthwk-frame-edge": g.edge,
-    "--pthwk-frame-color": g.color,
     "--pthwk-collage-frame-width": c.width,
     "--pthwk-collage-frame-edge": c.edge,
     "--pthwk-collage-frame-color": c.color,

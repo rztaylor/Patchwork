@@ -2,12 +2,18 @@
 //  - A collage: its own overrides of the plugin defaults (gap, corner radius, height, frame and frame
 //    colour), written to the note, with a reset beside each value and one button to return the whole
 //    collage to the defaults.
-//  - A gallery: the plugin-wide gallery settings (a gallery has no header to hold its own); to style one
-//    gallery on its own, convert it to a collage in the editor.
+//  - A gallery: the gap, corner radius and frame for every gallery in this note (a gallery has no header
+//    to hold its own), saved in the note's properties, with the same resets. The plugin-wide gallery
+//    settings are changed only in the settings tab. To style one gallery on its own, convert it to a
+//    collage in the editor.
+// The plugin-wide settings for every gallery and collage are changed only in the settings tab, reached
+// by the Plugin settings link. A block with nothing to save to (a collage not found in the editor, a
+// gallery with no note) only points there.
 import { setIcon, type TFile } from "obsidian";
 import { followBlock } from "../core/block";
 import { type ChoiceKey, type CollageOverrides } from "../core/overrides";
-import { DEFAULT_SETTINGS, SETTING_RANGES, type PatchworkSettings } from "../core/settings";
+import { NOTE_KEYS, noteGalleryOverrides, type NoteGalleryKey, type NoteGalleryOverrides } from "../core/noteSettings";
+import { SETTING_RANGES } from "../core/settings";
 import type { ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
@@ -64,11 +70,41 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   };
   const hasOverrides = () => Object.keys(own).some((k) => k !== "aspect"); // a locked shape is not a setting
 
-  /** One setting's slider. For a collage it edits this collage's override; for a gallery, the plugin-wide value. */
+  // A gallery's note: its properties can give every gallery in it its own gap, radius and frame.
+  const galleryNote = o.kind === "gallery" && o.file ? o.file : null;
+  let noteOwn: NoteGalleryOverrides = galleryNote ? noteGalleryOverrides(plugin.app.metadataCache.getFileCache(galleryNote)?.frontmatter) : {};
+  const inNote = () => galleryNote !== null;
+  /** Write the note's properties. The popover keeps its own copy: the metadata cache catches up later. */
+  const writeNote = (change: Partial<Record<NoteGalleryKey, number | string | null>>) => {
+    if (!galleryNote) return;
+    for (const [k, v] of Object.entries(change) as [NoteGalleryKey, number | string | null][]) {
+      if (v === null) delete noteOwn[k];
+      else (noteOwn as Record<string, unknown>)[k] = v;
+    }
+    void plugin.app.fileManager.processFrontMatter(galleryNote, (fm: Record<string, unknown>) => {
+      for (const [k, v] of Object.entries(change) as [NoteGalleryKey, number | string | null][]) {
+        if (v === null) delete fm[NOTE_KEYS[k]];
+        else fm[NOTE_KEYS[k]] = v;
+      }
+    });
+    refresh();
+  };
+
+  /** One setting's slider: for a collage, this collage's override; for a gallery, this note's value. */
   const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius" | "height") => {
-    const overridden = perCollage && ownKey !== undefined && own[ownKey] !== undefined;
-    const value = overridden ? own[ownKey!]! : plugin.settings[key];
+    if (inNote() && (key === "gap" || key === "radius")) {
+      // This note's value: saved to its properties when the slider is released.
+      settingSlider(el, {
+        label, range: SETTING_RANGES[key], value: noteOwn[key] ?? plugin.settings[key], overridden: noteOwn[key] !== undefined, key,
+        onInput: () => {},
+        onChange: (v) => writeNote({ [key]: v }),
+        onReset: () => writeNote({ [key]: null }),
+      });
+      return;
+    }
     if (perCollage && ownKey) {
+      const overridden = own[ownKey] !== undefined;
+      const value = overridden ? own[ownKey]! : plugin.settings[key];
       const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
       // Preview while dragging: gap and radius are CSS variables; height rescales the grid's shape.
       const preview = (v: number | null) => {
@@ -87,35 +123,35 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         onChange: (v) => { writeOverride(view!, pos!, ownKey, v); refresh(); },
         onReset: () => { writeOverride(view!, pos!, ownKey, null); preview(null); refresh(); },
       });
-    } else {
-      settingSlider(el, {
-        label, range: SETTING_RANGES[key], value, key,
-        onInput: (v) => plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>),
-      });
     }
   };
 
   /**
    * The frame and frame-colour buttons. For a collage they edit this collage's override (one undo step
-   * per click); otherwise the plugin-wide value. The colour is shown only while there is a frame.
+   * per click); for a gallery, this note's value. The colour is shown only while there is a frame.
    */
   const frameFields = (styleKey: "frame" | "collageFrame", colorKey: "frameColor" | "collageFrameColor") => {
     const field = <K extends ChoiceKey>(ownKey: K, key: typeof styleKey | typeof colorKey, label: string, choices: typeof FRAME_STYLE_CHOICES | typeof FRAME_COLOR_CHOICES) => {
-      const overridden = perCollage && own[ownKey] !== undefined;
+      if (inNote() && (key === "frame" || key === "frameColor")) {
+        choiceField(el, {
+          label, choices: choices as { value: string; label: string }[], value: noteOwn[key] ?? plugin.settings[key], key,
+          overridden: noteOwn[key] !== undefined,
+          onPick: (v) => writeNote({ [key]: v }),
+          onReset: () => writeNote({ [key]: null }),
+        });
+        return;
+      }
+      if (!perCollage) return;
+      const overridden = own[ownKey] !== undefined;
       const value = (overridden ? own[ownKey] : plugin.settings[key]) as string;
       choiceField(el, {
-        label, choices: choices as { value: string; label: string }[], value, key,
-        overridden: perCollage ? overridden : undefined,
-        onPick: (v) => {
-          if (perCollage) writeChoice(view!, pos!, ownKey, v as never);
-          else plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
-          refresh();
-        },
+        label, choices: choices as { value: string; label: string }[], value, key, overridden,
+        onPick: (v) => { writeChoice(view!, pos!, ownKey, v as never); refresh(); },
         onReset: () => { writeChoice(view!, pos!, ownKey, null); refresh(); },
       });
     };
     field("frame", styleKey, "Frame", FRAME_STYLE_CHOICES);
-    const frame = perCollage ? own.frame ?? plugin.settings[styleKey] : plugin.settings[styleKey];
+    const frame = perCollage ? own.frame ?? plugin.settings[styleKey] : noteOwn.frame ?? plugin.settings.frame;
     if (frame !== "none") field("frameColor", colorKey, "Frame colour", FRAME_COLOR_CHOICES);
   };
 
@@ -142,14 +178,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       btn.dataset.key = "revert";
       btn.addEventListener("click", onClick);
     };
-    /** Reset some plugin-wide settings to their defaults (galleries, or the collage defaults). */
-    const addSettingsReset = (keys: (keyof PatchworkSettings)[]) =>
-      addReset("Reset to defaults", keys.every((k) => plugin.settings[k] === DEFAULT_SETTINGS[k]), () => {
-        plugin.updateSettings(Object.fromEntries(keys.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<PatchworkSettings>);
-        refresh();
-      });
     const head = el.createDiv({ cls: "pthwk-popover-head" });
-    head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? "All galleries" : "Collage settings" });
+    head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? (galleryNote ? "Galleries in this note" : "Galleries") : "Collage" });
     const more = head.createEl("a", { cls: "pthwk-pop-more", text: "Plugin settings", href: "#" });
     more.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -174,19 +204,18 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         if (g && base > 0) g.style.aspectRatio = String(base / plugin.settings.collageHeight);
         refresh();
       });
-    } else if (o.kind === "gallery") {
-      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery. To style just this one, convert it to a collage in the editor." });
-      slider("Most per row", "maxPerRow");
+    } else if (inNote()) {
+      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery in this note and are saved in its properties. Anything you don't change follows the plugin defaults." });
       slider("Gap", "gap");
       slider("Corner radius", "radius");
       frameFields("frame", "frameColor");
-      addSettingsReset(["maxPerRow", "gap", "radius", "frame", "frameColor"]);
+      addReset("Reset to plugin defaults", Object.keys(noteOwn).length === 0, () =>
+        writeNote({ gap: null, radius: null, frame: null, frameColor: null }));
     } else {
-      slider("Gap", "collageGap");
-      slider("Corner radius", "collageRadius");
-      slider("Height", "collageHeight");
-      frameFields("collageFrame", "collageFrameColor");
-      addSettingsReset(["collageGap", "collageRadius", "collageHeight", "collageFrame", "collageFrameColor"]);
+      // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
+      el.createDiv({ cls: "pthwk-pop-hint", text: o.kind === "gallery"
+        ? "Settings for every gallery are in Plugin settings."
+        : "Open the note in Live Preview to change this collage. Settings for every collage are in Plugin settings." });
     }
 
     if (o.file) {

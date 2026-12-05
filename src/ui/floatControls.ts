@@ -11,17 +11,17 @@ import type { Align } from "../core/float";
 export type FloatSide = "left" | "right";
 
 /**
- * Each button's icon: a picture (the box) and lines of text, drawn as Obsidian draws its own icons (24px
- * grid, stroked in the current colour), so they match Zoom and Edit beside them. No built-in icon shows
- * a picture with text wrapping beside it.
+ * Each alignment's icon: a picture (the box) and lines of text, drawn as Obsidian draws its own icons
+ * (24px grid, stroked in the current colour), so they match Zoom and Edit beside them. No built-in icon
+ * shows a picture with text wrapping beside it. None is not a position but the removal of one, so its
+ * picture is struck through.
  */
 type Shape = { rect: [x: number, y: number, w: number, h: number]; lines: string };
 const CHOICES: { align: Align | null; icon: Shape; label: string }[] = [
   { align: "left", icon: { rect: [3, 4, 8, 8], lines: "M15 5h6M15 8.5h6M15 12h6M3 16h18M3 20h18" }, label: "Float picture left" },
   { align: "center", icon: { rect: [7, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Centre picture" },
   { align: "right", icon: { rect: [13, 4, 8, 8], lines: "M3 5h6M3 8.5h6M3 12h6M3 16h18M3 20h18" }, label: "Float picture right" },
-  // As Obsidian draws it: the picture on its own line, against the theme's side, the text below.
-  { align: null, icon: { rect: [3, 3, 10, 9], lines: "M3 16h18M3 20h18" }, label: "Don't float or centre picture" },
+  { align: null, icon: { rect: [5, 5, 14, 14], lines: "M3 3l18 18" }, label: "Don't float or centre picture" },
 ];
 
 function drawIcon(parent: HTMLElement, { rect: [x, y, width, height], lines }: Shape): void {

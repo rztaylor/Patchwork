@@ -73,14 +73,14 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
 
 1. Name and a short pitch: a magazine layout for image-heavy notes (travel journals, recipes, how-to guides), naming galleries, collages, the single-picture touches, the lightbox, the editor and printing.
 2. Hero screenshot of a real note.
-3. The plain markdown next to the gallery it makes, and the guiding principle: Patchwork adds no syntax and degrades gracefully.
+3. The plain markdown next to the gallery it makes, and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
 4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; text beside a picture; settings and captions; the lightbox; works without the plugin; phones and narrow panes.
 5. Quick start, Install.
 6. A short syntax table, the known limits, and a link to the user guide (absolute URL).
 7. Licence.
 
 ### 5.4 Banner text for the PR and announcements
-> Patchwork gives image-heavy notes, from travel journals to how-to guides, a magazine layout with very little effort: justified galleries, collages from 49 layouts, pictures that float beside your text or sit centred, a lightbox and a visual editor. It adds no new syntax. It reads the image links you already write, so your notes keep working without the plugin.
+> Patchwork gives image-heavy notes, from travel journals to how-to guides, a magazine layout with very little effort: justified galleries, collages from 49 layouts, pictures that float beside your text or sit centred, a lightbox and a visual editor. It invents no new markdown: a gallery is images on consecutive lines and a collage is an ordinary callout, so your notes keep working without the plugin.
 
 ## 6. Order of work
 1. README, screenshots and user guide (PAT-57).

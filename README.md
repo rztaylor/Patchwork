@@ -10,7 +10,7 @@ Pictures on consecutive lines become a tidy gallery, and a callout becomes a col
 
 Put images on consecutive lines and they become a gallery. That is all.
 
-Patchwork doesn't invent new markdown. It reads the image links you already write and works out the rest: how wide each picture should be, which row it shares, where it sits beside your text, and which part of it stays in view when it is cropped. So your notes never depend on it. Turn Patchwork off, or open a note in another app, and every picture is still there, in order, with nothing to clean up.
+Patchwork doesn't invent new markdown. A gallery is images on consecutive lines and a collage is an ordinary callout. From those, Patchwork works out how wide each picture should be, which pictures share a row, and which collage layout crops them least. The few choices you make yourself, such as floating a picture beside your text or the part of a photo to keep in view, are saved where Obsidian already looks: in the image link, the collage's title line or the note's properties. So your notes never depend on Patchwork. Turn it off, or open a note on a device without it, and every picture is still there, in order, with nothing to clean up.
 
 ![Three image embeds on consecutive lines, and the gallery of three canal photos they become](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
 

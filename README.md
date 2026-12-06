@@ -61,7 +61,7 @@ Set the gap, corners, frame and row height for every gallery and collage, then c
 
 ![The settings popover on a collage with a thick frame, showing gap, corner radius, height, frame, frame colour and captions](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/settings-popover.jpg)
 
-Captions always show in the lightbox. In the note they can sit under the pictures, as below, or over them, as in the canal gallery above, on a band, in a pill or with just a soft shadow.
+Captions always show in the lightbox. In the note they can sit under the pictures, as below, or over them, as in the canal gallery shown earlier. Captions over a picture can sit on a band, in a pill, or on the photo itself with a soft shadow.
 
 ![A row of three wildlife photos with a caption under each](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/captions.jpg)
 

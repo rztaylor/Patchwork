@@ -73,7 +73,7 @@ Click any picture in a gallery or collage to see it full size, with its caption.
 
 ## Works without the plugin
 
-A gallery is just images on consecutive lines, and a collage is a normal callout. Here is the same part of a note with Patchwork on and with it turned off: plainer without it, but complete.
+A gallery is just images on consecutive lines, and a collage is a normal callout. Here is the same part of a note with Patchwork on and with it turned off. Without it, the collage is an ordinary callout that still holds all three pictures, shown one under another, so only the first fits in the screenshot. Plainer, but complete.
 
 ![The same section of a note side by side. With Patchwork on, three photos of arches form a collage. With it off, the collage is an ordinary callout titled Collage, with its pictures stacked one under another](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
 

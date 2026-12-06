@@ -434,6 +434,16 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
 .pthwk-pop-value { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .pthwk-pop-reset { align-self: center; width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
 .pthwk-pop-field input[type="range"], .pthwk-pop-field select { display: block; width: 100%; margin: 9px 0 0; }
+/* Light mode: Obsidian's white slider handle has a hairline edge that is lost on the popover's and
+   editor's white background (the settings tab is grey). Give it a visible edge and shadow. The shadow
+   variables are set here too, because Obsidian's focused variants copy the body's faint shadow. */
+.theme-light .pthwk-pop-field input[type="range"] {
+  --slider-thumb-border-width: 1px;
+  --slider-thumb-border-color: var(--text-faint);
+  --slider-thumb-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+  --slider-thumb-shadow-active: var(--slider-thumb-shadow);
+  --slider-thumb-shadow-focus: var(--slider-thumb-shadow), 0 0 0 2px var(--background-modifier-border-focus);
+}
 .pthwk-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
 .pthwk-pop-revert:not(:disabled):active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .pthwk-pop-revert:disabled:hover { background: var(--interactive-normal); box-shadow: none; }

@@ -3,10 +3,10 @@
 /* Auto-gallery rows (Live Preview) */
 .pthwk-gallery { position: relative; width: 100%; margin: 0; padding: var(--pthwk-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
-.pthwk-row { display: flex; gap: var(--pthwk-gap, 6px); flex: 0 0 auto; }
+.pthwk-row { display: flex; gap: var(--pthwk-gap, 8px); flex: 0 0 auto; }
 /* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */
-.pthwk-row + .pthwk-row { margin-top: var(--pthwk-gap, 6px); }
-.pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border); }
+.pthwk-row + .pthwk-row { margin-top: var(--pthwk-gap, 8px); }
+.pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 8px); background: var(--background-modifier-border); }
 .pthwk-cell > .internal-embed, .pthwk-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .pthwk-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
 /* Reading view pictures can be reached with Tab (Enter opens the viewer); the ring sits inside the
@@ -33,21 +33,21 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  gap: var(--pthwk-collage-gap, 4px);
+  gap: var(--pthwk-collage-gap, 8px);
   margin: 0;
 }
 .pthwk-collage-band {
   display: grid;
-  gap: var(--pthwk-collage-gap, 4px);
+  gap: var(--pthwk-collage-gap, 8px);
   min-height: 0;
   /* Basis: the band's own row gaps. Grow: its share of the row height left once all gaps are taken. */
-  flex: calc(var(--pthwk-share, 1) * 1000) 0 calc((var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 4px));
+  flex: calc(var(--pthwk-share, 1) * 1000) 0 calc((var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 8px));
 }
 .pthwk-collage-cell {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--pthwk-collage-radius, 6px);
+  border-radius: var(--pthwk-collage-radius, 8px);
   background: var(--background-modifier-border);
 }
 .pthwk-collage-cell > .internal-embed,
@@ -87,13 +87,13 @@ body.theme-dark {
 /* Captions in the note. Overlaid: on the picture's bottom edge, in the lightbox caption's font, background
    and colours, at most two lines. Underneath (galleries): a one-line band below every picture of a row
    that has a caption, so the row stays aligned. The editor dialog's previews (slots) look the same. */
-body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, .9) * 1.35 + 6px); }
+body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, 1) * 1.35 + 6px); }
 .pthwk-cell-caption {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
   padding: .35em .6em .4em;
   background: var(--pthwk-caption-band-bg, transparent);
   font-family: var(--pthwk-caption-font, var(--font-interface));
-  font-size: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, .9));
+  font-size: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, 1));
   line-height: 1.3; text-align: center; color: var(--pthwk-caption-color, #fff);
   text-shadow: var(--pthwk-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
 }
@@ -110,9 +110,9 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
 .pthwk-gallery.pthwk-captions-under .pthwk-cell > :is(.internal-embed, img),
 .pthwk-gallery-inner.pthwk-captions-under .pthwk-slot > img {
   height: calc(100% - var(--pthwk-band, 0px)); overflow: hidden;
-  border-radius: var(--pthwk-radius, 4px); background: var(--background-modifier-border);
+  border-radius: var(--pthwk-radius, 8px); background: var(--background-modifier-border);
 }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell::after { bottom: var(--pthwk-band, 0px); border-radius: var(--pthwk-radius, 4px); }
+.pthwk-gallery.pthwk-captions-under .pthwk-cell::after { bottom: var(--pthwk-band, 0px); border-radius: var(--pthwk-radius, 8px); }
 :is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption {
   position: absolute; top: auto; height: var(--pthwk-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
   background: none; text-shadow: none; color: var(--text-muted); text-align: left;
@@ -616,17 +616,17 @@ body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-pr
   .pthwk-row {
     break-inside: avoid;
     /* plus the caption band, when captions are underneath */
-    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-h) + var(--pthwk-band, 0px)) !important;
+    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 8px)) * var(--pthwk-h) + var(--pthwk-band, 0px)) !important;
   }
-  .pthwk-row > .pthwk-cell { width: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 6px)) * var(--pthwk-w)) !important; }
+  .pthwk-row > .pthwk-cell { width: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 8px)) * var(--pthwk-w)) !important; }
   /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band
      moved to the next page takes the rest of the collage with it instead of overlapping what follows. */
   .pthwk-collage { display: block; aspect-ratio: auto !important; container-type: inline-size; }
   .pthwk-collage-band {
     break-inside: avoid;
-    height: calc((100cqw / var(--pthwk-aspect, 1.5) - var(--pthwk-row-gaps, 0) * var(--pthwk-collage-gap, 4px)) * var(--pthwk-share, 1) + (var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 4px));
+    height: calc((100cqw / var(--pthwk-aspect, 1.5) - var(--pthwk-row-gaps, 0) * var(--pthwk-collage-gap, 8px)) * var(--pthwk-share, 1) + (var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 8px));
   }
-  .pthwk-collage-band + .pthwk-collage-band { margin-top: var(--pthwk-collage-gap, 4px); }
+  .pthwk-collage-band + .pthwk-collage-band { margin-top: var(--pthwk-collage-gap, 8px); }
   /* A block's lead-in stays with its first row: the heading or paragraph just above it (not another
      block), and a heading just above that paragraph. Reading view wraps each top-level block in a div. */
   div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery)),

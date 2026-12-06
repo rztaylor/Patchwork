@@ -26,6 +26,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Settings changed outside the plugin, for example by Obsidian Sync from another device, apply at once without restarting Obsidian. Invalid values are cleaned up as at startup.
 
 ### Changed
+- Galleries and collages now start with the same 8px gap and 8px corners (galleries were 6px and 4px, collages 4px and 6px), so a long collage no longer changes spacing after its ninth picture. Captions in notes start at 1 times the small interface text instead of 0.9. Settings you have already changed are kept.
 - The settings popover on a gallery or collage changes only that note's galleries or that collage. The settings for every gallery and collage, including images per row, are changed in Settings, Patchwork, which the popover's Plugin settings link opens.
 - Collage layouts 5a, 5b, 7a, 7c, 8c, 8e, 9c and 9e have row heights that give every cell the same shape, so pictures of one shape are not cropped. Notes that name them keep working.
 - The lightbox caption sits on the bottom edge of the picture, as wide as the picture, instead of at the bottom of the screen, and hides while you zoom in.

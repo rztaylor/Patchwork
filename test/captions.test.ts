@@ -15,7 +15,9 @@ test("caption settings default to lightbox only, so existing notes look unchange
   assert.equal(old.galleryCaptions, "lightbox");
   assert.equal(old.collageCaptions, "lightbox");
   assert.equal(old.noteCaptionSize, DEFAULT_SETTINGS.noteCaptionSize);
-  assert.ok(DEFAULT_SETTINGS.noteCaptionSize < DEFAULT_SETTINGS.captionSize);
+  // Note captions scale Obsidian's small interface text and the lightbox caption its medium text, so at
+  // equal multipliers a caption in the note is still the smaller of the two.
+  assert.ok(DEFAULT_SETTINGS.noteCaptionSize <= DEFAULT_SETTINGS.captionSize);
 });
 
 test("caption settings: valid values kept, bad ones fall back; collages have no 'under'", () => {

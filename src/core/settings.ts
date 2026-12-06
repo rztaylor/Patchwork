@@ -70,12 +70,12 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   enabled: true,
   sameLine: false,
   maxPerRow: 4,
-  gap: 6,
-  radius: 4,
+  gap: 8,
+  radius: 8,
   frame: "none",
   frameColor: "auto",
-  collageGap: 4,
-  collageRadius: 6,
+  collageGap: 8,
+  collageRadius: 8,
   collageFrame: "none",
   collageFrameColor: "auto",
   lightbox: true,
@@ -93,7 +93,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   maxHeight: 500,
   galleryCaptions: "lightbox",
   collageCaptions: "lightbox",
-  noteCaptionSize: 0.9,
+  noteCaptionSize: 1,
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */

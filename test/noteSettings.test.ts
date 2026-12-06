@@ -6,7 +6,7 @@ import {
 } from "../src/core/noteSettings.ts";
 
 test("the property names sit beside patchwork: false", () => {
-  assert.deepEqual(NOTE_KEYS, { gap: "patchwork-gap", radius: "patchwork-radius", frame: "patchwork-frame", frameColor: "patchwork-frame-color", galleryCaptions: "patchwork-captions" });
+  assert.deepEqual(NOTE_KEYS, { gap: "patchwork-gap", radius: "patchwork-radius", frame: "patchwork-frame", frameColor: "patchwork-frame-color", galleryCaptions: "patchwork-captions", rowHeight: "patchwork-row-height" });
 });
 
 test("noteGalleryOverrides reads the note's properties", () => {
@@ -46,4 +46,13 @@ test("withNoteGallery lays the note's values over the plugin settings, gallery v
   assert.equal(out.collageGap, 4);
   assert.equal(out.maxPerRow, s.maxPerRow);
   assert.equal(withNoteGallery(s, {}), s);
+});
+
+test("a note's row height is read, clamped to 120 to 480 in steps of 20, and ignored when not a number", () => {
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": 300 }), { rowHeight: 300 });
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": "310" }), { rowHeight: 320 });
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": 50 }), { rowHeight: 120 });
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": 9000 }), { rowHeight: 480 });
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": "tall" }), {});
+  assert.deepEqual(noteGalleryOverridesFromLines(["---", "patchwork-row-height: 180", "---"]), { rowHeight: 180 });
 });

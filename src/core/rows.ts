@@ -100,16 +100,13 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   return build(aspects, sizes, o);
 }
 
-/** The row height the justified layout aims for (px). */
-export const ROW_TARGET_PX = 240;
-
 /**
- * The gallery layout the page uses: justified rows at the standard target height. Row height is not a
- * setting: it follows from how many images share a row and the width, so the controls are the most
- * images per row and the gap.
+ * The gallery layout the page uses: justified rows aiming for the row height in effect (the plugin
+ * setting, or the note's own). Rows still fill the width, so their real heights vary with the pictures'
+ * shapes; none is taller than 1.6 times the row height.
  */
-export function layoutGalleryRows(aspects: number[], o: { width: number; gap: number; maxPerRow: number }): Row[] {
-  return layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: ROW_TARGET_PX });
+export function layoutGalleryRows(aspects: number[], o: { width: number; gap: number; maxPerRow: number; rowHeight: number }): Row[] {
+  return layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: o.rowHeight });
 }
 
 /**

@@ -1,5 +1,5 @@
 // Per-note gallery settings: properties in a note's frontmatter, beside `patchwork: false`, that give
-// every gallery in that note its own gap, corner radius, frame or frame colour:
+// every gallery in that note its own gap, corner radius, row height, frame, frame colour or captions:
 //   ---
 //   patchwork-gap: 2
 //   patchwork-frame: hairline
@@ -12,6 +12,8 @@ import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, 
 export interface NoteGalleryOverrides {
   gap?: number;
   radius?: number;
+  /** Height this note's gallery rows aim for (px). */
+  rowHeight?: number;
   frame?: FrameStyle;
   frameColor?: FrameColor;
   /** Where this note's gallery captions show (PAT-75 spike). */
@@ -27,6 +29,7 @@ export const NOTE_KEYS: Record<NoteGalleryKey, string> = {
   frame: "patchwork-frame",
   frameColor: "patchwork-frame-color",
   galleryCaptions: "patchwork-captions",
+  rowHeight: "patchwork-row-height",
 };
 
 const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
@@ -50,12 +53,14 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
   const out: NoteGalleryOverrides = {};
   const gap = number(fm[NOTE_KEYS.gap], SETTING_RANGES.gap);
   const radius = number(fm[NOTE_KEYS.radius], SETTING_RANGES.radius);
+  const rowHeight = number(fm[NOTE_KEYS.rowHeight], SETTING_RANGES.rowHeight);
   const frame = choice(FRAME_STYLES, fm[NOTE_KEYS.frame]);
   const frameColor = choice(FRAME_COLORS, fm[NOTE_KEYS.frameColor]);
   const captions = choice(GALLERY_CAPTIONS, fm[NOTE_KEYS.galleryCaptions]);
   if (captions !== undefined) out.galleryCaptions = captions;
   if (gap !== undefined) out.gap = gap;
   if (radius !== undefined) out.radius = radius;
+  if (rowHeight !== undefined) out.rowHeight = rowHeight;
   if (frame !== undefined) out.frame = frame;
   if (frameColor !== undefined) out.frameColor = frameColor;
   return out;

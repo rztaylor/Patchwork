@@ -1,7 +1,7 @@
 // Shared DOM side of the auto-gallery: lays cells out as justified rows inside a wrapper and keeps
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
-import { captionBands, layoutGalleryRows, ROW_TARGET_PX } from "../core/rows";
+import { captionBands, layoutGalleryRows } from "../core/rows";
 import { frameValues } from "../core/frame";
 import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
 
@@ -110,7 +110,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const key = `${width}|${aspects.join(",")}|${shapes.join(",")}`;
     if (key === lastKey) return false; // only a width or aspect change needs a relayout
     lastKey = key;
-    const rows = layoutGalleryRows(shapes, { width, gap: s.gap, maxPerRow: s.maxPerRow });
+    const rows = layoutGalleryRows(shapes, { width, gap: s.gap, maxPerRow: s.maxPerRow, rowHeight: s.rowHeight });
     const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
     // Captions underneath: a band below each row that has one, sized by CSS from the caption font.
     const bands = captions === "under" ? captionBands(rows, (i) => !!caption(i)) : rows.map(() => false);
@@ -162,7 +162,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   if (o.hideUntilLaidOut) {
     wrap.style.visibility = "hidden";
-    wrap.style.height = `${ROW_TARGET_PX}px`;
+    wrap.style.height = `${s.rowHeight}px`;
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));

@@ -1,4 +1,4 @@
-Click a picture to open the lightbox, then change **Settings → Patchwork → Lightbox captions** with it open. The caption sits on the bottom edge of each picture: wide, tall or square, whatever the window size. Zoom in and it hides; zoom out and it comes back.
+Click a picture to open the lightbox, then change **Settings → Patchwork → Captions** and **Captions over pictures** with it open. The caption sits on the bottom edge of each picture: wide, tall or square, whatever the window size. Zoom in and it hides; zoom out and it comes back.
 
 A wide picture, a tall one, a long caption and a picture with no caption:
 

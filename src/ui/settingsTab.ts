@@ -107,43 +107,40 @@ export class PatchworkSettingTab extends PluginSettingTab {
     const frameDesc = "Drawn just inside each picture's edge, so pictures with similar edges don't run into each other. Takes no space: the layout stays the same.";
     const colourDesc = "Auto follows the theme. Each colour is adjusted for light and dark themes.";
 
-    heading("Auto-gallery");
+    const lightboxOff = " With the lightbox off, Lightbox only shows no captions.";
+
+    heading("Galleries");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");
     toggle("Also images on one line", "Treat several images on the same line (separated by spaces) as a gallery too.", "sameLine");
     slider("Most images per row", "A row never holds more images than this. Narrow screens use fewer.", "maxPerRow");
+    slider("Row height", "In pixels. The height rows aim for: each row still fills the width, so its height varies with the pictures' shapes, and none is taller than 1.6 times this. A note can set its own.", "rowHeight");
     slider("Gap between images", "In pixels.", "gap");
     slider("Corner radius", "In pixels.", "radius");
     choices("Frame", frameDesc, "frame", FRAME_STYLE_CHOICES);
     const frameColour = choices("Frame colour", colourDesc, "frameColor", FRAME_COLOR_CHOICES);
+    dropdown("Captions", "Where a picture's caption shows. A note can choose its own with the property patchwork-captions." + lightboxOff, "galleryCaptions",
+      { lightbox: "Lightbox only", under: "Underneath the pictures", overlay: "Overlaid on the pictures" });
 
-    heading("Collage");
+    heading("Collages");
     slider("Gap between images", "In pixels.", "collageGap");
     slider("Corner radius", "In pixels.", "collageRadius");
     slider("Collage height", "Scales the height of every collage. 1 keeps each collage's own shape; lower is shorter, higher is taller. A single collage can set its own in its settings.", "collageHeight");
     choices("Frame", frameDesc + " A single collage can set its own.", "collageFrame", FRAME_STYLE_CHOICES);
     const collageFrameColour = choices("Frame colour", colourDesc, "collageFrameColor", FRAME_COLOR_CHOICES);
+    dropdown("Captions", "Where a picture's caption shows. A single collage can set its own (pw:captions in its header)." + lightboxOff, "collageCaptions",
+      { lightbox: "Lightbox only", overlay: "Overlaid on the pictures" });
 
-    heading("Floated and centred pictures");
-    slider("Default width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
+    heading("Single pictures");
+    slider("Default float width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
     toggle("Alignment buttons", "In Live Preview, show Left, Centre, Right and None buttons on a single picture, to write or remove pw:float and pw:center. Off hides them; pw:float and pw:center typed by hand still work.", "floatControl");
-
-    heading("Images");
-    toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
     toggle("Limit the height of single pictures", "A single picture with no size of its own is shown no taller than the maximum height, keeping its shape, so a portrait is not a tall tower. Nothing is written to the note. A size you give a picture (![[photo.jpg|300]]) always wins; galleries, collages and floated pictures are not affected.", "limitHeight");
     const maxHeight = slider("Maximum height", "In pixels.", "maxHeight");
 
-    heading("Captions");
-    dropdown("Gallery captions", "Where a gallery picture's caption shows. A note can choose its own with the property patchwork-captions.", "galleryCaptions",
-      { lightbox: "Lightbox only", under: "Underneath the pictures", overlay: "Overlaid on the pictures" });
-    dropdown("Collage captions", "Where a collage picture's caption shows. A single collage can set its own (pw:captions in its header).", "collageCaptions",
-      { lightbox: "Lightbox only", overlay: "Overlaid on the pictures" });
-    slider("Caption size in notes", "Captions over or under pictures in the note. Relative to Obsidian's small interface text size. Overlaid captions use the lightbox caption's font, background and colours below.", "noteCaptionSize");
+    heading("Lightbox");
+    toggle("Open images in the lightbox", "Click or tap an image in a gallery or collage to see it alone, with next and previous. Off leaves Obsidian's own image behaviour.", "lightbox");
 
-    heading("Lightbox captions");
-    // A stand-in picture with a caption, styled by the same variables as the lightbox's.
-    const preview = containerEl.createDiv({ cls: "pthwk-caption-preview", attr: { "aria-hidden": "true" } });
-    preview.createDiv({ cls: "pthwk-lb-caption" }).createSpan({ cls: "pthwk-lb-caption-text", text: "Sunset over the dunes at Huacachina" });
-    dropdown("Font", "Interface, Text and Monospace follow the fonts chosen in Obsidian's Appearance settings.", "captionFont",
+    heading("Captions");
+    dropdown("Font", "Used for every caption. Interface, Text and Monospace follow the fonts chosen in Obsidian's Appearance settings.", "captionFont",
       { interface: "Interface", text: "Text", monospace: "Monospace", custom: "Custom" });
     const customFont = control("Custom font", "Font names installed on this device, separated by commas. The first one available is used.", "captionFontCustom", (setting, change) => {
       let set = (_v: string) => {};
@@ -153,7 +150,13 @@ export class PatchworkSettingTab extends PluginSettingTab {
       });
       return (v) => set(v);
     });
-    slider("Size", "Relative to Obsidian's interface text size. 1 is the usual size.", "captionSize");
+    slider("Size in notes", "Captions over or under pictures in the note, relative to Obsidian's small interface text size.", "noteCaptionSize");
+    const lightboxSize = slider("Size in the lightbox", "Relative to Obsidian's interface text size. 1 is the usual size.", "captionSize");
+
+    heading("Captions over pictures").setDesc("In the lightbox, and in notes when captions are overlaid. Captions underneath pictures use your theme's text colour.");
+    // A stand-in picture with a caption, styled by the same variables as the lightbox's.
+    const preview = containerEl.createDiv({ cls: "pthwk-caption-preview", attr: { "aria-hidden": "true" } });
+    preview.createDiv({ cls: "pthwk-lb-caption" }).createSpan({ cls: "pthwk-lb-caption-text", text: "Sunset over the dunes at Huacachina" });
     dropdown("Background", "Behind the caption: nothing (the text gets a soft shadow), a pill around the text, or a band across the full width of the picture.", "captionBackground",
       { none: "None", pill: "Pill", band: "Band" });
     colour("Text colour", "captionColor");
@@ -165,6 +168,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       frameColour.settingEl.toggleClass("pthwk-hidden", now.frame === "none");
       collageFrameColour.settingEl.toggleClass("pthwk-hidden", now.collageFrame === "none");
       customFont.settingEl.toggleClass("pthwk-hidden", now.captionFont !== "custom");
+      lightboxSize.settingEl.toggleClass("pthwk-hidden", !now.lightbox);
       bgColour.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
       bgOpacity.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
     };

@@ -831,9 +831,9 @@ export class EditPanel {
     if (b.kind !== "collage") {
       // A gallery tile's shape comes from the justified row it lands in: lay the rows out at the note's
       // real width with the real settings, and take this image's width over its row's height.
-      const st = this.getSettings();
+      const st = this.gallerySettings();
       const aspects = b.spans.map((sp) => cropAspect(sp.embed.params.crop) ?? this.aspects.get(sp.embed.target) ?? NaN);
-      const rows = layoutGalleryRows(aspects, { width: this.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow });
+      const rows = layoutGalleryRows(aspects, { width: this.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow, rowHeight: st.rowHeight });
       for (const row of rows) {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;

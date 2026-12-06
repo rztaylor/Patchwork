@@ -15,7 +15,9 @@ test("caption settings default to lightbox only, so existing notes look unchange
   assert.equal(old.galleryCaptions, "lightbox");
   assert.equal(old.collageCaptions, "lightbox");
   assert.equal(old.noteCaptionSize, DEFAULT_SETTINGS.noteCaptionSize);
-  assert.ok(DEFAULT_SETTINGS.noteCaptionSize < DEFAULT_SETTINGS.captionSize);
+  // Note captions scale Obsidian's small interface text and the lightbox caption its medium text, so at
+  // equal multipliers a caption in the note is still the smaller of the two.
+  assert.ok(DEFAULT_SETTINGS.noteCaptionSize <= DEFAULT_SETTINGS.captionSize);
 });
 
 test("caption settings: valid values kept, bad ones fall back; collages have no 'under'", () => {
@@ -57,7 +59,7 @@ test("only real caption text is shown: parameters and bare widths never, a pw:ca
 });
 
 test("captionBands: a row gets a caption band when any of its pictures has a caption", () => {
-  const rows = layoutGalleryRows([1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], { width: 1200, gap: 6, maxPerRow: 4 });
+  const rows = layoutGalleryRows([1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], { width: 1200, gap: 6, maxPerRow: 4, rowHeight: 240 });
   assert.deepEqual(rows.map((r) => r.indices.length), [4, 3]);
   const has = (i: number) => i === 5; // only one picture in the second row
   assert.deepEqual(captionBands(rows, has), [false, true]);
@@ -65,7 +67,7 @@ test("captionBands: a row gets a caption band when any of its pictures has a cap
 });
 
 test("rows with a caption band still fill the width edge to edge", () => {
-  const rows = layoutGalleryRows([1.5, 0.67, 2.4, 1, 1.3], { width: 900, gap: 6, maxPerRow: 4 });
+  const rows = layoutGalleryRows([1.5, 0.67, 2.4, 1, 1.3], { width: 900, gap: 6, maxPerRow: 4, rowHeight: 240 });
   for (const r of rows) {
     const w = r.widths.reduce((a, b) => a + b, 0) + 6 * (r.widths.length - 1);
     assert.ok(Math.abs(w - 900) < 1e-6);

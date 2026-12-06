@@ -95,3 +95,13 @@ test("the height limit for single pictures is off by default and clamped to its 
   assert.equal(sanitizeSettings({ maxHeight: 612 }).maxHeight, 620);
   assert.equal(sanitizeSettings({ maxHeight: "tall" }).maxHeight, 500);
 });
+
+test("gallery row height defaults to 240 pixels and is clamped to 120 to 480 in steps of 20", () => {
+  assert.equal(DEFAULT_SETTINGS.rowHeight, 240);
+  assert.deepEqual(SETTING_RANGES.rowHeight, [120, 480, 20]);
+  assert.equal(sanitizeSettings({ rowHeight: 10 }).rowHeight, 120);
+  assert.equal(sanitizeSettings({ rowHeight: 1000 }).rowHeight, 480);
+  assert.equal(sanitizeSettings({ rowHeight: 255 }).rowHeight, 260);
+  assert.equal(sanitizeSettings({ rowHeight: "tall" }).rowHeight, 240);
+  assert.equal(sanitizeSettings({ gap: 3 }).rowHeight, 240);
+});

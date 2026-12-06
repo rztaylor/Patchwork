@@ -100,9 +100,26 @@ test("empty input and zero width", () => {
   assert.deepEqual(layoutRows([1, 1], { ...base, width: 0 }), []);
 });
 
-test("layoutGalleryRows: rows fill the width exactly with no setting for their height", () => {
-  const o = { width: 800, gap: 6, maxPerRow: 4 };
+test("layoutGalleryRows: rows fill the width exactly at any row height", () => {
+  const o = { width: 800, gap: 6, maxPerRow: 4, rowHeight: 240 };
   for (const r of layoutGalleryRows([1.5, 0.67, 1.5, 1.5, 0.67], o)) {
     assert.ok(Math.abs(r.widths.reduce((a, b) => a + b, 0) + o.gap * (r.widths.length - 1) - o.width) < 1e-6);
   }
+});
+
+test("layoutGalleryRows aims for the row height it is given and caps rows at 1.6 times it", () => {
+  const aspects = [1.5, 0.67, 1.5, 1.5, 0.67, 1, 2.4, 0.75, 1.33];
+  for (const rowHeight of [120, 240, 480]) {
+    const o = { width: 900, gap: 8, maxPerRow: 4, rowHeight };
+    const same = layoutRows(aspects, { width: 900, gap: 8, maxPerRow: 4, targetHeight: rowHeight });
+    assert.deepEqual(layoutGalleryRows(aspects, o), same);
+    for (const r of same) assert.ok(r.height <= 1.6 * rowHeight + 1e-9);
+  }
+  // Two portraits on a wide page are capped, not drawn as tall as the page is wide.
+  const tall = layoutGalleryRows([0.67, 0.67], { width: 1200, gap: 8, maxPerRow: 4, rowHeight: 200 });
+  assert.equal(tall[0].height, 320);
+  // Lower rows fit more pictures in a row than taller ones.
+  const low = layoutGalleryRows(aspects, { width: 900, gap: 8, maxPerRow: 8, rowHeight: 120 });
+  const high = layoutGalleryRows(aspects, { width: 900, gap: 8, maxPerRow: 8, rowHeight: 480 });
+  assert.ok(low.length < high.length);
 });

@@ -7,6 +7,8 @@ export interface PatchworkSettings {
   sameLine: boolean;
   /** Most images in one auto-gallery row. */
   maxPerRow: number;
+  /** Height auto-gallery rows aim for (px); no row is taller than 1.6 times it. A note can set its own. */
+  rowHeight: number;
   /** Auto-gallery gap between images (px) and corner radius (px). */
   gap: number;
   radius: number;
@@ -70,6 +72,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   enabled: true,
   sameLine: false,
   maxPerRow: 4,
+  rowHeight: 240,
   gap: 8,
   radius: 8,
   frame: "none",
@@ -99,6 +102,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
 /** Allowed range of each numeric setting: [min, max, step]. */
 export const SETTING_RANGES = {
   maxPerRow: [2, 8, 1],
+  rowHeight: [120, 480, 20],
   gap: [0, 24, 1],
   radius: [0, 24, 1],
   collageGap: [0, 24, 1],

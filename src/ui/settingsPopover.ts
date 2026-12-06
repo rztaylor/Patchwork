@@ -70,7 +70,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   };
   const hasOverrides = () => Object.keys(own).some((k) => k !== "aspect"); // a locked shape is not a setting
 
-  // A gallery's note: its properties can give every gallery in it its own gap, radius and frame.
+  // A gallery's note: its properties can give every gallery in it its own gap, radius, row height and frame.
   const galleryNote = o.kind === "gallery" && o.file ? o.file : null;
   let noteOwn: NoteGalleryOverrides = galleryNote ? noteGalleryOverrides(plugin.app.metadataCache.getFileCache(galleryNote)?.frontmatter) : {};
   const inNote = () => galleryNote !== null;
@@ -92,7 +92,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   /** One setting's slider: for a collage, this collage's override; for a gallery, this note's value. */
   const slider = (label: string, key: NumberKey, ownKey?: "gap" | "radius" | "height") => {
-    if (inNote() && (key === "gap" || key === "radius")) {
+    if (inNote() && (key === "gap" || key === "radius" || key === "rowHeight")) {
       // This note's value: saved to its properties when the slider is released.
       settingSlider(el, {
         label, range: SETTING_RANGES[key], value: noteOwn[key] ?? plugin.settings[key], overridden: noteOwn[key] !== undefined, key,
@@ -228,10 +228,11 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery in this note and are saved in its properties. Anything you don't change follows the plugin defaults." });
       slider("Gap", "gap");
       slider("Corner radius", "radius");
+      slider("Row height", "rowHeight");
       frameFields("frame", "frameColor");
       captionsField();
       addReset("Reset to plugin defaults", Object.keys(noteOwn).length === 0, () =>
-        writeNote({ gap: null, radius: null, frame: null, frameColor: null, galleryCaptions: null }));
+        writeNote({ gap: null, radius: null, rowHeight: null, frame: null, frameColor: null, galleryCaptions: null }));
     } else {
       // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
       el.createDiv({ cls: "pthwk-pop-hint", text: o.kind === "gallery"

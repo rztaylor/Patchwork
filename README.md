@@ -85,9 +85,16 @@ Patchwork is not desktop only. On a narrow screen, rows hold fewer pictures so t
 
 ## Quick start
 
-You can lay out pictures by writing markdown, or with Patchwork's controls in Live Preview.
+Most people lay out pictures with Patchwork's controls in Live Preview. You can also write the markdown yourself.
 
-**Write markdown.** Put two or more images on consecutive lines, with no blank line between them, and they become a gallery:
+**Use the controls.**
+
+- Run **Patchwork: Insert gallery** or **Patchwork: Insert collage** from the command palette, add your pictures, and press **Insert**.
+- Hover a gallery or collage for its toolbar: **Edit layout** opens the visual editor, **Edit source** puts the cursor in its markdown, and **Settings** sets its gaps, corners, frame and captions.
+- Hover a single picture for **Left**, **Centre**, **Right** and **None**, to float it beside your text or centre it.
+- Click any picture to open the lightbox.
+
+**Or write markdown.** Put two or more images on consecutive lines, with no blank line between them, and they become a gallery:
 
 ```markdown
 ![[photo-01.jpg]]
@@ -103,13 +110,6 @@ Put `> [!collage]` above them, and `> ` before each one, to make a collage:
 > ![[photo-02.jpg]]
 > ![[photo-03.jpg]]
 ```
-
-**Use the controls.**
-
-- Run **Patchwork: Insert gallery** or **Patchwork: Insert collage** from the command palette, add your pictures, and press **Insert**.
-- Hover a gallery or collage for its toolbar: **Edit layout** opens the visual editor, **Edit source** puts the cursor in its markdown, and **Settings** sets its gaps, corners, frame and captions.
-- Hover a single picture for **Left**, **Centre**, **Right** and **None**, to float it beside your text or centre it.
-- Click any picture to open the lightbox.
 
 The [user guide](https://github.com/rztaylor/Patchwork/blob/main/docs/user/Guide.md) covers the rest: every setting, command and parameter, where a new block goes, captions, printing and keyboard use.
 

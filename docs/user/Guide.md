@@ -59,7 +59,7 @@ A collage is a callout of type `collage`. It arranges up to nine pictures in a l
 
 ## The editor
 
-In Live Preview, hover a gallery or collage for its toolbar: **Edit**, **Source** and **Settings**. Edit opens the editor. With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**.
+In Live Preview, hover a gallery or collage for its toolbar: **Edit layout**, **Edit source** and **Settings**. Edit layout opens the editor. With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**.
 
 Every change is written to the note at once, as plain markdown, and each one is a single undo step. Done, Escape or clicking outside closes the editor. It also closes if you leave its note.
 

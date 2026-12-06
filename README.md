@@ -85,17 +85,33 @@ Patchwork is not desktop only. On a narrow screen, rows hold fewer pictures so t
 
 ## Quick start
 
-1. Put two or more images on consecutive lines, with no blank line between them:
+You can lay out pictures by writing markdown, or with Patchwork's controls in Live Preview.
 
-   ```markdown
-   ![[photo-01.jpg]]
-   ![[photo-02.jpg]]
-   ![[photo-03.jpg]]
-   ```
+**Write markdown.** Put two or more images on consecutive lines, with no blank line between them, and they become a gallery:
 
-2. Or run **Insert gallery** or **Insert collage** from the command palette, add your pictures, and press **Insert**.
-3. In Live Preview, hover a gallery or collage and click **Edit** to open the editor.
-4. Click any picture to open the lightbox.
+```markdown
+![[photo-01.jpg]]
+![[photo-02.jpg]]
+![[photo-03.jpg]]
+```
+
+Put `> [!collage]` above them, and `> ` before each one, to make a collage:
+
+```markdown
+> [!collage]
+> ![[photo-01.jpg]]
+> ![[photo-02.jpg]]
+> ![[photo-03.jpg]]
+```
+
+**Use the controls.**
+
+- Run **Patchwork: Insert gallery** or **Patchwork: Insert collage** from the command palette, add your pictures, and press **Insert**.
+- Hover a gallery or collage for its toolbar: **Edit layout** opens the visual editor, **Edit source** puts the cursor in its markdown, and **Settings** sets its gaps, corners, frame and captions.
+- Hover a single picture for **Left**, **Centre**, **Right** and **None**, to float it beside your text or centre it.
+- Click any picture to open the lightbox.
+
+The [user guide](https://github.com/rztaylor/Patchwork/blob/main/docs/user/Guide.md) covers the rest: every setting, command and parameter, where a new block goes, captions, printing and keyboard use.
 
 ## Syntax
 

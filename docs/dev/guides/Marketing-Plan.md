@@ -31,15 +31,15 @@ The README is the listing page: Obsidian's plugin browser shows it, and people d
 | File | Shows | Note and view | Theme |
 |---|---|---|---|
 | `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading | Dark |
-| `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make | China, Source (galleries off) then Reading | Dark |
+| `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
 | `editor.jpg` | The editor on a collage with one picture selected | Highlights reel, Live Preview | Dark |
 | `text-beside-picture.jpg` | Text wrapping beside a floated moon gate | China, Day 2 | Light |
 | `settings-popover.jpg` | A collage's popover with a thick frame | Highlights reel, Live Preview | Light |
 | `captions.jpg` | A gallery row with captions underneath | Highlights reel, captions set to Underneath | Dark |
-| `lightbox.jpg` | A portrait photo in the lightbox with caption, arrows and counter | Highlights reel, Animals (the hornbill) | Dark |
-| `without-plugin.jpg` | Stacked pictures and a plain "Collage" callout | Highlights reel, Patchwork turned off in Community plugins | Light |
+| `lightbox.jpg` | A portrait photo in the lightbox with its caption on a band, arrows and counter | Highlights reel, Animals (the hornbill), caption background Band | Dark |
+| `without-plugin.jpg` | The same section with Patchwork on (a collage) and off (a plain "Collage" callout with stacked pictures), side by side and labelled | Highlights reel, Doorways and arches, right sidebar widened; off is the Community plugins toggle (the Galleries setting "Lay out consecutive images" leaves collages laid out) | Light |
 | `narrow-screen.jpg` | The note at phone width | Highlights reel, zoomed in eight steps with the right sidebar open | Dark |
 
 ## 4. Listing images
@@ -72,10 +72,10 @@ Constraints: the description is one sentence, ends with a full stop, is at most 
 Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do not resolve in the in-app plugin browser.
 
 1. Name and a short pitch: a magazine layout for image-heavy notes (travel journals, recipes, how-to guides), naming galleries, collages, the single-picture touches, the lightbox, the editor and printing.
-2. Hero screenshot of a real note.
-3. The plain markdown next to the gallery it makes, and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
-4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; text beside a picture; settings and captions; the lightbox; works without the plugin; phones and narrow panes.
-5. Quick start, Install.
+2. Hero screenshot of a real note, then the install steps in one short paragraph.
+3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
+4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; text beside a picture; settings and captions; the lightbox; works without the plugin (on and off side by side); phones and narrow panes.
+5. Quick start.
 6. A short syntax table, the known limits, and a link to the user guide (absolute URL).
 7. Licence.
 

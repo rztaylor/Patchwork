@@ -6,13 +6,15 @@ Pictures on consecutive lines become a tidy gallery, and a callout becomes a col
 
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
+**Install:** search for **Patchwork** in Settings, Community plugins, then install and enable it. To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/pthwk/` in your vault.
+
 ## No syntax to learn
 
-Put images on consecutive lines and they become a gallery. That is all.
+Put images on consecutive lines and they become a gallery, and text after the pipe becomes a picture's caption. That is all.
 
 Patchwork doesn't invent new markdown. A gallery is images on consecutive lines and a collage is an ordinary callout. From those, Patchwork works out how wide each picture should be, which pictures share a row, and which collage layout crops them least. The few choices you make yourself, such as floating a picture beside your text or the part of a photo to keep in view, are saved where Obsidian already looks: in the image link, the collage's title line or the note's properties. So your notes never depend on Patchwork. Turn it off, or open a note on a device without it, and every picture is still there, in order, with nothing to clean up.
 
-![Three image embeds on consecutive lines, and the gallery of three canal photos they become](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
+![Three image embeds on consecutive lines, and the gallery of three canal photos they become, each with its caption on a band across the bottom of the picture](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
 
 ## Galleries
 
@@ -59,7 +61,7 @@ Set the gap, corners, frame and row height for every gallery and collage, then c
 
 ![The settings popover on a collage with a thick frame, showing gap, corner radius, height, frame, frame colour and captions](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/settings-popover.jpg)
 
-Captions can show under or over the pictures as well as in the lightbox.
+Captions always show in the lightbox. In the note they can sit under the pictures, as below, or over them, as in the canal gallery above, on a band, in a pill or with just a soft shadow.
 
 ![A row of three wildlife photos with a caption under each](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/captions.jpg)
 
@@ -67,13 +69,13 @@ Captions can show under or over the pictures as well as in the lightbox.
 
 Click any picture in a gallery or collage to see it full size, with its caption. Arrow keys or a swipe move through the block; scroll or pinch to zoom.
 
-![A photo of a hornbill shown full size over the dimmed note, with its caption, arrows and a 5 of 6 counter](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/lightbox.jpg)
+![A photo of a hornbill shown full size over the dimmed note, with its caption on a band, arrows and a 5 of 6 counter](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/lightbox.jpg)
 
 ## Works without the plugin
 
-A gallery is just images on consecutive lines, and a collage is a normal callout. Here is the same note with Patchwork turned off: plainer, but complete.
+A gallery is just images on consecutive lines, and a collage is a normal callout. Here is the same part of a note with Patchwork on and with it turned off: plainer without it, but complete.
 
-![The same note with Patchwork turned off: the gallery's pictures stacked one under another, and the collage shown as an ordinary callout titled Collage](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
+![The same section of a note side by side. With Patchwork on, three photos of arches form a collage. With it off, the collage is an ordinary callout titled Collage, with its pictures stacked one under another](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
 
 ## On phones and narrow panes
 
@@ -94,10 +96,6 @@ Patchwork is not desktop only. On a narrow screen, rows hold fewer pictures so t
 2. Or run **Insert gallery** or **Insert collage** from the command palette, add your pictures, and press **Insert**.
 3. In Live Preview, hover a gallery or collage and click **Edit** to open the editor.
 4. Click any picture to open the lightbox.
-
-## Install
-
-Search for **Patchwork** in Settings, Community plugins, then install and enable it. To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/pthwk/` in your vault.
 
 ## Syntax
 

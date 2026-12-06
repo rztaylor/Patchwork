@@ -220,12 +220,19 @@ const refreshers = new Set<() => void>();
  */
 export function refreshAllCollages(docs: Iterable<Document> = [], templates: Template[] = [], getSettings?: () => PatchworkSettings): void {
   refreshers.forEach((fn) => fn());
-  if (!getSettings || templates.length === 0) return; // templates not loaded yet: nothing has been drawn
-  for (const doc of docs) {
-    doc.querySelectorAll<HTMLElement>(".callout.pthwk-collage-callout").forEach((callout) => {
-      renderCollage(callout, templates, () => {}, getSettings);
-    });
-  }
+  if (!getSettings) return;
+  for (const doc of docs) redrawCollagesIn(doc, templates, getSettings);
+}
+
+/**
+ * Redraw the collages already drawn inside `root`. A collage this copy of the plugin has not drawn is
+ * rebuilt, so one drawn before a reload gets a toolbar wired to the plugin now running.
+ */
+export function redrawCollagesIn(root: ParentNode, templates: Template[], getSettings: () => PatchworkSettings): void {
+  if (templates.length === 0) return; // templates not loaded yet: redrawing would undo the grid
+  root.querySelectorAll<HTMLElement>(".callout.pthwk-collage-callout").forEach((callout) => {
+    renderCollage(callout, templates, () => {}, getSettings);
+  });
 }
 
 export function attachCollage(callout: HTMLElement, templates: Template[], getSettings: () => PatchworkSettings): () => void {

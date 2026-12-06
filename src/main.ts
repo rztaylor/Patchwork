@@ -4,7 +4,7 @@ import { EditPanelController } from "./ui/editPanel";
 import { setEditHandler } from "./ui/editBridge";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
-import { attachCollage, refreshAllCollages } from "./collage/render";
+import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey, openLightbox, type LightboxEntry } from "./lightbox/lightbox";
 import { readBlockLines } from "./core/block";
 import { spanIndexAt } from "./core/keyboard";
@@ -103,9 +103,17 @@ export default class PatchworkPlugin extends Plugin {
     configureLightbox(() => this.settings.lightbox);
     this.register(() => configureLightbox(() => true));
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
+    // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
+    // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
+    // Preview puts its widgets back after the extensions change, so redraw them on the next frame.
     const registry = this.editors;
+    const plugin = this;
     this.registerEditorExtension(ViewPlugin.fromClass(class {
-      constructor(private view: EditorView) { registry.add(view); }
+      constructor(private view: EditorView) {
+        registry.add(view);
+        const win = view.dom.ownerDocument.defaultView ?? window;
+        win.requestAnimationFrame(() => redrawCollagesIn(view.dom, plugin.templates, () => plugin.settings));
+      }
       destroy() { registry.delete(this.view); }
     }));
     this.addCommand({

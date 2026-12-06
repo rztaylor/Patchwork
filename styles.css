@@ -417,10 +417,18 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
 .pthwk-popover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .pthwk-popover-title { font-weight: var(--font-semibold); }
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-pop-foot { display: flex; align-items: center; margin-top: 4px; }
+/* Sliders, then a clear break, then the choice groups (frame, frame colour, captions). */
+.pthwk-pop-group-break { height: 8px; }
+/* Reset to plugin defaults: a labelled button under the settings it resets. */
+.pthwk-pop-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.pthwk-pop-revert { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 4px 10px; font-size: var(--font-ui-small); }
+.pthwk-pop-revert-icon { display: inline-flex; }
+.pthwk-pop-revert-icon svg { width: 14px; height: 14px; }
+.pthwk-pop-revert:disabled { opacity: .45; cursor: default; }
+/* The note switch: about the whole note, so set apart below a divider. */
+.pthwk-pop-foot { margin: 12px -12px 0; padding: 10px 12px 0; border-top: 1px solid var(--background-modifier-border); }
 .pthwk-pop-foot .pthwk-pop-check { margin: 0; }
-.pthwk-pop-revert { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; padding: 0; }
-.pthwk-pop-revert:disabled { opacity: .35; cursor: default; }
+.pthwk-pop-foot-hint { margin: 2px 0 0 calc(var(--checkbox-size, 15px) + 8px); color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .pthwk-pop-label { color: var(--text-muted); }
 .pthwk-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
 .pthwk-pop-more { font-size: var(--font-ui-smaller); white-space: nowrap; }

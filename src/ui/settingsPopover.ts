@@ -185,15 +185,15 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   const build = () => {
     el.replaceChildren();
-    // Bottom row: the per-note switch on the left, reset-to-defaults on the right (collages only).
-    const foot = createDiv({ cls: "pthwk-pop-foot" });
-    /** The reset-to-defaults icon button at the bottom right of the popover. */
-    const addReset = (tip: string, disabled: boolean, onClick: () => void) => {
-      const btn = foot.createEl("button", { cls: "pthwk-pop-revert" });
-      setIcon(btn, "rotate-ccw");
+    /** A break between the sliders and the choice groups (frame, frame colour, captions). */
+    const groupBreak = () => el.createDiv({ cls: "pthwk-pop-group-break" });
+    /** "Reset to plugin defaults", right under the settings it resets. */
+    const addReset = (label: string, disabled: boolean, onClick: () => void) => {
+      const row = el.createDiv({ cls: "pthwk-pop-actions" });
+      const btn = row.createEl("button", { cls: "pthwk-pop-revert" });
+      setIcon(btn.createSpan({ cls: "pthwk-pop-revert-icon" }), "rotate-ccw");
+      btn.createSpan({ text: label });
       btn.disabled = disabled;
-      btn.title = tip;
-      btn.setAttribute("aria-label", tip);
       btn.dataset.key = "revert";
       btn.addEventListener("click", onClick);
     };
@@ -213,6 +213,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
       slider("Height", "collageHeight", "height");
+      groupBreak();
       frameFields("collageFrame", "collageFrameColor");
       captionsField();
       addReset("Reset to plugin defaults", !hasOverrides(), () => {
@@ -229,6 +230,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       slider("Gap", "gap");
       slider("Corner radius", "radius");
       slider("Row height", "rowHeight");
+      groupBreak();
       frameFields("frame", "frameColor");
       captionsField();
       addReset("Reset to plugin defaults", Object.keys(noteOwn).length === 0, () =>
@@ -240,15 +242,14 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         : "Open the note in Live Preview to change this collage. Settings for every collage are in Plugin settings." });
     }
 
+    // The note switch is about the whole note, not this block's settings: its own footer, last.
     if (o.file) {
       const file = o.file;
+      const foot = el.createDiv({ cls: "pthwk-pop-foot" });
       check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
+      foot.createDiv({ cls: "pthwk-pop-foot-hint", text: "Off shows this note's pictures as plain Obsidian images." });
     }
-    // The reset button sits at the right, after the switch, in the Tab order too.
-    const revert = foot.querySelector(".pthwk-pop-revert");
-    if (revert) foot.appendChild(revert);
-    if (foot.childElementCount) el.appendChild(foot);
   };
 
   /** Re-read this collage's overrides from the note and redraw (after a write). */

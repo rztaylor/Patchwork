@@ -29,9 +29,13 @@ Put two or more image links on consecutive lines, with no blank line between the
 ![[photo-03.jpg]]
 ```
 
+![Three image links on consecutive lines, and the gallery of three canal photos they become, each with its caption on a band across the bottom](../media/markdown-to-gallery.jpg)
+
 Both `![[wikilink]]` and `![alt](path)` links count, for PNG, JPEG, GIF, WebP, SVG, BMP, AVIF, HEIC and TIFF files. If you turn on **Also images on one line** in Settings, images on the same line separated by spaces count too.
 
 Rows are justified: every row, the last one included, runs from edge to edge. Patchwork breaks rows where the pictures' shapes suit, so each row stays close to the row height you choose (120 to 480 pixels, 240 by default). No row is taller than 1.6 times that height; one that would be is cropped slightly instead. A row never holds more than **Most images per row** (4 by default), and narrow screens use fewer, so pictures never shrink to slivers.
+
+![A gallery of six wildlife photos in two rows, each running the full width of the page](../media/gallery.jpg)
 
 A few rules decide what becomes a gallery:
 
@@ -51,7 +55,22 @@ A collage is a callout of type `collage`. It arranges up to nine pictures in a l
 > ![[c.jpg]]
 ```
 
-Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's shape, that crop your pictures least. To choose a layout yourself, name it, as in `[!collage-3b]`. There are 49 layouts for 2 to 9 pictures: grids, one large picture with smaller ones, a panorama across the top, middle or bottom, and bands of two wide pictures around a row of smaller ones. The README shows them all. A layout's name never changes once released, so a note that names one keeps it.
+![A collage callout in markdown, and the collage it becomes: two pictures, a panorama, then two more](../media/markdown-to-collage.jpg)
+
+Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's shape, that crop your pictures least. To choose a layout yourself, name it, as in `[!collage-3b]`. There are 49 layouts for 2 to 9 pictures: grids, one large picture with smaller ones, a panorama across the top, middle or bottom, and bands of two wide pictures around a row of smaller ones. A layout's name never changes once released, so a note that names one keeps it.
+
+<details>
+<summary>All 49 layouts</summary>
+<p>The numbers show which picture goes where, in the order they appear in the note. A layout's name is the number of pictures and a letter, as in <code>3b</code>.</p>
+<img src="../media/layouts-2.svg" width="400" alt="Collage layouts for 2 images">
+<img src="../media/layouts-3.svg" width="400" alt="Collage layouts for 3 images">
+<img src="../media/layouts-4.svg" width="400" alt="Collage layouts for 4 images">
+<img src="../media/layouts-5.svg" width="400" alt="Collage layouts for 5 images">
+<img src="../media/layouts-6.svg" width="400" alt="Collage layouts for 6 images">
+<img src="../media/layouts-7.svg" width="400" alt="Collage layouts for 7 images">
+<img src="../media/layouts-8.svg" width="400" alt="Collage layouts for 8 images">
+<img src="../media/layouts-9.svg" width="400" alt="Collage layouts for 9 images">
+</details>
 
 - Pictures fill the layout in the order they appear in the note. Blank `>` lines inside the callout don't split it.
 - If the number of pictures doesn't match the layout you named, Patchwork uses the layout that crops least for that number, and in Live Preview a small badge says which one it used. A layout name that doesn't exist is treated as Auto. Nothing is ever dropped from the note.
@@ -64,6 +83,8 @@ Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's sh
 ### Inserting a gallery or collage
 
 Run **Insert gallery** or **Insert collage** from the command palette. The editor opens on a new, empty block. Nothing in your note or vault changes until you press **Insert**, which needs at least two pictures. Cancel, Escape or clicking outside throws the draft away, and asks first if you have added pictures.
+
+![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert button at the bottom](../media/guide/insert.jpg)
 
 If you select some image links before running the command, they fill the new block with their captions and settings. The ones you keep move into the block when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
 
@@ -79,7 +100,9 @@ The new block goes at the cursor, with blank lines around it, and never cuts som
 
 ### The toolbar
 
-In Live Preview, hover a gallery or collage to show its toolbar (on a touch screen it is always shown):
+In Live Preview, hover a gallery or collage to show its toolbar in the top corner (on a touch screen it is always shown):
+
+![A gallery of canal photos with its toolbar showing in the top-left corner: three small buttons labelled Edit layout, Edit source and Settings](../media/guide/toolbar.jpg)
 
 - **Edit layout** (pencil) opens the editor.
 - **Edit source** (`</>`) puts the cursor in the block, so Live Preview shows its markdown for you to edit.
@@ -91,9 +114,11 @@ With the keyboard, put the cursor in the block and run **Edit the gallery or col
 
 The editor shows the block's pictures on one side and its options on the other. Every change is written to the note straight away, as plain markdown, and each change is a single undo step. **Done**, the close button (×), Escape or a click outside closes the editor, and so does leaving the note.
 
+![The editor open on a two-picture collage with the second picture selected. On the right are the layouts, the height slider, Fit to pictures, the caption choice and the image list. Along the bottom are the image actions and the selected picture's caption](../media/guide/editor-collage.jpg)
+
 **Moving pictures.** In a collage, drag one picture onto another to swap them; the cell under the pointer is outlined. In a gallery, drag a picture between two others, and a bar shows where it will land. You can also tap one picture and then another to swap them, or select a picture and press Alt with the left or right arrow.
 
-**Picture actions.** Click a picture (or press Enter or Space on it) to select it. These actions then appear:
+**Image actions.** Click a picture (or press Enter or Space on it) to select it. Its actions then appear along the bottom of the editor:
 
 - **Shape** (galleries): Original, Square, 4:3, 3:2, 16:9, 3:4 or 2:3. It is saved as `pw:crop`.
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
@@ -101,9 +126,13 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Split here** (collages): move this picture and the ones after it into a new collage below. It isn't offered on the first picture or in a new collage.
 - **Remove**: take the picture out of the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
+![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
+
 The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
 
-**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset** centres it, and Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
+**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
+
+![Position open on a photo of zebras at a waterhole: the photo in a tall frame the shape of its collage cell, with a rule-of-thirds grid, and Reset to centre and Done below](../media/guide/position.jpg)
 
 **Collage options.**
 
@@ -133,10 +162,14 @@ Add `pw:float=left` or `pw:float=right` to a picture and the text after it wraps
 We walked down to the harbour before breakfast. This text wraps to the left of the picture.
 ```
 
+![A paragraph of travel writing wrapping beside a photo of a round moon gate](../media/text-beside-picture.jpg)
+
 - The number after the comma is the picture's width, from 20 to 60 percent of the column (`40` or `40%`). Without it, the **Default float width** from Settings applies (40% unless you change it).
 - The wrap ends at the next heading, gallery, collage, ordinary picture, table, code block, math block, quote, callout or rule. A second floated picture starts below the first.
 - If the column is too narrow to leave a comfortable line of text beside the picture (about 16 times the text size), as on a phone or in a narrow pane, it shows as an ordinary picture instead.
 - Text wraps in Reading view and in print. Live Preview shows the picture at its width and on its side, with the text below it and a dashed box where the text will wrap.
+
+![In Live Preview, the moon gate photo on the right and, beside it, an empty dashed box that reads "Text wraps here in Reading view and print". The paragraph follows below](../media/guide/float-live-preview.jpg)
 
 ### Centred pictures
 
@@ -146,17 +179,25 @@ Many themes put a picture that is narrower than the page against the left edge. 
 ![[lioness.jpg|The lioness|pw:center|300]]
 ```
 
+![A portrait photo of a resting lioness, centred on the page below a heading, with a line of text under it](../media/guide/centred.jpg)
+
 - The picture keeps its size. Put `pw:center` before a size such as `|300`, because Obsidian only reads the size when it comes last. The alignment buttons do this for you.
 - Text after the picture starts on the line below it.
 - It works in Reading view, Live Preview and print. A picture with `pw:float` as well floats instead.
 
 ### Alignment buttons
 
-In Live Preview, hover a single picture to show four buttons next to Obsidian's own: **Float picture left**, **Centre picture**, **Float picture right**, and **Don't float or centre picture**. On a touch screen they are always shown. Turn off **Alignment buttons** in Settings to hide them; `pw:float` and `pw:center` typed by hand still work.
+In Live Preview, hover a single picture to show four buttons before Obsidian's own: **Float picture left**, **Centre picture**, **Float picture right**, and **Don't float or centre picture**, which puts it back as an ordinary picture. The button for the picture's current choice is highlighted.
+
+<img src="../media/guide/alignment-buttons.jpg" width="420" alt="The moon gate photo with its hover bar showing: the four alignment buttons, labelled Float left, Centre, Float right and Neither, then Obsidian's own zoom and source buttons. Float right is highlighted">
+
+ On a touch screen they are always shown. Turn off **Alignment buttons** in Settings to hide them; `pw:float` and `pw:center` typed by hand still work.
 
 ### Tall pictures
 
 Turn on **Limit the height of single pictures** in Settings, and a single picture is shown no taller than the **Maximum height** (500 pixels by default), keeping its shape, so a portrait doesn't push your text off the screen.
+
+![The same note side by side. With the limit off, a portrait photo of a waterfall fills the page width and runs off the bottom of the window. With it on, the photo is a third of the size and the text after it is in view](../media/guide/height-limit.jpg)
 
 - Nothing is written to your notes. Change the height and every open note follows at once. The limit applies on paper too.
 - A picture you have given a size, such as `![[photo.jpg|300]]`, is shown at that size, as are pictures sized by other plugins.
@@ -170,6 +211,8 @@ Settings, Patchwork holds the defaults for every gallery and collage. To change 
 - **A gallery's popover** is titled "Galleries in this note" and changes every gallery in the note. Its settings are saved as the note's properties: `patchwork-gap`, `patchwork-radius`, `patchwork-row-height`, `patchwork-frame` and `patchwork-frame-color`. To style one gallery on its own, convert it to a collage.
 - Each value shows whether it is the default or the block's own, with an arrow to reset it. **Reset to plugin defaults** clears them all in one undo step. Anything you haven't changed follows the plugin defaults, including later changes to them.
 - A **frame** keeps pictures with similar edges from running into each other: None, Hairline or Thick, in Auto (follows the theme), White, Black, Grey or Accent. It takes no space, so the layout doesn't move.
+![The settings popover on a collage with a thick frame: sliders for gap, corner radius and height, the frame and frame colour choices, and captions](../media/settings-popover.jpg)
+
 - **Most images per row** is set only in Settings. The popover's **Plugin settings** link opens them.
 - The popover's ✕ closes it, Tab stays inside it, and Escape returns you to the note.
 
@@ -184,13 +227,19 @@ Both start as Lightbox only. With the lightbox turned off, Lightbox only means c
 
 Overlaid captions stop at two lines, and small collage cells show none. Captions underneath are one line, so each row's pictures stay lined up, and they use your theme's muted text colour.
 
+![A row of three wildlife photos with a caption under each](../media/captions.jpg)
+
 The **Captions** settings choose the font (Interface, Text, Monospace, or Custom, where you list font names and the first one installed is used) and the size in notes and in the lightbox. **Captions over pictures** sets the background (None, which gives the text a soft shadow; Pill, around the text; or Band, across the picture), the text and background colours, and the background's opacity, with a live preview. These apply in the lightbox and to overlaid captions.
+
+![The same overlaid caption, "Zebras in the dry bush", with each background: None, white text with a soft shadow; Pill, a dark rounded label around the text; Band, a dark strip across the bottom of the picture](../media/guide/caption-backgrounds.jpg)
 
 A caption that is only a number, such as `2024`, or a size, such as `300x200`, would be read by Obsidian as a size, so the editor writes it as `pw:caption=2024`.
 
 ## Lightbox
 
 Click or tap a picture in a gallery or collage to see it full size, with its caption on the bottom edge of the picture. A counter shows where you are, such as "5 / 6".
+
+![A photo of a hornbill shown full size over the dimmed note, with its caption on a band, arrows at either side and a 5 of 6 counter](../media/lightbox.jpg)
 
 - **Move** with the on-screen arrows, the left and right arrow keys, or a swipe. The lightbox stops at the first and last picture rather than wrapping round.
 - **Zoom** by scrolling or pinching, double-click to zoom in and out, or press `+` and `-` (and `0` to reset). Drag to look around while zoomed. The caption hides while you are zoomed in.
@@ -217,6 +266,8 @@ Add `patchwork: false` to a note's properties, run **Turn Patchwork on or off in
 ## Settings
 
 Everything is in Settings, Patchwork, grouped by where it applies. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: Frame colour once a frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
+
+<img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images on, Also images on one line off, sliders for most images per row, row height, gap and corner radius, the frame choice and the captions menu">
 
 | Group | Setting | Range and default |
 | --- | --- | --- |
@@ -285,6 +336,8 @@ A note's properties can hold settings for its galleries: `patchwork-gap`, `patch
 ## Without the plugin
 
 Galleries are plain consecutive images, collages are ordinary callouts, and floated or centred pictures are ordinary pictures, so nothing is lost if you turn Patchwork off or uninstall it. Parameters become part of a picture's alt text, and properties stay ordinary properties.
+
+![The same section of a note side by side. With Patchwork on, three photos of arches form a collage. With it off, the collage is an ordinary callout titled Collage, with its pictures stacked one under another](../media/without-plugin.jpg)
 
 ## Known limits
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Copy README.md and its images into the test vault, so the README can be read in Obsidian, whose
-// plugin browser shows it, before anything is pushed. Writes test-vault/README preview/ (gitignored).
-// Image URLs on raw.githubusercontent.com that point at docs/media/ are rewritten to the local copies.
+// Copy README.md, the user guide and their images into the test vault, so both can be read in Obsidian
+// (whose plugin browser shows the README) before anything is pushed. Writes test-vault/README preview/
+// (gitignored). The README's raw.githubusercontent.com image URLs and the guide's relative ../media/
+// paths are rewritten to the local copies.
 //
 // Usage: node scripts/readme-preview.mjs
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,4 +21,7 @@ const readme = readFileSync(join(root, "README.md"), "utf8");
 // patchwork: false keeps the plugin's own layout out of the preview, as in the plugin browser.
 const note = "---\npatchwork: false\n---\n" + readme.replace(media, "media/");
 writeFileSync(join(out, "README.md"), note);
-console.log(`Wrote ${join("test-vault", "README preview", "README.md")}. Open it in Obsidian in Reading view.`);
+
+const guide = readFileSync(join(root, "docs", "user", "Guide.md"), "utf8");
+writeFileSync(join(out, "Guide.md"), "---\npatchwork: false\n---\n" + guide.replaceAll("../media/", "media/"));
+console.log(`Wrote README.md and Guide.md in ${join("test-vault", "README preview")}. Open them in Obsidian in Reading view.`);

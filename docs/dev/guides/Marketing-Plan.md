@@ -17,7 +17,8 @@ The README is the listing page: Obsidian's plugin browser shows it, and people d
 
 ## 2. Capturing screenshots
 
-- Use `test-vault` with the default theme in light mode, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting.
+- Use `test-vault` with the default theme, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting.
+- Most shots are in dark mode, where photos stand out best; a few are in light mode, so readers see both. The table below gives each file's theme. A composite (markdown, an arrow, the result) is drawn on the same theme's page colour, with the markdown on a slightly lighter panel.
 - Zoom Obsidian in (View, Zoom in, four steps) so the note lays out as a narrower pane at higher pixel density: text stays readable when an image is shown at about 400 px wide. For a collage taller than the window, open the right sidebar to narrow the pane instead.
 - Crop each image to the content: no sidebars, tab bar or status bar. One theme per image.
 - Save as JPEG (quality about 86, progressive, no metadata). Keep each under about 300 KB.
@@ -27,19 +28,19 @@ The README is the listing page: Obsidian's plugin browser shows it, and people d
 
 ## 3. README screenshots
 
-| File | Shows | Note and view |
-|---|---|---|
-| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading |
-| `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make | China, Source then Reading |
-| `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals |
-| `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views |
-| `editor.jpg` | The editor on a collage with one picture selected | Highlights reel, Live Preview |
-| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate | China, Day 2 |
-| `settings-popover.jpg` | A collage's popover with a thick frame | Highlights reel, Live Preview |
-| `captions.jpg` | A gallery row with captions underneath | Highlights reel, captions set to Underneath |
-| `lightbox.jpg` | The lightbox with caption, arrows and counter | Highlights reel |
-| `without-plugin.jpg` | Stacked pictures and a plain "Collage" callout | Highlights reel, Patchwork turned off in Community plugins |
-| `narrow-screen.jpg` | The note at phone width | Highlights reel, zoomed in with the right sidebar open |
+| File | Shows | Note and view | Theme |
+|---|---|---|---|
+| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading | Dark |
+| `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make | China, Source (galleries off) then Reading | Dark |
+| `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
+| `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
+| `editor.jpg` | The editor on a collage with one picture selected | Highlights reel, Live Preview | Dark |
+| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate | China, Day 2 | Light |
+| `settings-popover.jpg` | A collage's popover with a thick frame | Highlights reel, Live Preview | Light |
+| `captions.jpg` | A gallery row with captions underneath | Highlights reel, captions set to Underneath | Dark |
+| `lightbox.jpg` | A portrait photo in the lightbox with caption, arrows and counter | Highlights reel, Animals (the hornbill) | Dark |
+| `without-plugin.jpg` | Stacked pictures and a plain "Collage" callout | Highlights reel, Patchwork turned off in Community plugins | Light |
+| `narrow-screen.jpg` | The note at phone width | Highlights reel, zoomed in eight steps with the right sidebar open | Dark |
 
 ## 4. Listing images
 

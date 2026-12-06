@@ -63,7 +63,7 @@ Captions can show under or over the pictures as well as in the lightbox.
 
 Click any picture in a gallery or collage to see it full size, with its caption. Arrow keys or a swipe move through the block; scroll or pinch to zoom.
 
-![A photo of elephants shown full size over the dimmed note, with its caption, arrows and a 4 of 5 counter](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/lightbox.jpg)
+![A photo of a hornbill shown full size over the dimmed note, with its caption, arrows and a 5 of 6 counter](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/lightbox.jpg)
 
 ## Works without the plugin
 
@@ -75,7 +75,7 @@ A gallery is just images on consecutive lines, and a collage is a normal callout
 
 Patchwork is not desktop only. On a narrow screen, rows hold fewer pictures so they never shrink to slivers, and collages keep their layout.
 
-<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/narrow-screen.jpg" width="320" alt="The note at phone width: a collage of three arches, then a gallery with two pictures per row">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/narrow-screen.jpg" width="320" alt="The note at phone width: the end of a collage of arches, then a heading and a gallery with two pictures per row">
 
 ## Quick start
 

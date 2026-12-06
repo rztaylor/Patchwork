@@ -74,9 +74,9 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
 1. Name and a short pitch: a magazine layout for image-heavy notes (travel journals, recipes, how-to guides), naming galleries, collages, the single-picture touches, the lightbox, the editor and printing.
 2. Hero screenshot of a real note, then the install steps in one short paragraph.
 3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
-4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; text beside a picture; settings and captions; the lightbox; works without the plugin (on and off side by side); phones and narrow panes.
-5. Quick start: the controls first, since most people use them (the Insert gallery and Insert collage commands, the toolbar on hover, the float buttons on a single picture), then the markdown (a gallery, a collage), then a link to the user guide.
-6. A short syntax table, the known limits, and a link to the user guide (absolute URL).
+4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; single pictures (floating, centred, the height limit); settings; captions; the lightbox; works without the plugin (on and off side by side); phones and narrow panes.
+5. Quick start: the controls first, since most people use them (the Insert gallery and Insert collage commands, the toolbar on hover, the float buttons on a single picture), then the markdown (a gallery, a collage), then the link to the user guide.
+6. A short syntax table and the known limits. The link to the user guide (absolute URL) closes Quick start.
 7. Licence.
 
 ### 5.4 Banner text for the PR and announcements

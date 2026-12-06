@@ -1,4 +1,4 @@
-Captions shown in the note, not only in the lightbox (PAT-71). Change the defaults in **Settings → Patchwork → Captions** (Gallery captions, Collage captions, Caption size in notes) and the lightbox caption look. A gallery's gear sets Captions for every gallery in this note (the property `patchwork-captions`); a collage's gear, or its editor, sets its own (`pw:captions`). Try a narrow window: small collage cells drop their captions.
+Captions shown in the note, not only in the lightbox (PAT-71). Change the defaults in **Settings → Patchwork**: Captions under Galleries and under Collages, Size in notes under Captions, and the look of captions on pictures under Captions over pictures. Captions underneath are centred in the caption font, in the theme's text colour. A gallery's gear sets Captions for every gallery in this note (the property `patchwork-captions`); a collage's gear, or its editor, sets its own (`pw:captions`). Try a narrow window: small collage cells drop their captions.
 
 ## Gallery: short, long, missing and number captions
 

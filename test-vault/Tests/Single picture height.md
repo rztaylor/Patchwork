@@ -1,4 +1,4 @@
-*Height limit for single pictures (Settings, Images: "Limit the height of single pictures"). With it on, a single picture with no size of its own is no taller than the maximum and keeps its shape. Nothing in this note changes.*
+*Height limit for single pictures (Settings, Single pictures: "Limit the height of single pictures"). With it on, a single picture with no size of its own is no taller than the maximum and keeps its shape. Nothing in this note changes.*
 
 ## Portrait, no size: capped
 ![[sa-waterfall.jpg|The falls below the gorge]]

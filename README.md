@@ -1,12 +1,16 @@
 # Patchwork
 
-Turn the photos in your notes into tidy galleries and collages, with a lightbox and a visual editor. Everything stays plain markdown, so your notes keep working without the plugin.
+Patchwork is for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots. It gives them a magazine layout with very little effort.
+
+Pictures on consecutive lines become a tidy gallery, and a callout becomes a collage. A single picture can float beside your text, sit centred at its own size, or be kept from towering over the page in portrait. Click any picture to see it full size, open the visual editor to arrange a block by dragging, and print or export to PDF without a picture cut in half at a page edge.
 
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
 ## No syntax to learn
 
 Put images on consecutive lines and they become a gallery. That is all.
+
+Patchwork is built to degrade gracefully. Everything it adds to a note is ordinary markdown that Obsidian already understands, so a note never depends on the plugin to make sense. Turn Patchwork off, open the note on another device or in another app, and every picture is still there, in order, with nothing to clean up.
 
 ![Three image embeds on consecutive lines, and the gallery of three canal photos they become](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
 
@@ -67,7 +71,7 @@ Click any picture in a gallery or collage to see it full size, with its caption.
 
 ## Works without the plugin
 
-A gallery is just images on consecutive lines, and a collage is a normal callout. Turn Patchwork off, or open the note somewhere else, and your pictures are all still there.
+A gallery is just images on consecutive lines, and a collage is a normal callout. Here is the same note with Patchwork turned off: plainer, but complete.
 
 ![The same note with Patchwork turned off: the gallery's pictures stacked one under another, and the collage shown as an ordinary callout titled Collage](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
 

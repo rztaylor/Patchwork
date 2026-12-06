@@ -414,8 +414,11 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
 }
-.pthwk-popover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.pthwk-popover-title { font-weight: var(--font-semibold); }
+.pthwk-popover-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pthwk-popover-title { margin-right: auto; font-weight: var(--font-semibold); }
+/* The ✕ sits in the corner beside Plugin settings; Obsidian's clickable-icon gives it the hover. */
+.pthwk-pop-close { width: 24px; height: 24px; margin: -4px -6px -4px -6px; padding: 0; }
+.pthwk-pop-close svg { width: 16px; height: 16px; }
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 /* The scope in the hint ("this collage only", "every gallery in this note"), so it is seen without reading. */
 .pthwk-pop-scope { color: var(--text-accent); font-weight: var(--font-semibold); }

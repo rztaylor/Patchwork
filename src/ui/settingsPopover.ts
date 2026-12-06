@@ -214,6 +214,13 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
       try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
     });
+    // Clicking outside and Escape also close it, but nothing on screen says so.
+    const shut = head.createEl("button", { cls: "pthwk-pop-close clickable-icon", attr: { "aria-label": "Close", type: "button" } });
+    setIcon(shut, "x");
+    shut.addEventListener("click", () => {
+      close();
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    });
 
     if (perCollage) {
       scopeHint("this collage only", ". Anything you don't change follows the plugin defaults.");

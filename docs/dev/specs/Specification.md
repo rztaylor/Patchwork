@@ -141,7 +141,7 @@ Templates are plain data (JSON), one per layout. Rendering is CSS Grid, drawn as
   - band layouts, a row of smaller cells between two rows of two: 7f (2-3-2), 8f (2-4-2), 9f (2-5-2);
   - 3g portrait, landscape, portrait.
 - Rows of different counts get row heights that give every cell the same shape (5a, 5b, 7a, 7c, 8c, 8e, 9c, 9e), so pictures of one shape fill them without cropping once Auto fits the overall shape.
-- Pictures of one orientation, or a panorama with landscapes, fit with little or no crop: Auto reshapes the collage. Mixed portraits and landscapes crop whatever the layout, because the order of the pictures decides the fit; the README points them to galleries. Names carry no orientation for the same reason.
+- Pictures of one orientation, or a panorama with landscapes, fit with little or no crop: Auto reshapes the collage. Mixed portraits and landscapes crop whatever the layout, because the order of the pictures decides the fit; the user guide points them to galleries. Names carry no orientation for the same reason.
 - Template names are `<count><letter>`. A released name is never renamed, removed or reused for a different layout, because notes store it; a new layout takes the next free letter for its count. `test/templates.test.ts` holds the released list.
 - `scripts/contact-sheet.mjs` generates, from `src/templates/default.json`, the review page `docs/dev/specs/template-contact-sheet.html` and one square sheet per count, `docs/media/layouts-2.svg` to `layouts-9.svg`, shown in the README. Rerun it whenever the set changes.
 - Layouts are built in only. Invalid entries in the built-in file are dropped with a console warning, never crash.
@@ -373,7 +373,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 7. **Auto-gallery in Live Preview.** Productionise the spike: cursor-aware source reveal.
 8. **Insert collage command and template picker.**
 9. **Editing.** Change layout, swap by drag (desktop) and tap (touch), focus point, per-note override.
-10. **Polish.** Settings, PDF/print CSS (no picture is cut by a page break, 5.5), docs, README with GIFs, release checklist for the community directory (including the name re-check, and checking the plugin has no debug commands and writes no files of its own into the vault).
+10. **Polish.** Settings, PDF/print CSS (no picture is cut by a page break, 5.5), docs, README with screenshots, release checklist for the community directory (including the name re-check, and checking the plugin has no debug commands and writes no files of its own into the vault).
 
 The user is asked to confirm after every milestone, and each milestone ends in a git commit. Nothing is pushed.
 

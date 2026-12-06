@@ -417,6 +417,8 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
 .pthwk-popover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .pthwk-popover-title { font-weight: var(--font-semibold); }
 .pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+/* The scope in the hint ("this collage only", "every gallery in this note"), so it is seen without reading. */
+.pthwk-pop-scope { color: var(--text-accent); font-weight: var(--font-semibold); }
 /* Sliders, then a clear break, then the choice groups (frame, frame colour, captions). */
 .pthwk-pop-group-break { height: 8px; }
 /* Reset to plugin defaults: a labelled button under the settings it resets. */

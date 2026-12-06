@@ -185,6 +185,13 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   const build = () => {
     el.replaceChildren();
+    /** What the settings apply to, with the scope itself highlighted: few people read the whole hint. */
+    const scopeHint = (scope: string, rest: string) => {
+      const hint = el.createDiv({ cls: "pthwk-pop-hint" });
+      hint.appendText("These apply to ");
+      hint.createEl("strong", { cls: "pthwk-pop-scope", text: scope });
+      hint.appendText(rest);
+    };
     /** A break between the sliders and the choice groups (frame, frame colour, captions). */
     const groupBreak = () => el.createDiv({ cls: "pthwk-pop-group-break" });
     /** "Reset to plugin defaults", right under the settings it resets. */
@@ -209,7 +216,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     });
 
     if (perCollage) {
-      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to this collage only. Anything you don't change follows the plugin defaults." });
+      scopeHint("this collage only", ". Anything you don't change follows the plugin defaults.");
       slider("Gap", "collageGap", "gap");
       slider("Corner radius", "collageRadius", "radius");
       slider("Height", "collageHeight", "height");
@@ -226,7 +233,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         refresh();
       });
     } else if (inNote()) {
-      el.createDiv({ cls: "pthwk-pop-hint", text: "These apply to every gallery in this note and are saved in its properties. Anything you don't change follows the plugin defaults." });
+      scopeHint("every gallery in this note", " and are saved in its properties. Anything you don't change follows the plugin defaults.");
       slider("Gap", "gap");
       slider("Corner radius", "radius");
       slider("Row height", "rowHeight");

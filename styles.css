@@ -86,7 +86,8 @@ body.theme-dark {
 }
 /* Captions in the note. Overlaid: on the picture's bottom edge, in the lightbox caption's font, background
    and colours, at most two lines. Underneath (galleries): a one-line band below every picture of a row
-   that has a caption, so the row stays aligned. The editor dialog's previews (slots) look the same. */
+   that has a caption, so the row stays aligned, centred in the caption font but in the theme's muted text
+   colour (the caption colours are for text on a photo). The editor dialog's previews (slots) look the same. */
 body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, 1) * 1.35 + 6px); }
 .pthwk-cell-caption {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
@@ -115,8 +116,8 @@ body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-capti
 .pthwk-gallery.pthwk-captions-under .pthwk-cell::after { bottom: var(--pthwk-band, 0px); border-radius: var(--pthwk-radius, 8px); }
 :is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption {
   position: absolute; top: auto; height: var(--pthwk-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
-  background: none; text-shadow: none; color: var(--text-muted); text-align: left;
-  font-family: var(--font-interface); line-height: 1.35;
+  background: none; text-shadow: none; color: var(--text-muted); text-align: center;
+  font-family: var(--pthwk-caption-font, var(--font-interface)); line-height: 1.35;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 :is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption > span { display: inline; background: none; padding: 0; }

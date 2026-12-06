@@ -1,53 +1,37 @@
 # Patchwork
 
-Patchwork turns runs of images in your notes into tidy justified galleries and template-based collages, with a lightbox. Everything is stored as ordinary markdown, so your notes keep working without the plugin.
+Patchwork is for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots. It gives them a magazine layout with very little effort.
 
-<!-- TODO media: hero GIF (G1) and screenshot S1. Use absolute raw.githubusercontent.com URLs; relative paths do not load in Obsidian's plugin browser. See docs/dev/guides/Marketing-Plan.md. -->
+Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, or be kept from towering over the page. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block by dragging, and print or export to PDF without a picture split across two pages.
 
-## Why Patchwork
+![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
-- **No syntax to learn.** Two or more image embeds on consecutive lines become a gallery.
-- **Plain markdown.** A collage is a normal callout. Without the plugin it shows as stacked images.
-- **Edit visually or in source.** Every visual edit rewrites the markdown and is a single undo step.
+To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/pthwk/` in your vault.
 
-## Quick start
+## No syntax to learn
 
-1. Put images on consecutive lines, with no blank line between them:
+Put images on consecutive lines and they become a gallery. Write some text after the pipe and it becomes the caption. That's all there is to it.
 
-   ```markdown
-   ![[photo-01.jpg]]
-   ![[photo-02.jpg]]
-   ![[photo-03.jpg]]
-   ```
+![Three image embeds on consecutive lines, and the gallery of three canal photos they become, each with its caption on a band across the bottom of the picture](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
 
-2. Or run the command **Insert gallery** or **Insert collage**, add your images (and choose a collage layout if you like), then press **Insert**.
-3. Click any image to open the lightbox.
+Patchwork doesn't invent any markdown of its own. It takes the images and callouts you already write and works out the rest: how wide each picture should be, which pictures share a row, and which collage layout crops them least. The few choices you make yourself, such as floating a picture beside your text or the part of a photo to keep in view, are saved where Obsidian already looks: in the image link, the collage's title line or the note's properties.
+
+So your notes never depend on Patchwork. Turn it off, or open a note on a device without it, and every picture is still there, in order, with nothing to clean up.
 
 ## Galleries
 
-- Rows are justified: every row, including the last, runs from edge to edge.
-- A blank line ends a gallery. Add `pw:solo` to an embed to keep it out: `![[photo.jpg|pw:solo]]`.
-- Settings: most images per row, gap, corner radius and frame.
+Every row runs from edge to edge, the last one included. Rows follow the shapes of your pictures, so portraits and landscapes sit together without awkward gaps, and they reflow as the window changes size. Leave a blank line to start a new gallery.
+
+![A gallery of six wildlife photos in two justified rows](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/gallery.jpg)
 
 ## Collages
 
-Collages arrange your photos in a template layout. Your image files are never merged or changed, and the note stays plain markdown.
+Wrap your pictures in a `[!collage]` callout and Patchwork picks the layout, and the shape, that crops them least. If you have a layout in mind, choose from 49 of them for 2 to 9 pictures, panoramas and bands included. Your image files are never changed.
 
-```markdown
-> [!collage]
-> ![[a.jpg]]
-> ![[b.jpg]]
-> ![[c.jpg]]
-```
-
-- `[!collage]` picks the layout that crops your images least. `[!collage-3b]` names a layout.
-- 49 layouts for 2 to 9 images, including layouts with a panorama across the middle, top or bottom, and bands of wide rows around a row of smaller pictures.
-- A collage holds up to 9 images. Any extra are shown as a gallery straight after it.
-- Collages suit pictures of one orientation, or a panorama with landscapes. Auto reshapes the collage so they are barely cropped. A mix of portrait and landscape pictures is best as a gallery: a collage crops them unless their order happens to match a layout.
-- A layout's name, such as `3b`, never changes once released, so a note that names one keeps its layout.
+![A collage callout in markdown, and the collage it becomes: two pictures, a panorama, then two more](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-collage.jpg)
 
 <details>
-<summary>All layouts</summary>
+<summary>All 49 layouts</summary>
 <p>The numbers show which picture goes where, in the order they appear in the note.</p>
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-2.svg" width="400" alt="Collage layouts for 2 images">
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-3.svg" width="400" alt="Collage layouts for 3 images">
@@ -59,118 +43,101 @@ Collages arrange your photos in a template layout. Your image files are never me
 <img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/layouts-9.svg" width="400" alt="Collage layouts for 9 images">
 </details>
 
-<!-- TODO media: template picker (S3). -->
+## Edit visually
 
-## Edit visually (Live Preview)
+Open the editor from a gallery or collage to arrange it by hand. Drag pictures to swap or reorder them, try another layout, choose which part of a photo stays in view, write captions, add pictures from your vault or your device, or switch between gallery and collage. Each change is written to the note as plain markdown, and each one can be undone on its own.
 
-Hover a gallery or collage and use the toolbar to open the editor. With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**. **Insert gallery** and **Insert collage** open the same editor on a new block, and the note does not change until you press **Insert**.
+![The editor open on a collage: the collage's pictures on the left, with layouts, height, captions and the vault's images on the right](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/editor.jpg)
 
-- Drag to swap or reorder; replace, remove or add images.
-- Set a focus point so crops keep the subject in view (`pw:focus=x,y`).
-- Add captions. They show in the lightbox, and can also show on or under the pictures in the note (see Captions).
-- Change layout, or convert between gallery and collage.
+## Single pictures
 
-### Where a new block goes
+A picture on its own can float left or right, with your text wrapping beside it as in a magazine. On a narrow screen it settles back into an ordinary picture.
 
-**Insert gallery** and **Insert collage** put the new block at the cursor, with blank lines to keep it apart from the text around it. They never cut something in two:
+![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
-| If the cursor is in | The new block goes |
-| --- | --- |
-| a collage, callout or quote | after the whole block |
-| a table | after the table |
-| an image link | at the end of that line |
-| a code block | after it (before it, if it is never closed) |
-| the note's properties (frontmatter) | after them |
+A picture can also sit centred at its own size. And if you turn on the height limit in Settings, tall portraits no longer fill the whole screen.
 
-If you select image embeds first, they fill the new block. Those you keep move into it when you press **Insert**; other selected text and images stay in the note.
+## Make it yours
 
-<!-- TODO media: editor GIF (G3), screenshots S4 and S5. -->
+Choose the gap, corners and frame you like in Settings, and every gallery and collage follows. When one collage, or the galleries in one note, need something different, the **Settings** button on the block changes just those, and the choice is saved in the note itself.
 
-## Text beside a picture
-
-Add `pw:float=left` or `pw:float=right` to a single picture and the text after it wraps beside it, as in a magazine. Nothing floats unless you ask.
-
-```markdown
-![[harbour.jpg|The harbour at dawn|pw:float=right,40]]
-We walked down to the harbour before breakfast. This text wraps to the left of the picture.
-```
-
-- The number after the comma is the picture's share of the column, from 20 to 60 percent. Without it (`pw:float=right`), the default from Settings applies (40%).
-- The wrap ends at the next heading, gallery, collage, ordinary picture, table, code block, quote, callout or rule.
-- Where fewer than about sixteen characters of text would fit beside it, on a phone or in a narrow pane, the picture shows as an ordinary picture instead.
-- Text wraps in Reading view and in print. Live Preview shows the picture at its width and side, with the text below it.
-- Pictures in lists, tables, callouts and collages, and pictures wrapped in a link, do not float.
-- In Live Preview, hover a picture for **Left**, **Centre**, **Right** and **None** buttons, next to Obsidian's own. With the keyboard, put the cursor on the picture and run **Float the picture at the cursor left** (or right), **Centre the picture at the cursor**, or **Stop floating or centring the picture at the cursor**. Settings can hide the buttons.
-
-## Centred pictures
-
-Many themes put a picture that is narrower than the page against the left edge. Add `pw:center` to centre one picture, or use the **Centre** button.
-
-```markdown
-![[lioness.jpg|The lioness|pw:center|300]]
-```
-
-- The picture keeps its size. Put `pw:center` before a size such as `|300`: Obsidian only reads the size when it comes last. The button does this for you.
-- Text after the picture starts on the line below it.
-- It works in Reading view, Live Preview and print, for the same pictures that can float. A picture with `pw:float` as well floats instead.
-
-## Tall pictures
-
-Turn on **Limit the height of single pictures** in Settings, Patchwork, and a single picture is shown no taller than the maximum height you choose (500 pixels by default), keeping its shape, so a portrait is not a tower that pushes your text off the screen.
-
-- Nothing is written to your notes. Change the height and every open note follows at once.
-- A picture you have given a size (`![[photo.jpg|300]]`) is shown at that size, as are pictures sized by other plugins.
-- Galleries, collages and floated pictures are not affected, nor are notes with `patchwork: false`. A centred picture is limited too, and stays centred.
-
-## Gaps, corners, frames and height
-
-Use the gear on a block, or Settings, Patchwork. With the keyboard, put the cursor in the block and run **Show the settings of the gallery or collage at the cursor**.
-
-- Plugin-wide defaults apply to every gallery and collage.
-- A frame keeps pictures with similar edges apart: None, Hairline or Thick, in Auto, White, Black, Grey or Accent. It takes no space, so layouts do not move.
-- A collage can override them in its header, for example `> [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]`. "Reset to plugin defaults" in its gear clears the overrides.
-- A gallery's gear sets the gap, corner radius, row height and frame for every gallery in that note. They are saved as properties (`patchwork-gap`, `patchwork-radius`, `patchwork-row-height`, `patchwork-frame`, `patchwork-frame-color`); "Reset to plugin defaults" removes them. Settings for every gallery, including most images per row, are in Settings, Patchwork.
-
-<!-- TODO media: GIFs G4 and G5, screenshots S6 and S7. -->
+![The settings popover on a collage with a thick frame, showing gap, corner radius, height, frame, frame colour and captions](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/settings-popover.jpg)
 
 ## Captions
 
-Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. It always shows in the lightbox. In Settings, Patchwork, choose whether captions also show in the note:
+Captions always show in the lightbox. In the note they can sit under the pictures, as below, or over them, as in the canal gallery shown earlier. Captions over a picture can sit on a band, in a pill, or on the photo itself with a soft shadow.
 
-- Galleries: Lightbox only, Underneath the pictures, or Overlaid on the pictures. A gallery's gear sets this for every gallery in its note (the property `patchwork-captions`).
-- Collages: Lightbox only, or Overlaid. A collage's gear, or the editor, sets its own (`pw:captions=overlay` in its header).
-- Overlaid captions use the lightbox caption's font, background and colours, at their own size, and stop at two lines. Captions underneath are one line, and each row keeps its pictures lined up. Small collage cells show no caption.
+![A row of three wildlife photos with a caption under each](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/captions.jpg)
 
 ## Lightbox
 
-Click an image to open it. Left and right arrows (or swipe) move through the same gallery or collage, scroll or pinch zooms, and Escape closes.
+Click any picture in a gallery or collage to see it full size, with its caption. Use the arrow keys or swipe to move through the block, and scroll or pinch to zoom.
 
-With the keyboard: in Reading view, Tab to a picture and press Enter. In Live Preview, put the cursor in the block and run **Show the gallery or collage at the cursor in the image viewer**.
+![A photo of a hornbill shown full size over the dimmed note, with its caption on a band, arrows and a 5 of 6 counter](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/lightbox.jpg)
 
-## Parameters
+## Works without the plugin
 
-| Parameter | Meaning |
-|---|---|
-| `pw:focus=x,y` | Point of the image (0 to 100 percent) to keep in view when cropped |
-| `pw:crop=16:9` | Give this image a fixed shape in a gallery (the editor's Shape menu sets it) |
-| `pw:solo` | Never include this image in a gallery |
-| `pw:center` | Centre this picture in the column at its own size |
-| `pw:float=right,40` | Float this picture to the `left` or `right` and wrap the text beside it; the optional number is its width in percent of the column (20 to 60) |
+Because Patchwork only ever writes ordinary markdown, turning it off loses nothing. Here is the same part of a note with Patchwork on and with it turned off. Without it, the collage is an ordinary callout that still holds all three pictures, shown one under another (even though the screenshot shows only the first). Plainer, but complete.
 
-## Without the plugin
+![The same section of a note side by side. With Patchwork on, three photos of arches form a collage. With it off, the collage is an ordinary callout titled Collage, with its pictures stacked one under another](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
 
-Galleries are plain consecutive images, collages are normal callouts and floated pictures are ordinary pictures, so nothing is lost if you disable or uninstall Patchwork.
+## On phones and narrow panes
+
+Patchwork isn't desktop only. On a narrow screen, rows hold fewer pictures so they never shrink to slivers, and collages keep their layout.
+
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/narrow-screen.jpg" width="320" alt="The note at phone width: the end of a collage of arches, then a heading and a gallery with two pictures per row">
+
+## Quick start
+
+The quickest way in is the command palette. Run **Patchwork: Insert gallery** or **Patchwork: Insert collage**, pick your pictures, and press **Insert**.
+
+From there, everything is a hover away in Live Preview:
+
+- Hover a gallery or collage to show its toolbar. **Edit layout** opens the visual editor, **Edit source** takes you to its markdown, and **Settings** adjusts its gap, corners, frame and captions.
+- Hover a single picture to float it left or right, or centre it.
+- Click a picture in a gallery or collage to open it in the lightbox.
+
+If you'd rather type, put two or more images on consecutive lines, with no blank line between them, to make a gallery:
+
+```markdown
+![[photo-01.jpg]]
+![[photo-02.jpg]]
+![[photo-03.jpg]]
+```
+
+For a collage, put `> [!collage]` above them and `> ` at the start of each line:
+
+```markdown
+> [!collage]
+> ![[photo-01.jpg]]
+> ![[photo-02.jpg]]
+> ![[photo-03.jpg]]
+```
+
+The [user guide](https://github.com/rztaylor/Patchwork/blob/main/docs/user/Guide.md) covers everything else: every setting, command and parameter, where a new block goes, captions, printing and keyboard use.
+
+## Syntax
+
+Captions and parameters go after a pipe in an image link, like this: `![[harbour.jpg|The harbour at dawn|pw:float=right,40]]`.
+
+| Write | To |
+| --- | --- |
+| Images on consecutive lines | Make a gallery |
+| `> [!collage]` above images | Make a collage with the best layout |
+| `> [!collage-3b]` | Choose layout `3b` |
+| Text after the pipe in an embed | Add a caption |
+| `pw:focus=30,20` | Keep that point in view when the picture is cropped |
+| `pw:crop=16:9` | Give a gallery picture a fixed shape |
+| `pw:solo` | Keep a picture out of a gallery |
+| `pw:float=right,40` | Float a picture left or right, at a width of 20 to 60 percent |
+| `pw:center` | Centre a picture at its own size |
+| `patchwork: false` in a note's properties | Turn Patchwork off in that note |
 
 ## Known limits
 
-- Not applied inside tables.
-- In Live Preview, only top-level paragraphs become galleries.
-- Images wrapped in links are left alone.
-- Turn Patchwork off for one note with `patchwork: false` in its properties.
-
-## Install
-
-Search for **Patchwork** under Settings, Community plugins. To install by hand, copy `main.js`, `manifest.json` and `styles.css` from the latest release into `.obsidian/plugins/pthwk/`.
+- Galleries aren't laid out inside tables.
+- In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
+- Images wrapped in links are left as they are.
 
 ## Licence
 

@@ -3,7 +3,7 @@
   "name": "Patchwork",
   "version": "0.1.0",
   "minAppVersion": "1.6.6",
-  "description": "Lay out consecutive images as tidy rows, and build collages from templates, with a lightbox.",
+  "description": "Give image-heavy notes a magazine layout: tidy galleries, collages, pictures that float beside your text, and a lightbox, all kept as plain markdown.",
   "author": "rztaylor",
   "isDesktopOnly": false
 }

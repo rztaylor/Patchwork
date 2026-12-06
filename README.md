@@ -10,7 +10,7 @@ Pictures on consecutive lines become a tidy gallery, and a callout becomes a col
 
 Put images on consecutive lines and they become a gallery. That is all.
 
-Patchwork is built to degrade gracefully. Everything it adds to a note is ordinary markdown that Obsidian already understands, so a note never depends on the plugin to make sense. Turn Patchwork off, open the note on another device or in another app, and every picture is still there, in order, with nothing to clean up.
+Patchwork doesn't invent new markdown. It reads the image links you already write and works out the rest: how wide each picture should be, which row it shares, where it sits beside your text, and which part of it stays in view when it is cropped. So your notes never depend on it. Turn Patchwork off, or open a note in another app, and every picture is still there, in order, with nothing to clean up.
 
 ![Three image embeds on consecutive lines, and the gallery of three canal photos they become](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/markdown-to-gallery.jpg)
 

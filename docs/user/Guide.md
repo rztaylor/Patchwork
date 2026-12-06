@@ -189,7 +189,7 @@ Many themes put a picture that is narrower than the page against the left edge. 
 
 In Live Preview, hover a single picture to show four buttons before Obsidian's own: **Float picture left**, **Centre picture**, **Float picture right**, and **Don't float or centre picture**, which puts it back as an ordinary picture. The button for the picture's current choice is highlighted.
 
-<img src="../media/guide/alignment-buttons.jpg" width="420" alt="The moon gate photo with its hover bar showing: the four alignment buttons, labelled Float left, Centre, Float right and Neither, then Obsidian's own zoom and source buttons. Float right is highlighted">
+<img src="../media/guide/alignment-buttons.jpg" width="560" alt="The moon gate photo with its hover bar showing: the four alignment buttons, labelled Float left, Centre, Float right and Neither, then Obsidian's own zoom and source buttons. Float right is highlighted">
 
  On a touch screen they are always shown. Turn off **Alignment buttons** in Settings to hide them; `pw:float` and `pw:center` typed by hand still work.
 

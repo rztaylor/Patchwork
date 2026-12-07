@@ -1,13 +1,14 @@
 // A new collage or gallery in the editor dialog. The note and the vault are untouched until insert(): changes
 // go to a draft with its own undo history, and images from outside the vault are held in memory.
 import { App, Editor, MarkdownView, Notice, TFile } from "obsidian";
-import { buildCollageBlock, padBlock } from "../core/collage";
-import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
+import { buildCollageBlock } from "../core/collage";
+import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, type History, type Placed } from "../core/draft";
 import { nameForNewImage } from "../core/files";
 import { headerOverrides } from "../core/overrides";
 import { parseCollageHeader } from "../core/header";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
-import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
+import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
+import { selectedEmbeds } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
 import { fileLink, type Block, type PanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
@@ -47,14 +48,8 @@ export class DraftSource implements PanelSource {
 
   /** The selected range, widened to whole collages where it touches one. */
   private selectionRange() {
-    const from = this.editor.getCursor("from");
-    const to = this.editor.getCursor("to");
-    if (!this.editor.getSelection()) return { from, to };
-    const wide = widenToCollages(this.editor.getValue().split("\n"), from.line, to.line);
-    return {
-      from: wide.from < from.line || /^\s*>/.test(this.editor.getLine(from.line)) ? { line: wide.from, ch: 0 } : from,
-      to: wide.to > to.line || /^\s*>/.test(this.editor.getLine(to.line)) ? { line: wide.to, ch: this.editor.getLine(wide.to).length } : to,
-    };
+    const e = this.editor;
+    return draftSelectionRange(e.getValue().split("\n"), e.getCursor("from"), e.getCursor("to"), !!e.getSelection());
   }
 
   pageWidth(): number { return Math.floor(this.view.contentEl.querySelector(".cm-content")?.clientWidth ?? 0); }
@@ -143,28 +138,20 @@ export class DraftSource implements PanelSource {
     return true;
   }
 
+  /** Write the block into the note as one editor change, as planDraftInsert decides. */
   private write(block: string, spans: EmbedSpan[]): void {
-    const editor = this.editor;
-    let { from, to } = this.selectionRange();
-    // The selected images that are in the new block move into it. If the selection is no longer what it
-    // was (the note changed under us), none do and nothing is taken out of the note.
-    const unchanged = !!editor.getSelection() && editor.getRange(from, to) === this.selection;
-    const used = unchanged
-      ? usedSources(this.sources, spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })))
-      : new Set<number>();
-    // With none of the selected images used, leave the selection alone and add the block below it. A
-    // bare insert must also not cut a collage, link, code block or frontmatter in two.
-    if (!used.size) {
-      const at = editor.getSelection() ? { line: to.line, ch: editor.getLine(to.line).length } : from;
-      from = to = safeInsertPosition(editor.getValue().split("\n"), at);
-    }
-    const selection = editor.getRange(from, to);
-    const before = editor.getLine(from.line).slice(0, from.ch);
-    const after = editor.getLine(to.line).slice(to.ch);
-    const prev = from.line > 0 ? editor.getLine(from.line - 1) : undefined;
-    const next = to.line < editor.lastLine() ? editor.getLine(to.line + 1) : undefined;
-    const text = selection ? placeCollage(selection, block, used) : block;
-    editor.replaceRange(padBlock(text, before, after, prev, next), from, to);
+    const e = this.editor;
+    const plan = planDraftInsert({
+      lines: e.getValue().split("\n"),
+      from: e.getCursor("from"),
+      to: e.getCursor("to"),
+      selected: !!e.getSelection(),
+      original: this.selection,
+      block,
+      sources: this.sources,
+      placed: spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })),
+    });
+    e.replaceRange(plan.insert, plan.from, plan.to);
   }
 
   focusNote(): void { this.editor.focus(); }

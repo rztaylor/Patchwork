@@ -78,7 +78,7 @@ export function enableDrag(o: DragOptions): () => void {
     const r = target.getBoundingClientRect();
     const x = markerX(s, r, neighbour(target, s));
     if (!marker) {
-      marker = target.ownerDocument.createElement("div");
+      marker = createDiv();
       marker.className = "patchwork-drop-marker";
       target.ownerDocument.body.appendChild(marker);
     }

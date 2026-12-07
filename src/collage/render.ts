@@ -138,10 +138,9 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     // The height multiplier (the collage's own, else the plugin default) then scales the height.
     const shape = resolved.shape ?? undefined;
     grid.dataset.baseAspect = String(resolved.baseAspect);
-    grid.style.aspectRatio = String(shape);
-    // Print styles size each band from the shape, so they need it as a variable too. (The settings
-    // popover's live Height preview sets only aspect-ratio; the note is re-rendered when it saves.)
+    // The shape is a variable: the collage's aspect-ratio reads it, and print styles size each band from it.
     if (shape) grid.style.setProperty("--patchwork-aspect", String(shape));
+    else grid.style.removeProperty("--patchwork-aspect");
     // The grid is drawn as stacked bands, split wherever no picture spans the line (see styles.css).
     // On screen they add up to the same grid; in print a page may break between bands, never
     // through a picture.

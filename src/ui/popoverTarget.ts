@@ -125,7 +125,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
       else g.style.setProperty(cssVar, `${v}px`);
     } else if (key === "height") {
       const base = Number(g.dataset.baseAspect);
-      if (base > 0) g.style.aspectRatio = String(scaledAspect(base, v ?? settings().collageHeight));
+      if (base > 0) g.style.setProperty("--patchwork-aspect", String(scaledAspect(base, v ?? settings().collageHeight)));
     }
   };
   return {

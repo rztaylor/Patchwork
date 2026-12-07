@@ -46,8 +46,7 @@ export function cellAspectFor(ctx: PanelContext, b: Block, i: number): number {
 }
 
 function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect = 1): HTMLElement {
-  const doc = ctx.source.doc;
-  const s = doc.createElement("div");
+  const s = createDiv();
   s.className = "patchwork-slot" + (o.selected === i ? " is-selected" : "");
   s.dataset.slot = String(i);
   s.tabIndex = 0;
@@ -61,7 +60,7 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
     o.tap(i);
   });
   const src = ctx.source.imageSrc(span);
-  const img = doc.createElement("img");
+  const img = createEl("img");
   img.draggable = false;
   img.alt = "";
   if (src) img.src = src;
@@ -98,8 +97,8 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
 }
 
 /** What a new block shows before it has any pictures. */
-function emptyDraft(doc: Document): HTMLElement {
-  const empty = doc.createElement("div");
+function emptyDraft(): HTMLElement {
+  const empty = createDiv();
   empty.className = "patchwork-draft-empty";
   empty.textContent = "Pick images from the list, add them from your device, or paste or drop them here.";
   return empty;
@@ -107,13 +106,12 @@ function emptyDraft(doc: Document): HTMLElement {
 
 /** A collage on its template's grid, with any pictures past the template's count in a strip below. */
 export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): HTMLElement {
-  const doc = ctx.source.doc;
   const r = ctx.geometry(b);
-  const wrap = doc.createElement("div");
+  const wrap = createDiv();
   wrap.className = "patchwork-schematic";
   const t = r.template;
   if (ctx.isDraft && !b.spans.length) {
-    wrap.append(emptyDraft(doc));
+    wrap.append(emptyDraft());
     return wrap;
   }
   if (!t) {
@@ -154,15 +152,14 @@ export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
  * observers are released when the dialog next redraws or closes.
  */
 export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): HTMLElement {
-  const doc = ctx.source.doc;
-  const wrap = doc.createElement("div");
+  const wrap = createDiv();
   wrap.className = "patchwork-schematic patchwork-gallery-preview";
   if (ctx.isDraft && !b.spans.length) {
-    wrap.append(emptyDraft(doc));
+    wrap.append(emptyDraft());
     return wrap;
   }
   const pageWidth = ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
-  const inner = doc.createElement("div");
+  const inner = createDiv();
   inner.className = "patchwork-gallery-inner";
   inner.style.width = `${pageWidth}px`;
   const mounted = mountRows(inner, {

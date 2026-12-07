@@ -4,6 +4,14 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-07
+
+Nothing changes in how notes look. This release cleans up what the community directory's automated review flags, to raise Patchwork's review score.
+
+### Changed
+- Patchwork builds its elements with Obsidian's own helpers.
+- Galleries and collages size themselves with CSS variables rather than inline sizes, so printing and PDF export resize them without forcing styles with `!important`.
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed

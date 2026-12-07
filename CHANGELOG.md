@@ -44,6 +44,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- A note whose first line is a `---` divider with no closing `---` has no properties, as in Obsidian: a `patchwork: false` or `patchwork-gap` line further down no longer changes the note in Live Preview.
 - In a note with Patchwork turned off (`patchwork: false`), collages show as ordinary callouts, with their box, icon and title and stacked pictures, in Live Preview and Reading view. Turning a note off or back on shows at once in both views, without reopening it.
 - In Source mode, galleries show as their markdown lines, as the rest of the note does; switching between Source mode and Live Preview shows and hides them at once.
 - In light mode, the slider handles in a block's settings popover and in the editor have a visible edge, instead of white on white.

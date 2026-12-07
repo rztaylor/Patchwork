@@ -7,6 +7,7 @@
 // Anything not set follows the plugin-wide gallery settings. Images per row stays plugin-wide, since rows
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
 // these are ordinary properties. Pure; no DOM, no Obsidian.
+import { frontmatterLines } from "./frontmatter.ts";
 import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
 
 export interface NoteGalleryOverrides {
@@ -71,12 +72,10 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
  * must follow edits at once). Only simple `key: value` lines between the opening and closing `---`.
  */
 export function noteGalleryOverridesFromLines(lines: string[]): NoteGalleryOverrides {
-  if (lines.length === 0 || lines[0].trim() !== "---") return {};
   const wanted = new Set(Object.values(NOTE_KEYS));
   const fm: Record<string, string> = {};
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") break;
-    const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(lines[i]);
+  for (const line of frontmatterLines(lines)) {
+    const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(line);
     if (!m || !wanted.has(m[1])) continue;
     fm[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
   }

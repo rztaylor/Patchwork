@@ -4,23 +4,14 @@
 // marks its sections the same way from a post-processor.
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { headLines } from "../core/frontmatter";
 import { NOTE_OFF_CLASS, isDisabledByFrontmatter } from "../core/params";
 
 export { NOTE_OFF_CLASS };
 
-/** The note's frontmatter lines (up to its closing `---`), without splitting the whole document. */
-function frontmatterLines(state: EditorState): string[] {
-  const doc = state.doc;
-  const lines: string[] = [];
-  for (let i = 1; i <= doc.lines; i++) {
-    const text = doc.line(i).text;
-    lines.push(text);
-    if (i === 1 ? text.trim() !== "---" : text.trim() === "---") break;
-  }
-  return lines;
-}
-
-const isOff = (state: EditorState) => isDisabledByFrontmatter(frontmatterLines(state));
+/** Reads only the note's head (through its frontmatter), not the whole document. */
+const isOff = (state: EditorState) =>
+  isDisabledByFrontmatter(headLines(state.doc.lines, (i) => state.doc.line(i + 1).text));
 
 const OFF: Record<string, string> = { class: NOTE_OFF_CLASS };
 const ON: Record<string, string> = {};

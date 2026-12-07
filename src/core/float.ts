@@ -2,6 +2,7 @@
 // is, whether a column has room for text beside it, and which picture the alignment commands act on.
 // Pure; no DOM, no Obsidian imports.
 import { setEmbedAlign } from "./edit.ts";
+import { editorBodyStart } from "./frontmatter.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
@@ -78,14 +79,9 @@ export function findFloatablePictures(lines: string[], defaultWidth: number, gal
   }
   const out: FloatablePicture[] = [];
   const fence = fenceTracker();
-  let inFront = lines.length > 0 && lines[0].trim() === "---";
   let inContainer = false;
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = editorBodyStart(lines); i < lines.length; i++) {
     const text = lines[i];
-    if (inFront) {
-      if (i > 0 && text.trim() === "---") inFront = false;
-      continue;
-    }
     if (fence.line(text) || fence.open) continue;
     if (text.trim() === "") { inContainer = false; continue; }
     if (BLOCK_BOUNDARY.test(text)) { inContainer = CONTAINER_START.test(text); continue; }

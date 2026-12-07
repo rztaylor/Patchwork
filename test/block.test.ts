@@ -46,3 +46,12 @@ test("not a block: other callouts, lone images, text, out of range", () => {
   assert.equal(readBlockLines(doc, 99), null);
   assert.equal(readBlockLines(doc, -1), null);
 });
+
+test("a collage on the note's first line is found from its header", () => {
+  assert.deepEqual(readBlockLines(["> [!collage]", "> ![[a.jpg]]"], 0), { kind: "collage", startLine: 0, endLine: 1, templateId: null });
+});
+
+test("two pictures on one line are a gallery only with same-line galleries on", () => {
+  assert.equal(readBlockLines(["![[a.jpg]] ![[b.jpg]]"], 0), null);
+  assert.deepEqual(readBlockLines(["![[a.jpg]] ![[b.jpg]]"], 0, true), { kind: "gallery", startLine: 0, endLine: 0, templateId: null });
+});

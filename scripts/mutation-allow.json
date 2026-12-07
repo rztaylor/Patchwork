@@ -136,5 +136,119 @@
     "op": "true → false",
     "text": "center?: true;",
     "reason": "a type annotation in an interface, not code that runs"
+  },
+  {
+    "file": "block.ts",
+    "op": ">= → >",
+    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
+    "reason": "a line index past the end reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
+  },
+  {
+    "file": "block.ts",
+    "op": "|| → &&",
+    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
+    "reason": "a line index outside the note reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
+  },
+  {
+    "file": "block.ts",
+    "op": "> → >=",
+    "text": "while (start > 0 && /^\\s*>/.test(lines[start - 1])) start--;",
+    "reason": "at start 0 the line before is undefined, which the quote test rejects, so the loop stops at 0 either way"
+  },
+  {
+    "file": "block.ts",
+    "op": "return → undefined",
+    "text": "if (!r) return null;",
+    "reason": "blockAt's callers only test the result for truth or read it with ?., where null and undefined act the same"
+  },
+  {
+    "file": "block.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0; i < lines.length; i++) {",
+    "reason": "the extra line index is past the end, which is in no block, so nothing more is found"
+  },
+  {
+    "file": "edit.ts",
+    "op": ">= → >",
+    "text": "if (headerLine < 0 || headerLine >= lines.length || !/^\\s*>/.test(lines[headerLine])) return null;",
+    "reason": "a header line past the end reads undefined, which the quote test rejects, so the result is null either way"
+  },
+  {
+    "file": "edit.ts",
+    "op": "|| → &&",
+    "text": "if (headerLine < 0 || headerLine >= lines.length || !/^\\s*>/.test(lines[headerLine])) return null;",
+    "reason": "an index outside the lines reads undefined, which the quote test rejects, so the result is null either way"
+  },
+  {
+    "file": "edit.ts",
+    "op": "< → <=",
+    "text": "while (end + 1 < lines.length && /^\\s*>/.test(lines[end + 1])) end++;",
+    "reason": "the line past the end is undefined, which the quote test rejects, so the block ends at the same line"
+  },
+  {
+    "file": "edit.ts",
+    "op": "+ 1 → - 1",
+    "text": "while (end + 1 < lines.length && /^\\s*>/.test(lines[end + 1])) end++;",
+    "reason": "the bound check (end - 1 < length) is then always true, and the line past the end is undefined, which the quote test rejects"
+  },
+  {
+    "file": "edit.ts",
+    "op": "< → <=",
+    "text": "const [lo, hi] = a < b ? [spans[a], spans[b]] : [spans[b], spans[a]];",
+    "reason": "a equal to b returns early, so a <= b and a < b pick the same pair"
+  },
+  {
+    "file": "edit.ts",
+    "op": "> → >=",
+    "text": "const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);",
+    "reason": "with no segments kept[-1] is undefined, which the size test rejects, so sized is false either way"
+  },
+  {
+    "file": "edit.ts",
+    "op": "- 1 → + 1",
+    "text": "const lead = text.slice(text.lastIndexOf(\"\\n\", from - 1) + 1, from);",
+    "reason": "the embed starts with ! and [, so searching back for a newline from from + 1 finds the same one as from from - 1"
+  },
+  {
+    "file": "edit.ts",
+    "op": "true → false",
+    "text": "if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;",
+    "reason": "the same line must also hold exactly one embed, and a line of exactly one embed parses with or without same-line"
+  },
+  {
+    "file": "float.ts",
+    "op": "> → >=",
+    "text": "if (!(columnPx > 0) || !(emPx > 0)) return false;",
+    "reason": "the columnPx one: with a column of 0 the space beside is negative, so the result is false either way (the emPx one is caught by a test)"
+  },
+  {
+    "file": "overrides.ts",
+    "op": "drop .trim()",
+    "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
+    "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
+  },
+  {
+    "file": "overrides.ts",
+    "op": "?? → ||",
+    "text": "return { gap: o.gap ?? defaults.gap, radius: o.radius ?? defaults.radius, height: o.height ?? defaults.height };",
+    "reason": "the height one: a height override is clamped to 0.5 to 1.5, never 0 (gap 0 and radius 0 are caught by tests)"
+  },
+  {
+    "file": "params.ts",
+    "op": "< → <=",
+    "text": "return Math.abs(w / h - a) < 1e-9;",
+    "reason": "the bound only absorbs rounding; two ratios of written numbers never differ by exactly 1e-9"
+  },
+  {
+    "file": "params.ts",
+    "op": "< → <=",
+    "text": "while (i < text.length) {",
+    "reason": "at the end of the text text[i] is undefined, not !, so the extra step only moves on"
+  },
+  {
+    "file": "params.ts",
+    "op": "&& → ||",
+    "text": "if (text[i] === \"!\" && text[i + 1] === \"[\") {",
+    "reason": "matchEmbedAt only matches text that starts with ![, so trying it at more places finds nothing more"
   }
 ]

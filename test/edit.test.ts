@@ -352,3 +352,140 @@ test("convertPadding: into a collage, only a quote above needs a blank line", ()
   assert.deepEqual(convertPadding("collage", "> [!note] Above", "Below"), { pre: "\n", post: "\n" });
   assert.deepEqual(convertPadding("collage", "  > quoted", ""), { pre: "\n", post: "" });
 });
+
+// Edge cases found by the mutation check (PAT-115): indexes at the ends of the range, the first and last
+// image of a block, and two pictures on one line.
+
+const three = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+
+test("swapEmbeds: -1 or the count leaves the text alone; the last index swaps", () => {
+  assert.equal(swapEmbeds(block, -1, 0), block);
+  assert.equal(swapEmbeds(block, 0, -1), block);
+  assert.equal(swapEmbeds(block, 3, 0), block);
+  assert.equal(swapEmbeds(block, 0, 3), block);
+  assert.equal(swapEmbeds(block, 2, 1), "> [!collage-3b]\n> ![[a.jpg]]\n> ![c](img/c.png)\n> ![[b.jpg|Caption]]");
+});
+
+test("moveEmbed: -1 or the count leaves the text alone; the last index moves", () => {
+  assert.equal(moveEmbed(three, -1, 0), three);
+  assert.equal(moveEmbed(three, 0, -1), three);
+  assert.equal(moveEmbed(three, 3, 0), three);
+  assert.equal(moveEmbed(three, 0, 3), three);
+  assert.equal(moveEmbed(three, 1, 2), "![[a.jpg]]\n![[c.jpg]]\n![[b.jpg]]");
+  assert.equal(moveEmbed(three, 2, 1), "![[a.jpg]]\n![[c.jpg]]\n![[b.jpg]]");
+});
+
+test("removeEmbed: -1 or the count leaves the text alone", () => {
+  assert.equal(removeEmbed(block, -1), block);
+  assert.equal(removeEmbed(block, 3), block);
+  assert.equal(removeEmbed(three, -1), three);
+  assert.equal(removeEmbed(three, 3), three);
+});
+
+test("removeEmbed: the first image of a gallery takes its line and newline with it", () => {
+  assert.equal(removeEmbed(three, 0), "![[b.jpg]]\n![[c.jpg]]");
+});
+
+test("removeEmbed: the middle and last image of a gallery take their line and one newline with them", () => {
+  assert.equal(removeEmbed(three, 1), "![[a.jpg]]\n![[c.jpg]]");
+  assert.equal(removeEmbed(three, 2), "![[a.jpg]]\n![[b.jpg]]");
+  assert.equal(removeEmbed("![[a.jpg]]", 0), "");
+});
+
+test("removeEmbed: the first and last image of a collage take their quote line, the header stays", () => {
+  const collage = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(removeEmbed(collage, 0), "> [!collage]\n> ![[b.jpg]]");
+  assert.equal(removeEmbed(collage, 1), "> [!collage]\n> ![[a.jpg]]");
+  // An image that shares its line leaves the line to the one still on it.
+  assert.equal(removeEmbed("> [!collage]\n> ![[a.jpg]] ![[b.jpg]]", 1), "> [!collage]\n> ![[a.jpg]] ");
+  assert.equal(removeEmbed("> [!collage]\n> ![[a.jpg]] ![[b.jpg]]", 0), "> [!collage]\n>  ![[b.jpg]]");
+});
+
+test("removeEmbed: the first image of a quote with no header line takes its line and newline", () => {
+  assert.equal(removeEmbed("> ![[a.jpg]]\n> ![[b.jpg]]", 0), "> ![[b.jpg]]");
+});
+
+test("replaceEmbed: -1 or the count leaves the text alone; the first and last index replace", () => {
+  assert.equal(replaceEmbed(three, -1, "![[z.jpg]]"), three);
+  assert.equal(replaceEmbed(three, 3, "![[z.jpg]]"), three);
+  assert.equal(replaceEmbed(three, 0, "![[z.jpg]]"), "![[z.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(replaceEmbed(three, 2, "![[z.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[z.jpg]]");
+});
+
+test("setParamOnEmbed: -1 or the count leaves the text alone; the first and last index are edited", () => {
+  assert.equal(setParamOnEmbed(three, -1, "solo", ""), three);
+  assert.equal(setParamOnEmbed(three, 3, "solo", ""), three);
+  assert.equal(setParamOnEmbed(three, 0, "solo", ""), "![[a.jpg|pw:solo]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(setParamOnEmbed(three, 2, "solo", ""), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg|pw:solo]]");
+});
+
+test("setCaptionOnEmbed: -1 or the count leaves the text alone; the first and last index are edited", () => {
+  assert.equal(setCaptionOnEmbed(three, -1, "Hi"), three);
+  assert.equal(setCaptionOnEmbed(three, 3, "Hi"), three);
+  assert.equal(setCaptionOnEmbed(three, 0, "Hi"), "![[a.jpg|Hi]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(setCaptionOnEmbed(three, 2, "Hi"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg|Hi]]");
+});
+
+test("insertEmbed: -1 puts the image first, the count appends it, the last index goes before the last", () => {
+  assert.equal(insertEmbed(three, -1, "![[z.jpg]]"), "![[z.jpg]]\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(insertEmbed(three, 3, "![[z.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[z.jpg]]");
+  assert.equal(insertEmbed(three, 2, "![[z.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[z.jpg]]\n![[c.jpg]]");
+});
+
+test("moveToGap: -1 and the count are out of range for the picture; -1 and count + 1 for the gap", () => {
+  assert.equal(moveToGap(-1, 0, 3), null);
+  assert.equal(moveToGap(3, 0, 3), null);
+  assert.equal(moveToGap(0, -1, 3), null);
+  assert.equal(moveToGap(0, 4, 3), null);
+  assert.equal(moveToGap(0, 3, 3), 2); // the end gap is in range
+  assert.equal(moveToGap(2, 0, 3), 0); // the last picture moves to the front
+  assert.equal(moveToGap(2, 3, 3), null); // the gap right after it
+});
+
+test("locateQuoteBlock: -1 and the line count are out of range; the last line is a block of its own", () => {
+  const lines = ["text", "> [!collage]", "> ![[a.jpg]]"];
+  assert.equal(locateQuoteBlock(lines, -1), null);
+  assert.equal(locateQuoteBlock(lines, 3), null);
+  assert.deepEqual(locateQuoteBlock(lines, 2), { start: 2, end: 2 });
+  assert.deepEqual(locateQuoteBlock(lines, 1), { start: 1, end: 2 });
+});
+
+test("collageToGallery keeps two pictures on one line together", () => {
+  assert.equal(collageToGallery("> [!collage]\n> ![[a.jpg]] ![[b.jpg]]\n> ![[c.jpg]]"), "![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
+});
+
+test("splitCollage refuses a collage with two pictures on one line, which it could not share out", () => {
+  assert.equal(splitCollage("> [!collage]\n> ![[a.jpg]] ![[b.jpg]]\n> ![[c.jpg]]", [1, 2]), null);
+  assert.equal(splitCollage("> [!collage]\n> ![[a.jpg]] ![[b.jpg]]\n> ![[c.jpg]]", [1, 1]), null);
+});
+
+test("collageToGallery and splitCollage skip a quote line holding only spaces", () => {
+  const spaced = "> [!collage]\n> ![[a.jpg]]\n>    \n> ![[b.jpg]]";
+  assert.equal(collageToGallery(spaced), "![[a.jpg]]\n![[b.jpg]]");
+  assert.equal(splitCollage(spaced, [1, 1]), "> [!collage]\n> ![[a.jpg]]\n\n> [!collage]\n> ![[b.jpg]]");
+});
+
+test("galleryToCollage drops lines holding only spaces", () => {
+  assert.equal(galleryToCollage("![[a.jpg]]\n   \n![[b.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
+});
+
+test("convertPadding: a line of spaces above a gallery is blank, not text", () => {
+  assert.deepEqual(convertPadding("gallery", "   ", undefined), { pre: "", post: "" });
+});
+
+test("setEmbedParam leaves text that is not an embed alone", () => {
+  assert.equal(setEmbedParam("not an embed", "solo", ""), "not an embed");
+});
+
+test("cleanCaption trims the spaces it leaves at either end", () => {
+  assert.equal(cleanCaption("  Hi  there \n"), "Hi there");
+  assert.equal(cleanCaption("[Hi]"), "Hi");
+});
+
+test("setEmbedCaption: blank segments are dropped, and a parameter or width with a space before it is not a caption", () => {
+  assert.equal(setEmbedCaption("![[a.jpg| |Old]]", "New"), "![[a.jpg|New]]");
+  assert.equal(setEmbedCaption("![[a.jpg|Old| ]]", "New"), "![[a.jpg|New]]");
+  assert.equal(setEmbedCaption("![[a.jpg| |pw:solo]]", "New"), "![[a.jpg|New|pw:solo]]");
+  assert.equal(setEmbedCaption("![[a.jpg| pw:focus=1,2]]", "New"), "![[a.jpg|New| pw:focus=1,2]]");
+  assert.equal(setEmbedCaption("![[a.jpg| 300]]", "New"), "![[a.jpg|New| 300]]");
+});

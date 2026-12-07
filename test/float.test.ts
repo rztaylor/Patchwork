@@ -207,3 +207,37 @@ test("alignEditAt: Centre writes pw:center and drops pw:float; Left, Right and N
   // Not where a picture cannot be aligned.
   assert.equal(alignEditAt(["- ![[a.jpg]]"], 0, 2, "center", 40, null), null);
 });
+
+test("floatWidth: an own width of 0 is clamped to the smallest, not replaced by the default", () => {
+  assert.equal(floatWidth({ solo: false, floatWidth: 0 }, 40), 20);
+});
+
+test("floatFits: exactly 16em beside the picture fits; no text height never fits", () => {
+  assert.equal(floatFits(340, 50, 10), true); // 170 - 10 = 160 = 16em
+  assert.equal(floatFits(339, 50, 10), false);
+  assert.equal(floatFits(500, 40, 0), false);
+});
+
+test("findFloatablePictures: a line of spaces ends a list like a blank line", () => {
+  assert.deepEqual(findFloatablePictures(["- item", "   ", "![[a.jpg]]"], 40, null).map((p) => p.line), [2]);
+});
+
+test("floatableAt: a cursor on a picture's first or last character picks that picture", () => {
+  // "![[a.jpg]]" is 0 to 10, "![[b.jpg]]" 11 to 21.
+  const pictures = findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, null);
+  assert.deepEqual(pictures.map((p) => [p.from, p.to]), [[0, 10], [11, 21]]);
+  assert.equal(floatableAt(pictures, 0, 0)?.from, 0);
+  assert.equal(floatableAt(pictures, 0, 10)?.from, 0);
+  assert.equal(floatableAt(pictures, 0, 11)?.from, 11);
+  assert.equal(floatableAt(pictures, 0, 21)?.from, 11);
+  assert.equal(floatableAt(pictures, 0, 22), undefined);
+  assert.equal(floatableAt(pictures, 1, 0), undefined); // no picture on that line
+});
+
+test("findFloatablePictures: only a picture both opened by [ and closed by ]( is a link", () => {
+  const at = (line: string) => findFloatablePictures([line], 40, null).map((p) => p.from);
+  assert.deepEqual(at("[![[a.jpg]]](https://example.com)"), []);
+  assert.deepEqual(at("[![[a.jpg]] text"), [1]); // a [ before, no ]( after
+  assert.deepEqual(at("![[a.jpg]]](https://example.com)"), [0]); // a ]( after, no [ before
+  assert.deepEqual(at("x ![[a.jpg]]](https://example.com)"), [2]);
+});

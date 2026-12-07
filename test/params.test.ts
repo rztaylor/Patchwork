@@ -1,4 +1,4 @@
-import { findEmbedSpans } from "../src/core/params.ts";
+import { fenceTracker, findEmbedSpans, matchEmbedAt } from "../src/core/params.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
@@ -183,6 +183,76 @@ test("findImageRuns: a single image or blank-separated images are not stacked", 
 test("a shorter fence inside a longer one does not end the code block", () => {
   assert.equal(findImageRuns(["````", "```", "![[a.jpg]]", "![[b.jpg]]", "```", "````"]).length, 0);
   assert.equal(findImageRuns(["~~~", "```", "~~~", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+});
+
+test("a closing fence may have trailing spaces; one with text after it does not close", () => {
+  assert.deepEqual(findImageRuns(["```", "code", "```   ", "![[a.jpg]]", "![[b.jpg]]"]).map((r) => r.startLine), [3]);
+  assert.deepEqual(findImageRuns(["```", "code", "``` js", "![[a.jpg]]", "![[b.jpg]]"]), []);
+});
+
+test("an angle bracket on one side only is part of a markdown image's target", () => {
+  assert.equal(parseImageLine("![x](<a.jpg)")?.[0].target, "<a.jpg");
+  assert.equal(parseImageLine("![x](a.jpg>)"), null); // "a.jpg>" is not an image name
+});
+
+test("parseParams: span takes 1 and 9, not 0 or 10", () => {
+  assert.equal(parseParams(["pw:span=1"]).span, 1);
+  assert.equal(parseParams(["pw:span=9"]).span, 9);
+  assert.equal(parseParams(["pw:span=0"]).span, undefined);
+  assert.equal(parseParams(["pw:span=10"]).span, undefined);
+});
+
+test("findImageRuns: a paragraph of two stacked single images reports the second", () => {
+  const stacked: number[] = [];
+  findImageRuns(["![[a.jpg|pw:solo]]", "![[b.jpg|pw:solo]]"], false, stacked);
+  assert.deepEqual(stacked, [1]);
+});
+
+test("fenceTracker: true for opening and closing fences only, open in between", () => {
+  const fence = fenceTracker();
+  assert.equal(fence.line("text"), false);
+  assert.equal(fence.open, false);
+  assert.equal(fence.line("```"), true);
+  assert.equal(fence.open, true);
+  assert.equal(fence.line("``` js"), false); // text after it: code, not a fence
+  assert.equal(fence.line("~~~"), false); // another character: code
+  assert.equal(fence.line("```  "), true);
+  assert.equal(fence.open, false);
+});
+
+test("matchEmbedAt: null for embeds that are not pictures and for other text", () => {
+  assert.equal(matchEmbedAt("![[note]]"), null);
+  assert.equal(matchEmbedAt("![x](doc.pdf)"), null);
+  assert.equal(matchEmbedAt("plain"), null);
+});
+
+test("spaces inside a wikilink, a markdown target, or around a line are not part of the picture", () => {
+  assert.equal(parseImageLine("![[ a.jpg ]]")?.[0].target, "a.jpg");
+  assert.equal(parseImageLine("  ![[a.jpg]]  ")?.[0].target, "a.jpg");
+  assert.equal(isImageTarget("a.jpg "), true);
+  assert.equal(isImageTarget("a.jpg #section"), true);
+});
+
+test("parseParams: spaces after = and around a float side are ignored", () => {
+  assert.equal(parseParams(["pw:caption= Hi"]).caption, "Hi");
+  assert.equal(parseParams(["pw:float=left ,30"]).float, "left");
+  assert.equal(parseParams(["pw:float=left ,30"]).floatWidth, 30);
+});
+
+test("parseParams: a crop with a zero side is ignored", () => {
+  assert.equal(parseParams(["pw:crop=1:0"]).crop, undefined);
+  assert.equal(parseParams(["pw:crop=0:1"]).crop, undefined);
+});
+
+test("pictures sharing a line count only with same-line on; the default is off", () => {
+  assert.equal(parseImageLine("![[a.jpg]] ![[b.jpg]]"), null);
+  assert.deepEqual(findImageRuns(["![[a.jpg]] ![[b.jpg]]"]), []);
+  assert.equal(findImageRuns(["![[a.jpg]] ![[b.jpg]]"], true).length, 1);
+});
+
+test("findImageRuns: a line of spaces ends a paragraph like a blank line", () => {
+  const runs = findImageRuns(["![[a.jpg]]", "![[b.jpg]]", "   ", "![[c.jpg]]", "![[d.jpg]]"]);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[0, 1], [3, 4]]);
 });
 
 test("a markdown image whose name has brackets is recognised", () => {

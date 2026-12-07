@@ -1,0 +1,86 @@
+[
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "return LETTERS[i] ?? \"\";",
+    "reason": "LETTERS[i] is a letter or undefined, never an empty string"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "const b = seen.get(ch) ?? { c0: c, c1: c, r0: r, r1: r, n: 0 };",
+    "reason": "a stored entry is an object, always truthy"
+  },
+  {
+    "file": "draft.ts",
+    "op": "?? → ||",
+    "text": "return `patchwork-pending-${n}.${/\\.([a-z0-9]+)$/i.exec(name)?.[1] ?? \"png\"}`;",
+    "reason": "the group matches one character or more, so it is never empty"
+  },
+  {
+    "file": "draft.ts",
+    "op": "?? → ||",
+    "text": "return /^!\\[([^\\]]*)\\]\\(/.exec(embed)?.[1] ?? \"\";",
+    "reason": "an empty match gives an empty string either way"
+  },
+  {
+    "file": "files.ts",
+    "op": "?? → ||",
+    "text": "const base = name.split(/[\\\\/]/).pop() ?? \"\";",
+    "reason": "pop on a split gives a string; an empty one stays empty either way"
+  },
+  {
+    "file": "keyboard.ts",
+    "op": "?? → ||",
+    "text": "const last = src.split(/[?#]/)[0].split(/[\\\\/]/).pop() ?? \"\";",
+    "reason": "pop on a split gives a string; an empty one stays empty either way"
+  },
+  {
+    "file": "params.ts",
+    "op": "?? → ||",
+    "text": "const val = (m[2] ?? \"\").trim();",
+    "reason": "an empty group gives an empty string either way"
+  },
+  {
+    "file": "float.ts",
+    "op": "?? → ||",
+    "text": "export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? \"center\" : undefined);",
+    "reason": "side is \"left\", \"right\" or undefined, never an empty string"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const quote = /^\\s*>\\s?/.exec(line.raw)?.[0] ?? \"\";",
+    "reason": "an empty match gives an empty string either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "if (!/^\\s*>/.test(lines[at] ?? \"\")) return { start: at, end: at };",
+    "reason": "an empty line gives an empty string either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const quoted = (i: number) => /^\\s*>/.test(lines[i] ?? \"\");",
+    "reason": "an empty line gives an empty string either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\");",
+    "reason": "an empty line gives an empty string either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "return findEmbedSpans(lines[line] ?? \"\").some((s) => ch > s.from && ch < s.to) ? endOf(line) : pos;",
+    "reason": "an empty line gives an empty string either way"
+  },
+  {
+    "file": "params.ts",
+    "op": "true → false",
+    "text": "center?: true;",
+    "reason": "a type annotation in an interface, not code that runs"
+  }
+]

@@ -49,3 +49,90 @@ test("a cursor inside a table goes after its last row", () => {
 test("pipes without a delimiter row are not a table", () => {
   for (const s of ["a | ^b", "![[a.jpg|Cap]] te^xt\n![[b.jpg]]", "a | ^b\n---"]) assert.equal(moved(s), s);
 });
+
+test("rows with pipes but no delimiter row between them are not a table", () => {
+  assert.equal(moved("a | b\nc | ^d\ntext"), "a | b\nc | ^d\ntext");
+});
+
+test("a delimiter row with no header row above it is not a table", () => {
+  assert.equal(moved("text\n| --- | --- |\n| 1 ^| 2 |"), "text\n| --- | --- |\n| 1 ^| 2 |");
+});
+
+test("a table with no body rows ends at its delimiter row", () => {
+  assert.equal(moved("| a^ | b |\n| --- | --- |\ntext"), "| a | b |\n| --- | --- |^\ntext");
+});
+
+test("a cursor above or below a table stays", () => {
+  const table = "| a | b |\n| --- | --- |\n| 1 | 2 |";
+  assert.equal(moved(`${table}\n\nte^xt`), `${table}\n\nte^xt`);
+  assert.equal(moved(`${table}\nte^xt`), `${table}\nte^xt`);
+  assert.equal(moved(`te^xt\n\n${table}`), `te^xt\n\n${table}`);
+});
+
+test("in a note with two tables, a cursor goes after the table it is in and nowhere else", () => {
+  const one = "| a | b |\n| --- | --- |\n| 1 | 2 |";
+  const two = "| c | d |\n| --- | --- |\n| 3 | 4 |";
+  assert.equal(moved(`${one}\n\ntext\n\n| c | d |\n| --- | --- |\n| 3 ^| 4 |\nend`), `${one}\n\ntext\n\n${two}^\nend`);
+  assert.equal(moved(`| a | b |\n| --- | --- |\n| 1 ^| 2 |\n\n${two}`), `${one}^\n\n${two}`);
+  assert.equal(moved(`${one}\n\nte^xt\n\n${two}`), `${one}\n\nte^xt\n\n${two}`);
+});
+
+test("a cursor above or below a quote block stays", () => {
+  assert.equal(moved("> quote\n> more\n\nte^xt"), "> quote\n> more\n\nte^xt");
+  assert.equal(moved("> quote\nte^xt"), "> quote\nte^xt");
+  assert.equal(moved("te^xt\n> quote"), "te^xt\n> quote");
+});
+
+test("at the very start of a quote block's first line the cursor stays; anywhere else in it, it goes after", () => {
+  assert.equal(moved("text\n^> quote\n> more\nafter"), "text\n^> quote\n> more\nafter");
+  assert.equal(moved("text\n> ^quote\n> more\nafter"), "text\n> quote\n> more^\nafter");
+  assert.equal(moved("text\n> quote\n^> more\nafter"), "text\n> quote\n> more^\nafter");
+  assert.equal(moved("text\n> quote\n> ^more\nafter"), "text\n> quote\n> more^\nafter");
+  assert.equal(moved("text\n> quote\n> more^\nafter"), "text\n> quote\n> more^\nafter");
+});
+
+test("a cursor above or below a code block stays", () => {
+  assert.equal(moved("te^xt\n```\ncode\n```"), "te^xt\n```\ncode\n```");
+  assert.equal(moved("```\ncode\n```\nte^xt"), "```\ncode\n```\nte^xt");
+  assert.equal(moved("```\ncode\n```\nt^\nmore"), "```\ncode\n```\nt^\nmore");
+});
+
+test("a cursor above a code block that never closes stays", () => {
+  assert.equal(moved("te^xt\n```\ncode"), "te^xt\n```\ncode");
+  assert.equal(moved("te^xt\n\n```js\ncode\nmore"), "te^xt\n\n```js\ncode\nmore");
+});
+
+test("the fence lines of a code block count as inside it, except the very start of the first and end of the last", () => {
+  assert.equal(moved("text\n^```\ncode\n```"), "text\n^```\ncode\n```");
+  assert.equal(moved("text\n```^\ncode\n```"), "text\n```\ncode\n```^");
+  assert.equal(moved("text\n```\ncode\n^```\nmore"), "text\n```\ncode\n```^\nmore");
+  assert.equal(moved("text\n```\ncode\n``^`\nmore"), "text\n```\ncode\n```^\nmore");
+  assert.equal(moved("text\n```\ncode\n```^\nmore"), "text\n```\ncode\n```^\nmore");
+});
+
+test("a cursor on the first line of a code block that never closes goes before it", () => {
+  assert.equal(moved("text\n```^\ncode"), "text\n^```\ncode");
+  assert.equal(moved("text\n^```\ncode"), "text\n^```\ncode");
+});
+
+test("with a closed code block above an unclosed one, a cursor in the second goes before the second", () => {
+  assert.equal(moved("```\na\n```\ntext\n```\nco^de"), "```\na\n```\ntext\n^```\ncode");
+  assert.equal(moved("```\na\n```\nte^xt\n```\ncode"), "```\na\n```\nte^xt\n```\ncode");
+});
+
+test("in a note with two code blocks, a cursor goes after the one it is in", () => {
+  assert.equal(moved("```\na\n```\ntext\n```\nb^\n```\nend"), "```\na\n```\ntext\n```\nb\n```^\nend");
+});
+
+test("a cursor on the frontmatter's closing line goes to its end", () => {
+  assert.equal(moved("---\na: 1\n^---\ntext"), "---\na: 1\n---^\ntext");
+});
+
+test("a fence-like line inside frontmatter does not start a code block", () => {
+  assert.equal(moved("---\n```\n---\nte^xt"), "---\n```\n---\nte^xt");
+});
+
+test("a cursor just before or just after an image link stays", () => {
+  assert.equal(moved("![[a.jpg]]^ after"), "![[a.jpg]]^ after");
+  assert.equal(moved("before ^![[a.jpg]] after"), "before ^![[a.jpg]] after");
+});

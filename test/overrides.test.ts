@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  clearCollageOverrides, effectiveCollage, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride,
+  clearCollageOverrides, effectiveCollage, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride, setHeaderAspect,
 } from "../src/core/overrides.ts";
 import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery, pinLayout, splitCollage } from "../src/core/edit.ts";
 import { readBlockLines } from "../src/core/block.ts";
@@ -45,6 +45,7 @@ test("effectiveCollage: own value, else the default", () => {
   const d = { gap: 4, radius: 6, height: 1 };
   assert.deepEqual(effectiveCollage(d, {}), d);
   assert.deepEqual(effectiveCollage(d, { gap: 0, height: 1.3 }), { gap: 0, radius: 6, height: 1.3 });
+  assert.deepEqual(effectiveCollage(d, { radius: 0 }), { gap: 4, radius: 0, height: 1 });
 });
 
 test("the existing header editors keep the metadata", () => {
@@ -86,6 +87,38 @@ test("choosing a layout, changing the count or splitting drops the kept shape", 
   assert.equal(withTemplateId(pinned, null).split("\n")[0], "> [!collage|pw:gap=2]");
   assert.equal(fitTemplateToCount(pinned + "\n> ![[c.jpg]]", () => 2).split("\n")[0], "> [!collage|pw:gap=2]");
   assert.doesNotMatch(splitCollage(pinned, [1, 1])!, /aspect/);
+});
+
+test("parseCollageMetadata reads choice keys and values in any case, written in lower case", () => {
+  assert.deepEqual(parseCollageMetadata("pw:frame=Thick"), { frame: "thick" });
+  assert.deepEqual(parseCollageMetadata("pw:Captions=Overlay"), { captions: "overlay" });
+  assert.deepEqual(parseCollageMetadata("PW:FRAME-COLOR=White"), { frameColor: "white" });
+  assert.deepEqual(parseCollageMetadata("pw:frame=Dashed pw:captions=under"), {}); // not in the lists
+});
+
+test("parseCollageMetadata keeps only a positive, finite aspect", () => {
+  assert.deepEqual(parseCollageMetadata("pw:aspect=1.5"), { aspect: 1.5 });
+  assert.deepEqual(parseCollageMetadata("pw:aspect=0"), {});
+  assert.deepEqual(parseCollageMetadata("pw:aspect=-1"), {});
+  assert.deepEqual(parseCollageMetadata("pw:aspect=Infinity"), {});
+  assert.deepEqual(parseCollageMetadata("pw:aspect=wide pw:aspect"), {});
+});
+
+test("overrides on a line that is not a collage header: none read, the line left unchanged", () => {
+  for (const line of ["> [!note|pw:gap=2] Title", "pw:gap=2", ""]) {
+    assert.deepEqual(headerOverrides(line), {});
+    assert.equal(setCollageOverride(line, "gap", 4), line);
+    assert.equal(setHeaderAspect(line, 1.5), line);
+    assert.equal(clearCollageOverrides(line), line);
+  }
+});
+
+test("setHeaderAspect sets, replaces and clears the shape; clearing none leaves the line as written", () => {
+  assert.equal(setHeaderAspect("> [!collage-2a]", 1.5), "> [!collage-2a|pw:aspect=1.5]");
+  assert.equal(setHeaderAspect("> [!collage-2a|pw:aspect=1.5]", 2), "> [!collage-2a|pw:aspect=2]");
+  assert.equal(setHeaderAspect("> [!collage-2a|pw:gap=2 pw:aspect=1.5]", null), "> [!collage-2a|pw:gap=2]");
+  // Nothing to clear: the header is not rewritten (a token the plugin does not know stays).
+  assert.equal(setHeaderAspect("> [!collage-2a|pw:gap=2 theme]", null), "> [!collage-2a|pw:gap=2 theme]");
 });
 
 test("reverting a collage's settings keeps its locked shape", () => {

@@ -18,23 +18,21 @@ interface Line {
   header: number | null;
 }
 
-/** Only image-only lines count: plain ones and those in a collage, never code or other quotes. */
+/**
+ * Only image-only lines count: plain ones, and those in a collage whose header is in the selection. Never
+ * code, a plain quote or another callout, even when the selection starts below that block's first line.
+ */
 function scan(selection: string): Line[] {
   const fence = fenceTracker();
   let header: number | null = null;
-  let otherQuote = false;
   return selection.split("\n").map((raw, i) => {
     const quoted = /^\s*>/.test(raw);
-    if (!quoted) { header = null; otherQuote = false; }
+    if (!quoted) header = null;
     const body = raw.replace(/^\s*>\s?/, "");
     if (fence.line(body)) return { raw, embeds: [], header };
     const callout = quoted ? calloutTypeOf(raw) : null;
-    if (callout) {
-      const collage = parseCalloutType(callout) !== null;
-      header = collage ? i : null;
-      otherQuote = !collage;
-    }
-    const usable = !fence.open && !otherQuote && parseImageLine(body, true) !== null;
+    if (callout) header = parseCalloutType(callout) !== null ? i : null;
+    const usable = !fence.open && (!quoted || header !== null) && parseImageLine(body, true) !== null;
     return { raw, header, embeds: usable ? findEmbedSpans(body).map((s) => ({ text: s.text, target: s.embed.target })) : [] };
   });
 }

@@ -105,7 +105,7 @@ In Live Preview, hover a gallery or collage to show its toolbar in the top corne
 ![A gallery of canal photos with its toolbar showing in the top-left corner: three small buttons labelled Edit layout, Edit source and Settings](../media/guide/toolbar.jpg)
 
 - **Edit layout** (pencil) opens the editor.
-- **Edit source** (`</>`) shows the block's markdown for you to edit. On a collage it puts the cursor in the callout, so Live Preview shows its lines in place. On a gallery it switches the note to Source mode, with the cursor at the gallery, because Live Preview draws a picture on every image line the cursor is not on. Switch back with **Toggle Live Preview/Source mode** or the mode button in the status bar.
+- **Edit source** (`</>`) puts the cursor in the block, so Live Preview shows its markdown for you to edit. A collage shows all its lines. A gallery shows its pictures one under another, as Live Preview shows any run of image lines. To see a gallery's lines as text, switch the note to Source mode, where galleries are not drawn.
 - **Settings** (gear) opens the block's settings popover, described under [Gaps, corners, frames and height](#gaps-corners-frames-and-height).
 
 With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**.

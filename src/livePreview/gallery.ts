@@ -9,7 +9,7 @@ import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSett
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { requestEdit, requestSettings, revealSourceMode } from "../ui/editBridge";
+import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
@@ -85,7 +85,7 @@ class GalleryWidget extends WidgetType {
     // the plain source. It is shown on hover, and always on touch devices.
     const toolbar = createToolbar({
       onEdit: () => requestEdit({ view, pos: view.posAtDOM(wrap) }),
-      onSource: () => revealSourceMode(this.app, { view, pos: view.posAtDOM(wrap) }),
+      onSource: () => revealSource({ view, pos: view.posAtDOM(wrap) }),
       onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 

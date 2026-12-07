@@ -46,6 +46,11 @@ test("removeEmbed removes the embed and its now-empty quote line", () => {
   assert.equal(removeEmbed(block, 2), "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]");
 });
 
+test("removeEmbed takes a gallery's first picture without leaving a blank first line", () => {
+  assert.equal(removeEmbed("![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]", 0), "![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(removeEmbed("![[a.jpg]]", 0), "");
+});
+
 test("removeEmbed keeps a line that still has other content", () => {
   assert.equal(removeEmbed("> words ![[a.jpg]] more", 0), "> words  more");
   assert.equal(removeEmbed("![[a.jpg]] ![[b.jpg]]", 0), " ![[b.jpg]]");

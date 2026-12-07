@@ -141,5 +141,5 @@ export function withNoteGalleryChange(own: NoteGalleryOverrides, change: NoteGal
     if (v === null) delete next[k];
     else next[k] = v;
   }
-  return next as NoteGalleryOverrides;
+  return next;
 }

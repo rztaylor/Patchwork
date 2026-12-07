@@ -11,12 +11,12 @@ export interface ImageActionOptions {
   /** The selected image. */
   index: number;
   /** Open the Position view for it. */
-  position(): void;
+  position: () => void;
   /** The hidden file input behind Replace. */
   replaceInput: HTMLInputElement;
   /** Split the collage before it. */
-  split(): void;
-  remove(): void;
+  split: () => void;
+  remove: () => void;
 }
 
 /** Draw the actions into `actions`: a row of buttons, then the caption field. */

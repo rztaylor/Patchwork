@@ -2,6 +2,7 @@
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
 import { cropAspect, paragraphQualifies, planParagraph, standsAlone, type parseAlt } from "../core/params";
+import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
@@ -93,7 +94,8 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     // Focusable only while the lightbox is on: with it off, Enter would do nothing.
     if (ctx.settings.lightbox) makeOpenable(cell, embedName(u.host));
     const wire = (img: HTMLImageElement) => {
-      if (u.params.caption) img.dataset.patchworkCaption = u.params.caption;
+      const caption = shownCaption(u.params.caption);
+      if (caption) img.dataset.patchworkCaption = caption;
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", () => mountedRef.relayout?.(), { once: true });
     };
     const img = imgFor(u);

@@ -116,3 +116,30 @@ export function withNoteGallery(settings: PatchworkSettings, o: NoteGalleryOverr
   if (Object.keys(o).length === 0) return settings;
   return { ...settings, ...o };
 }
+
+/** Every note gallery setting. */
+export const NOTE_GALLERY_KEYS = Object.keys(NOTE_KEYS) as NoteGalleryKey[];
+
+/** Settings to save (a value) or return to the plugin default (null). */
+export type NoteGalleryChange = readonly (readonly [NoteGalleryKey, number | string | null])[];
+
+/** The change that returns every note gallery setting to the plugin default. */
+export const CLEAR_NOTE_GALLERY: NoteGalleryChange = NOTE_GALLERY_KEYS.map((k) => [k, null] as const);
+
+/** Write a change into a note's properties (Obsidian's frontmatter object, changed in place). */
+export function applyNoteGalleryChange(fm: Record<string, unknown>, change: NoteGalleryChange): void {
+  for (const [k, v] of change) {
+    if (v === null) delete fm[NOTE_KEYS[k]];
+    else fm[NOTE_KEYS[k]] = v;
+  }
+}
+
+/** A note's gallery values with a change made, as the popover holds them until the properties are read again. */
+export function withNoteGalleryChange(own: NoteGalleryOverrides, change: NoteGalleryChange): NoteGalleryOverrides {
+  const next: Record<string, unknown> = { ...own };
+  for (const [k, v] of change) {
+    if (v === null) delete next[k];
+    else next[k] = v;
+  }
+  return next as NoteGalleryOverrides;
+}

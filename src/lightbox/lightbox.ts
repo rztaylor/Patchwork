@@ -2,12 +2,12 @@
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
 // buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
 // the background closes it.
-import { captionBox } from "../core/caption";
-import { pictureName } from "../core/keyboard";
+import { captionBox, shownCaption } from "../core/caption";
+import { pictureName, tabTarget } from "../core/keyboard";
 import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
 import {
-  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, midpoint, scaleFromWheel, stepIndex, zoomAt,
-  type Point,
+  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt,
+  type PinchStart, type Point,
 } from "../core/zoom";
 
 /**
@@ -28,10 +28,8 @@ let enabled: () => boolean = () => true;
 export function configureLightbox(isEnabled: () => boolean): void { enabled = isEnabled; }
 
 function captionOf(img: HTMLImageElement): string | undefined {
-  const direct = img.dataset.patchworkCaption;
-  if (direct) return direct;
   // The same rule as captions in the note: never parameters, a width or a file name.
-  return embedCaption(embedHost(img));
+  return shownCaption(img.dataset.patchworkCaption) ?? embedCaption(embedHost(img));
 }
 
 /** The images an image opens with (its gallery or collage) and its place among them. */
@@ -120,7 +118,7 @@ class Lightbox {
   // Pointer gesture state
   private pointers = new Map<number, Point>();
   private dragStart: { p: Point; t: Point; time: number } | null = null;
-  private pinch: { dist: number; scale: number; mid: Point; t: Point } | null = null;
+  private pinch: PinchStart | null = null;
   private moved = false;
   private lastTap = 0;
 
@@ -308,12 +306,9 @@ class Lightbox {
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pinch && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()];
-      const s2 = clamp(this.pinch.scale * (distance(a, b) / this.pinch.dist), MIN_SCALE, MAX_SCALE);
-      const mid = this.fromCentre(this.pinch.mid.x, this.pinch.mid.y);
-      const t1 = zoomAt(this.pinch.t, this.pinch.scale, s2, mid);
-      const now = midpoint(a, b); // follow the fingers as they move
-      this.t = s2 === MIN_SCALE ? { x: 0, y: 0 } : { x: t1.x + (now.x - this.pinch.mid.x), y: t1.y + (now.y - this.pinch.mid.y) };
-      this.scale = s2;
+      const next = pinchTo(this.pinch, a, b, this.fromCentre(this.pinch.mid.x, this.pinch.mid.y));
+      this.t = next.t;
+      this.scale = next.scale;
       this.moved = true;
       this.apply();
     } else if (this.dragStart) {
@@ -356,8 +351,7 @@ class Lightbox {
   /** The viewer is modal: Tab and Shift+Tab cycle through its buttons and never reach the note behind. */
   private keepFocusInside(e: KeyboardEvent): void {
     const stops = [this.root, ...Array.from(this.root.querySelectorAll<HTMLElement>("button")).filter((b) => !b.hidden)];
-    const at = stops.indexOf(this.doc.activeElement as HTMLElement);
-    const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
+    const next = tabTarget(stops.indexOf(this.doc.activeElement as HTMLElement), stops.length, e.shiftKey);
     e.preventDefault();
     e.stopPropagation();
     stops[next].focus({ preventScroll: true });

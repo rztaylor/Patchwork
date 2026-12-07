@@ -116,3 +116,24 @@ export function addEmbeds(text: string, embeds: string[], replaceIndex: number |
   return fitTemplateToCount(out, countOf);
 }
 
+/** An element's box on screen (a DOMRect), as far as dropping needs it. */
+export interface Box { left: number; right: number; top: number; width: number; height: number }
+
+/** Which side of a gallery picture a drop at `x` goes: before it on its left half, after it on its right. */
+export function dropSide(x: number, target: Box): Side {
+  return x < target.left + target.width / 2 ? "before" : "after";
+}
+
+/** Whether a neighbouring picture is in the same row as `target` (their tops less than half a row apart). */
+export function sameRow(target: Box, other: Box): boolean {
+  return Math.abs(target.top - other.top) < target.height / 2;
+}
+
+/**
+ * Where the drop marker goes: the middle of the gap on `side` of the target, or its edge when no picture
+ * in the same row is on that side.
+ */
+export function markerX(side: Side, target: Box, neighbour: Box | null): number {
+  if (side === "before") return neighbour ? (neighbour.right + target.left) / 2 : target.left;
+  return neighbour ? (target.right + neighbour.left) / 2 : target.right;
+}

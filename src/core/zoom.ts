@@ -67,3 +67,19 @@ export function distance(a: Point, b: Point): number {
 export function midpoint(a: Point, b: Point): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
+
+/** A pinch as it began: the fingers' distance and midpoint (on screen), and the scale and pan then. */
+export interface PinchStart { dist: number; scale: number; mid: Point; t: Point }
+
+/**
+ * Scale and pan while two fingers pinch, now at `a` and `b`. The picture zooms about where the pinch began
+ * (`midFromCentre`: that midpoint from the view's centre) and moves with the fingers; back at the smallest
+ * scale it is centred again.
+ */
+export function pinchTo(start: PinchStart, a: Point, b: Point, midFromCentre: Point): { scale: number; t: Point } {
+  const scale = clamp(start.scale * (distance(a, b) / start.dist), MIN_SCALE, MAX_SCALE);
+  if (scale === MIN_SCALE) return { scale, t: { x: 0, y: 0 } };
+  const t = zoomAt(start.t, start.scale, scale, midFromCentre);
+  const now = midpoint(a, b);
+  return { scale, t: { x: t.x + (now.x - start.mid.x), y: t.y + (now.y - start.mid.y) } };
+}

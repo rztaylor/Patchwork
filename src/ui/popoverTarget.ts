@@ -5,9 +5,13 @@
 // target, so adding a setting is one line in a field list (plus the target's own storage, if new).
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
-import { NOTE_KEYS, noteGalleryOverrides, type NoteGalleryKey, type NoteGalleryOverrides } from "../core/noteSettings";
+import {
+  applyNoteGalleryChange, CLEAR_NOTE_GALLERY, noteGalleryOverrides, withNoteGalleryChange,
+  type NoteGalleryChange, type NoteGalleryKey, type NoteGalleryOverrides,
+} from "../core/noteSettings";
 import type { ChoiceKey, CollageOverrides, OverrideKey } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
+import { scaledAspect } from "../core/templates";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
 import { COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES, type Choice } from "./choiceField";
 import { refFromCollage } from "./editBridge";
@@ -121,7 +125,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
       else g.style.setProperty(cssVar, `${v}px`);
     } else if (key === "height") {
       const base = Number(g.dataset.baseAspect);
-      if (base > 0) g.style.aspectRatio = String(base / (v ?? settings().collageHeight));
+      if (base > 0) g.style.aspectRatio = String(scaledAspect(base, v ?? settings().collageHeight));
     }
   };
   return {
@@ -152,18 +156,10 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
  * metadata cache catches up with a write only later.
  */
 export function noteTarget(app: App, file: TFile): PopoverTarget<NoteGalleryKey> {
-  const own: NoteGalleryOverrides = noteGalleryOverrides(app.metadataCache.getFileCache(file)?.frontmatter);
-  const save = (change: [NoteGalleryKey, FieldValue | null][]) => {
-    for (const [k, v] of change) {
-      if (v === null) delete own[k];
-      else (own as Record<string, unknown>)[k] = v;
-    }
-    void app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-      for (const [k, v] of change) {
-        if (v === null) delete fm[NOTE_KEYS[k]];
-        else fm[NOTE_KEYS[k]] = v;
-      }
-    });
+  let own: NoteGalleryOverrides = noteGalleryOverrides(app.metadataCache.getFileCache(file)?.frontmatter);
+  const save = (change: NoteGalleryChange) => {
+    own = withNoteGalleryChange(own, change);
+    void app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => applyNoteGalleryChange(fm, change));
   };
   return {
     title: "Galleries in this note",
@@ -173,7 +169,7 @@ export function noteTarget(app: App, file: TFile): PopoverTarget<NoteGalleryKey>
     own: (key) => own[key],
     hasOwn: () => Object.keys(own).length > 0,
     write: (key, value) => save([[key, value]]),
-    clear: () => save(NOTE_FIELDS.map((f) => [f.key, null])),
+    clear: () => save(CLEAR_NOTE_GALLERY),
     reload() { /* the copy above is already current */ },
   };
 }

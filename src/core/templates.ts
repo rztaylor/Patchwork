@@ -305,8 +305,24 @@ export function resolveTemplate(
  */
 export function collageAspect(r: Resolved, heightMultiplier = 1): number | null {
   if (!r.template) return null;
-  const base = r.aspect ?? parseAspect(r.template.aspect)!;
+  return scaledAspect(r.aspect ?? parseAspect(r.template.aspect)!, heightMultiplier);
+}
+
+/**
+ * A collage's shape (width / height) at a height setting, from its shape before it: the page, the gear
+ * popover's preview and the editor's preview all scale it this way. A height of 0 or less keeps the shape.
+ */
+export function scaledAspect(base: number, heightMultiplier: number): number {
   return base / (heightMultiplier > 0 ? heightMultiplier : 1);
+}
+
+/**
+ * The layout the editor's layout strip marks as chosen: null for Auto (no template id), the id when it is
+ * one of the layouts offered for this many pictures, and "" (none marked) when it is not.
+ */
+export function layoutChoice(templateId: string | null, offered: readonly { id: string }[]): string | null {
+  if (templateId === null) return null;
+  return offered.some((t) => t.id === templateId) ? templateId : "";
 }
 
 /** Shape (width / height) assumed for a picture that has not loaded yet, so a collage can be laid out before it has. */

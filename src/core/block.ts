@@ -111,3 +111,11 @@ export function followBlock(before: string, pos: number, after: string, mapped: 
   const best = starts.reduce((a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a));
   return lines.slice(0, best).reduce((n, l) => n + l.length + 1, 0);
 }
+
+/**
+ * Whether Live Preview shows a gallery's source instead of the gallery: a cursor or selection inside it,
+ * or right at either end (the line break before or after it).
+ */
+export function showsSource(ranges: readonly { from: number; to: number }[], from: number, to: number): boolean {
+  return ranges.some((r) => r.from <= to + 1 && r.to >= from - 1);
+}

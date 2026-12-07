@@ -2,7 +2,7 @@
 // drag-and-drop so the same code works with a mouse, a finger or a pen, and never starts the
 // browser's own image drag. Items are dragged onto drop targets anywhere inside `scope`, or, with
 // `between`, into the gap before or after a target, shown by a marker in that gap.
-import type { Side } from "../core/arrange";
+import { dropSide, markerX, sameRow, type Side } from "../core/arrange";
 export type { Side };
 
 export interface DragOptions {
@@ -65,24 +65,18 @@ export function enableDrag(o: DragOptions): () => void {
     return null;
   };
 
-  const sideOf = (target: HTMLElement, x: number): Side => {
-    const r = target.getBoundingClientRect();
-    return x < r.left + r.width / 2 ? "before" : "after";
-  };
-
   /** A neighbour target in the same row, on the given side, if there is one. */
   const neighbour = (target: HTMLElement, s: Side): DOMRect | null => {
     const sib = s === "before" ? target.previousElementSibling : target.nextElementSibling;
     if (!sib?.instanceOf(HTMLElement) || !sib.matches(o.dropSelector)) return null;
-    const a = target.getBoundingClientRect(), b = sib.getBoundingClientRect();
-    return Math.abs(a.top - b.top) < a.height / 2 ? b : null;
+    const b = sib.getBoundingClientRect();
+    return sameRow(target.getBoundingClientRect(), b) ? b : null;
   };
 
   /** Show the marker in the middle of the gap on `s` side of target. */
   const showMarker = (target: HTMLElement, s: Side) => {
     const r = target.getBoundingClientRect();
-    const n = neighbour(target, s);
-    const x = s === "before" ? (n ? (n.right + r.left) / 2 : r.left) : (n ? (r.right + n.left) / 2 : r.right);
+    const x = markerX(s, r, neighbour(target, s));
     if (!marker) {
       marker = target.ownerDocument.createElement("div");
       marker.className = "patchwork-drop-marker";
@@ -98,7 +92,7 @@ export function enableDrag(o: DragOptions): () => void {
   const aim = (item: HTMLElement, target: HTMLElement | null, x: number) => {
     let s: Side | undefined;
     if (target && o.between) {
-      s = sideOf(target, x);
+      s = dropSide(x, target.getBoundingClientRect());
       if (target === item || (o.between.accepts && !o.between.accepts(item, target, s))) target = null;
     }
     if (target === over && s === side) return;

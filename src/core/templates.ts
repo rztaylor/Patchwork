@@ -44,7 +44,7 @@ export function validateTemplate(x: unknown): Validation {
   if (!cols) return bad("columns must be fr tracks such as '2fr 1fr'");
   if (!rows) return bad("rows must be fr tracks such as '1fr 1fr'");
   if (!Array.isArray(t.areas) || !t.areas.every((a) => typeof a === "string")) return bad("areas must be an array of strings");
-  const grid = (t.areas as string[]).map((r) => r.trim().split(/\s+/));
+  const grid = t.areas.map((r) => r.trim().split(/\s+/));
   if (grid.length !== rows.length) return bad("areas row count must match rows");
   if (!grid.every((r) => r.length === cols.length)) return bad("every areas row must have one entry per column");
   const seen = new Map<string, { c0: number; c1: number; r0: number; r1: number; n: number }>();
@@ -64,7 +64,7 @@ export function validateTemplate(x: unknown): Validation {
   }
   return {
     ok: true,
-    template: { id: t.id, count: t.count, name: t.name, aspect: t.aspect, columns: t.columns, rows: t.rows, areas: [...(t.areas as string[])] },
+    template: { id: t.id, count: t.count, name: t.name, aspect: t.aspect, columns: t.columns, rows: t.rows, areas: [...t.areas] },
   };
 }
 

@@ -18,7 +18,7 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
   parent.classList.add("pthwk-picker");
 
   const tile = (label: string, selected: boolean, onClick: () => void, thumb: HTMLElement, title?: string) => {
-    const b = document.createElement("button");
+    const b = createEl("button");
     b.type = "button";
     b.className = "pthwk-tile" + (selected ? " is-selected" : "");
     b.setAttribute("aria-pressed", String(selected));
@@ -32,7 +32,7 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
   // Auto is a tile the size of the others, drawn as a button (filled while on) rather than a layout.
   if (o.showAuto) {
     const on = o.selectedId === null;
-    const label = document.createElement("span");
+    const label = createSpan();
     label.textContent = on ? "✓ Auto" : "Auto";
     const auto = tile("Auto", on, () => o.onPick(null), label, "Auto: pick the best layout for the images");
     auto.classList.add("pthwk-auto");
@@ -40,14 +40,14 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
   }
 
   for (const t of templates) {
-    const thumb = document.createElement("div");
+    const thumb = createDiv();
     thumb.className = "pthwk-thumb";
     thumb.style.aspectRatio = t.aspect;
     thumb.style.gridTemplateColumns = t.columns;
     thumb.style.gridTemplateRows = t.rows;
     thumb.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
     for (let i = 0; i < t.count; i++) {
-      const cell = document.createElement("div");
+      const cell = createDiv();
       cell.className = "pthwk-thumb-cell";
       cell.style.gridArea = LETTERS[i];
       cell.textContent = String(i + 1);

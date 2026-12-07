@@ -2,6 +2,8 @@
 
 /* Auto-gallery rows (Live Preview) */
 .pthwk-gallery { position: relative; width: 100%; margin: 0; padding: var(--pthwk-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
+/* Hidden for the moment before the first layout, so the pictures do not flash at their own size. */
+.pthwk-gallery.pthwk-laying-out { visibility: hidden; }
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
 .pthwk-row { display: flex; gap: var(--pthwk-gap, 8px); flex: 0 0 auto; }
 /* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */

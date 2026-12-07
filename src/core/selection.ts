@@ -63,7 +63,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (line.header !== i) return;
     const mine = (j: number) => lines[j].header === i;
     const taken = lines.some((l, j) => mine(j) && l.embeds.length && kept[j] !== l.raw);
-    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && kept[j]!.replace(/^\s*>/, "").trim());
+    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && kept[j].replace(/^\s*>/, "").trim());
     if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
   });
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");

@@ -119,7 +119,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--pthwk-under-h))` : `${total}px`;
     wrap.replaceChildren(
       ...rows.map((r, ri) => {
-        const rowEl = document.createElement("div");
+        const rowEl = createDiv();
         rowEl.className = "pthwk-row";
         rowEl.style.height = bands[ri] ? `calc(${r.height}px + var(--pthwk-under-h))` : `${r.height}px`;
         rowEl.style.setProperty("--pthwk-band", bands[ri] ? "var(--pthwk-under-h)" : "0px");
@@ -147,7 +147,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
       }),
       ...(o.keep ?? []),
     );
-    if (o.hideUntilLaidOut) wrap.style.visibility = "";
+    if (o.hideUntilLaidOut) wrap.removeClass("pthwk-laying-out");
     o.onLayout?.(total + nBands * UNDER_BAND_ESTIMATE, width);
     return true;
   };
@@ -158,10 +158,10 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const width = Math.floor(wrap.clientWidth);
     if (width > 0) layout(width);
   };
-  const relayout = () => { if (!raf && !disposed) raf = requestAnimationFrame(run); };
+  const relayout = () => { if (!raf && !disposed) raf = window.requestAnimationFrame(run); };
 
   if (o.hideUntilLaidOut) {
-    wrap.style.visibility = "hidden";
+    wrap.addClass("pthwk-laying-out");
     wrap.style.height = `${s.rowHeight}px`;
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
@@ -173,6 +173,6 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   return {
     relayout,
-    dispose: () => { disposed = true; ro.disconnect(); if (raf) cancelAnimationFrame(raf); },
+    dispose: () => { disposed = true; ro.disconnect(); if (raf) window.cancelAnimationFrame(raf); },
   };
 }

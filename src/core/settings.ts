@@ -145,7 +145,7 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T
 export function sanitizeSettings(raw: unknown): PatchworkSettings {
   const src = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const out: PatchworkSettings = { ...DEFAULT_SETTINGS };
-  for (const key of BOOLEANS) if (typeof src[key] === "boolean") out[key] = src[key] as boolean;
+  for (const key of BOOLEANS) if (typeof src[key] === "boolean") out[key] = src[key];
   for (const key of Object.keys(SETTING_RANGES) as NumericKey[]) {
     const v = src[key];
     if (typeof v !== "number" || !Number.isFinite(v)) continue;

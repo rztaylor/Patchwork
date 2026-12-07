@@ -47,7 +47,7 @@ export function enableDrag(o: DragOptions): () => void {
     over?.classList.remove("is-drop-target");
     over = null;
     side = undefined;
-    if (marker) marker.style.display = "none";
+    marker?.hide();
   };
 
   const valid = (hit: HTMLElement | null, item: HTMLElement): hit is HTMLElement => !!hit && hit !== item && o.scope.contains(hit);
@@ -72,7 +72,7 @@ export function enableDrag(o: DragOptions): () => void {
   /** A neighbour target in the same row, on the given side, if there is one. */
   const neighbour = (target: HTMLElement, s: Side): DOMRect | null => {
     const sib = s === "before" ? target.previousElementSibling : target.nextElementSibling;
-    if (!(sib instanceof HTMLElement) || !sib.matches(o.dropSelector)) return null;
+    if (!sib?.instanceOf(HTMLElement) || !sib.matches(o.dropSelector)) return null;
     const a = target.getBoundingClientRect(), b = sib.getBoundingClientRect();
     return Math.abs(a.top - b.top) < a.height / 2 ? b : null;
   };
@@ -87,7 +87,7 @@ export function enableDrag(o: DragOptions): () => void {
       marker.className = "pthwk-drop-marker";
       target.ownerDocument.body.appendChild(marker);
     }
-    marker.style.display = "";
+    marker.show();
     marker.style.left = `${x}px`;
     marker.style.top = `${r.top}px`;
     marker.style.height = `${r.height}px`;

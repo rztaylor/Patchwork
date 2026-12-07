@@ -155,7 +155,7 @@ export class EditPanel {
     this.ro?.disconnect();
     this.overlay.remove();
     if (this.scope) this.app.keymap.popScope(this.scope);
-    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.raf) window.cancelAnimationFrame(this.raf);
     this.source.dispose();
     if (this.draft?.stillShown()) this.draft.focusNote();
     this.onClosed();
@@ -174,7 +174,7 @@ export class EditPanel {
 
   /** Redraw on the next frame (once, however many images report in). */
   private scheduleRender(): void {
-    if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
+    if (!this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.render(); });
   }
 
   /** Called for every editor update. */
@@ -313,7 +313,7 @@ export class EditPanel {
     const files = Array.from(e.dataTransfer?.files ?? []);
     if (!files.length) return;
     e.preventDefault();
-    const slot = (e.target as HTMLElement).closest?.("[data-slot]") as HTMLElement | null;
+    const slot = (e.target as HTMLElement).closest?.<HTMLElement>("[data-slot]") ?? null;
     void this.addNewFiles(files, slot ? Number(slot.dataset.slot) : null);
   }
 
@@ -685,11 +685,11 @@ export class EditPanel {
     if (!inside) return;
     let selector: string | null = null;
     // A moved image stays focused: Alt+arrow changes which slot is selected.
-    if (was!.dataset.slot !== undefined) selector = `[data-slot="${this.selected ?? was!.dataset.slot}"]`;
+    if (was.dataset.slot !== undefined) selector = `[data-slot="${this.selected ?? was.dataset.slot}"]`;
     // A tray image's name changes once it is used ("… (already used)"): find it by its place.
-    else if (was!.dataset.tile !== undefined) selector = `[data-tile="${this.trayFocus}"]`;
-    else if (was!.getAttribute("aria-label")) selector = `[aria-label="${CSS.escape(was!.getAttribute("aria-label")!)}"]`;
-    else if (was!.classList.length) selector = `.${CSS.escape(was!.classList[0])}`;
+    else if (was.dataset.tile !== undefined) selector = `[data-tile="${this.trayFocus}"]`;
+    else if (was.getAttribute("aria-label")) selector = `[aria-label="${CSS.escape(was.getAttribute("aria-label")!)}"]`;
+    else if (was.classList.length) selector = `.${CSS.escape(was.classList[0])}`;
     const next = selector ? this.body.querySelector<HTMLElement>(selector) : null;
     (next ?? this.el).focus({ preventScroll: true });
   }
@@ -729,7 +729,6 @@ export class EditPanel {
 
   /** Vault images you can click to add (or to replace the selected image), or drag onto a slot. */
   private buildTray(parent: HTMLElement, b: Block, addInput: HTMLInputElement): void {
-    const doc = this.el.ownerDocument;
     parent.createEl("h4", { text: "Images" });
     const tools = parent.createDiv({ cls: "pthwk-tray-tools" });
     const device = tools.createEl("button", { text: "Add from your device…" });

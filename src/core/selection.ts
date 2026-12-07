@@ -2,7 +2,7 @@
 // without losing anything else. No DOM, no Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isCollageHeader, parseCalloutType } from "./header.ts";
-import { fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
+import { FENCE_LINE, fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -126,8 +126,9 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
     return line === start && ch === 0 ? pos : endOf(end);
   }
 
-  // A table is a delimiter row under a header, then every following line with a pipe.
-  const piped = (i: number) => (lines[i] ?? "").includes("|");
+  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
+  // (whose label may hold a pipe: it starts a code block, not another row).
+  const piped = (i: number) => (lines[i] ?? "").includes("|") && !FENCE_LINE.test(lines[i]);
   for (let i = body + 1; i < lines.length; i++) {
     if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;

@@ -136,3 +136,15 @@ test("a cursor just before or just after an image link stays", () => {
   assert.equal(moved("![[a.jpg]]^ after"), "![[a.jpg]]^ after");
   assert.equal(moved("before ^![[a.jpg]] after"), "before ^![[a.jpg]] after");
 });
+
+test("a code fence right under a table ends the table, even with a pipe in its label (PAT-124)", () => {
+  const table = ["| a | b |", "| --- | --- |"];
+  // Never closed: a cursor at the start of the fence stays before it, not at its end inside the code.
+  assert.deepEqual(safeInsertPosition([...table, "```js|x", "code"], { line: 2, ch: 0 }), { line: 2, ch: 0 });
+  // Closed further down: the same, and a cursor inside the code goes after the block.
+  const closed = [...table, "```js|x", "code", "```", "After."];
+  assert.deepEqual(safeInsertPosition(closed, { line: 2, ch: 0 }), { line: 2, ch: 0 });
+  assert.deepEqual(safeInsertPosition(closed, { line: 3, ch: 2 }), { line: 4, ch: 3 });
+  // The table itself still ends at its last row.
+  assert.deepEqual(safeInsertPosition([...table, "| 1 | 2 |", "~~~|", "x", "~~~"], { line: 2, ch: 3 }), { line: 2, ch: 9 });
+});

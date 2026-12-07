@@ -68,7 +68,7 @@
   {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\");",
+    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !FENCE_LINE.test(lines[i]);",
     "reason": "an empty line gives an empty string either way"
   },
   {

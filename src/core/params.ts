@@ -251,6 +251,9 @@ export function parseCalloutType(type: string): { templateId: string | null } | 
 }
 
 /** True if the note's frontmatter turns the plugin off for this note (`patchwork: false`). */
+/** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
+export const NOTE_OFF_CLASS = "pthwk-off";
+
 export function isDisabledByFrontmatter(lines: string[]): boolean {
   if (lines.length === 0 || lines[0].trim() !== "---") return false;
   for (let i = 1; i < lines.length; i++) {

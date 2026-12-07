@@ -22,7 +22,7 @@ import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
 import { alignEditAt, type Align } from "./core/float";
-import { NOTE_OFF_CLASS, noteSwitchAttributes } from "./livePreview/noteSwitch";
+import { NOTE_OFF_CLASS, noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -146,6 +146,30 @@ export default class PatchworkPlugin extends Plugin {
     // A note with patchwork: false is marked, so features drawn by CSS alone (the height limit) skip it.
     this.registerMarkdownPostProcessor((el, ctx) => { el.toggleClass(NOTE_OFF_CLASS, disabledFor(ctx.frontmatter)); });
     this.registerEditorExtension(noteSwitchAttributes);
+    // Live Preview keeps a collage's callout while its text is unchanged: when the note is turned off or
+    // on, put its collages back as plain callouts or draw them again.
+    this.registerEditorExtension(noteSwitchWatcher((view) => redrawCollagesIn(view.dom, this.templates, () => this.settings)));
+    // Reading view re-renders only the sections whose text changed, so a collage's section keeps how it
+    // was drawn. When a note is turned off or on, render its open Reading views again.
+    const offNotes = new Set<string>();
+    this.app.workspace.onLayoutReady(() => {
+      for (const f of this.app.vault.getMarkdownFiles()) {
+        if (disabledFor(this.app.metadataCache.getFileCache(f)?.frontmatter)) offNotes.add(f.path);
+      }
+    });
+    this.registerEvent(this.app.vault.on("rename", (f, oldPath) => {
+      if (offNotes.delete(oldPath)) offNotes.add(f.path);
+    }));
+    this.registerEvent(this.app.metadataCache.on("changed", (file, _data, cache) => {
+      const off = disabledFor(cache.frontmatter);
+      const before = offNotes.has(file.path);
+      if (off) offNotes.add(file.path); else offNotes.delete(file.path);
+      if (off === before) return;
+      this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => {
+        const view = leaf.view as MarkdownView;
+        if (view.file?.path === file.path) view.previewMode?.rerender(true);
+      });
+    }));
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (disabledFor(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {

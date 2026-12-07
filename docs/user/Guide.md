@@ -261,7 +261,7 @@ Printing and **Export to PDF** never cut a picture in half at a page edge.
 
 ## Turning Patchwork off in one note
 
-Add `patchwork: false` to a note's properties, run **Turn Patchwork on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them.
+Add `patchwork: false` to a note's properties, run **Turn Patchwork on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them: galleries as stacked pictures, and collages as ordinary callouts with their box, icon and "Collage" title. The change shows at once in Live Preview and Reading view, both ways, without reopening the note.
 
 ## Settings
 

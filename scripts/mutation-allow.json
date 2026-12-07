@@ -78,6 +78,60 @@
     "reason": "an empty line gives an empty string either way"
   },
   {
+    "file": "selection.ts",
+    "op": "> → >=",
+    "text": "while (start > 0 && /^\\s*>/.test(lines[start - 1])) start--;",
+    "reason": "at line 0 the extra test reads lines[-1], undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "< → <=",
+    "text": "while (end < lines.length - 1 && /^\\s*>/.test(lines[end + 1])) end++;",
+    "reason": "at the last line the extra test reads past the end, undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "- 1 → + 1",
+    "text": "while (end < lines.length - 1 && /^\\s*>/.test(lines[end + 1])) end++;",
+    "reason": "at the last line the extra test reads past the end, undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "> → >=",
+    "text": "if (close > 0 && line <= close) return endOf(close);",
+    "reason": "frontmatterClose returns -1 or a line of 1 or more (line 0 is the opening ---), never 0"
+  },
+  {
+    "file": "selection.ts",
+    "op": "< → <=",
+    "text": "for (let i = body; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, undefined, which is no fence line, so it changes nothing"
+  },
+  {
+    "file": "selection.ts",
+    "op": "< → <=",
+    "text": "const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));",
+    "reason": "both changes only add a cursor at the very end of the closing fence line, which then returns endOf(i): the same position; unchanged, nothing later moves it, as that line has no quote mark, pipe or image link"
+  },
+  {
+    "file": "selection.ts",
+    "op": "> → >=",
+    "text": "while (start > 0 && quoted(start - 1)) start--;",
+    "reason": "at line 0 the extra test is quoted(-1), which reads an empty string and is false, so the loop stops there either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "< → <=",
+    "text": "for (let i = body + 1; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, undefined, which has no pipe, so it is skipped"
+  },
+  {
+    "file": "selection.ts",
+    "op": "+ 1 → - 1",
+    "text": "for (let i = body + 1; i < lines.length; i++) {",
+    "reason": "the two extra steps (i = body - 1 and i = body) need a pipe on line i - 1 or i, but those are line -1 (undefined) or the frontmatter's closing ---, which has no pipe"
+  },
+  {
     "file": "params.ts",
     "op": "true → false",
     "text": "center?: true;",

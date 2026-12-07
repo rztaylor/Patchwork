@@ -1,7 +1,7 @@
 import { findEmbedSpans } from "../src/core/params.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDisabledByFrontmatter, groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
+import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
 
 test("parseParams: caption, focus, solo", () => {
   const p = parseParams(["Harbour at dawn", "pw:focus=30,20", "pw:solo"]);
@@ -156,14 +156,6 @@ test("parseCalloutType", () => {
   assert.equal(parseCalloutType("collages"), null);
 });
 
-test("isDisabledByFrontmatter", () => {
-  assert.equal(isDisabledByFrontmatter(["---", "patchwork: false", "---", "text"]), true);
-  assert.equal(isDisabledByFrontmatter(["---", "title: x", "Patchwork:  False ", "---"]), true);
-  assert.equal(isDisabledByFrontmatter(["---", "patchwork: true", "---"]), false);
-  assert.equal(isDisabledByFrontmatter(["---", "title: x", "---", "patchwork: false"]), false); // after the block
-  assert.equal(isDisabledByFrontmatter(["patchwork: false"]), false); // no frontmatter
-  assert.equal(isDisabledByFrontmatter([]), false);
-});
 
 test("groupRuns: runs of two or more, solo splits and is excluded", () => {
   assert.deepEqual(groupRuns([false, false, false]), [[0, 2]]);

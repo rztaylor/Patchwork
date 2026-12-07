@@ -1,5 +1,5 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
-import { editorBodyStart, frontmatterLines } from "./frontmatter.ts";
+import { editorBodyStart } from "./frontmatter.ts";
 
 export interface EmbedParams {
   caption?: string;
@@ -242,13 +242,8 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
 /** Parse a callout type such as "collage" or "collage-3b" (kept here for callers that already import params). */
 export { parseCalloutType } from "./header.ts";
 
-/** True if the note's frontmatter turns the plugin off for this note (`patchwork: false`). */
 /** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
 export const NOTE_OFF_CLASS = "patchwork-off";
-
-export function isDisabledByFrontmatter(lines: string[]): boolean {
-  return frontmatterLines(lines).some((l) => /^patchwork\s*:\s*(false|no|off)\s*$/i.test(l));
-}
 
 /**
  * Group consecutive non-solo items into runs of two or more. A solo item is never in a run and

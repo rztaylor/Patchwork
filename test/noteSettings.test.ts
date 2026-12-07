@@ -56,3 +56,24 @@ test("a note's row height is read, clamped to 120 to 480 in steps of 20, and ign
   assert.deepEqual(noteGalleryOverrides({ "patchwork-row-height": "tall" }), {});
   assert.deepEqual(noteGalleryOverridesFromLines(["---", "patchwork-row-height: 180", "---"]), { rowHeight: 180 });
 });
+
+test("noteGalleryOverrides: choice values with stray spaces or capitals are read in lower case", () => {
+  assert.deepEqual(
+    noteGalleryOverrides({ "patchwork-frame": " Thick ", "patchwork-frame-color": "WHITE", "patchwork-captions": " Under" }),
+    { frame: "thick", frameColor: "white", galleryCaptions: "under" },
+  );
+});
+
+test("noteGalleryOverrides: a number with spaces around it is read; spaces alone are not 0", () => {
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-gap": " 4 " }), { gap: 4 });
+  assert.deepEqual(noteGalleryOverrides({ "patchwork-gap": "   ", "patchwork-radius": " " }), {});
+});
+
+test("noteGalleryOverridesFromLines: spaces around the colon and value, quotes and capitals in the value", () => {
+  const lines = ["---", "patchwork-gap :  4  ", "patchwork-frame:Hairline", "patchwork-frame-color: \" Black \"", "patchwork-captions: Overlay # where", "---"];
+  assert.deepEqual(noteGalleryOverridesFromLines(lines), { gap: 4, frame: "hairline", frameColor: "black", galleryCaptions: "overlay" });
+});
+
+test("noteGalleryOverridesFromLines: lines that are not `key: value`, such as list items, are skipped", () => {
+  assert.deepEqual(noteGalleryOverridesFromLines(["---", "tags:", "  - trip", "patchwork-gap: 2", "---"]), { gap: 2 });
+});

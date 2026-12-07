@@ -1,7 +1,8 @@
 // Pure: work out which collage or gallery a line of the note belongs to. No DOM, no Obsidian imports.
 import { locateQuoteBlock } from "./edit.ts";
 import { parseCollageHeader } from "./header.ts";
-import { findImageRuns } from "./params.ts";
+import { headerOverrides, type CollageOverrides } from "./overrides.ts";
+import { findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
 
 export interface BlockLines {
   kind: "collage" | "gallery";
@@ -30,6 +31,55 @@ export function readBlockLines(lines: string[], lineIndex: number, sameLine = fa
   return run ? { kind: "gallery", startLine: run.startLine, endLine: run.endLine, templateId: null } : null;
 }
 
+/** What the editor dialog and the settings popover work from: a block's kind and text, and what its text says. */
+export interface BlockInfo {
+  kind: "collage" | "gallery";
+  text: string;
+  /** Collage template id, or null for auto (always null for a gallery). */
+  templateId: string | null;
+  spans: EmbedSpan[];
+  /** A collage's own setting overrides, from its header (always empty for a gallery). */
+  overrides: CollageOverrides;
+}
+
+/** A block's details from its text: a collage's header is its first line. */
+export function describeBlock(kind: BlockInfo["kind"], text: string): BlockInfo {
+  const header = kind === "collage" ? text.split("\n")[0] : "";
+  return {
+    kind,
+    text,
+    templateId: parseCollageHeader(header)?.templateId ?? null,
+    spans: findEmbedSpans(text),
+    overrides: headerOverrides(header),
+  };
+}
+
+/** The block containing `lineIndex`, with its lines and details; null if the line is in none. */
+export function blockAt(lines: string[], lineIndex: number, sameLine = false): (BlockInfo & BlockLines) | null {
+  const r = readBlockLines(lines, lineIndex, sameLine);
+  if (!r) return null;
+  return { ...describeBlock(r.kind, lines.slice(r.startLine, r.endLine + 1).join("\n")), startLine: r.startLine, endLine: r.endLine };
+}
+
+/**
+ * Where the block at `pos` is after any change to the note, for every view that keeps a block open (the
+ * editor dialog and the settings popover). `mapPos` is the editor's own mapping of positions through the
+ * change. It is kept on the side before an insert at `pos` (assoc -1), so a block rewritten whole still
+ * starts where it did, and followBlock then checks the result.
+ */
+export function followChange(before: string, pos: number, after: string, mapPos: (pos: number, assoc: -1 | 1) => number, sameLine: boolean): number {
+  return followBlock(before, pos, after, mapPos(pos, -1), sameLine);
+}
+
+/**
+ * Where a block starts once its text from `from` was replaced with `replacement`. The text added in front of
+ * a block is only blank lines (the padding Convert adds), which a block never starts with. Set after the
+ * dialog's own edits, because followBlock cannot tell a rewritten block from an untouched copy elsewhere.
+ */
+export function startAfterReplace(from: number, replacement: string): number {
+  return from + replacement.length - replacement.replace(/^\n+/, "").length;
+}
+
 /**
  * Where the block that was at `pos` in `before` is in `after`. `mapped` is the editor's own mapping of
  * `pos`, which can land on another block when a change arrives as a text diff (the file was edited
@@ -37,7 +87,7 @@ export function readBlockLines(lines: string[], lineIndex: number, sameLine = fa
  * own images changed there is no such match and `mapped` stands.
  */
 export function followBlock(before: string, pos: number, after: string, mapped: number, sameLine = false): number {
-  const blockAt = (lines: string[], line: number) => {
+  const ownBlockAt = (lines: string[], line: number) => {
     const r = readBlockLines(lines, line, sameLine);
     if (!r) return null;
     const own = lines.slice(r.startLine, r.endLine + 1);
@@ -45,14 +95,14 @@ export function followBlock(before: string, pos: number, after: string, mapped: 
     return { start: r.startLine, whole: own.join("\n"), body: (r.kind === "collage" ? own.slice(1) : own).join("\n") };
   };
   const lineOf = (text: string, at: number) => text.slice(0, at).split("\n").length - 1;
-  const was = blockAt(before.split("\n"), lineOf(before, pos));
+  const was = ownBlockAt(before.split("\n"), lineOf(before, pos));
   if (!was || !was.body) return mapped;
   const lines = after.split("\n");
   const near = lineOf(after, mapped);
-  if (blockAt(lines, near)?.body === was.body) return mapped;
+  if (ownBlockAt(lines, near)?.body === was.body) return mapped;
   const found = new Map<number, string>();
   for (let i = 0; i < lines.length; i++) {
-    const b = blockAt(lines, i);
+    const b = ownBlockAt(lines, i);
     if (b?.body === was.body) found.set(b.start, b.whole);
   }
   const exact = [...found].filter(([, whole]) => whole === was.whole);

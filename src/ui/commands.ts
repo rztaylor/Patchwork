@@ -2,7 +2,7 @@
 // a keyboard user's cursor can reach a block's lines: most commands act on the picture, gallery or
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
-import { readBlockLines } from "../core/block";
+import { blockAt } from "../core/block";
 import { alignEditAt, type Align } from "../core/float";
 import { spanIndexAt } from "../core/keyboard";
 import { findEmbedSpans } from "../core/params";
@@ -24,9 +24,9 @@ interface CursorBlock {
 function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, view: unknown): CursorBlock | null {
   if (!(view instanceof MarkdownView) || !view.file || !plugin.noteEnabled(view.file)) return null;
   const lines = editor.getValue().split("\n");
-  const r = readBlockLines(lines, editor.getCursor().line, plugin.settings.sameLine);
-  if (!r || (r.kind === "gallery" && !plugin.settings.enabled)) return null;
-  return { view, kind: r.kind, from: editor.posToOffset({ line: r.startLine, ch: 0 }), text: lines.slice(r.startLine, r.endLine + 1).join("\n") };
+  const b = blockAt(lines, editor.getCursor().line, plugin.settings.sameLine);
+  if (!b || (b.kind === "gallery" && !plugin.settings.enabled)) return null;
+  return { view, kind: b.kind, from: editor.posToOffset({ line: b.startLine, ch: 0 }), text: b.text };
 }
 
 /** Open the block's pictures in the lightbox, starting at the one at (or before) the cursor. */

@@ -346,5 +346,11 @@
     "op": "< → <=",
     "text": "if (ax >= 60 && ax >= 1.5 * ay) return dx < 0 ? \"next\" : \"prev\";",
     "reason": "dx is never 0 here, since this branch needs |dx| of at least 60"
+  },
+  {
+    "file": "block.ts",
+    "op": "?? → ||",
+    "text": "templateId: parseCollageHeader(header)?.templateId ?? null,",
+    "reason": "a parsed header's template id is never an empty string: it is a non-empty id or null"
   }
 ]

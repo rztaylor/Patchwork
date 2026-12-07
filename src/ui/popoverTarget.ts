@@ -5,13 +5,13 @@
 // target, so adding a setting is one line in a field list (plus the target's own storage, if new).
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
-import { followBlock } from "../core/block";
 import { NOTE_KEYS, noteGalleryOverrides, type NoteGalleryKey, type NoteGalleryOverrides } from "../core/noteSettings";
 import type { ChoiceKey, CollageOverrides, OverrideKey } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
 import { COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES, type Choice } from "./choiceField";
 import { refFromCollage } from "./editBridge";
+import { followUpdate } from "./panelSource";
 
 export type FieldValue = number | string;
 
@@ -142,8 +142,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
     preview,
     reload() { own = readOverrides(view, pos); },
     follow(u) {
-      if (u.view !== view || !u.docChanged) return;
-      pos = followBlock(u.startState.doc.toString(), pos, u.state.doc.toString(), u.changes.mapPos(pos, 1));
+      if (u.view === view) pos = followUpdate(u, pos, settings().sameLine);
     },
   };
 }

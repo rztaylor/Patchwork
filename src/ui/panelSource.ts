@@ -3,23 +3,16 @@
 import { App, MarkdownView, Notice, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { followBlock, readBlockLines } from "../core/block";
+import { blockAt, followChange, startAfterReplace, type BlockInfo } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { nameForNewImage } from "../core/files";
-import { headerOverrides, type CollageOverrides } from "../core/overrides";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
+import type { EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
-export interface Block {
-  kind: "collage" | "gallery";
-  text: string;
-  templateId: string | null;
-  spans: EmbedSpan[];
-  /** This collage's own setting overrides, from its header. */
-  overrides: CollageOverrides;
-}
+/** The block the dialog edits, as core reads it. */
+export type Block = BlockInfo;
 
 export interface PanelSource {
   /** The note element the dialog covers, or null to cover the whole window. */
@@ -44,6 +37,15 @@ export interface PanelSource {
   /** Whether the note this belongs to is still the one on screen. */
   stillShown(): boolean;
   dispose(): void;
+}
+
+/**
+ * Where a block open at `pos` is after an editor update: the one rule the editor dialog and the settings
+ * popover follow their block by.
+ */
+export function followUpdate(u: ViewUpdate, pos: number, sameLine: boolean): number {
+  if (!u.docChanged) return pos;
+  return followChange(u.startState.doc.toString(), pos, u.state.doc.toString(), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
 }
 
 export function fileLink(app: App, file: TFile, sourcePath: string): string {
@@ -81,19 +83,16 @@ export class NoteSource implements PanelSource {
 
   /** Keep our position pinned to the block as text above it changes. */
   onUpdate(u: ViewUpdate): void {
-    this.pos = followBlock(u.startState.doc.toString(), this.pos, u.state.doc.toString(), u.changes.mapPos(this.pos, -1), this.getSettings().sameLine);
+    this.pos = followUpdate(u, this.pos, this.getSettings().sameLine);
   }
 
   private locate(state: EditorState = this.view.state): (Block & { from: number; to: number }) | null {
     const doc = state.doc;
     const line = doc.lineAt(Math.min(this.pos, doc.length));
-    const lines = doc.toString().split("\n");
-    const r = readBlockLines(lines, line.number - 1, this.getSettings().sameLine);
-    if (!r) return null;
-    const from = doc.line(r.startLine + 1).from;
-    const to = doc.line(r.endLine + 1).to;
-    const text = doc.sliceString(from, to);
-    return { kind: r.kind, from, to, text, templateId: r.templateId, spans: findEmbedSpans(text), overrides: r.kind === "collage" ? headerOverrides(text.split("\n")[0]) : {} };
+    const b = blockAt(doc.toString().split("\n"), line.number - 1, this.getSettings().sameLine);
+    if (!b) return null;
+    const { startLine, endLine, ...block } = b;
+    return { ...block, from: doc.line(startLine + 1).from, to: doc.line(endLine + 1).to };
   }
 
   read(): Block | null { return this.locate(); }
@@ -106,6 +105,8 @@ export class NoteSource implements PanelSource {
     const next = fn(b.text);
     if (next === b.text) return;
     this.view.dispatch({ changes: { from: b.from, to: b.to, insert: next }, userEvent: "input.patchwork" });
+    // Our own edit: the block is the one just written, after any blank lines put in front of it.
+    this.pos = startAfterReplace(b.from, next);
   }
 
   /** Text of the line above / below the block, or undefined at the start / end of the note. */

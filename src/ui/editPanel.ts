@@ -299,8 +299,7 @@ export class EditPanel {
     const gallery = into === "gallery" ? collageToGallery(b.text) : null;
     if (into === "gallery" && !gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
     const { pre, post } = convertPadding(into, prev, next);
-    this.edit((t) => pre + (gallery ?? galleryToCollage(t)) + post);
-    note.pos += pre.length; // the block now starts after any blank line added above it
+    this.edit((t) => pre + (gallery ?? galleryToCollage(t)) + post); // the note then points past the blank line
     this.selected = null;
   }
 

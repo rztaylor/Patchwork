@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readBlockLines } from "../src/core/block.ts";
+import { blockAt, describeBlock, readBlockLines } from "../src/core/block.ts";
 
 const doc = [
   "# Title",            // 0
@@ -54,4 +54,32 @@ test("a collage on the note's first line is found from its header", () => {
 test("two pictures on one line are a gallery only with same-line galleries on", () => {
   assert.equal(readBlockLines(["![[a.jpg]] ![[b.jpg]]"], 0), null);
   assert.deepEqual(readBlockLines(["![[a.jpg]] ![[b.jpg]]"], 0, true), { kind: "gallery", startLine: 0, endLine: 0, templateId: null });
+});
+
+test("blockAt gives a collage's text, pictures, template and header settings", () => {
+  const lines = ["Intro", "", "> [!collage-2a|pw:gap=12]", "> ![[a.jpg|pw:caption=A]]", "> ![[b.jpg]]", "", "After"];
+  const b = blockAt(lines, 3);
+  assert.equal(b?.kind, "collage");
+  assert.equal(b?.text, lines.slice(2, 5).join("\n"));
+  assert.equal(b?.templateId, "2a");
+  assert.deepEqual(b?.overrides, { gap: 12 });
+  assert.deepEqual(b?.spans.map((s) => s.embed.target), ["a.jpg", "b.jpg"]);
+  assert.deepEqual([b?.startLine, b?.endLine], [2, 4]);
+  assert.equal(blockAt(lines, 0), null);
+});
+
+test("blockAt gives a gallery no template or settings, and honours same-line galleries", () => {
+  const b = blockAt(["![[a.jpg]]", "![[b.jpg]]"], 1);
+  assert.deepEqual({ ...b, spans: b?.spans.length }, { kind: "gallery", text: "![[a.jpg]]\n![[b.jpg]]", templateId: null, overrides: {}, spans: 2, startLine: 0, endLine: 1 });
+  assert.equal(blockAt(["![[a.jpg]] ![[b.jpg]]"], 0), null);
+  assert.equal(blockAt(["![[a.jpg]] ![[b.jpg]]"], 0, true)?.spans.length, 2);
+});
+
+test("describeBlock reads a draft the same way, including an empty one", () => {
+  assert.deepEqual(describeBlock("gallery", ""), { kind: "gallery", text: "", templateId: null, spans: [], overrides: {} });
+  const collage = "> [!collage|pw:radius=4]\n> ![[a.jpg]]";
+  const d = describeBlock("collage", collage);
+  assert.equal(d.templateId, null);
+  assert.deepEqual(d.overrides, { radius: 4 });
+  assert.deepEqual(blockAt(collage.split("\n"), 0), { ...d, startLine: 0, endLine: 1 });
 });

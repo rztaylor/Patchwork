@@ -203,7 +203,9 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
  * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
  * Embeds marked pw:solo or pw:float never join a run and split it. Frontmatter and fenced code are skipped.
  * If `stacked` is given, it receives the zero-based index of every image line that is not in a run
- * and directly follows another such line, so the editor can space plain stacked images.
+ * and directly follows another such line, in a paragraph where a run forms, so the editor can space
+ * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
+ * Reading view leaves it.
  */
 export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
@@ -223,7 +225,7 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
       else cur = { startLine: line, endLine: line, embeds: [...embeds!] };
     }
     close();
-    if (stacked && p.length >= 2) {
+    if (stacked && runs.length > first) {
       const inRun = (line: number) => runs.slice(first).some((r) => line >= r.startLine && line <= r.endLine);
       for (let k = 1; k < p.length; k++) {
         if (!inRun(p[k].line) && !inRun(p[k - 1].line)) stacked.push(p[k].line);

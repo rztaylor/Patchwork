@@ -65,12 +65,10 @@ test("Reading view forms the same galleries as Live Preview for the same lines",
     const plan = planParagraph(soloOf(kinds));
     const galleries = (plan ?? []).filter((p) => p.kind === "gallery").map((p) => [p.items[0], p.items[p.items.length - 1]]);
     assert.deepEqual(galleries, runs, kinds.join(","));
-    // Plain pictures get the same spacing in both views wherever a gallery forms. (A paragraph with
-    // no gallery is left as Obsidian draws it in Reading view, but spaced in Live Preview: PAT-123.)
-    if (plan) {
-      const spaced = plan.flatMap((p) => (p.kind === "plain" ? p.stacked : []));
-      assert.deepEqual(spaced, stacked, kinds.join(","));
-    }
+    // Plain pictures get the same spacing in both views: a gallery's where one forms in the paragraph,
+    // and none where none does (Reading view leaves that paragraph as Obsidian draws it; PAT-123).
+    const spaced = (plan ?? []).flatMap((p) => (p.kind === "plain" ? p.stacked : []));
+    assert.deepEqual(spaced, stacked, kinds.join(","));
   }
 });
 

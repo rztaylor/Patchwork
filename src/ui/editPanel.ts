@@ -60,11 +60,11 @@ export class EditPanel {
   ) {
     this.note = source instanceof NoteSource ? source : null;
     this.draft = source instanceof DraftSource ? source : null;
-    const panel = this;
+    const isSaving = (): boolean => this.saving;
     this.ctx = {
       app, source, templates, getSettings,
       isDraft: this.draft !== null,
-      get saving() { return panel.saving; },
+      get saving() { return isSaving(); },
       aspects: this.aspects,
       edit: (fn) => this.edit(fn),
       history: (kind) => this.history(kind),

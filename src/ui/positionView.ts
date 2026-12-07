@@ -14,9 +14,9 @@ export interface PositionOptions {
   /** Shape (width / height) of the image's slot. */
   cellAspect: number;
   /** Back to the dialog's main view. */
-  leave(): void;
+  leave: () => void;
   /** Hands the dialog a save still waiting after a key press (null once written), so leaving writes it. */
-  setFlush(fn: (() => void) | null): void;
+  setFlush: (fn: (() => void) | null) => void;
 }
 
 /** The view's head, main area and footer, and the frame to focus once they are shown. */

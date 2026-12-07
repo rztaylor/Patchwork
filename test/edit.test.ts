@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  appendEmbed, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat, setEmbedAlign,
+  appendEmbed, blankAfter, convertPadding, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat, setEmbedAlign,
 } from "../src/core/edit.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
@@ -325,4 +325,25 @@ test("setEmbedAlign: one alignment at a time, the rest of the embed kept", () =>
   assert.equal(setEmbedAlign("![[a.jpg|Cap|300]]", "center", 40), "![[a.jpg|Cap|pw:center|300]]");
   assert.equal(setEmbedAlign("![Cap|300x200](a.jpg)", "center", 40), "![Cap|pw:center|300x200](a.jpg)");
   assert.equal(setEmbedAlign("![[a.jpg|300]]", "center", 40), "![[a.jpg|pw:center|300]]");
+});
+
+test("blankAfter: a blank line only before text that would run into the block", () => {
+  assert.equal(blankAfter("Some text"), "\n");
+  assert.equal(blankAfter(""), "");
+  assert.equal(blankAfter("   "), "");
+  assert.equal(blankAfter(undefined), "");
+});
+
+test("convertPadding: into a gallery, text above or below is kept apart", () => {
+  assert.deepEqual(convertPadding("gallery", "A paragraph.", "More text."), { pre: "\n", post: "\n" });
+  assert.deepEqual(convertPadding("gallery", "", ""), { pre: "", post: "" });
+  assert.deepEqual(convertPadding("gallery", undefined, undefined), { pre: "", post: "" });
+  // A quote above is text too: the images would join it.
+  assert.deepEqual(convertPadding("gallery", "> quoted", undefined), { pre: "\n", post: "" });
+});
+
+test("convertPadding: into a collage, only a quote above needs a blank line", () => {
+  assert.deepEqual(convertPadding("collage", "A paragraph.", undefined), { pre: "", post: "" });
+  assert.deepEqual(convertPadding("collage", "> [!note] Above", "Below"), { pre: "\n", post: "\n" });
+  assert.deepEqual(convertPadding("collage", "  > quoted", ""), { pre: "\n", post: "" });
 });

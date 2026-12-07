@@ -45,6 +45,12 @@ Product and design decisions, newest first. Each records what was decided, why, 
 - Rules out: automatic floating of single pictures by their shape, floating galleries or collages (a collage small enough to wrap text beside it has pictures too small to enjoy; collages use the full width), two floated pictures side by side, and splitting Obsidian's paragraphs to float pictures (it needs Obsidian's private section list).
 - Still open, each with a spike: per-note gallery settings in frontmatter (PAT-67), choosing a gallery's row split by hand (PAT-68). Sizing single pictures by shape (PAT-66) was rejected; see the PAT-69 entry above.
 
+## 2026-12-04: The first release is desktop only; mobile follows after a phone check (PAT-5, PAT-55)
+
+- Decision: version 1.0 sets `isDesktopOnly: true`, so Obsidian does not offer it on phones and tablets. Mobile is turned on in 1.1.0, once galleries, collages, the editor and the lightbox have been checked on a real phone (PAT-55). The README says so under Known limits, and its narrow-screen section talks about narrow panes, not phones.
+- Why: Patchwork has only been checked at phone widths in desktop windows. There is no phone to test on at the moment, and the release should not wait for one. Shipping untested on phones risks a bad first impression with users who cannot easily report what went wrong.
+- Rules out: listing mobile support in 1.0, or keeping `isDesktopOnly: false` with a warning in the README.
+
 ## 2026-12-04: Printing never cuts a picture, but a block may span pages (PAT-54)
 
 - Decision: in print and PDF export a gallery or collage may continue on the next page, but only between rows: for a collage, at a line no picture spans. The heading or paragraph introducing a block stays with its first row. The earlier promise, "a gallery never splits across pages", is dropped.

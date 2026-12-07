@@ -4,14 +4,15 @@
 import { NOTE_OFF_CLASS, cropAspect } from "../core/params";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
+import { inNoteOrder } from "../core/zoom";
 import { frameValues } from "../core/frame";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
-import { cellArea, collageGeometry, gridAreas, templateBands, type Template } from "../core/templates";
+import { bandCells, cellArea, collageGeometry, gridAreas, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { embedCaption, embedHost, embedName, embedParams, naturalAspect } from "../gallery/embeds";
+import { embedCaption, embedHost, embedName, embedParams, naturalAspect, notePlace } from "../gallery/embeds";
 
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
@@ -27,7 +28,9 @@ function collectItems(content: HTMLElement): Item[] {
     const host = embedHost(img);
     if (!items.some((i) => i.host === host)) items.push({ host, img });
   });
-  return items;
+  // On a redraw the pictures are already in the grid, band by band, which is not always note order:
+  // each cell keeps its place in the note.
+  return inNoteOrder(items, ({ host }) => notePlace(host));
 }
 
 /**
@@ -144,7 +147,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     // through a picture.
     const bands = templateBands(t);
     grid.style.setProperty("--patchwork-row-gaps", String(bands.reduce((n, b) => n + b.tracks, 0) - 1));
-    const bandFor = new Map<string, HTMLElement>();
+    const bandEls: HTMLElement[] = [];
     for (const b of bands) {
       const band = createDiv();
       band.className = "patchwork-collage-band";
@@ -153,13 +156,15 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       band.style.gridTemplateColumns = t.columns;
       band.style.gridTemplateRows = b.rows;
       band.style.gridTemplateAreas = gridAreas(b.areas);
-      for (const l of b.areas.join(" ").split(/\s+/)) bandFor.set(l, band);
+      bandEls.push(band);
       grid.appendChild(band);
     }
 
-    items.slice(0, t.count).forEach(({ host, img }, i) => {
+    const cellEls = items.slice(0, t.count).map(({ host, img }, i) => {
       const cell = createDiv();
       cell.className = "patchwork-collage-cell";
+      // The page holds cells band by band, which is not always note order; the lightbox reads this.
+      cell.dataset.patchworkIndex = String(i);
       cell.style.gridArea = cellArea(i);
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
@@ -171,8 +176,9 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       cell.appendChild(host);
       if (captions === "overlay") addCellCaption(cell, embedCaption(host));
       if (!inEditor && settings.lightbox) makeOpenable(cell, embedName(host));
-      bandFor.get(cellArea(i))!.appendChild(cell);
+      return cell;
     });
+    bandCells(t).forEach((cells, b) => cells.forEach((i) => bandEls[b].appendChild(cellEls[i])));
 
     // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).
     grid.appendChild(createToolbar({
@@ -195,9 +201,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       const extras = items.slice(t.count);
       const wrap = createDiv();
       wrap.className = "patchwork-gallery patchwork-extras";
-      const cells = extras.map(({ host }) => {
+      const cells = extras.map(({ host }, j) => {
         const cell = createDiv();
         cell.className = "patchwork-cell";
+        cell.dataset.patchworkIndex = String(t.count + j);
         cell.appendChild(host);
         if (!inEditor && settings.lightbox) makeOpenable(cell, embedName(host));
         return cell;

@@ -4,14 +4,18 @@
 // the background closes it.
 import { captionBox } from "../core/caption";
 import { pictureName } from "../core/keyboard";
-import { embedCaption, embedHost } from "../gallery/embeds";
+import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
 import {
-  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
+  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, midpoint, scaleFromWheel, stepIndex, zoomAt,
   type Point,
 } from "../core/zoom";
 
-/** Elements whose images open the lightbox (and whose images form the navigation set). */
-const GROUP = ".patchwork-gallery, .patchwork-collage-callout";
+/**
+ * Elements whose images open the lightbox (and whose images form the navigation set). A collage comes
+ * first: pictures past its ninth are drawn as a gallery inside it, and step with the rest of it.
+ */
+const COLLAGE = ".patchwork-collage-callout";
+const GALLERY = ".patchwork-gallery";
 
 /** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
 export interface LightboxEntry { src: string; caption?: string; name: string }
@@ -32,9 +36,10 @@ function captionOf(img: HTMLImageElement): string | undefined {
 
 /** The images an image opens with (its gallery or collage) and its place among them. */
 function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: number } | null {
-  const group = img.closest(GROUP);
+  const group = img.closest(COLLAGE) ?? img.closest(GALLERY);
   if (!group || img.closest("a")) return null;
-  const imgs = Array.from(group.querySelectorAll("img"));
+  // Collage cells are drawn band by band; each carries its place in the note.
+  const imgs = inNoteOrder(Array.from(group.querySelectorAll("img")), notePlace);
   const index = imgs.indexOf(img);
   if (index < 0) return null;
   const entries = imgs.map((i) => {

@@ -3,7 +3,7 @@
   "name": "Patchwork",
   "version": "0.1.0",
   "minAppVersion": "1.6.6",
-  "description": "Give image-heavy notes a magazine layout: tidy galleries, collages, pictures that float beside your text, and a lightbox, all kept as plain markdown.",
+  "description": "Galleries and collages that arrange themselves around your pictures, cropping as little as possible.",
   "author": "rztaylor",
   "isDesktopOnly": false
 }

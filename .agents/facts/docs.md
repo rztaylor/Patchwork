@@ -1,6 +1,6 @@
 # Documentation
 
-- `README.md`: the Obsidian plugin browser listing page, a homepage led by screenshots. Media must use absolute `raw.githubusercontent.com` URLs. Preview it, and the user guide, in Obsidian with `node scripts/readme-preview.mjs` (writes `test-vault/README preview/`, gitignored).
+- `README.md`: a homepage led by screenshots, shown on GitHub, in Obsidian's plugin browser, and as an excerpt below the slides on the community directory listing (whose icon, descriptions and slides are set in the directory, see `docs/dev/guides/Marketing-Plan.md` section 5). Media must use absolute `raw.githubusercontent.com` URLs. Preview it, and the user guide, in Obsidian with `node scripts/readme-preview.mjs` (writes `test-vault/README preview/`, gitignored).
 - `docs/user/Guide.md`: the user guide, the full reference (settings, commands, parameters, keyboard use), illustrated. Its images use relative paths (`../media/`), since GitHub resolves them and the plugin browser never shows the guide. Update it in the same change as user-visible behaviour.
 - `docs/dev/specs/Specification.md`: product and design spec. Update it in the same change as behaviour changes.
 - `docs/dev/guides/Marketing-Plan.md`: demo media and community listing plan.

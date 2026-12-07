@@ -11,4 +11,4 @@
 
 Submit to the Obsidian community plugin directory with a README, demo GIFs and screenshots (`docs/dev/guides/Marketing-Plan.md`), then polish (for example print layout and toolbar hover behaviour).
 
-Current version: `0.1.0`, held until further testing is done.
+Current version: `0.1.0` in the repository; the first release is `1.0.0` (PAT-5).

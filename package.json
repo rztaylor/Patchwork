@@ -1,7 +1,7 @@
 {
   "name": "pthwk",
   "version": "0.1.0",
-  "description": "Patchwork: a magazine layout for image-heavy Obsidian notes",
+  "description": "Patchwork: galleries and collages that arrange themselves around your pictures in Obsidian notes",
   "private": true,
   "license": "MIT",
   "type": "module",

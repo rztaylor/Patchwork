@@ -12,14 +12,14 @@ Let a note include images that add context or liven it up, laid out well, withou
 2. **Collage.** An explicit block that places 2 to 9 images into a preset template (like a collage app), with a lightbox, tap/drag to swap, and later adjustable dividers.
 3. **Floated picture**. A single picture the author marks floats to the left or right and the text beside it wraps, as in a magazine. Never automatic.
 
-All of them must degrade gracefully to plain Markdown, display well on mobile, and stay lightweight.
+All of them must degrade gracefully to plain Markdown, display well on mobile (from version 1.1, section 9), and stay lightweight.
 
 ## 2. Goals and non-goals
 
 Goals
 - Notes remain 100% standard Markdown. Disable the plugin and every note still shows its images (stacked is acceptable).
 - Never rewrite image links or store pixel sizes. Layout intent is stored only as block type or caption parameters.
-- Works in Reading view, Live Preview, and mobile. Display quality matters more than mobile editing.
+- Works in Reading view and Live Preview on desktop. Mobile follows in 1.1 (section 9); there, display quality matters more than mobile editing.
 - No runtime dependencies. Small bundle. There is no line-count budget; keep the code readable and the modules small.
 - Click any image to see it alone full size (lightbox).
 
@@ -342,7 +342,8 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 ## 9. Mobile
 
-- Display of auto-gallery and collage must be first class. Layout and lightbox work on iOS and Android.
+- Status: version 1.0 is desktop only (`isDesktopOnly: true`, decided 2026-12-04). Mobile is a goal for 1.1.0, turned on only after galleries, collages, the editor and the lightbox have been checked on a real phone (PAT-55). Until then nothing below is a shipped claim.
+- Display of auto-gallery and collage must be first class. Layout and lightbox should work on iOS and Android.
 - Editing on mobile: the insert command, layout change, and tap-to-swap. No drag-based interactions required.
 - Obsidian for iOS cannot run in the iOS Simulator. Phone and tablet widths are checked with Obsidian's mobile emulation and resized desktop windows, and this is stated plainly in every report. A real device test is the user's to do.
 

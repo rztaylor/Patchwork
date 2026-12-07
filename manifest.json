@@ -5,5 +5,5 @@
   "minAppVersion": "1.6.6",
   "description": "Galleries and collages that arrange themselves around your pictures, cropping as little as possible.",
   "author": "rztaylor",
-  "isDesktopOnly": false
+  "isDesktopOnly": true
 }

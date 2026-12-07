@@ -81,11 +81,11 @@ Because Patchwork only ever writes ordinary markdown, turning it off loses nothi
 
 ![The same section of a note side by side. With Patchwork on, three photos of arches form a collage. With it off, the collage is an ordinary callout titled Collage, with its pictures stacked one under another](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/without-plugin.jpg)
 
-## On phones and narrow panes
+## Narrow panes
 
-Patchwork isn't desktop only. On a narrow screen, rows hold fewer pictures so they never shrink to slivers, and collages keep their layout.
+In a sidebar, a split pane or a small window, rows hold fewer pictures so they never shrink to slivers, and collages keep their layout.
 
-<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/narrow-screen.jpg" width="320" alt="The note at phone width: the end of a collage of arches, then a heading and a gallery with two pictures per row">
+<img src="https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/narrow-screen.jpg" width="320" alt="The note in a narrow pane: the end of a collage of arches, then a heading and a gallery with two pictures per row">
 
 ## Quick start
 
@@ -135,6 +135,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 
 ## Known limits
 
+- Desktop only for now. Phones and tablets follow in version 1.1, once Patchwork has been checked on real devices.
 - Galleries aren't laid out inside tables.
 - In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
 - Images wrapped in links are left as they are.

@@ -166,7 +166,7 @@ We walked down to the harbour before breakfast. This text wraps to the left of t
 
 - The number after the comma is the picture's width, from 20 to 60 percent of the column (`40` or `40%`). Without it, the **Default float width** from Settings applies (40% unless you change it).
 - The wrap ends at the next heading, gallery, collage, ordinary picture, table, code block, math block, quote, callout or rule. A second floated picture starts below the first.
-- If the column is too narrow to leave a comfortable line of text beside the picture (about 16 times the text size), as on a phone or in a narrow pane, it shows as an ordinary picture instead.
+- If the column is too narrow to leave a comfortable line of text beside the picture (about 16 times the text size), as in a narrow pane or a small window, it shows as an ordinary picture instead.
 - Text wraps in Reading view and in print. Live Preview shows the picture at its width and on its side, with the text below it and a dashed box where the text will wrap.
 
 ![In Live Preview, the moon gate photo on the right and, beside it, an empty dashed box that reads "Text wraps here in Reading view and print". The paragraph follows below](../media/guide/float-live-preview.jpg)

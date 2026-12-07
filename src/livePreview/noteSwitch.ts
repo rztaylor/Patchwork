@@ -5,7 +5,8 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { headLines } from "../core/frontmatter";
-import { NOTE_OFF_CLASS, isDisabledByFrontmatter } from "../core/params";
+import { isDisabledByFrontmatter } from "../core/noteSettings";
+import { NOTE_OFF_CLASS } from "../core/params";
 
 export { NOTE_OFF_CLASS };
 

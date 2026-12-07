@@ -1,6 +1,6 @@
 # Patchwork
 
-Patchwork is for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots. It gives them a magazine layout with very little effort.
+Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, or be kept from towering over the page. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block by dragging, and print or export to PDF without a picture split across two pages.
 

@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-07: The first release is 1.0.0; mobile arrives as 1.1.0 (PAT-5)
+
+- Decision: Patchwork's first public release is `1.0.0`, desktop only. Bug fixes and dependency updates follow as patch releases (`1.0.1`). Turning on mobile once the phone check (PAT-55) passes is `1.1.0`.
+- Why: the feature set is complete for a first release and was tested over the week before release, in the test vault's demo and test notes. The syntax users depend on, the `pw:` parameters, `patchwork-*` properties and collage layout names, is already kept compatible from version to version, which is what 1.0 promises under semver. `1.0.0` is a common first version in Obsidian's plugin directory, while `0.1.0` would read as a first experiment. Adding mobile changes no syntax, so it is a minor release, not a major one.
+- Rules out: releasing on 0.x until mobile is tested (the earlier plan), and keeping 1.0 for the mobile release.
+
 ## 2026-12-06: The README is a homepage led by screenshots; the reference moves to a user guide (PAT-57)
 
 - Decision: the README, which Obsidian's plugin browser shows as the listing page, is a product homepage: a short pitch, a hero screenshot of a real note, the install steps in one short paragraph, the plain markdown next to the gallery it makes, then a tour of features with one screenshot each (galleries, collages with the layout sheets, the editor, single pictures, settings, captions, the lightbox, working without the plugin, shown on and off side by side, narrow screens), quick start ending with a link to `docs/user/Guide.md`, a short syntax table and the known limits. The guide holds the full reference: where a new block goes, commands and keyboard use, every setting, parameter and property, collage rules and printing. Screenshots use the default theme, one theme per image: mostly dark, where photos stand out, with a few in light (text beside a picture, the settings popover, the note without the plugin) so readers see both. No GIFs for now (at most two later, where motion is the point). `scripts/readme-preview.mjs` copies the README and its images into the test vault, so it can be checked in Obsidian before pushing.

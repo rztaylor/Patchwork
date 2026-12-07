@@ -1,6 +1,7 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows, and shows the plain source while the cursor is in the run.
-import { App, TFile, editorInfoField } from "obsidian";
+// Source mode shows the note as text, so it gets no galleries.
+import { App, TFile, editorInfoField, editorLivePreviewField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
@@ -8,7 +9,7 @@ import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSett
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
-import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
+import { requestEdit, requestSettings, revealSourceMode } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
@@ -84,7 +85,7 @@ class GalleryWidget extends WidgetType {
     // the plain source. It is shown on hover, and always on touch devices.
     const toolbar = createToolbar({
       onEdit: () => requestEdit({ view, pos: view.posAtDOM(wrap) }),
-      onSource: () => revealSource({ view, pos: view.posAtDOM(wrap) }),
+      onSource: () => revealSourceMode(this.app, { view, pos: view.posAtDOM(wrap) }),
       onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 
@@ -113,6 +114,9 @@ class GalleryWidget extends WidgetType {
   ignoreEvent() { return true; }
 }
 
+/** Obsidian's Live Preview switch for this editor; Source mode is the editor with it off. */
+const isLivePreview = (state: EditorState) => state.field(editorLivePreviewField, false) ?? true;
+
 const stackedLine = Decoration.line({ class: "pthwk-stacked" });
 
 export function galleryField(app: App, getSettings: () => PatchworkSettings) {
@@ -120,7 +124,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
     const ranges: Range<Decoration>[] = [];
     try {
       const plugin = getSettings();
-      if (!plugin.enabled) return Decoration.none;
+      if (!plugin.enabled || !isLivePreview(state)) return Decoration.none;
       const lines: string[] = [];
       for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
       if (isDisabledByFrontmatter(lines)) return Decoration.none;
@@ -144,7 +148,10 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
   };
   return StateField.define<DecorationSet>({
     create: build,
-    update(value, tr) { return tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshGalleries)) ? build(tr.state) : value; },
+    update(value, tr) {
+      const modeChanged = isLivePreview(tr.startState) !== isLivePreview(tr.state);
+      return modeChanged || tr.docChanged || tr.selection || tr.effects.some((e) => e.is(refreshGalleries)) ? build(tr.state) : value;
+    },
     provide: (f) => EditorView.decorations.from(f),
   });
 }

@@ -40,6 +40,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- In Source mode, galleries show as their markdown lines, as the rest of the note does; switching between Source mode and Live Preview shows and hides them at once.
+- A gallery's Edit source (`</>`) button switches the note to Source mode with the cursor at the gallery, so all its image lines show as text; before, Live Preview showed one line of text among stacked pictures. A collage's button still shows its markdown in place.
 - In light mode, the slider handles in a block's settings popover and in the editor have a visible edge, instead of white on white.
 - A collage's Edit and Settings buttons work straight after Patchwork is turned on or updated, without reopening the note.
 - Changing the collage height or collage captions in Settings updates collages already shown in Live Preview, without reopening the note.

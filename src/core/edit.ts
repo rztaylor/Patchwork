@@ -49,7 +49,8 @@ export function removeEmbed(text: string, i: number): string {
   if (i < 0 || i >= spans.length) return text;
   const { from, to } = spans[i];
   const removed = text.slice(0, from) + text.slice(to);
-  const lineStart = removed.lastIndexOf("\n", from - 1) + 1;
+  // lastIndexOf from -1 would still look at index 0, so the first line is handled on its own.
+  const lineStart = from > 0 ? removed.lastIndexOf("\n", from - 1) + 1 : 0;
   const nl = removed.indexOf("\n", from);
   const lineEnd = nl === -1 ? removed.length : nl;
   const line = removed.slice(lineStart, lineEnd);

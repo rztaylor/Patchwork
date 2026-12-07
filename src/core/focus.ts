@@ -54,3 +54,31 @@ export function dragPosition(startPosition: number, deltaPx: number, overflowPx:
 export function formatFocus(f: Point): string {
   return `${Math.round(clamp(f.x, 0, 100))},${Math.round(clamp(f.y, 0, 100))}`;
 }
+
+/**
+ * How far, in px, a picture covering a frame (object-fit: cover) reaches past it along each axis. Only
+ * the axis where the picture is longer than the frame overflows; nothing is known until both are sized.
+ */
+export function overflowPx(imageAspect: number, cellAspect: number, frameWidth: number, frameHeight: number): Point {
+  if (!(imageAspect > 0) || !(frameWidth > 0) || !(frameHeight > 0)) return { x: 0, y: 0 };
+  if (imageAspect > cellAspect) return { x: frameHeight * imageAspect - frameWidth, y: 0 };
+  return { x: 0, y: frameWidth / imageAspect - frameHeight };
+}
+
+/** The `object-position` after an arrow-key nudge: it moves only along an axis that overflows, within 0 to 100. */
+export function nudgePosition(position: Point, dx: number, dy: number, overflow: Point): Point {
+  return {
+    x: overflow.x > 0 ? clamp(position.x + dx, 0, 100) : position.x,
+    y: overflow.y > 0 ? clamp(position.y + dy, 0, 100) : position.y,
+  };
+}
+
+/**
+ * What to write as a picture's `pw:focus` after the Position view: `undefined` when nothing changed
+ * (no edit, no undo step), `null` to remove it (the centre, 50,50, is the default), else the value.
+ */
+export function focusToWrite(next: Point, current: Point | undefined): string | null | undefined {
+  const value = formatFocus(next);
+  if (value === (current ? formatFocus(current) : "50,50")) return undefined;
+  return value === "50,50" ? null : value;
+}

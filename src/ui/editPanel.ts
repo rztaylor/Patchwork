@@ -4,7 +4,8 @@
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
-import { appendEmbed, blankAfter, collageToGallery, convertPadding, fitTemplateToCount, galleryToCollage, insertEmbed, moveEmbed, moveToGap, pinLayout, removeEmbed, removeStrayCollageHeaders, replaceEmbed, splitCollage, swapEmbeds } from "../core/edit";
+import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
+import { blankAfter, collageToGallery, convertPadding, galleryToCollage, insertEmbed, removeStrayCollageHeaders, splitCollage } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
@@ -15,7 +16,7 @@ import { moveTab, tabStops } from "./focusTrap";
 import { imageActions } from "./imageActions";
 import { buildTray, newTrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
-import { gapOf, iconButton, MIN_IMAGES, type PanelContext } from "./panelContext";
+import { iconButton, type PanelContext } from "./panelContext";
 import { NoteSource, type Block, type PanelSource } from "./panelSource";
 import { positionView } from "./positionView";
 import { cellAspectFor, collageSchematic, gallerySchematic } from "./schematic";
@@ -208,25 +209,17 @@ export class EditPanel {
 
   // --- actions ----------------------------------------------------------------------------
 
-  private swap(a: number, b: number): void {
-    const keep = this.layoutLock();
-    this.edit((t) => swapEmbeds(keep(t), a, b));
+  /** Swap or move pictures as one undo step (an Auto collage is locked in the same edit). */
+  private rearrange(r: Rearrange): void {
+    const lock = this.layoutLock();
+    this.edit((t) => applyRearrange(t, r, lock));
   }
 
-  private move(a: number, b: number): void { this.edit((t) => moveEmbed(t, a, b)); }
-
-  /**
-   * A text rewrite that locks an Auto collage to what the dialog is showing now. It is applied in the
-   * same edit as a swap or replace, so one undo reverses both.
-   */
-  private layoutLock(): (text: string) => string {
-    const none = (text: string) => text;
+  /** The layout an Auto collage is showing now, to lock it to before its pictures change (see layoutLockFor). */
+  private layoutLock(): LayoutLock {
     const b = this.read();
-    if (!b || b.kind !== "collage" || b.templateId !== null) return none;
-    const { template, aspect } = this.geometry(b);
-    // Past a collage's ninth image the header cannot name a template for all of them.
-    if (!template || aspect === null || template.count !== b.spans.length) return none;
-    return (text) => pinLayout(text, template.id, aspect);
+    if (!b || b.kind !== "collage") return null;
+    return layoutLockFor({ kind: b.kind, templateId: b.templateId, count: b.spans.length }, this.geometry(b));
   }
 
   /** How many images a template holds, by id. */
@@ -234,8 +227,8 @@ export class EditPanel {
 
   private remove(i: number): void {
     const b = this.read();
-    if (!b || (!this.draft && b.spans.length <= MIN_IMAGES)) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
-    this.edit((t) => fitTemplateToCount(removeEmbed(t, i), this.countOf)); // one undo step, header included
+    if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
+    this.edit((t) => removePicture(t, i, this.countOf)); // one undo step, header included
     this.selected = null;
   }
 
@@ -247,14 +240,8 @@ export class EditPanel {
    * new count switches to Auto.
    */
   private applyEmbeds(embeds: string[], replaceIndex: number | null): void {
-    const keep = replaceIndex !== null ? this.layoutLock() : (text: string) => text;
-    this.edit((text) => {
-      let out = keep(text);
-      const queue = [...embeds];
-      if (replaceIndex !== null && queue.length) out = replaceEmbed(out, replaceIndex, queue.shift()!);
-      for (const embed of queue) out = appendEmbed(out, embed);
-      return fitTemplateToCount(out, this.countOf);
-    });
+    const lock = this.layoutLock();
+    this.edit((text) => addEmbeds(text, embeds, replaceIndex, this.countOf, lock));
     this.selected = null;
   }
 
@@ -339,27 +326,24 @@ export class EditPanel {
   }
 
   private tap(i: number): void {
-    if (this.selected === null) this.selected = i;
-    else if (this.selected === i) this.selected = null;
-    else { const from = this.selected; this.selected = null; this.swap(from, i); }
+    const next = tapSlot(this.selected, i);
+    this.selected = next.selected;
+    if (next.swap) this.rearrange({ op: "swap", a: next.swap[0], b: next.swap[1] });
     this.render();
   }
 
   /** A slot dropped on a collage cell (swap), or into a gallery gap (move there). */
   private drop(from: number, to: number, kind: Block["kind"], side: Side | undefined): void {
     this.selected = null;
-    if (kind === "collage") { this.swap(from, to); return; }
-    const count = this.read()?.spans.length ?? 0;
-    const dest = moveToGap(from, gapOf(to, side), count);
-    if (dest !== null) this.move(from, dest);
+    const change = dropRearrange(kind, from, to, side, this.read()?.spans.length ?? 0);
+    if (change) this.rearrange(change);
   }
 
   /** In a gallery every drag drops between pictures; a drop next to the dragged slot itself would change nothing. */
   private galleryDrops(b: Block): DragOptions["between"] {
     if (b.kind !== "gallery") return undefined;
     return {
-      accepts: (item, target, side) => item.dataset.slot === undefined
-        || moveToGap(Number(item.dataset.slot), gapOf(Number(target.dataset.slot), side), b.spans.length) !== null,
+      accepts: (item, target, side) => dropAccepted(item.dataset.slot === undefined ? undefined : Number(item.dataset.slot), Number(target.dataset.slot), side, b.spans.length),
     };
   }
 
@@ -385,13 +369,11 @@ export class EditPanel {
     }
     if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       const b = this.read();
-      if (!b) return;
-      const to = this.selected + (e.key === "ArrowLeft" ? -1 : 1);
-      if (to < 0 || to >= b.spans.length) return;
+      const step = b ? altArrow(b.kind, this.selected, e.key === "ArrowLeft" ? -1 : 1, b.spans.length) : null;
+      if (!step) return;
       e.preventDefault();
-      const from = this.selected;
-      this.selected = to;
-      if (b.kind === "collage") this.swap(from, to); else this.move(from, to);
+      this.selected = step.selected;
+      this.rearrange(step.change);
     }
   };
 
@@ -413,8 +395,8 @@ export class EditPanel {
       }
     }
     if (!b) { this.close(); return; }
-    if (this.selected !== null && this.selected >= b.spans.length) this.selected = null;
-    if (this.mode && this.mode.index >= b.spans.length) this.mode = null;
+    this.selected = keepIndex(this.selected, b.spans.length);
+    if (this.mode && keepIndex(this.mode.index, b.spans.length) === null) this.mode = null;
     if (this.mode) {
       const i = this.mode.index;
       const view = positionView(this.ctx, {
@@ -486,8 +468,9 @@ export class EditPanel {
       pick: (f) => this.trayPick(f),
       // A collage cell is replaced; in a gallery the image goes into the gap the marker showed.
       dropOnSlot: (f, i, side) => {
-        if (b.kind === "gallery") this.insertAt(this.source.linkFor(f), gapOf(i, side));
-        else this.applyEmbeds([this.source.linkFor(f)], i);
+        const drop = trayDrop(b.kind, i, side);
+        if (drop.op === "insert") this.insertAt(this.source.linkFor(f), drop.gap);
+        else this.applyEmbeds([this.source.linkFor(f)], drop.index);
       },
     });
     side.append(addInput);

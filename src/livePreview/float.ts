@@ -6,7 +6,7 @@
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { alignEditAt, alignOf, findFloatablePictures, floatableAt, type Align, type FloatablePicture } from "../core/float";
-import { isDisabledByFrontmatter } from "../core/params";
+import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearFloat, pruneFloats, releaseFloats, setCenter, setFloat } from "../float/apply";
 import { removeAlignButtons, removeFloatHint, setAlignButtons, setFloatHint } from "../ui/floatControls";

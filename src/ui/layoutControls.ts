@@ -5,7 +5,8 @@ import { fitLayoutShape, useLayoutShape, withChoice, withOverride, withTemplateI
 import { SETTING_RANGES } from "../core/settings";
 import { bestAspect, layoutFit, parseAspect, type Template } from "../core/templates";
 import { choiceField, COLLAGE_CAPTION_CHOICES } from "./choiceField";
-import { MIN_IMAGES, type PanelContext } from "./panelContext";
+import { MIN_IMAGES } from "../core/arrange";
+import type { PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 import { settingSlider } from "./settingSlider";
 import { renderTemplateGrid } from "./templatePicker";

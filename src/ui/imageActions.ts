@@ -2,7 +2,8 @@
 // Split here (a collage in the note), Remove, and its caption.
 import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/edit";
-import { MIN_IMAGES, type PanelContext } from "./panelContext";
+import { canRemove, MIN_IMAGES } from "../core/arrange";
+import type { PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
 export interface ImageActionOptions {
@@ -46,7 +47,7 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
       : "Move this image and the ones after it into a new collage below this one",
       o.split, { disabled: i < 1 });
   }
-  const tooFew = !ctx.isDraft && b.spans.length <= MIN_IMAGES;
+  const tooFew = !canRemove(b.spans.length, ctx.isDraft);
   // The divider and Remove wrap together on narrow screens.
   const end = row.createSpan({ cls: "patchwork-actions-end" });
   end.createSpan({ cls: "patchwork-actions-divider" });

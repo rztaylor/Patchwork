@@ -2,7 +2,8 @@
 // drag-and-drop so the same code works with a mouse, a finger or a pen, and never starts the
 // browser's own image drag. Items are dragged onto drop targets anywhere inside `scope`, or, with
 // `between`, into the gap before or after a target, shown by a marker in that gap.
-export type Side = "before" | "after";
+import type { Side } from "../core/arrange";
+export type { Side };
 
 export interface DragOptions {
   /** Element that listens for pointer events (items live inside it). */

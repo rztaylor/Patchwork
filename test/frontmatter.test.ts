@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { editorBodyStart, frontmatterClose, frontmatterLines, headLines } from "../src/core/frontmatter.ts";
-import { findImageRuns, isDisabledByFrontmatter } from "../src/core/params.ts";
+import { findImageRuns } from "../src/core/params.ts";
 import { findFloatablePictures } from "../src/core/float.ts";
-import { noteGalleryOverridesFromLines } from "../src/core/noteSettings.ts";
+import { isDisabledByFrontmatter, noteGalleryOverridesFromLines } from "../src/core/noteSettings.ts";
 import { safeInsertPosition } from "../src/core/selection.ts";
 
 const closed = ["---", "tags: trip", "---", "", "![[a.jpg]]", "![[b.jpg]]"];

@@ -17,9 +17,6 @@ The back canals were the highlight. Away from the main street, washing hung over
 ![[china-canal-square.jpg|Whitewashed houses along the back canals]]
 
 ## Day 2: The gardens
-
-
-
 ![[china-moon-gate.jpg|A moon gate in the garden wall|pw:float=right,38]]
 We were at the gate of the Humble Administrator's Garden when it opened at 7:30, and had the western paths almost to ourselves for an hour. Every doorway is placed to frame something, and the round moon gates are the best of them: you step through one and the next garden arrives already composed.
 

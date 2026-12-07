@@ -10,6 +10,16 @@ export const MAX_SCALE = 6;
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /**
+ * The lightbox's pictures in note order, given each one's place in the note as drawn on the page
+ * (`undefined` where the page holds them in note order already, as galleries do). A stable sort, so
+ * pictures without a place keep their page order, after those with one.
+ */
+export function inNoteOrder<T>(items: T[], placeOf: (item: T) => number | undefined): T[] {
+  const key = (t: T) => placeOf(t) ?? Infinity;
+  return items.map((t, i) => ({ t, i })).sort((a, b) => key(a.t) - key(b.t) || a.i - b.i).map((x) => x.t);
+}
+
+/**
  * New translation after changing scale from s1 to s2 so that the image point under `p`
  * stays under `p`. `t` and `p` are measured from the centre of the viewport, and the image
  * is scaled about its own centre.

@@ -1,0 +1,50 @@
+// Reading a picture Obsidian has drawn: whether an element is an image embed, its <img>, its `pw:`
+// parameters and caption from the alt text, its name and its shape. Galleries, floats, collages and
+// the lightbox all read drawn pictures through here, so a change in how Obsidian draws embeds is
+// fixed in one place.
+import { noteCaption } from "../core/caption";
+import { pictureName } from "../core/keyboard";
+import { isImageTarget, parseAlt } from "../core/params";
+
+/** The element Obsidian draws for an image embed: an `<img>`, or an embed marked as, holding or linking an image. */
+export function isImageEmbed(node: Element): boolean {
+  if (node.tagName === "IMG") return true;
+  if (!node.matches("span.internal-embed, span.image-embed, div.internal-embed")) return false;
+  // A not-yet-rendered embed has no <img> yet; accept it if it is marked as an image embed.
+  return node.classList.contains("image-embed") || !!node.querySelector("img") || isImageTarget(node.getAttribute("src") ?? "");
+}
+
+/** The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone. */
+export function embedHost(img: HTMLImageElement): HTMLElement {
+  return img.closest<HTMLElement>("span.internal-embed") ?? img;
+}
+
+/** The <img> of a drawn picture, or null until Obsidian has added it. */
+export function imageIn(host: Element): HTMLImageElement | null {
+  return host.tagName === "IMG" ? (host as HTMLImageElement) : host.querySelector("img");
+}
+
+/** The alt text Obsidian gives a drawn picture: the embed's, else its image's. */
+export function embedAlt(host: Element): string {
+  return host.getAttribute("alt") ?? imageIn(host)?.alt ?? "";
+}
+
+/** A drawn picture's `pw:` parameters and caption, read from its alt text. */
+export function embedParams(host: Element): ReturnType<typeof parseAlt> {
+  return parseAlt(embedAlt(host));
+}
+
+/** The caption to show for a drawn picture: never parameters, a width or a file name. */
+export function embedCaption(host: Element): string | undefined {
+  return noteCaption(embedAlt(host));
+}
+
+/** A drawn picture's name for screen readers: its caption, else its file name. */
+export function embedName(host: Element): string {
+  return pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? imageIn(host)?.src ?? "");
+}
+
+/** A loaded image's shape (width / height), or NaN until it has loaded. */
+export function naturalAspect(img: HTMLImageElement | null): number {
+  return img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : NaN;
+}

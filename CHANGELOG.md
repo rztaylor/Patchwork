@@ -4,6 +4,11 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
+### Fixed
+- Patchwork can be installed from the community directory: its automated review flagged three places that cleared a picture's focal point by setting a style directly. Nothing changes in how notes look.
+
 ## [1.0.0] - 2026-12-07
 
 The first release. Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible, using only the markdown you already write. Turn it off and every picture is still there, in order.

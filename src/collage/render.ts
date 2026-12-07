@@ -68,7 +68,7 @@ function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
   if (items.length === 0) return;
   const p = createEl("p");
   items.forEach(({ host, img }, i) => {
-    img.style.objectPosition = "";
+    img.style.removeProperty("object-position");
     if (i > 0) p.append(createEl("br"));
     p.append(host);
   });
@@ -172,7 +172,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       if (focus && Number.isFinite(aspects[i])) {
         const pos = focusToPosition(focus, aspects[i], resolved.cells[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
-      } else img.style.objectPosition = "";
+      } else img.style.removeProperty("object-position");
       cell.appendChild(host);
       if (captions === "overlay") addCellCaption(cell, embedCaption(host));
       if (!inEditor && settings.lightbox) makeOpenable(cell, embedName(host));

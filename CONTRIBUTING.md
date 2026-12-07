@@ -33,6 +33,8 @@ npm run build
 
 `npm test` runs the unit tests with `node --test`. `npm run build` typechecks, then builds `main.js`. CI runs both on every pull request.
 
+To see whether the tests would notice the core logic going wrong, run `node scripts/mutation-check.mjs` (about six minutes; `--files params.ts` checks one file). It breaks each line of `src/core/` in small ways on a scratch copy and lists the changes no test caught. When you add tests for a gap, run it on that file; when a surviving change truly makes no difference, add it to `scripts/mutation-allow.json` with the reason.
+
 Live Preview, the editor, the lightbox and printing have no automated tests. Check them by hand in `test-vault`, in light and dark themes and at a narrow width, and include screenshots in the pull request for any visible change.
 
 Photos added to `test-vault` must have their EXIF and GPS data stripped.

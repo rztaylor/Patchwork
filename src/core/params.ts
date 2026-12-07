@@ -1,4 +1,5 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
+import { editorBodyStart, frontmatterLines } from "./frontmatter.ts";
 
 export interface EmbedParams {
   caption?: string;
@@ -204,7 +205,6 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
 export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
   const fence = fenceTracker();
-  let inFront = lines.length > 0 && lines[0].trim() === "---";
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
 
   const flush = () => {
@@ -228,12 +228,8 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
     }
   };
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = editorBodyStart(lines); i < lines.length; i++) {
     const text = lines[i];
-    if (inFront) {
-      if (i > 0 && text.trim() === "---") inFront = false;
-      continue;
-    }
     if (fence.line(text)) { flush(); continue; }
     if (fence.open) continue;
     if (text.trim() === "" || BLOCK_BOUNDARY.test(text)) { flush(); continue; }
@@ -251,12 +247,7 @@ export { parseCalloutType } from "./header.ts";
 export const NOTE_OFF_CLASS = "patchwork-off";
 
 export function isDisabledByFrontmatter(lines: string[]): boolean {
-  if (lines.length === 0 || lines[0].trim() !== "---") return false;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") return false;
-    if (/^patchwork\s*:\s*(false|no|off)\s*$/i.test(lines[i])) return true;
-  }
-  return false;
+  return frontmatterLines(lines).some((l) => /^patchwork\s*:\s*(false|no|off)\s*$/i.test(l));
 }
 
 /**

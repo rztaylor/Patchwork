@@ -1,5 +1,6 @@
 // Pure: what "Insert collage" may take from the selected text, and how to put the block back
 // without losing anything else. No DOM, no Obsidian imports.
+import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isCollageHeader, parseCalloutType } from "./header.ts";
 import { fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
 
@@ -101,14 +102,9 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   const endOf = (line: number): Position => ({ line, ch: lines[line].length });
   const { line, ch } = pos;
 
-  let body = 0; // first line after the frontmatter
-  if (lines[0]?.trim() === "---") {
-    const close = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-    if (close > 0) {
-      if (line <= close) return endOf(close);
-      body = close + 1;
-    }
-  }
+  const close = frontmatterClose(lines);
+  if (close > 0 && line <= close) return endOf(close);
+  const body = close + 1; // first line after the frontmatter
 
   const fence = fenceTracker();
   let open = -1;

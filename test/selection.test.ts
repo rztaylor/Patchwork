@@ -53,3 +53,59 @@ test("a partly selected collage is taken whole", () => {
   assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 4 });
   assert.deepEqual(widenToCollages(["> [!note]", "> x"], 1, 1), { from: 1, to: 1 });
 });
+
+test("the block goes where the first used image was, even when that is the first line", () => {
+  assert.equal(placeCollage("![[a.jpg]]\ntext\n![[b.jpg]]", B, new Set([0, 1])), `${B}\n\ntext`);
+});
+
+const NOTE = "> [!note] Trip\n> ![[n.jpg]]";
+
+test("a selection mixing another callout with a collage takes only the collage's images", () => {
+  const sel = `${NOTE}\n\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]`;
+  assert.deepEqual(selectedEmbeds(sel).map((e) => e.text), ["![[a.jpg]]", "![[b.jpg]]"]);
+  assert.equal(placeCollage(sel, B, new Set([0, 1])), `${NOTE}\n\n${B}`);
+});
+
+test("a collage after another callout and plain images: the callout stays whole", () => {
+  const sel = `${NOTE}\n![[p.jpg]]\n\n> [!collage]\n> ![[a.jpg]]`;
+  assert.deepEqual(selectedEmbeds(sel).map((e) => e.text), ["![[p.jpg]]", "![[a.jpg]]"]);
+  assert.equal(placeCollage(sel, B, new Set([0, 1])), `${NOTE}\n\n${B}`);
+});
+
+test("a partly used collage whose first image is kept: the block goes before the collage", () => {
+  assert.equal(
+    placeCollage("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", B, new Set([1])),
+    `${B}\n\n> [!collage]\n> ![[a.jpg]]`,
+  );
+});
+
+test("a partly used collage with images on one line keeps the unused ones on that line", () => {
+  assert.equal(
+    placeCollage("> [!collage]\n> ![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", B, new Set([1])),
+    `${B}\n\n> [!collage]\n> ![[a.jpg]] ![[c.jpg]]`,
+  );
+});
+
+test("a collage none of whose images are used stays, header and all, when other images are used", () => {
+  assert.equal(placeCollage("> [!collage]\n> ![[a.jpg]]\n![[p.jpg]]", B, new Set([1])), `> [!collage]\n> ![[a.jpg]]\n\n${B}`);
+  assert.equal(placeCollage("> [!collage]\n![[p.jpg]]", B, new Set([0])), `> [!collage]\n\n${B}`);
+});
+
+test("a fully used collage with a blank quoted line loses the blank line and its header", () => {
+  assert.equal(placeCollage("> [!collage]\n> ![[a.jpg]]\n> \n> ![[b.jpg]]", B, new Set([0, 1])), B);
+});
+
+test("a fully used collage that also holds text keeps its header and the text", () => {
+  assert.equal(placeCollage("> [!collage]\n> ![[a.jpg]]\n> note", B, new Set([0])), `${B}\n\n> [!collage]\n> note`);
+});
+
+test("of two collages, one fully and one partly used, only the fully used one loses its header", () => {
+  const two = "> [!collage]\n> ![[a.jpg]]\n\n> [!collage]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(placeCollage(two, B, new Set([0, 1])), `${B}\n\n> [!collage]\n> ![[c.jpg]]`);
+});
+
+test("widening stops at the start and end of the note", () => {
+  const lines = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
+  assert.deepEqual(widenToCollages(lines, 1, 1), { from: 0, to: 2 });
+  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 2 });
+});

@@ -9,6 +9,6 @@
 
 ## Direction
 
-Release 1.0.0 and submit it to the Obsidian community plugin directory with the listing in `docs/dev/guides/Marketing-Plan.md`, then check and turn on mobile (1.1.0).
+1.0.0 is released. Next: submit it to the Obsidian community plugin directory (PAT-93), then check and turn on mobile (1.1.0). What shows Patchwork to people: the `README.md` (screenshots in `docs/media/`), the user guide `docs/user/Guide.md`, and the directory listing's slides and icon in `docs/media/listing/` with the listing text in `docs/dev/guides/Marketing-Plan.md` sections 4 and 5.
 
 Current version: `1.0.0`, the first release.

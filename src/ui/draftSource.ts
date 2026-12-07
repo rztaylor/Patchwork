@@ -4,8 +4,7 @@ import { App, Editor, MarkdownView, Notice, TFile } from "obsidian";
 import { buildCollageBlock, padBlock } from "../core/collage";
 import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
 import { nameForNewImage } from "../core/files";
-import { headerOverrides } from "../core/overrides";
-import { parseCollageHeader } from "../core/header";
+import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
@@ -61,15 +60,7 @@ export class DraftSource implements PanelSource {
 
   read(): Block {
     const text = this.draft.present;
-    const kind = draftKind(text);
-    const header = kind === "collage" ? text.split("\n")[0] : "";
-    return {
-      kind,
-      text,
-      templateId: parseCollageHeader(header)?.templateId ?? null,
-      spans: findEmbedSpans(text),
-      overrides: headerOverrides(header),
-    };
+    return describeBlock(draftKind(text), text);
   }
 
   edit(fn: (text: string) => string): void { this.draft = record(this.draft, fn(this.draft.present)); }

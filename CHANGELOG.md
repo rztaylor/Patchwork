@@ -44,6 +44,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- With two identical collages or galleries in a note, the editor dialog stays on the one you are editing. After a change, such as swapping two pictures, it used to move to the untouched copy, so the next change went there.
 - Removing the first picture of a gallery in the editor no longer leaves a blank line above the gallery in the note.
 - `patchwork: no` and `patchwork: off` now turn Patchwork off in Reading view, the commands and the block popover, as they already did in Live Preview, so all views agree. The property name may be in any case.
 - A note whose first line is a `---` divider with no closing `---` has no properties, as in Obsidian: a `patchwork: false` or `patchwork-gap` line further down no longer changes the note in Live Preview.

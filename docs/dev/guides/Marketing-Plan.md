@@ -1,6 +1,6 @@
 # Patchwork: demo media and community listing plan
 
-Status: updated 2026-12-07 (PAT-88). The README and its screenshots are built; the listing's slides are not, and the plugin is not yet submitted. The release and listing work is the Flashheart workstream "Publish 1.0 to Community plugins" (PAT-5, PAT-87 to PAT-94).
+Status: updated 2026-12-07 (PAT-90). The README, its screenshots and the listing's five slides are built; the plugin is not yet submitted. The release and listing work is the Flashheart workstream "Publish 1.0 to Community plugins" (PAT-5, PAT-87 to PAT-94).
 
 ## 1. What we are making
 
@@ -46,7 +46,20 @@ The community directory's listing page opens with an icon, the short description
 
 ## 4. Listing slides and icon
 
-Decided with the user on 2026-12-07: five designed slides in the style of Notebook Navigator's listing, not plain screenshots. Each slide is 1200 by 800 with a short headline on the left (a key word or two in colour), a one-line subtitle, and a fresh capture of Patchwork in Obsidian on the right, on a dark background. A script builds them from HTML so they can be remade (PAT-90). Draft order: a note full of pictures (the Highlights reel gallery); collages that crop as little as possible; the editor; text beside a picture; the note with and without the plugin. No mobile slides while the plugin is desktop only.
+Decided with the user on 2026-12-07: five designed slides in the style of Notebook Navigator's listing, not plain screenshots. Each slide is 1200 by 800, on a near-black background, with a short headline on the left (a key phrase in colour), a subtitle, and a real capture of Patchwork in Obsidian on the right, running off the edge. No mobile slides while the plugin is desktop only.
+
+| Slide | Headline | Shows | Theme |
+|---|---|---|---|
+| `slide-1.png` | Notes full of pictures, *beautifully laid out.* (with the icon and name; the subtitle is the short description) | Highlights reel from the top: the Favourite frames gallery | Dark |
+| `slide-2.png` | Plain markdown in. *A collage out.* | The Wide views callout as markdown beside the collage it makes | Dark |
+| `slide-3.png` | Or arrange it *yourself.* | The editor on the six-animal collage in the Kruger note (Days 6 to 8), nothing selected so its hint about dragging shows, images filtered to In this note | Dark |
+| `slide-4.png` | Text that *flows beside* your pictures. | China note, Day 1's canal gallery and the floated moon gate, Reading view | Light |
+| `slide-5.png` | Turn it off and *nothing is lost.* | Doorways and arches with Patchwork on and off, side by side (off is `patchwork: false` added to the note for the capture) | Light |
+
+How they are made (PAT-90):
+- `docs/media/listing/slides.html` holds all five; open it in a browser to preview them (`?slide=N` for one). `node scripts/listing-slides.mjs` renders `slide-1.png` to `slide-5.png` beside it with any Chromium-based browser (Chrome, Chromium, Brave or Playwright's headless shell, or the one `CHROME` names) and checks each is 1200 by 800 and under 5 MB. Fonts are the system's, so rebuild on macOS.
+- The captures in `docs/media/listing/captures/` are taken from the test vault with the plugin's default settings and Reading view (Live Preview for the editor). To keep text sharp once scaled onto a slide, Obsidian is zoomed in (each Cmd+= step is 1.2 times) in a window narrowed to match: Window, Move & Resize, Left (1280 points wide), left sidebar hidden, at 144% for slide 1 and 120% for the others, with the right edge dragged in to set the note's width. The editor is taken at the window's full height, where the dialog leaves room for more rows of the image picker. Captures include the window's tab bar but not the menu bar or status bar, and are saved as JPEG without metadata.
+- Restore what a capture changed afterwards: the note (`git checkout`), the vault's plugin settings, the zoom (Cmd+0), the theme and the sidebar.
 
 The icon is a Lucide icon and a background colour chosen in the listing form, not an uploaded image. Chosen with the user on 2026-12-07: `layout-panel-left` on blue (PAT-89), see 5.2.
 

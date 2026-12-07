@@ -141,7 +141,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
             if (focus && Number.isFinite(aspects[c.index])) {
               const pos = focusToPosition(focus, aspects[c.index], c.aspect);
               img.style.objectPosition = `${pos.x}% ${pos.y}%`;
-            } else img.style.objectPosition = "";
+            } else img.style.removeProperty("object-position");
           }
         }
         return rowEl;

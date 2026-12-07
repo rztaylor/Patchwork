@@ -1,6 +1,6 @@
 {
   "name": "patchwork",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Patchwork: galleries and collages that arrange themselves around your pictures in Obsidian notes",
   "private": true,
   "license": "MIT",

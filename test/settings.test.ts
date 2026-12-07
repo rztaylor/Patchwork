@@ -2,6 +2,40 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_SETTINGS, SETTING_RANGES, sanitizeSettings } from "../src/core/settings.ts";
 
+test("every setting's default value", () => {
+  // A changed default changes every vault that never touched the setting: update this list on purpose only.
+  assert.deepEqual(DEFAULT_SETTINGS, {
+    enabled: true,
+    sameLine: false,
+    maxPerRow: 4,
+    rowHeight: 240,
+    gap: 8,
+    radius: 8,
+    frame: "none",
+    frameColor: "auto",
+    collageGap: 8,
+    collageRadius: 8,
+    collageFrame: "none",
+    collageFrameColor: "auto",
+    lightbox: true,
+    collageHeight: 1,
+    captionFont: "interface",
+    captionFontCustom: "",
+    captionSize: 1,
+    captionBackground: "none",
+    captionColor: "#ffffff",
+    captionBgColor: "#000000",
+    captionBgOpacity: 55,
+    floatWidth: 40,
+    floatControl: true,
+    limitHeight: false,
+    maxHeight: 500,
+    galleryCaptions: "lightbox",
+    collageCaptions: "lightbox",
+    noteCaptionSize: 1,
+  });
+});
+
 test("nothing or junk gives the defaults", () => {
   assert.deepEqual(sanitizeSettings(undefined), DEFAULT_SETTINGS);
   assert.deepEqual(sanitizeSettings(null), DEFAULT_SETTINGS);
@@ -63,6 +97,13 @@ test("a custom font name keeps only characters a font name needs", () => {
   assert.equal(sanitizeSettings({ captionFontCustom: "Arial; } body { display: none" }).captionFontCustom, "Arial body display none");
   assert.equal(sanitizeSettings({ captionFontCustom: 42 }).captionFontCustom, "");
   assert.equal(sanitizeSettings({ captionFontCustom: "x".repeat(500) }).captionFontCustom.length, 100);
+});
+
+test("a custom font name is trimmed before it is cut to 100 characters, and again after", () => {
+  // Leading spaces do not use up the 100 characters.
+  assert.equal(sanitizeSettings({ captionFontCustom: "   " + "a".repeat(100) }).captionFontCustom, "a".repeat(100));
+  // A cut that ends on a space leaves no trailing space.
+  assert.equal(sanitizeSettings({ captionFontCustom: "a".repeat(99) + " bcd" }).captionFontCustom, "a".repeat(99));
 });
 
 test("caption size and background opacity are clamped to their ranges", () => {

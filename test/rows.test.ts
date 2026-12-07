@@ -123,3 +123,56 @@ test("layoutGalleryRows aims for the row height it is given and caps rows at 1.6
   const high = layoutGalleryRows(aspects, { width: 900, gap: 8, maxPerRow: 8, rowHeight: 480 });
   assert.ok(low.length < high.length);
 });
+
+test("fillHeight: no pictures, or pictures with no width, give a height of 0", () => {
+  assert.equal(fillHeight([], 800, 6), 0);
+  assert.equal(fillHeight([0, 0], 800, 6), 0);
+});
+
+test("partitionRows: one picture per row allowed (or none) puts every picture on its own row", () => {
+  assert.deepEqual(partitionRows([1.5, 0.67, 1], 1, 1200, 6, 240), [1, 1, 1]);
+  assert.deepEqual(partitionRows([1.5, 0.67], 0, 1200, 6, 240), [1, 1]);
+  assert.deepEqual(layoutRows([1.5, 1.5, 1.5], { ...base, width: 1200, maxPerRow: 1 }).map((r) => r.indices), [[0], [1], [2]]);
+});
+
+test("partitionRows: no pictures make no rows", () => {
+  assert.deepEqual(partitionRows([], 4, 800, 6, 240), []);
+});
+
+test("partitionRows: a row shorter than the minimum pays three times its shortfall", () => {
+  // Two squares, 40px wide in all, target 100: one row of two is 20px high and costs 0.8² = 0.64;
+  // a row each is 40px high and costs 2 × 0.6² = 0.72. A minimum of m adds 3 × (m - 20) / 100 to the
+  // single row, so it splits once m passes 22.67. (A weight of 2 would split at 24, a weight of 4 at 22.)
+  assert.deepEqual(partitionRows([1, 1], 2, 40, 0, 100), [2]);
+  assert.deepEqual(partitionRows([1, 1], 2, 40, 0, 100, 22.5), [2]);
+  assert.deepEqual(partitionRows([1, 1], 2, 40, 0, 100, 23.5), [1, 1]);
+});
+
+test("partitionRows: a split must cost more than 1e-9 less to beat the larger row; exactly 1e-9 less is a tie", () => {
+  // At this minimum the split costs exactly 1e-9 less than one row of two (found by search).
+  assert.deepEqual(partitionRows([1, 1], 2, 40, 0, 100, 22.666666699999993), [2]);
+  assert.deepEqual(partitionRows([1, 1], 2, 40, 0, 100, 22.6666668), [1, 1]);
+});
+
+test("layoutRows: rows below 0.55 times the target count as short, which decides narrow pages", () => {
+  // Three landscapes, target 240 (short below 132): one row of three is 123px at 570px wide and is
+  // kept, but 116px at 540px wide, where two plus one wins. A minimum of 0.5 or 0.6 moves that point.
+  const sizes = (width: number) => layoutRows([1.5, 1.5, 1.5], { width, gap: 8, targetHeight: 240, maxPerRow: 4 }).map((r) => r.indices.length);
+  assert.deepEqual(sizes(570), [3]);
+  assert.deepEqual(sizes(540), [2, 1]);
+});
+
+test("layoutRows: a row exactly at the height cap is not cropped; one pixel over is", () => {
+  // Two squares with no gap fill 320px at 160px high: exactly 1.6 times the target of 100.
+  const at = layoutRows([1, 1], { width: 320, gap: 0, targetHeight: 100, maxPerRow: 4 });
+  assert.equal(at[0].height, 160);
+  assert.equal(at[0].cropped, false);
+  const over = layoutRows([1, 1], { width: 322, gap: 0, targetHeight: 100, maxPerRow: 4 });
+  assert.equal(over[0].height, 160);
+  assert.equal(over[0].cropped, true);
+});
+
+test("layoutRows: missing, zero, negative or infinite shapes are laid out as 3:2", () => {
+  const bad = layoutRows([NaN, 0, -1, Infinity, 1.5], { ...base, width: 1200 });
+  assert.deepEqual(bad, layoutRows(Array(5).fill(1.5), { ...base, width: 1200 }));
+});

@@ -63,11 +63,46 @@ test("classifySwipe: a long downward drag closes", () => {
   assert.equal(classifySwipe(10, -160, 300, 1), null); // upward does nothing
 });
 
+test("classifySwipe: a swipe still counts at scale 1.01 and 700 ms, not beyond", () => {
+  assert.equal(classifySwipe(-120, 0, 200, 1.01), "next");
+  assert.equal(classifySwipe(-120, 0, 200, 1.0101), null);
+  assert.equal(classifySwipe(-120, 0, 700, 1), "next");
+  assert.equal(classifySwipe(-120, 0, 701, 1), null);
+  assert.equal(classifySwipe(0, 160, 700, 1.01), "close");
+  assert.equal(classifySwipe(0, 160, 701, 1), null);
+});
+
+test("classifySwipe: a sideways swipe needs 60 px and 1.5 times as much across as down", () => {
+  assert.equal(classifySwipe(-60, 0, 200, 1), "next");
+  assert.equal(classifySwipe(60, 0, 200, 1), "prev");
+  assert.equal(classifySwipe(-59.9, 0, 200, 1), null);
+  assert.equal(classifySwipe(59.9, 0, 200, 1), null);
+  assert.equal(classifySwipe(-60, 40, 200, 1), "next");
+  assert.equal(classifySwipe(60, -40, 200, 1), "prev");
+  assert.equal(classifySwipe(-60, 40.1, 200, 1), null);
+});
+
+test("classifySwipe: closing needs 100 px down and 1.5 times as much down as across", () => {
+  assert.equal(classifySwipe(0, 100, 200, 1), "close");
+  assert.equal(classifySwipe(0, 99.9, 200, 1), null);
+  assert.equal(classifySwipe(-100, 150, 200, 1), "close");
+  assert.equal(classifySwipe(100, 150, 200, 1), "close");
+  assert.equal(classifySwipe(100.1, 150, 200, 1), null);
+  assert.equal(classifySwipe(0, -100, 200, 1), null);
+});
+
 test("stepIndex does not wrap", () => {
   assert.equal(stepIndex(0, 1, 3), 1);
   assert.equal(stepIndex(2, 1, 3), null);
   assert.equal(stepIndex(0, -1, 3), null);
   assert.equal(stepIndex(2, -1, 3), 1);
+});
+
+test("stepIndex reaches the first and last items exactly", () => {
+  assert.equal(stepIndex(1, -1, 3), 0);
+  assert.equal(stepIndex(1, 1, 3), 2);
+  assert.equal(stepIndex(0, 1, 1), null);
+  assert.equal(stepIndex(0, -1, 1), null);
 });
 
 test("distance and midpoint", () => {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, cellAspects, cropLoss,
   pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
+  cellArea, collageGeometry, gridAreas, UNKNOWN_ASPECT,
 } from "../src/core/templates.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
@@ -263,4 +264,51 @@ test("layoutFit: fitted when the kept shape is the best one, best when the desig
   assert.equal(layoutFit(undefined, 4 / 3, 1), "unfitted");
   assert.equal(layoutFit(2, 4 / 3, 1), "unfitted"); // kept from Auto, or the pictures changed since
   assert.equal(layoutFit(1.5, 1, 1), "unfitted"); // a kept shape counts even if the designed one is best
+});
+
+test("collageGeometry: an explicit template at its designed shape, with cells to match", () => {
+  const g = collageGeometry("3b", [1.5, 1.5, 1.5], defaults, {}, 1);
+  assert.equal(g.template?.id, "3b");
+  near(g.baseAspect!, parseAspect(get("3b").aspect)!);
+  near(g.shape!, g.baseAspect!);
+  assert.deepEqual(g.cells, cellAspects(get("3b"), g.shape!));
+});
+
+test("collageGeometry: the height override wins over the default, and the default applies without one", () => {
+  const base = parseAspect(get("2a").aspect)!;
+  near(collageGeometry("2a", [1, 1], defaults, {}, 1.25).shape!, base / 1.25);
+  near(collageGeometry("2a", [1, 1], defaults, { height: 0.8 }, 1.25).shape!, base / 0.8);
+  // The base shape ignores height; cells follow the drawn shape.
+  const g = collageGeometry("2a", [1, 1], defaults, { height: 0.8 }, 1);
+  near(g.baseAspect!, base);
+  assert.deepEqual(g.cells, cellAspects(get("2a"), base / 0.8));
+});
+
+test("collageGeometry: a kept shape (pw:aspect) is used for an explicit template", () => {
+  const g = collageGeometry("3b", [1.5, 1.5, 1.5], defaults, { aspect: 1.2, height: 1.5 }, 1);
+  near(g.baseAspect!, 1.2);
+  near(g.shape!, 0.8);
+});
+
+test("collageGeometry: unknown picture shapes are laid out as UNKNOWN_ASPECT, the same as known 3:2 ones", () => {
+  const unknown = collageGeometry(null, [NaN, undefined, 0], defaults, {}, 1);
+  const known = collageGeometry(null, [UNKNOWN_ASPECT, UNKNOWN_ASPECT, UNKNOWN_ASPECT], defaults, {}, 1);
+  assert.deepEqual(unknown.imageAspects, [UNKNOWN_ASPECT, UNKNOWN_ASPECT, UNKNOWN_ASPECT]);
+  assert.equal(unknown.template?.id, known.template?.id);
+  near(unknown.shape!, known.shape!);
+});
+
+test("collageGeometry: fewer than two pictures has no template, shape or cells", () => {
+  const g = collageGeometry(null, [1.5], defaults, {}, 1);
+  assert.equal(g.template, null);
+  assert.equal(g.baseAspect, null);
+  assert.equal(g.shape, null);
+  assert.deepEqual(g.cells, []);
+});
+
+test("cellArea and gridAreas: the names and CSS value a template's grid is drawn with", () => {
+  assert.equal(cellArea(0), "a");
+  assert.equal(cellArea(8), "i");
+  assert.equal(gridAreas(get("3b").areas), get("3b").areas.map((a) => `'${a}'`).join(" "));
+  assert.equal(gridAreas(["a b", "a c"]), "'a b' 'a c'");
 });

@@ -1,6 +1,6 @@
 // Thumbnail grid of collage templates, rendered with the same CSS grid data as the real collage.
 // Used by the editor dialog's layout strip.
-import type { Template } from "../core/templates";
+import { cellArea, gridAreas, type Template } from "../core/templates";
 
 export interface PickerOptions {
   /** Currently selected template id, or null for Auto. */
@@ -9,8 +9,6 @@ export interface PickerOptions {
   showAuto: boolean;
   onPick: (id: string | null) => void;
 }
-
-const LETTERS = "abcdefghi";
 
 export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o: PickerOptions): void {
   parent.empty?.();
@@ -45,11 +43,11 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
     thumb.style.aspectRatio = t.aspect;
     thumb.style.gridTemplateColumns = t.columns;
     thumb.style.gridTemplateRows = t.rows;
-    thumb.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
+    thumb.style.gridTemplateAreas = gridAreas(t.areas);
     for (let i = 0; i < t.count; i++) {
       const cell = createDiv();
       cell.className = "patchwork-thumb-cell";
-      cell.style.gridArea = LETTERS[i];
+      cell.style.gridArea = cellArea(i);
       cell.textContent = String(i + 1);
       thumb.append(cell);
     }

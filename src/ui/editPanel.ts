@@ -15,7 +15,7 @@ import { moveTab, tabStops } from "./focusTrap";
 import { CROP_PRESETS, cropAspect, cropChoice, isImageTarget, type CropRatio } from "../core/params";
 import { layoutGalleryRows } from "../core/rows";
 import { addCellCaption, mountRows, type Mounted } from "../gallery/layout";
-import { bestAspect, cellAspects, collageAspect, layoutFit, parseAspect, resolveTemplate, type Template } from "../core/templates";
+import { bestAspect, cellArea, collageGeometry, gridAreas, layoutFit, parseAspect, UNKNOWN_ASPECT, type CollageGeometry, type Template } from "../core/templates";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
@@ -24,7 +24,6 @@ import { settingSlider } from "./settingSlider";
 import { renderTemplateGrid } from "./templatePicker";
 import { appendTypeIcon } from "./typeIcons";
 
-const LETTERS = "abcdefghi";
 const MIN_IMAGES = 2;
 const TRAY_LIMIT = 60;
 let panelCount = 0;
@@ -219,8 +218,7 @@ export class EditPanel {
     const none = (text: string) => text;
     const b = this.read();
     if (!b || b.kind !== "collage" || b.templateId !== null) return none;
-    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const { template, aspect } = resolveTemplate(null, aspects, this.templates);
+    const { template, aspect } = this.geometry(b);
     // Past a collage's ninth image the header cannot name a template for all of them.
     if (!template || aspect === null || template.count !== b.spans.length) return none;
     return (text) => pinLayout(text, template.id, aspect);
@@ -337,9 +335,8 @@ export class EditPanel {
   private shapeControls(parent: HTMLElement, b: Block, chosen: Template | null): void {
     const defaultHeight = this.getSettings().collageHeight;
     const own = b.overrides.height;
-    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
-    const base = collageAspect(r, 1);
+    const g = this.geometry(b);
+    const base = g.baseAspect;
     // While dragging only the preview changes; letting go writes the note (one undo step).
     const preview = (v: number) => {
       const grid = this.body.querySelector<HTMLElement>(".patchwork-schematic-grid");
@@ -356,7 +353,7 @@ export class EditPanel {
     });
     if (!chosen || !base) return;
     // Fit sets the layout's shape; Height then scales whatever shape it has, as it does for Auto.
-    const fit = bestAspect(aspects, chosen).aspect;
+    const fit = bestAspect(g.imageAspects, chosen).aspect;
     const kept = b.overrides.aspect;
     const state = layoutFit(kept, parseAspect(chosen.aspect) ?? base, fit);
     const row = parent.createDiv({ cls: "patchwork-fit-row" });
@@ -837,12 +834,15 @@ export class EditPanel {
         const k = row.indices.indexOf(i);
         if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
       }
-      return 1.5;
+      return UNKNOWN_ASPECT;
     }
-    const aspects = b.spans.map((sp) => this.aspects.get(sp.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
-    const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
-    return r.template && i < r.template.count ? cellAspects(r.template, shape)[i] : 1.5;
+    return this.geometry(b).cells[i] ?? UNKNOWN_ASPECT;
+  }
+
+  /** The collage's layout, worked out exactly as the page does (collageGeometry). */
+  private geometry(b: Block): CollageGeometry {
+    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target));
+    return collageGeometry(b.templateId, aspects, this.templates, b.overrides, this.getSettings().collageHeight);
   }
 
   /**
@@ -1036,8 +1036,7 @@ export class EditPanel {
 
   private collageSchematic(b: Block): HTMLElement {
     const doc = this.el.ownerDocument;
-    const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
-    const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
+    const r = this.geometry(b);
     const wrap = doc.createElement("div");
     wrap.className = "patchwork-schematic";
     const t = r.template;
@@ -1052,20 +1051,19 @@ export class EditPanel {
     }
     const grid = wrap.createDiv({ cls: "patchwork-schematic-grid" });
     // Same shape the page uses: Auto's chosen shape, or the template's own.
-    const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
-    grid.style.aspectRatio = shape ? String(shape) : t.aspect;
+    grid.style.aspectRatio = String(r.shape);
     // The CSS scales the preview down to fit the room it has; it needs the shape as a number.
-    grid.style.setProperty("--patchwork-shape", String(shape ?? parseAspect(t.aspect)));
+    grid.style.setProperty("--patchwork-shape", String(r.shape));
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
-    grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
-    const cellAspect = cellAspects(t, shape);
+    grid.style.gridTemplateAreas = gridAreas(t.areas);
+    const cellAspect = r.cells;
     // The caption style the collage will have, so the preview shows it too.
     const overlay = (b.overrides.captions ?? this.getSettings().collageCaptions) === "overlay";
     grid.classList.toggle("patchwork-captions-overlay", overlay);
     for (let i = 0; i < t.count && i < b.spans.length; i++) {
       const s = this.slot(b, i, cellAspect[i]);
-      s.style.gridArea = LETTERS[i];
+      s.style.gridArea = cellArea(i);
       if (overlay) addCellCaption(s, shownCaption(b.spans[i].embed.params.caption));
       grid.append(s);
     }

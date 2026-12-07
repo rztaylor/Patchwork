@@ -18,6 +18,16 @@ export type Validation = { ok: true; template: Template } | { ok: false; reason:
 const FR = /^\d+(?:\.\d+)?fr$/;
 const LETTERS = "abcdefghi";
 
+/** The grid area name of image i (0-based) in a template: "a" for the first, up to "i" for the ninth. */
+export function cellArea(i: number): string {
+  return LETTERS[i] ?? "";
+}
+
+/** A template's (or band's) areas as a CSS `grid-template-areas` value. */
+export function gridAreas(areas: string[]): string {
+  return areas.map((a) => `'${a}'`).join(" ");
+}
+
 export function parseAspect(s: string): number | null {
   const m = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(String(s).trim());
   if (!m || +m[1] <= 0 || +m[2] <= 0) return null;
@@ -283,4 +293,39 @@ export function collageAspect(r: Resolved, heightMultiplier = 1): number | null 
   if (!r.template) return null;
   const base = r.aspect ?? parseAspect(r.template.aspect)!;
   return base / (heightMultiplier > 0 ? heightMultiplier : 1);
+}
+
+/** Shape (width / height) assumed for a picture that has not loaded yet, so a collage can be laid out before it has. */
+export const UNKNOWN_ASPECT = 1.5;
+
+export interface CollageGeometry extends Resolved {
+  /** The image shapes the layout was worked out from: unknown ones are UNKNOWN_ASPECT. */
+  imageAspects: number[];
+  /** Overall shape before the height setting (Auto's choice, a kept `pw:aspect` or the designed shape); null without a template. */
+  baseAspect: number | null;
+  /** Overall shape the collage is drawn at, after the height setting; null without a template. */
+  shape: number | null;
+  /** Shape of each template cell at that size (index 0 is image 1); empty without a template. */
+  cells: number[];
+}
+
+/**
+ * Everything about a collage's layout that the page and the editor dialog both draw: the template,
+ * the overall shape and the shape of every cell. `imageAspects` may hold NaN or undefined for pictures
+ * that have not loaded; `own` is the collage's kept shape and height override, `defaultHeight` the
+ * plugin's height setting. One function, so the dialog's preview always matches the page.
+ */
+export function collageGeometry(
+  templateId: string | null,
+  imageAspects: (number | undefined)[],
+  templates: Template[],
+  own: { aspect?: number; height?: number },
+  defaultHeight: number,
+): CollageGeometry {
+  const known = imageAspects.map((a) => (a !== undefined && Number.isFinite(a) && a > 0 ? a : UNKNOWN_ASPECT));
+  const r = resolveTemplate(templateId, known, templates, own.aspect);
+  const baseAspect = collageAspect(r, 1);
+  const shape = collageAspect(r, own.height ?? defaultHeight);
+  const cells = r.template && shape !== null ? cellAspects(r.template, shape) : [];
+  return { ...r, imageAspects: known, baseAspect, shape, cells };
 }

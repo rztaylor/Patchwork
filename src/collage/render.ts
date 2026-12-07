@@ -7,15 +7,13 @@ import { focusToPosition } from "../core/focus";
 import { noteCaption } from "../core/caption";
 import { frameValues } from "../core/frame";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
-import { cellAspects, collageAspect, resolveTemplate, templateBands, type Template } from "../core/templates";
+import { cellArea, collageGeometry, gridAreas, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
 import { pictureName } from "../core/keyboard";
 
-const FALLBACK_ASPECT = 1.5;
-const LETTERS = "abcdefghi";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
 
@@ -105,7 +103,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
     const settings = getSettings();
     const heightMultiplier = own.height ?? settings.collageHeight;
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, own.aspect);
+    const resolved = collageGeometry(parsed.templateId, aspects, templates, own, settings.collageHeight);
     const inEditor = !!callout.closest(".cm-editor");
     const captions = own.captions ?? settings.collageCaptions;
     const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, captions, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
@@ -140,8 +138,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     if (own.frameColor !== undefined) grid.style.setProperty("--patchwork-collage-frame-color", frameValues("none", own.frameColor).color);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
     // The height multiplier (the collage's own, else the plugin default) then scales the height.
-    const shape = collageAspect(resolved, heightMultiplier) ?? undefined;
-    grid.dataset.baseAspect = String(collageAspect(resolved, 1));
+    const shape = resolved.shape ?? undefined;
+    grid.dataset.baseAspect = String(resolved.baseAspect);
     grid.style.aspectRatio = String(shape);
     // Print styles size each band from the shape, so they need it as a variable too. (The settings
     // popover's live Height preview sets only aspect-ratio; the note is re-rendered when it saves.)
@@ -159,7 +157,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       band.style.setProperty("--patchwork-tracks", String(b.tracks));
       band.style.gridTemplateColumns = t.columns;
       band.style.gridTemplateRows = b.rows;
-      band.style.gridTemplateAreas = b.areas.map((a) => `'${a}'`).join(" ");
+      band.style.gridTemplateAreas = gridAreas(b.areas);
       for (const l of b.areas.join(" ").split(/\s+/)) bandFor.set(l, band);
       grid.appendChild(band);
     }
@@ -167,19 +165,19 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     items.slice(0, t.count).forEach(({ host, img }, i) => {
       const cell = createDiv();
       cell.className = "patchwork-collage-cell";
-      cell.style.gridArea = LETTERS[i];
+      cell.style.gridArea = cellArea(i);
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
       const params = parseAlt(host.getAttribute("alt") ?? img.alt ?? "");
       const focus = params.focus;
       if (focus && Number.isFinite(aspects[i])) {
-        const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
+        const pos = focusToPosition(focus, aspects[i], resolved.cells[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);
       if (captions === "overlay") addCellCaption(cell, noteCaption(host.getAttribute("alt") ?? img.alt));
       if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
-      bandFor.get(LETTERS[i])!.appendChild(cell);
+      bandFor.get(cellArea(i))!.appendChild(cell);
     });
 
     // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).

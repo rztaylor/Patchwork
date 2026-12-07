@@ -48,7 +48,7 @@ The community directory's listing page opens with an icon, the short description
 
 Decided with the user on 2026-12-07: five designed slides in the style of Notebook Navigator's listing, not plain screenshots. Each slide is 1200 by 800 with a short headline on the left (a key word or two in colour), a one-line subtitle, and a fresh capture of Patchwork in Obsidian on the right, on a dark background. A script builds them from HTML so they can be remade (PAT-90). Draft order: a note full of pictures (the Highlights reel gallery); collages that crop as little as possible; the editor; text beside a picture; the note with and without the plugin. No mobile slides while the plugin is desktop only.
 
-The icon is a Lucide icon and a background colour chosen in the listing form, not an uploaded image (PAT-89).
+The icon is a Lucide icon and a background colour chosen in the listing form, not an uploaded image. Chosen with the user on 2026-12-07: `layout-panel-left` on blue (PAT-89), see 5.2.
 
 ## 5. Obsidian community listing
 
@@ -67,7 +67,8 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 - **Long description (About)** (agreed with the user 2026-12-07, PAT-88): "Images on consecutive lines become a gallery that fits each picture's shape; wrap them in a callout and Patchwork picks the collage layout that crops them least. Float a picture beside your text, view any picture in a lightbox, and arrange blocks by dragging. It's all plain markdown, so your notes still work without the plugin."
 - **Categories** (agreed with the user 2026-12-07, PAT-88): Images, Appearance, PDF (for printing and PDF export). Not chosen: Attachments (file management), Visualization (charts and graphs), Export (whole export tools), Interface, Editing, Markdown, Formatting.
 - **Payment type**: free.
-- **Icon**: to be chosen in PAT-89.
+- **Icon** (chosen with the user 2026-12-07, PAT-89): the Lucide icon `layout-panel-left` (one tall picture beside two small ones) on the blue tile, rgb(2, 122, 255). It reads at the search-card size (a 20px icon on a 32px tile) as well as on the listing page (40 on 80).
+- Not chosen: `layout-dashboard`, which at 20px looks almost the same as AutoGallery's `layout-grid` (four tiles on purple); `proportions`, which is less clear when small; and the cyan, pink and yellow tiles, on which the white icon is faint. The colours seen in the directory are dark grey, purple, blue, cyan, orange, pink, red and yellow; the form's full list is not public.
 
 ### 5.3 Release and submission checklist
 - `manifest.json`, `package.json` and `versions.json` at the release version; the git tag equals it with no leading `v`; `CHANGELOG.md` has its section (PAT-5).

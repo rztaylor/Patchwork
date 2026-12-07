@@ -4,11 +4,7 @@
 import { setIcon, type App } from "obsidian";
 import type { PatchworkSettings } from "../core/settings";
 import type { CollageGeometry, Template } from "../core/templates";
-import type { Side } from "./dragSwap";
 import type { Block, PanelSource } from "./panelSource";
-
-/** The fewest images a gallery or collage in the note keeps. */
-export const MIN_IMAGES = 2;
 
 /** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */
 export const GALLERY_PREVIEW_WIDTH = 700;
@@ -49,5 +45,3 @@ export function iconButton(parent: HTMLElement, icon: string, label: string, onC
   return btn;
 }
 
-/** The gap a drop lands in: before slot i, or after it. */
-export function gapOf(i: number, side: Side | undefined): number { return side === "after" ? i + 1 : i; }

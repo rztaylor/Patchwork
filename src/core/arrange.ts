@@ -1,0 +1,118 @@
+// The editor dialog's rearranging rules: where a dragged or tapped picture goes, what Alt+Arrow does,
+// when a picture may be removed, how new images go in, and when an Auto collage's layout is locked so it
+// does not jump. The dialog asks these and applies the answer; the text rewrites are in `edit.ts`. Pure.
+import { appendEmbed, fitTemplateToCount, moveEmbed, moveToGap, pinLayout, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
+
+/** The fewest images a gallery or collage in the note keeps. */
+export const MIN_IMAGES = 2;
+
+export type BlockKind = "collage" | "gallery";
+/** Which half of a target a drop between targets was over. */
+export type Side = "before" | "after";
+
+/** A change to the order of a block's pictures. Collages swap two cells; galleries move one picture. */
+export type Rearrange = { op: "swap"; a: number; b: number } | { op: "move"; from: number; to: number };
+
+/** The layout an Auto collage is locked to (`pinLayout`), or null to leave its header alone. */
+export type LayoutLock = { id: string; aspect: number } | null;
+
+/** How many images a template holds, by id (undefined for an unknown id). */
+export type TemplateCount = (id: string) => number | undefined;
+
+/** The gap a drop lands in: before slot i, or after it. Gap g sits before picture g; gap count is the end. */
+export function gapOf(i: number, side: Side | undefined): number { return side === "after" ? i + 1 : i; }
+
+/**
+ * What dropping picture `from` on picture `slot` does: in a collage the two swap; in a gallery `from`
+ * moves into the gap on `side` of `slot`. Null when nothing would change (a picture dropped on itself,
+ * or into a gap beside itself) or an index is out of range.
+ */
+export function dropRearrange(kind: BlockKind, from: number, slot: number, side: Side | undefined, count: number): Rearrange | null {
+  if (from < 0 || from >= count || slot < 0 || slot >= count) return null;
+  if (kind === "collage") return from === slot ? null : { op: "swap", a: from, b: slot };
+  const to = moveToGap(from, gapOf(slot, side), count);
+  return to === null ? null : { op: "move", from, to };
+}
+
+/**
+ * Whether the drop marker shows the gap on `side` of `slot` for a gallery drag. A picture from the tray
+ * (`from` undefined) is always added; a picture of the gallery only where the drop would move it.
+ */
+export function dropAccepted(from: number | undefined, slot: number, side: Side, count: number): boolean {
+  return from === undefined || dropRearrange("gallery", from, slot, side, count) !== null;
+}
+
+/** What dropping a tray image on `slot` does: a collage cell is replaced; in a gallery it goes into the gap. */
+export function trayDrop(kind: BlockKind, slot: number, side: Side | undefined): { op: "replace"; index: number } | { op: "insert"; gap: number } {
+  return kind === "collage" ? { op: "replace", index: slot } : { op: "insert", gap: gapOf(slot, side) };
+}
+
+/** A tap on picture i: selects it, clears the selection when it is already selected, or swaps it with the selected one. */
+export function tapSlot(selected: number | null, i: number): { selected: number | null; swap?: [number, number] } {
+  if (selected === null) return { selected: i };
+  if (selected === i) return { selected: null };
+  return { selected: null, swap: [selected, i] };
+}
+
+/**
+ * Alt+Left or Alt+Right with picture `selected` chosen: a collage swaps it with its neighbour, a gallery
+ * moves it one place. The selection follows the picture. Null at either end, or with nothing selected.
+ */
+export function altArrow(kind: BlockKind, selected: number | null, dir: -1 | 1, count: number): { selected: number; change: Rearrange } | null {
+  if (selected === null || selected < 0 || selected >= count) return null;
+  const to = selected + dir;
+  if (to < 0 || to >= count) return null;
+  return { selected: to, change: kind === "collage" ? { op: "swap", a: selected, b: to } : { op: "move", from: selected, to } };
+}
+
+/** A selected index after the block changed: kept while that picture still exists, otherwise cleared. */
+export function keepIndex(i: number | null, count: number): number | null {
+  return i !== null && i >= 0 && i < count ? i : null;
+}
+
+/**
+ * The layout to lock an Auto collage to before its pictures change places, so the dialog's preview stays
+ * as it is: only an Auto collage (no template named) whose shown template holds exactly its pictures. Past
+ * a collage's ninth image no template names them all, so nothing is locked.
+ */
+export function layoutLockFor(
+  b: { kind: BlockKind; templateId: string | null; count: number },
+  shown: { template: { id: string; count: number } | null; aspect: number | null },
+): LayoutLock {
+  if (b.kind !== "collage" || b.templateId !== null) return null;
+  const { template, aspect } = shown;
+  if (!template || aspect === null || template.count !== b.count) return null;
+  return { id: template.id, aspect };
+}
+
+/** Apply a lock to a block's text (nothing for null). */
+function locked(text: string, lock: LayoutLock): string { return lock ? pinLayout(text, lock.id, lock.aspect) : text; }
+
+/** Rearrange a block's text in one rewrite. A swap locks an Auto collage first; a gallery move needs no lock. */
+export function applyRearrange(text: string, r: Rearrange, lock: LayoutLock): string {
+  return r.op === "swap" ? swapEmbeds(locked(text, lock), r.a, r.b) : moveEmbed(text, r.from, r.to);
+}
+
+/** Whether a picture may be removed: a new block may shrink to nothing, one in the note keeps MIN_IMAGES. */
+export function canRemove(count: number, isDraft: boolean): boolean { return isDraft || count > MIN_IMAGES; }
+
+/** Remove picture i in one rewrite; a collage whose template no longer fits the count switches to Auto. */
+export function removePicture(text: string, i: number, countOf: TemplateCount): string {
+  return fitTemplateToCount(removeEmbed(text, i), countOf);
+}
+
+/**
+ * Put new image embeds into a block in one rewrite: the first replaces picture `replaceIndex` (the others
+ * are appended after the last picture), or with no index they are all appended. Replacing locks an Auto
+ * collage first, so the other cells stay put. A collage whose template no longer fits the count switches
+ * to Auto.
+ */
+export function addEmbeds(text: string, embeds: string[], replaceIndex: number | null, countOf: TemplateCount, lock: LayoutLock): string {
+  if (!embeds.length) return text;
+  const queue = [...embeds];
+  let out = text;
+  if (replaceIndex !== null) out = replaceEmbed(locked(out, lock), replaceIndex, queue.shift()!);
+  for (const embed of queue) out = appendEmbed(out, embed);
+  return fitTemplateToCount(out, countOf);
+}
+

@@ -38,3 +38,8 @@ test("nameForNewImage: real names are kept, anonymous clipboard images are renam
 test("nameForNewImage: adds an extension from the mime type when the name has none", () => {
   assert.equal(nameForNewImage({ name: "scan", type: "image/jpeg" }, now), "scan.jpg");
 });
+
+test("a MIME type in capitals still counts, and a renamed picture's extension is lower case", () => {
+  assert.equal(isImageFile({ name: "x", type: "IMAGE/PNG" }), true);
+  assert.equal(nameForNewImage({ name: "image.PNG", type: "image/png" }, now), "Pasted image 20260109050403.png");
+});

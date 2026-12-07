@@ -326,7 +326,7 @@
   {
     "file": "templates.ts",
     "op": "?? → ||",
-    "text": "const base = r.aspect ?? parseAspect(r.template.aspect)!;",
+    "text": "return scaledAspect(r.aspect ?? parseAspect(r.template.aspect)!, heightMultiplier);",
     "reason": "r.aspect is null, Auto's shape (0.6 to 2.4 or a template's own) or a kept pw:aspect (above 0), never 0"
   },
   {
@@ -352,5 +352,17 @@
     "op": "?? → ||",
     "text": "templateId: parseCollageHeader(header)?.templateId ?? null,",
     "reason": "a parsed header's template id is never an empty string: it is a non-empty id or null"
+  },
+  {
+    "file": "selection.ts",
+    "op": "> → >=",
+    "text": "if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
+    "reason": "both changes only differ at column 0 of the unclosed fence's opening line, where this returns { line: open, ch: 0 } and the rules after it return the position unchanged, which is the same; a fence line is never a quote, table or image link (PAT-124)"
+  },
+  {
+    "file": "files.ts",
+    "op": "?? → ||",
+    "text": "return MIME_EXT[mime.toLowerCase()] ?? null;",
+    "reason": "every MIME_EXT value is a non-empty extension, so a found value is truthy"
   }
 ]

@@ -266,6 +266,49 @@ export function groupRuns(solo: boolean[]): [number, number][] {
   return runs;
 }
 
+/** A piece of a Reading view paragraph of pictures: a gallery, or pictures left as they are. */
+export type ParagraphPiece =
+  | { kind: "gallery"; items: number[] }
+  /** `stacked`: the items after the first, which keep their own line but get a gallery's spacing. */
+  | { kind: "plain"; items: number[]; stacked: number[] };
+
+/**
+ * Whether a Reading view paragraph holding `count` pictures and `breaks` line breaks may become
+ * galleries. With line breaks kept, the pictures must be on separate lines (a break between each)
+ * unless same-line detection is on; under strict line breaks the page cannot tell lines from spaces,
+ * so the paragraph is accepted.
+ */
+export function paragraphQualifies(count: number, breaks: number, sameLine: boolean, strictLineBreaks: boolean): boolean {
+  return count >= 2 && (sameLine || strictLineBreaks || breaks >= count - 1);
+}
+
+/**
+ * Split a Reading view paragraph of pictures (in note order; `solo[i]` when picture i stands alone:
+ * pinned, floated or centred) into pieces, in order: each run of two or more becomes a gallery, and
+ * the pictures between runs stay together as plain pictures. Every picture is in exactly one piece.
+ * Null when no gallery forms, so the paragraph is left as Obsidian drew it.
+ */
+export function planParagraph(solo: boolean[]): ParagraphPiece[] | null {
+  const runs = groupRuns(solo);
+  if (runs.length === 0) return null;
+  const pieces: ParagraphPiece[] = [];
+  let plain: Extract<ParagraphPiece, { kind: "plain" }> | null = null;
+  for (let i = 0; i < solo.length;) {
+    const run = runs.find(([start]) => start === i);
+    if (run) {
+      pieces.push({ kind: "gallery", items: Array.from({ length: run[1] - run[0] + 1 }, (_, k) => run[0] + k) });
+      plain = null;
+      i = run[1] + 1;
+    } else {
+      if (!plain) { plain = { kind: "plain", items: [], stacked: [] }; pieces.push(plain); }
+      if (plain.items.length) plain.stacked.push(i);
+      plain.items.push(i);
+      i++;
+    }
+  }
+  return pieces;
+}
+
 export interface EmbedSpan { from: number; to: number; text: string; embed: ImageEmbed }
 
 /** Every image embed in a piece of text, with its position. Non-image embeds and plain links are skipped. */

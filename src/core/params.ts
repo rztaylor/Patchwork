@@ -1,5 +1,5 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
-import { editorBodyStart, frontmatterLines } from "./frontmatter.ts";
+import { editorBodyStart } from "./frontmatter.ts";
 
 export interface EmbedParams {
   caption?: string;
@@ -242,13 +242,8 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
 /** Parse a callout type such as "collage" or "collage-3b" (kept here for callers that already import params). */
 export { parseCalloutType } from "./header.ts";
 
-/** True if the note's frontmatter turns the plugin off for this note (`patchwork: false`). */
 /** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
 export const NOTE_OFF_CLASS = "patchwork-off";
-
-export function isDisabledByFrontmatter(lines: string[]): boolean {
-  return frontmatterLines(lines).some((l) => /^patchwork\s*:\s*(false|no|off)\s*$/i.test(l));
-}
 
 /**
  * Group consecutive non-solo items into runs of two or more. A solo item is never in a run and
@@ -264,6 +259,49 @@ export function groupRuns(solo: boolean[]): [number, number][] {
   });
   close(solo.length - 1);
   return runs;
+}
+
+/** A piece of a Reading view paragraph of pictures: a gallery, or pictures left as they are. */
+export type ParagraphPiece =
+  | { kind: "gallery"; items: number[] }
+  /** `stacked`: the items after the first, which keep their own line but get a gallery's spacing. */
+  | { kind: "plain"; items: number[]; stacked: number[] };
+
+/**
+ * Whether a Reading view paragraph holding `count` pictures and `breaks` line breaks may become
+ * galleries. With line breaks kept, the pictures must be on separate lines (a break between each)
+ * unless same-line detection is on; under strict line breaks the page cannot tell lines from spaces,
+ * so the paragraph is accepted.
+ */
+export function paragraphQualifies(count: number, breaks: number, sameLine: boolean, strictLineBreaks: boolean): boolean {
+  return count >= 2 && (sameLine || strictLineBreaks || breaks >= count - 1);
+}
+
+/**
+ * Split a Reading view paragraph of pictures (in note order; `solo[i]` when picture i stands alone:
+ * pinned, floated or centred) into pieces, in order: each run of two or more becomes a gallery, and
+ * the pictures between runs stay together as plain pictures. Every picture is in exactly one piece.
+ * Null when no gallery forms, so the paragraph is left as Obsidian drew it.
+ */
+export function planParagraph(solo: boolean[]): ParagraphPiece[] | null {
+  const runs = groupRuns(solo);
+  if (runs.length === 0) return null;
+  const pieces: ParagraphPiece[] = [];
+  let plain: Extract<ParagraphPiece, { kind: "plain" }> | null = null;
+  for (let i = 0; i < solo.length;) {
+    const run = runs.find(([start]) => start === i);
+    if (run) {
+      pieces.push({ kind: "gallery", items: Array.from({ length: run[1] - run[0] + 1 }, (_, k) => run[0] + k) });
+      plain = null;
+      i = run[1] + 1;
+    } else {
+      if (!plain) { plain = { kind: "plain", items: [], stacked: [] }; pieces.push(plain); }
+      if (plain.items.length) plain.stacked.push(i);
+      plain.items.push(i);
+      i++;
+    }
+  }
+  return pieces;
 }
 
 export interface EmbedSpan { from: number; to: number; text: string; embed: ImageEmbed }

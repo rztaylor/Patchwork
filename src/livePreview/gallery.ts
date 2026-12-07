@@ -4,7 +4,8 @@
 import { App, editorInfoField, editorLivePreviewField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
+import { isDisabledByFrontmatter } from "../core/noteSettings";
+import { cropAspect, findImageRuns, type ImageEmbed } from "../core/params";
 import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";

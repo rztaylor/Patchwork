@@ -134,6 +134,12 @@ Second gallery follows after a line of text.
 > ![[cuba-capitolio.jpg]]
 > ![[sa-rhino-square.jpg]]
 
+### Upper-case type, own settings and an open fold
+> [!COLLAGE-3B|pw:gap=12 pw:radius=0]+ Upper case header
+> ![[china-pagoda.jpg]]
+> ![[cuba-capitolio.jpg]]
+> ![[sa-rhino-square.jpg]]
+
 ### Markdown syntax and Obsidian width in a collage
 > [!collage]
 > ![Dunes|pw:focus=10,90](images/peru-dunes.jpg)

@@ -2,10 +2,11 @@
 // that are not in the vault yet. Pure, no DOM or Obsidian imports.
 import { buildCollageBlock, ensureEmbed } from "./collage.ts";
 import { collageToGallery, galleryToCollage, setEmbedParam } from "./edit.ts";
+import { collageHeaderLine } from "./header.ts";
 import { findEmbedSpans } from "./params.ts";
 
 /** A collage with no images. The text helpers in edit.ts build on it. */
-export const EMPTY_COLLAGE = "> [!collage]";
+export const EMPTY_COLLAGE = collageHeaderLine(null);
 
 /** A gallery with no images. */
 export const EMPTY_GALLERY = "";

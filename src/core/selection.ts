@@ -1,6 +1,7 @@
 // Pure: what "Insert collage" may take from the selected text, and how to put the block back
 // without losing anything else. No DOM, no Obsidian imports.
-import { fenceTracker, findEmbedSpans, parseCalloutType, parseImageLine } from "./params.ts";
+import { calloutTypeOf, isCollageHeader, parseCalloutType } from "./header.ts";
+import { fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -26,9 +27,9 @@ function scan(selection: string): Line[] {
     if (!quoted) { header = null; otherQuote = false; }
     const body = raw.replace(/^\s*>\s?/, "");
     if (fence.line(body)) return { raw, embeds: [], header };
-    const callout = quoted ? /^\[!([A-Za-z0-9_-]+)/.exec(body.trim()) : null;
+    const callout = quoted ? calloutTypeOf(raw) : null;
     if (callout) {
-      const collage = parseCalloutType(callout[1]) !== null;
+      const collage = parseCalloutType(callout) !== null;
       header = collage ? i : null;
       otherQuote = !collage;
     }
@@ -82,8 +83,7 @@ export function widenToCollages(lines: string[], from: number, to: number): { fr
     let end = at;
     while (start > 0 && /^\s*>/.test(lines[start - 1])) start--;
     while (end < lines.length - 1 && /^\s*>/.test(lines[end + 1])) end++;
-    const type = /^\s*>\s*\[!([A-Za-z0-9_-]+)/.exec(lines[start]);
-    return type && parseCalloutType(type[1]) ? { start, end } : { start: at, end: at };
+    return isCollageHeader(lines[start]) ? { start, end } : { start: at, end: at };
   };
   return { from: grow(from).start, to: grow(to).end };
 }

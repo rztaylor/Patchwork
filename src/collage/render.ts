@@ -1,7 +1,8 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { NOTE_OFF_CLASS, cropAspect, parseAlt, parseCalloutType } from "../core/params";
+import { NOTE_OFF_CLASS, cropAspect, parseAlt } from "../core/params";
+import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
 import { noteCaption } from "../core/caption";
 import { frameValues } from "../core/frame";
@@ -37,11 +38,10 @@ function collectItems(content: HTMLElement): Item[] {
  * first as plain text ("[!collage-3b]"). Blank it out so the page shows one collage; the editor
  * dialog removes the line from the note.
  */
-const STRAY_HEADER = /^\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\][+-]?/i;
 function hideStrayHeaders(content: HTMLElement): void {
   const walker = content.ownerDocument.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   const hits: Text[] = [];
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (STRAY_HEADER.test(n.textContent ?? "")) hits.push(n as Text);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (startsWithCollageHeader(n.textContent ?? "")) hits.push(n as Text);
   hits.forEach((t) => { t.textContent = ""; });
 }
 

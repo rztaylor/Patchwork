@@ -5,7 +5,8 @@ import { buildCollageBlock, padBlock } from "../core/collage";
 import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
 import { nameForNewImage } from "../core/files";
 import { headerOverrides } from "../core/overrides";
-import { findEmbedSpans, parseCalloutType, type EmbedSpan } from "../core/params";
+import { parseCollageHeader } from "../core/header";
+import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
 import { embedFile, fileLink, type Block, type PanelSource } from "./panelSource";
@@ -61,11 +62,10 @@ export class DraftSource implements PanelSource {
     const text = this.draft.present;
     const kind = draftKind(text);
     const header = kind === "collage" ? text.split("\n")[0] : "";
-    const type = /\[!([A-Za-z0-9_-]+)/.exec(header);
     return {
       kind,
       text,
-      templateId: (type && parseCalloutType(type[1])?.templateId) || null,
+      templateId: parseCollageHeader(header)?.templateId ?? null,
       spans: findEmbedSpans(text),
       overrides: headerOverrides(header),
     };

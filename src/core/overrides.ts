@@ -52,7 +52,7 @@ export function parseCollageMetadata(meta: string): CollageOverrides {
       out[key] = clampTo(Number(val), rangeFor(key));
     }
     for (const c of ["frame", "frameColor", "captions"] as const) {
-      if (key === CHOICE_TOKEN[c] && isChoice(c, val)) (out as Record<ChoiceKey, string>)[c] = val!.toLowerCase();
+      if (key === CHOICE_TOKEN[c] && isChoice(c, val)) (out as Record<ChoiceKey, string>)[c] = val.toLowerCase();
     }
     if (key === "aspect" && Number(val) > 0 && Number.isFinite(Number(val))) out.aspect = Number(val);
   }

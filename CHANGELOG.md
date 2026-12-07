@@ -27,6 +27,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Settings changed outside the plugin, for example by Obsidian Sync from another device, apply at once without restarting Obsidian. Invalid values are cleaned up as at startup.
 
 ### Changed
+- The command "Turn Patchwork on or off in this note" is now "Turn on or off in this note", following Obsidian's guideline that a command's name leaves out the plugin's (the palette already shows "Patchwork:" in front). Hotkeys assigned to it keep working.
 - Patchwork is desktop only for its first release. Phones and tablets follow in version 1.1, once it has been checked on real devices.
 - The plugin's description now says what it does: "Galleries and collages that arrange themselves around your pictures, cropping as little as possible." The README opens the same way.
 - The README shows what Patchwork looks like: fresh screenshots of a real note for every feature, mostly in dark mode with a few in light, the plain markdown beside the gallery and collage it makes, and the same note with Patchwork on and off. Install steps are at the top. The full reference (settings, commands, parameters, keyboard use, printing) is in a new user guide, `docs/user/Guide.md`, illustrated with screenshots of the editor, the toolbar, the alignment buttons, caption styles, the height limit and the settings.

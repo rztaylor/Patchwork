@@ -26,7 +26,7 @@ const extrasMounted = new WeakMap<HTMLElement, Mounted>();
 function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
   content.querySelectorAll("img").forEach((img) => {
-    const host = (img.closest("span.internal-embed") as HTMLElement | null) ?? img;
+    const host = img.closest<HTMLElement>("span.internal-embed") ?? img;
     if (!items.some((i) => i.host === host)) items.push({ host, img });
   });
   return items;
@@ -39,7 +39,7 @@ function collectItems(content: HTMLElement): Item[] {
  */
 const STRAY_HEADER = /^\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\][+-]?/i;
 function hideStrayHeaders(content: HTMLElement): void {
-  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  const walker = content.ownerDocument.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   const hits: Text[] = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) if (STRAY_HEADER.test(n.textContent ?? "")) hits.push(n as Text);
   hits.forEach((t) => { t.textContent = ""; });
@@ -70,10 +70,10 @@ function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
   extrasMounted.delete(callout);
   content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
   if (items.length === 0) return;
-  const p = document.createElement("p");
+  const p = createEl("p");
   items.forEach(({ host, img }, i) => {
     img.style.objectPosition = "";
-    if (i > 0) p.append(document.createElement("br"));
+    if (i > 0) p.append(createEl("br"));
     p.append(host);
   });
   content.prepend(p);
@@ -86,7 +86,7 @@ function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
 export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, getSettings: () => PatchworkSettings): void {
   try {
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
-    const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
+    const content = callout.querySelector<HTMLElement>(":scope > .callout-content");
     if (!parsed || !content) return;
     // A note with patchwork: false (its editor or Reading view section is marked) shows plain callouts.
     if (callout.closest(`.${NOTE_OFF_CLASS}`)) { unrenderCollage(callout, content); return; }
@@ -123,7 +123,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       return;
     }
 
-    const grid = document.createElement("div");
+    const grid = createDiv();
     grid.className = "pthwk-collage";
     grid.dataset.template = t.id;
     grid.classList.toggle("pthwk-captions-overlay", captions === "overlay");
@@ -153,7 +153,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     grid.style.setProperty("--pthwk-row-gaps", String(bands.reduce((n, b) => n + b.tracks, 0) - 1));
     const bandFor = new Map<string, HTMLElement>();
     for (const b of bands) {
-      const band = document.createElement("div");
+      const band = createDiv();
       band.className = "pthwk-collage-band";
       band.style.setProperty("--pthwk-share", String(b.share));
       band.style.setProperty("--pthwk-tracks", String(b.tracks));
@@ -165,7 +165,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     }
 
     items.slice(0, t.count).forEach(({ host, img }, i) => {
-      const cell = document.createElement("div");
+      const cell = createDiv();
       cell.className = "pthwk-collage-cell";
       cell.style.gridArea = LETTERS[i];
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
@@ -190,7 +190,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     }));
 
     if (resolved.mismatch && inEditor) {
-      const badge = document.createElement("div");
+      const badge = createDiv();
       badge.className = "pthwk-badge";
       badge.textContent = `${items.length} images, template "${parsed.templateId}" has ${items.length === t.count ? "a different count" : "fewer or more cells"}: using ${t.id}`;
       grid.appendChild(badge);
@@ -201,10 +201,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     // so nothing is hidden (to split them into collages of their own, use the editor).
     if (items.length > t.count) {
       const extras = items.slice(t.count);
-      const wrap = document.createElement("div");
+      const wrap = createDiv();
       wrap.className = "pthwk-gallery pthwk-extras";
       const cells = extras.map(({ host, img }) => {
-        const cell = document.createElement("div");
+        const cell = createDiv();
         cell.className = "pthwk-cell";
         cell.appendChild(host);
         if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
@@ -270,7 +270,7 @@ export function attachCollage(callout: HTMLElement, templates: Template[], getSe
     renderCollage(callout, templates, schedule, getSettings);
     if (collageSettled(callout)) stopObserver();
   };
-  const schedule = () => { if (!raf && !stopped) raf = requestAnimationFrame(run); };
+  const schedule = () => { if (!raf && !stopped) raf = window.requestAnimationFrame(run); };
 
   const content = callout.querySelector(":scope > .callout-content");
   const mo = content ? new MutationObserver(schedule) : null;
@@ -279,5 +279,5 @@ export function attachCollage(callout: HTMLElement, templates: Template[], getSe
   const timeout = window.setTimeout(stopObserver, 5000);
   refreshers.add(schedule);
   schedule();
-  return () => { refreshers.delete(schedule); extrasMounted.get(callout)?.dispose(); stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) cancelAnimationFrame(raf); };
+  return () => { refreshers.delete(schedule); extrasMounted.get(callout)?.dispose(); stopped = true; stopObserver(); window.clearTimeout(timeout); if (raf) window.cancelAnimationFrame(raf); };
 }

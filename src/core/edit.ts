@@ -291,7 +291,7 @@ export function moveToGap(from: number, gap: number, count: number): number | nu
 
 /** Keep a caption to one line without characters that would break the embed's syntax. */
 export function cleanCaption(caption: string): string {
-  return caption.replace(/[\r\n|\[\]]+/g, " ").replace(/\s+/g, " ").trim();
+  return caption.replace(/[\r\n|[\]]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 const NOT_CAPTION = /^(pw:|\d+(x\d+)?$)/i;

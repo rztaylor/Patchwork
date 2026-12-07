@@ -261,7 +261,7 @@ Printing and **Export to PDF** never cut a picture in half at a page edge.
 
 ## Turning Patchwork off in one note
 
-Add `patchwork: false` to a note's properties, run **Turn Patchwork on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them: galleries as stacked pictures, and collages as ordinary callouts with their box, icon and "Collage" title. The change shows at once in Live Preview and Reading view, both ways, without reopening the note.
+Add `patchwork: false` to a note's properties, run **Patchwork: Turn on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them: galleries as stacked pictures, and collages as ordinary callouts with their box, icon and "Collage" title. The change shows at once in Live Preview and Reading view, both ways, without reopening the note.
 
 ## Settings
 
@@ -310,7 +310,7 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Float the picture at the cursor left / right | Writes `pw:float` into that picture |
 | Centre the picture at the cursor | Writes `pw:center` into that picture |
 | Stop floating or centring the picture at the cursor | Removes both |
-| Turn Patchwork on or off in this note | Adds or removes `patchwork: false` |
+| Turn on or off in this note | Adds or removes `patchwork: false` |
 
 The float and centre commands appear only when they would change the picture at the cursor.
 

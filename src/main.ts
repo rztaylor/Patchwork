@@ -49,7 +49,6 @@ export default class PatchworkPlugin extends Plugin {
 
   /** Push the current settings to the editors, Reading view, collages and lightbox. */
   applySettings(): void {
-    const s = this.settings;
     for (const doc of this.documents()) this.applyVariables(doc);
     for (const view of this.editors) {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
@@ -61,7 +60,7 @@ export default class PatchworkPlugin extends Plugin {
 
   /** The main window's document and any popout windows'. */
   private documents(): Set<Document> {
-    const docs = new Set<Document>([document]);
+    const docs = new Set<Document>([window.document]);
     this.app.workspace.iterateAllLeaves((leaf) => { docs.add(leaf.view.containerEl.ownerDocument); });
     return docs;
   }
@@ -77,14 +76,14 @@ export default class PatchworkPlugin extends Plugin {
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
   async setNoteEnabled(file: TFile, enabled: boolean): Promise<void> {
-    await this.app.fileManager.processFrontMatter(file, (fm) => {
+    await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
       if (enabled) delete fm.patchwork; else fm.patchwork = false;
     });
   }
 
   noteEnabled(file: TFile | null): boolean {
     if (!file) return true;
-    return (this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined)?.patchwork !== false;
+    return this.app.metadataCache.getFileCache(file)?.frontmatter?.patchwork !== false;
   }
 
   /** The note an editor belongs to. */
@@ -107,18 +106,19 @@ export default class PatchworkPlugin extends Plugin {
     // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
     // Preview puts its widgets back after the extensions change, so redraw them on the next frame.
     const registry = this.editors;
-    const plugin = this;
+    const templates = () => this.templates;
+    const settings = () => this.settings;
     this.registerEditorExtension(ViewPlugin.fromClass(class {
       constructor(private view: EditorView) {
         registry.add(view);
         const win = view.dom.ownerDocument.defaultView ?? window;
-        win.requestAnimationFrame(() => redrawCollagesIn(view.dom, plugin.templates, () => plugin.settings));
+        win.requestAnimationFrame(() => redrawCollagesIn(view.dom, templates(), settings));
       }
       destroy() { registry.delete(this.view); }
     }));
     this.addCommand({
       id: "toggle-note",
-      name: "Turn Patchwork on or off in this note",
+      name: "Turn on or off in this note",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         if (!file) return false;
@@ -235,7 +235,7 @@ export default class PatchworkPlugin extends Plugin {
       this.registerDomEvent(doc, "keydown", handleImageKey);
       this.applyVariables(doc);
     };
-    watch(document);
+    watch(window.document);
     this.app.workspace.onLayoutReady(() => this.documents().forEach(watch));
     this.registerEvent(this.app.workspace.on("window-open", (_w, win) => watch(win.document)));
     this.registerEvent(this.app.workspace.on("window-close", (_w, win) => { watched.delete(win.document); }));

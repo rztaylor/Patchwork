@@ -10,10 +10,10 @@ export interface ToolbarActions {
 }
 
 export function createToolbar(actions: ToolbarActions): HTMLElement {
-  const bar = document.createElement("div");
+  const bar = createDiv();
   bar.className = "pthwk-toolbar";
   const add = (icon: string, label: string, fn: (button: HTMLElement) => void) => {
-    const b = document.createElement("button");
+    const b = createEl("button");
     b.type = "button";
     b.className = "pthwk-tb-btn";
     b.setAttribute("aria-label", label);

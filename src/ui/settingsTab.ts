@@ -42,7 +42,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
         if (hide) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
       };
       const change = (v: PatchworkSettings[K]) => {
-        this.plugin.updateSettings({ [key]: v } as Partial<PatchworkSettings>);
+        this.plugin.updateSettings({ [key]: v });
         sync();
         showDependents();
       };
@@ -177,7 +177,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     heading("Notes");
     new Setting(containerEl)
       .setName("Turn Patchwork off in one note")
-      .setDesc("Add patchwork: false to the note's properties, or run the command \"Turn Patchwork on or off in this note\".");
+      .setDesc("Add patchwork: false to the note's properties, or run the command \"Patchwork: Turn on or off in this note\".");
 
     new Setting(containerEl).addButton((b) =>
       b.setButtonText("Reset to defaults").onClick(() => {

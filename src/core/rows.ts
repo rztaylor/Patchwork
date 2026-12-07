@@ -44,9 +44,9 @@ export function partitionRows(
   aspects: number[], max: number, width: number, gap: number, target: number, minHeight = 0,
 ): number[] {
   const n = aspects.length;
-  if (max <= 1) return Array(n).fill(1);
-  const best: number[] = new Array(n + 1).fill(Infinity);
-  const choice: number[] = new Array(n + 1).fill(0);
+  if (max <= 1) return new Array<number>(n).fill(1);
+  const best = new Array<number>(n + 1).fill(Infinity);
+  const choice = new Array<number>(n + 1).fill(0);
   best[n] = 0;
   for (let i = n - 1; i >= 0; i--) {
     for (let s = Math.min(max, n - i); s >= 1; s--) {

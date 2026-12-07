@@ -49,16 +49,16 @@ class GalleryWidget extends WidgetType {
   }
 
   toDOM(view: EditorView) {
-    const wrap = document.createElement("div");
+    const wrap = createDiv();
     wrap.className = "pthwk-gallery";
 
     const aspects: number[] = [];
     const cacheKeys: string[] = [];
     let mounted: Mounted | undefined;
     const cells = this.embeds.map((e, i) => {
-      const cell = document.createElement("div");
+      const cell = createDiv();
       cell.className = "pthwk-cell";
-      const img = document.createElement("img");
+      const img = createEl("img");
       img.draggable = false;
       let name = e.target;
       try { name = decodeURI(e.target); } catch { /* keep as written */ }

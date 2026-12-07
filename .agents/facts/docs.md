@@ -4,6 +4,7 @@
 - `docs/user/Guide.md`: the user guide, the full reference (settings, commands, parameters, keyboard use), illustrated. Its images use relative paths (`../media/`), since GitHub resolves them and the plugin browser never shows the guide. Update it in the same change as user-visible behaviour.
 - `docs/dev/specs/Specification.md`: product and design spec. Update it in the same change as behaviour changes.
 - `docs/dev/guides/Marketing-Plan.md`: demo media and community listing plan.
+- `CONTRIBUTING.md`: how to set up, check and propose changes; the community directory's scorecard looks for it. Keep its commands in step with `package.json` and `testing.md`.
 - `CHANGELOG.md`: curated, Keep a Changelog format, with an `Unreleased` section.
 - Contributor docs live under `docs/dev/` (`specs/`, `guides/`, `plans/`, `decisions.md`). User docs go in `docs/user/`.
 - Media for the README lives in `docs/media/`, and the guide's own images in `docs/media/guide/` (the guide reuses README images too). Neither is part of the release assets.

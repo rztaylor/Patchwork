@@ -54,7 +54,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   const view = o.view;
   let pos = o.pos;
   const perCollage = o.kind === "collage" && view !== undefined && pos !== undefined;
-  let own: CollageOverrides = perCollage ? readOverrides(view!, pos!) : {};
+  let own: CollageOverrides = perCollage ? readOverrides(view, pos!) : {};
   /**
    * The collage's grid as it is on screen now. Saving a change redraws the block, which replaces the
    * element the popover was opened from, so look it up again by its position in the note.
@@ -120,8 +120,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         label, range: SETTING_RANGES[key], value, overridden, key,
         onInput: preview,
         // Saved to the note when the slider is released: one undo step.
-        onChange: (v) => { writeOverride(view!, pos!, ownKey, v); refresh(); },
-        onReset: () => { writeOverride(view!, pos!, ownKey, null); preview(null); refresh(); },
+        onChange: (v) => { writeOverride(view, pos!, ownKey, v); refresh(); },
+        onReset: () => { writeOverride(view, pos!, ownKey, null); preview(null); refresh(); },
       });
     }
   };
@@ -134,7 +134,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     const field = <K extends ChoiceKey>(ownKey: K, key: typeof styleKey | typeof colorKey, label: string, choices: typeof FRAME_STYLE_CHOICES | typeof FRAME_COLOR_CHOICES) => {
       if (inNote() && (key === "frame" || key === "frameColor")) {
         choiceField(el, {
-          label, choices: choices as { value: string; label: string }[], value: noteOwn[key] ?? plugin.settings[key], key,
+          label, choices, value: noteOwn[key] ?? plugin.settings[key], key,
           overridden: noteOwn[key] !== undefined,
           onPick: (v) => writeNote({ [key]: v }),
           onReset: () => writeNote({ [key]: null }),
@@ -145,9 +145,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       const overridden = own[ownKey] !== undefined;
       const value = (overridden ? own[ownKey] : plugin.settings[key]) as string;
       choiceField(el, {
-        label, choices: choices as { value: string; label: string }[], value, key, overridden,
-        onPick: (v) => { writeChoice(view!, pos!, ownKey, v as never); refresh(); },
-        onReset: () => { writeChoice(view!, pos!, ownKey, null); refresh(); },
+        label, choices, value, key, overridden,
+        onPick: (v) => { writeChoice(view, pos!, ownKey, v as never); refresh(); },
+        onReset: () => { writeChoice(view, pos!, ownKey, null); refresh(); },
       });
     };
     field("frame", styleKey, "Frame", FRAME_STYLE_CHOICES);
@@ -161,8 +161,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       choiceField(el, {
         label: "Captions", choices: COLLAGE_CAPTION_CHOICES, value: own.captions ?? plugin.settings.collageCaptions, key: "captions",
         overridden: own.captions !== undefined,
-        onPick: (v) => { writeChoice(view!, pos!, "captions", v); refresh(); },
-        onReset: () => { writeChoice(view!, pos!, "captions", null); refresh(); },
+        onPick: (v) => { writeChoice(view, pos!, "captions", v); refresh(); },
+        onReset: () => { writeChoice(view, pos!, "captions", null); refresh(); },
       });
     } else if (inNote()) {
       choiceField(el, {
@@ -231,7 +231,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       frameFields("collageFrame", "collageFrameColor");
       captionsField();
       addReset("Reset to plugin defaults", !hasOverrides(), () => {
-        clearOverrides(view!, pos!);
+        clearOverrides(view, pos!);
         const g = liveGrid();
         g?.style.removeProperty("--pthwk-collage-gap");
         g?.style.removeProperty("--pthwk-collage-radius");
@@ -268,7 +268,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
 
   /** Re-read this collage's overrides from the note and redraw (after a write). */
   const refresh = () => {
-    if (perCollage) own = readOverrides(view!, pos!);
+    if (perCollage) own = readOverrides(view, pos!);
     const active = (doc.activeElement as HTMLElement | null)?.dataset?.key;
     build();
     // Keep keyboard focus on the control being used (the redraw replaced it). A reset arrow or button

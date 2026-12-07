@@ -92,7 +92,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
 }
 
 function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
-  const wrap = document.createElement("div");
+  const wrap = createDiv();
   wrap.className = "pthwk-gallery";
 
   const watchers: MutationObserver[] = [];
@@ -110,7 +110,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   };
 
   const cells = units.map((u) => {
-    const cell = document.createElement("div");
+    const cell = createDiv();
     cell.className = "pthwk-cell";
     cell.appendChild(u.host);
     // Focusable only while the lightbox is on: with it off, Enter would do nothing.

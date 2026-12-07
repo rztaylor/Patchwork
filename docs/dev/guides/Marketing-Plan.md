@@ -46,7 +46,9 @@ The community directory's listing page opens with an icon, the short description
 
 ## 4. Listing slides and icon
 
-Decided with the user on 2026-12-07: five designed slides in the style of Notebook Navigator's listing, not plain screenshots. Each slide is 1200 by 800, on a near-black background, with a short headline on the left (a key phrase in colour), a subtitle, and a real capture of Patchwork in Obsidian on the right, running off the edge. No mobile slides while the plugin is desktop only.
+Decided with the user on 2026-12-07: five designed slides in the style of Notebook Navigator's listing, not plain screenshots. Each slide is 1200 by 800, on a near-black background, with a short headline on the left (a key phrase in colour), a subtitle, and a real capture of Patchwork in Obsidian on the right. No mobile slides while the plugin is desktop only.
+
+Each capture sits whole inside its slide, with all four rounded corners showing and a margin of at least 48 px on every side (PAT-131, decided with the user 2026-12-07). The first slides ran the captures off the right and bottom edges, which cut the editor's buttons in half and looked like broken cropping on the directory page. A note too long to fit is trimmed at a natural break, such as the gap after a gallery, so the window still ends cleanly.
 
 | Slide | Headline | Shows | Theme |
 |---|---|---|---|

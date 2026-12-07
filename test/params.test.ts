@@ -202,9 +202,14 @@ test("parseParams: span takes 1 and 9, not 0 or 10", () => {
   assert.equal(parseParams(["pw:span=10"]).span, undefined);
 });
 
-test("findImageRuns: a paragraph of two stacked single images reports the second", () => {
+test("findImageRuns: a paragraph of pictures that all stand alone gets no extra spacing, as in Reading view (PAT-123)", () => {
   const stacked: number[] = [];
   findImageRuns(["![[a.jpg|pw:solo]]", "![[b.jpg|pw:solo]]"], false, stacked);
+  assert.deepEqual(stacked, []);
+  findImageRuns(["![[a.jpg|pw:float=left]]", "![[b.jpg|pw:solo]]", "![[c.jpg|pw:center]]"], false, stacked);
+  assert.deepEqual(stacked, []);
+  // With a gallery in the same paragraph, the pictures beside it are spaced like it.
+  findImageRuns(["![[a.jpg|pw:solo]]", "![[b.jpg|pw:solo]]", "![[c.jpg]]", "![[d.jpg]]"], false, stacked);
   assert.deepEqual(stacked, [1]);
 });
 

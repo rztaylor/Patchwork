@@ -2,7 +2,7 @@
 // without losing anything else. No DOM, no Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isCollageHeader, parseCalloutType } from "./header.ts";
-import { fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
+import { FENCE_LINE, fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -18,23 +18,21 @@ interface Line {
   header: number | null;
 }
 
-/** Only image-only lines count: plain ones and those in a collage, never code or other quotes. */
+/**
+ * Only image-only lines count: plain ones, and those in a collage whose header is in the selection. Never
+ * code, a plain quote or another callout, even when the selection starts below that block's first line.
+ */
 function scan(selection: string): Line[] {
   const fence = fenceTracker();
   let header: number | null = null;
-  let otherQuote = false;
   return selection.split("\n").map((raw, i) => {
     const quoted = /^\s*>/.test(raw);
-    if (!quoted) { header = null; otherQuote = false; }
+    if (!quoted) header = null;
     const body = raw.replace(/^\s*>\s?/, "");
     if (fence.line(body)) return { raw, embeds: [], header };
     const callout = quoted ? calloutTypeOf(raw) : null;
-    if (callout) {
-      const collage = parseCalloutType(callout) !== null;
-      header = collage ? i : null;
-      otherQuote = !collage;
-    }
-    const usable = !fence.open && !otherQuote && parseImageLine(body, true) !== null;
+    if (callout) header = parseCalloutType(callout) !== null ? i : null;
+    const usable = !fence.open && (!quoted || header !== null) && parseImageLine(body, true) !== null;
     return { raw, header, embeds: usable ? findEmbedSpans(body).map((s) => ({ text: s.text, target: s.embed.target })) : [] };
   });
 }
@@ -126,8 +124,9 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
     return line === start && ch === 0 ? pos : endOf(end);
   }
 
-  // A table is a delimiter row under a header, then every following line with a pipe.
-  const piped = (i: number) => (lines[i] ?? "").includes("|");
+  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
+  // (whose label may hold a pipe: it starts a code block, not another row).
+  const piped = (i: number) => (lines[i] ?? "").includes("|") && !FENCE_LINE.test(lines[i]);
   for (let i = body + 1; i < lines.length; i++) {
     if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;

@@ -3,8 +3,9 @@
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
 import { blockAt } from "../core/block";
-import { alignEditAt, type Align } from "../core/float";
-import { spanIndexAt } from "../core/keyboard";
+import { shownCaption } from "../core/caption";
+import { alignEditAt, galleriesWhenOn, type Align } from "../core/float";
+import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { findEmbedSpans } from "../core/params";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
@@ -33,14 +34,12 @@ function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, view: unknown): 
 function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): void {
   const spans = findEmbedSpans(b.text);
   const at = spanIndexAt(spans, editor.posToOffset(editor.getCursor()) - b.from);
-  const entries: LightboxEntry[] = [];
-  let start = 0;
-  spans.forEach((span, i) => {
-    const file = resolveImage(plugin.app, span.embed.target, b.view.file!.path);
-    if (!file) return;
-    if (i <= at) start = entries.length;
-    const caption = span.embed.params.caption;
-    entries.push({ src: plugin.app.vault.getResourcePath(file), caption, name: caption ?? file.name });
+  const files = spans.map((span) => resolveImage(plugin.app, span.embed.target, b.view.file!.path));
+  const { picks, start } = lightboxPicks(files.map((f) => f !== null), at);
+  const entries: LightboxEntry[] = picks.map((i) => {
+    const file = files[i]!;
+    const caption = shownCaption(spans[i].embed.params.caption);
+    return { src: plugin.app.vault.getResourcePath(file), caption, name: caption ?? file.name };
   });
   if (!entries.length) { new Notice("None of these images were found in the vault."); return; }
   openLightbox(b.view.containerEl.ownerDocument, entries, start);
@@ -66,7 +65,7 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
       if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
       const s = plugin.settings;
       const cursor = editor.getCursor();
-      const edit = alignEditAt(editor.getValue().split("\n"), cursor.line, cursor.ch, align, s.floatWidth, s.enabled ? { sameLine: s.sameLine } : null);
+      const edit = alignEditAt(editor.getValue().split("\n"), cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
       if (!edit) return false;
       if (!checking) editor.replaceRange(edit.insert, { line: edit.line, ch: edit.from }, { line: edit.line, ch: edit.to });
       return true;

@@ -57,3 +57,27 @@ export function groupAfterAnchor<T>(items: readonly T[], inGroup: (t: T) => bool
   if (!group.length || after < 0) return items.slice();
   return [...rest.slice(0, after + 1), ...group, ...rest.slice(after + 1)];
 }
+
+/**
+ * Which of `n` focus stops Tab (or, with `back`, Shift+Tab) moves to from stop `active` (-1: focus is on
+ * none of them), wrapping round at the ends. Every dialog that keeps Tab inside, and the lightbox, use this.
+ */
+export function tabTarget(active: number, n: number, back: boolean): number {
+  if (active === -1) return back ? n - 1 : 0;
+  return (active + (back ? -1 : 1) + n) % n;
+}
+
+/**
+ * The pictures the lightbox shows for a block, from whether each one's file was `found`, and the one it
+ * opens on: the picture at `at` (the one at the cursor), else the nearest found one before it, else the first.
+ */
+export function lightboxPicks(found: readonly boolean[], at: number): { picks: number[]; start: number } {
+  const picks: number[] = [];
+  let start = 0;
+  found.forEach((ok, i) => {
+    if (!ok) return;
+    if (i <= at) start = picks.length;
+    picks.push(i);
+  });
+  return { picks, start };
+}

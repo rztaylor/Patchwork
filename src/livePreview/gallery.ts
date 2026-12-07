@@ -4,6 +4,7 @@
 import { App, editorInfoField, editorLivePreviewField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
+import { showsSource } from "../core/block";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { cropAspect, findImageRuns, type ImageEmbed } from "../core/params";
 import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
@@ -67,9 +68,10 @@ class GalleryWidget extends WidgetType {
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file) img.src = this.app.vault.getResourcePath(file);
-      if (e.params.caption) img.dataset.patchworkCaption = e.params.caption;
+      const caption = shownCaption(e.params.caption);
+      if (caption) img.dataset.patchworkCaption = caption;
       // Screen readers hear the caption once, from the picture: the caption drawn on the page is hidden.
-      img.alt = shownCaption(e.params.caption) ?? "";
+      img.alt = caption ?? "";
       img.addEventListener("load", () => {
         if (img.naturalWidth && img.naturalHeight) {
           aspects[i] = img.naturalWidth / img.naturalHeight;
@@ -140,7 +142,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings) {
         const from = state.doc.line(run.startLine + 1).from;
         const to = state.doc.line(run.endLine + 1).to;
         // Cursor or selection touching the run: show plain source.
-        if (sel.some((r) => r.from <= to + 1 && r.to >= from - 1)) continue;
+        if (showsSource(sel, from, to)) continue;
         ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, run.embeds, sourcePath), block: true }).range(from, to));
       }
     } catch (e) { console.warn("Patchwork: failed to build gallery decorations", e); }

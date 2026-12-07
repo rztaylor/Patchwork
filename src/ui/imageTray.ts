@@ -3,14 +3,13 @@
 // Tab stop for the whole tray; arrow keys, Home and End move between its pictures.
 import { prepareFuzzySearch, setIcon, type TFile } from "obsidian";
 import { gridStep } from "../core/keyboard";
-import { isImageTarget } from "../core/params";
+import { trayPictures, type TrayFilter } from "../core/files";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
 import type { PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
 const TRAY_LIMIT = 60;
 
-export type TrayFilter = "all" | "note" | "folder";
 
 /** What the tray keeps between redraws of the dialog. */
 export interface TrayState {
@@ -41,24 +40,12 @@ export interface TrayOptions {
 /** The vault's images, narrowed by the tray's filter and search. */
 function trayFiles(ctx: PanelContext, state: TrayState): TFile[] {
   const sourcePath = ctx.source.sourcePath();
-  let files = ctx.app.vault.getFiles().filter((f) => isImageTarget(f.path));
-  if (state.filter === "note") {
-    const used = ctx.app.metadataCache.resolvedLinks[sourcePath] ?? {};
-    files = files.filter((f) => used[f.path]);
-  } else if (state.filter === "folder") {
-    const dir = sourcePath.includes("/") ? sourcePath.slice(0, sourcePath.lastIndexOf("/")) : "";
-    files = files.filter((f) => (f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "") === dir);
-  }
-  const q = state.query.trim();
-  if (q) {
-    const match = prepareFuzzySearch(q);
-    return files
-      .map((f) => ({ f, r: match(f.path) }))
-      .filter((x) => x.r)
-      .sort((a, c) => c.r!.score - a.r!.score)
-      .map((x) => x.f);
-  }
-  return files.sort((a, c) => c.stat.mtime - a.stat.mtime);
+  const used = ctx.app.metadataCache.resolvedLinks[sourcePath] ?? {};
+  return trayPictures(ctx.app.vault.getFiles(), {
+    filter: state.filter, sourcePath, query: state.query,
+    linked: (path) => !!used[path],
+    score: (q) => { const match = prepareFuzzySearch(q); return (path) => match(path)?.score ?? null; },
+  });
 }
 
 /** Draw the tray (heading, device button, filters, search and pictures) into `parent`. */

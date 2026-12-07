@@ -44,6 +44,10 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- The lightbox no longer shows a picture's file name as its caption when the picture has none, also when opened with "Show the gallery or collage at the cursor in the image viewer".
+- Pictures on consecutive lines that all stand alone, such as two `pw:solo` pictures, no longer get extra space between them in Live Preview; they look as in Reading view.
+- With the cursor in a code block right under a table, Insert gallery and Insert collage put the new block after the code, not inside it.
+- Insert collage no longer takes selected pictures out of a plain quote, or out of a callout whose first line is above the selection; they stay where they are.
 - With two identical collages or galleries in a note, the editor dialog stays on the one you are editing. After a change, such as swapping two pictures, it used to move to the untouched copy, so the next change went there.
 - Removing the first picture of a gallery in the editor no longer leaves a blank line above the gallery in the note.
 - `patchwork: no` and `patchwork: off` now turn Patchwork off in Reading view, the commands and the block popover, as they already did in Live Preview, so all views agree. The property name may be in any case.

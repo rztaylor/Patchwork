@@ -119,3 +119,19 @@ export function alignEditAt(
   const insert = setEmbedAlign(old, align, defaultWidth);
   return insert === old ? null : { line, from: picture.from, to: picture.to, insert };
 }
+
+/**
+ * Which pictures count as a gallery when deciding what may float: null while galleries are off (every
+ * picture is single), else the same-line setting. The float commands and Live Preview both ask this.
+ */
+export function galleriesWhenOn(s: { enabled: boolean; sameLine: boolean }): { sameLine: boolean } | null {
+  return s.enabled ? { sameLine: s.sameLine } : null;
+}
+
+/**
+ * The width of the space beside a floated picture, as a percentage of the picture's own width (the hint
+ * that shows where text wraps sits inside the picture): a picture `width`% of the column leaves the rest.
+ */
+export function floatHintWidth(width: number): number {
+  return Math.round(((100 - width) / width) * 100000) / 1000;
+}

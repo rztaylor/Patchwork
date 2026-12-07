@@ -6,7 +6,7 @@
 // styles still apply.
 import { setIcon } from "obsidian";
 
-import type { Align } from "../core/float";
+import { floatHintWidth, type Align } from "../core/float";
 
 export type FloatSide = "left" | "right";
 
@@ -95,7 +95,7 @@ export function setFloatHint(embed: HTMLElement, side: FloatSide, width: number)
   }
   hint.dataset.side = side;
   // The hint is placed inside the picture, so its width is given as a share of the picture's width.
-  hint.style.setProperty("--patchwork-hint-width", `calc(${Math.round(((100 - width) / width) * 100000) / 1000}% - 1em)`);
+  hint.style.setProperty("--patchwork-hint-width", `calc(${floatHintWidth(width)}% - 1em)`);
 }
 
 export function removeFloatHint(embed: HTMLElement): void {

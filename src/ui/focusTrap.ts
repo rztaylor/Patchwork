@@ -1,4 +1,5 @@
 // Keeping Tab inside a dialog: its focus stops, and moving between them with wrap-around at the ends.
+import { tabTarget } from "../core/keyboard";
 
 /** The controls Tab can reach inside `root`, in document order: shown, enabled and not taken out of the order. */
 export function tabStops(root: HTMLElement): HTMLElement[] {
@@ -9,9 +10,8 @@ export function tabStops(root: HTMLElement): HTMLElement[] {
 /** Move focus for a Tab or Shift+Tab press to the next or previous of `stops`, wrapping at the ends. */
 export function moveTab(e: KeyboardEvent, stops: HTMLElement[]): void {
   if (!stops.length) return;
-  const n = stops.length;
   const active = stops.indexOf(stops[0].ownerDocument.activeElement as HTMLElement);
-  const next = active === -1 ? stops[e.shiftKey ? n - 1 : 0] : stops[(active + (e.shiftKey ? -1 : 1) + n) % n];
+  const next = stops[tabTarget(active, stops.length, e.shiftKey)];
   e.preventDefault();
   next.focus({ preventScroll: true });
 }

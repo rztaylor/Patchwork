@@ -3,7 +3,7 @@
 import { setIcon } from "obsidian";
 import { fitLayoutShape, useLayoutShape, withChoice, withOverride, withTemplateId } from "../core/edit";
 import { SETTING_RANGES } from "../core/settings";
-import { bestAspect, layoutFit, parseAspect, type Template } from "../core/templates";
+import { bestAspect, layoutChoice, layoutFit, parseAspect, scaledAspect, type Template } from "../core/templates";
 import { choiceField, COLLAGE_CAPTION_CHOICES } from "./choiceField";
 import { MIN_IMAGES } from "../core/arrange";
 import type { PanelContext } from "./panelContext";
@@ -27,7 +27,7 @@ export function layoutControls(side: HTMLElement, ctx: PanelContext, b: Block, p
   } else if (pool.length) {
     side.createEl("h4", { text: "Layout" });
     const strip = side.createDiv();
-    const chosen = b.templateId === null ? null : pool.some((t) => t.id === b.templateId) ? b.templateId : "";
+    const chosen = layoutChoice(b.templateId, pool);
     renderTemplateGrid(strip, pool, { selectedId: chosen, showAuto: true, onPick: (id) => ctx.edit((t) => withTemplateId(t, id)) });
     shapeControls(side, ctx, b, chosen ? pool.find((t) => t.id === chosen)! : null, previewGrid);
   }
@@ -58,8 +58,9 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   const preview = (v: number) => {
     const grid = previewGrid();
     if (!grid || !base) return;
-    grid.style.aspectRatio = String(base / v);
-    grid.style.setProperty("--patchwork-shape", String(base / v));
+    const shape = String(scaledAspect(base, v));
+    grid.style.aspectRatio = shape;
+    grid.style.setProperty("--patchwork-shape", shape);
   };
   settingSlider(parent, {
     label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,

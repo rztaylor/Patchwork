@@ -5,7 +5,7 @@
 // in the note and styles it.
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { alignEditAt, alignOf, findFloatablePictures, floatableAt, type Align, type FloatablePicture } from "../core/float";
+import { alignEditAt, alignOf, findFloatablePictures, floatableAt, galleriesWhenOn, type Align, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearFloat, pruneFloats, releaseFloats, setCenter, setFloat } from "../float/apply";
@@ -16,8 +16,6 @@ import { refreshGalleries } from "./gallery";
 const PICTURES = ".internal-embed.image-embed, img:not(.cm-widgetBuffer)";
 const SKIP = ".patchwork-gallery, .patchwork-collage, .callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote";
 
-/** Pictures in an auto-gallery are not single, so they cannot float, while galleries are on. */
-const galleriesOf = (s: PatchworkSettings) => (s.enabled ? { sameLine: s.sameLine } : null);
 
 export function floatPlugin(getSettings: () => PatchworkSettings) {
   return ViewPlugin.fromClass(class {
@@ -59,10 +57,10 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const { view } = this;
         const doc = view.state.doc;
         const settings = getSettings();
-        const key = JSON.stringify([settings.floatWidth, galleriesOf(settings)]);
+        const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings)]);
         if (doc !== this.doc || key !== this.key) {
           const lines = doc.toString().split("\n");
-          this.pictures = isDisabledByFrontmatter(lines) ? [] : findFloatablePictures(lines, settings.floatWidth, galleriesOf(settings));
+          this.pictures = isDisabledByFrontmatter(lines) ? [] : findFloatablePictures(lines, settings.floatWidth, galleriesWhenOn(settings));
           this.doc = doc;
           this.key = key;
         }
@@ -122,7 +120,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       try { pos = view.posAtDOM(box); } catch { return; }
       const line = view.state.doc.lineAt(pos);
       const s = getSettings();
-      const edit = alignEditAt(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from, align, s.floatWidth, galleriesOf(s));
+      const edit = alignEditAt(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from, align, s.floatWidth, galleriesWhenOn(s));
       if (!edit) return;
       view.dispatch({ changes: { from: line.from + edit.from, to: line.from + edit.to, insert: edit.insert }, userEvent: "input" });
     }

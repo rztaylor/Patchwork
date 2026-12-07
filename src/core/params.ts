@@ -176,6 +176,9 @@ export interface ImageRun {
 /** Lines that end a paragraph in Markdown without being blank (headings, lists, quotes, rules, tables). */
 export const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
 
+/** A line that opens or closes a fenced code block (three or more backticks or tildes). */
+export const FENCE_LINE = /^\s*(`{3,}|~{3,})(.*)$/;
+
 /**
  * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
  * with nothing after it, so shorter fences inside it are just code. Returns true for fence lines.
@@ -185,7 +188,7 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
   return {
     get open() { return fence !== null; },
     line(text) {
-      const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(text);
+      const m = FENCE_LINE.exec(text);
       if (!m) return false;
       if (fence === null) { fence = m[1]; return true; }
       if (m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) { fence = null; return true; }
@@ -200,7 +203,9 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
  * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
  * Embeds marked pw:solo or pw:float never join a run and split it. Frontmatter and fenced code are skipped.
  * If `stacked` is given, it receives the zero-based index of every image line that is not in a run
- * and directly follows another such line, so the editor can space plain stacked images.
+ * and directly follows another such line, in a paragraph where a run forms, so the editor can space
+ * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
+ * Reading view leaves it.
  */
 export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
@@ -220,7 +225,7 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
       else cur = { startLine: line, endLine: line, embeds: [...embeds!] };
     }
     close();
-    if (stacked && p.length >= 2) {
+    if (stacked && runs.length > first) {
       const inRun = (line: number) => runs.slice(first).some((r) => line >= r.startLine && line <= r.endLine);
       for (let k = 1; k < p.length; k++) {
         if (!inRun(p[k].line) && !inRun(p[k - 1].line)) stacked.push(p[k].line);

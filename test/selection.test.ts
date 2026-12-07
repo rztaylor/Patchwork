@@ -109,3 +109,27 @@ test("widening stops at the start and end of the note", () => {
   assert.deepEqual(widenToCollages(lines, 1, 1), { from: 0, to: 2 });
   assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 2 });
 });
+
+test("images in a plain quote stay where they are (PAT-125)", () => {
+  assert.deepEqual(selectedEmbeds("![[p.jpg]]\n> ![[q.jpg]]").map((e) => e.text), ["![[p.jpg]]"]);
+  assert.deepEqual(selectedEmbeds("> ![[q.jpg]]\n> ![[r.jpg]]"), []);
+  // A plain quote line right after a collage's lines is still in the collage's quote block.
+  assert.deepEqual(selectedEmbeds("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]").map((e) => e.text), ["![[a.jpg]]", "![[b.jpg]]"]);
+});
+
+test("a selection that starts inside a callout below its header never takes the callout's images (PAT-125)", () => {
+  // The header ("> [!note]") is above the selection: its picture is not the selection's to take.
+  assert.deepEqual(selectedEmbeds("> ![[n.jpg]]\n\n![[p.jpg]]").map((e) => e.text), ["![[p.jpg]]"]);
+  assert.deepEqual(selectedEmbeds("> more of the note\n> ![[n.jpg]]"), []);
+  // The first line of the selection is a quote line before any header: the next collage still counts.
+  assert.deepEqual(selectedEmbeds("> ![[n.jpg]]\n\n> [!collage]\n> ![[a.jpg]]").map((e) => e.text), ["![[a.jpg]]"]);
+  // After another callout, a collage in the selection counts again.
+  assert.deepEqual(selectedEmbeds("> [!note]\n> ![[n.jpg]]\n\n> [!collage]\n> ![[a.jpg]]").map((e) => e.text), ["![[a.jpg]]"]);
+});
+
+test("a collage placed over a selection mixing a plain quote and a collage takes only the collage's images (PAT-125)", () => {
+  const sel = "> A quote with ![[q.jpg]]\n> ![[r.jpg]]\n\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.deepEqual(selectedEmbeds(sel).map((e) => e.text), ["![[a.jpg]]", "![[b.jpg]]"]);
+  const block = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(placeCollage(sel, block, new Set([0, 1])), `> A quote with ![[q.jpg]]\n> ![[r.jpg]]\n\n${block}`);
+});

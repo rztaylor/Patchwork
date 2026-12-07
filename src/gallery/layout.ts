@@ -1,7 +1,7 @@
 // Shared DOM side of the auto-gallery: lays cells out as justified rows inside a wrapper and keeps
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
-import { captionBands, layoutGalleryRows } from "../core/rows";
+import { planGallery } from "../core/galleryPlan";
 import { frameValues } from "../core/frame";
 import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
 
@@ -110,39 +110,40 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const key = `${width}|${aspects.join(",")}|${shapes.join(",")}`;
     if (key === lastKey) return false; // only a width or aspect change needs a relayout
     lastKey = key;
-    const rows = layoutGalleryRows(shapes, { width, gap: s.gap, maxPerRow: s.maxPerRow, rowHeight: s.rowHeight });
-    const total = rows.reduce((sum, r) => sum + r.height, 0) + s.gap * Math.max(0, rows.length - 1);
-    // Captions underneath: a band below each row that has one, sized by CSS from the caption font.
-    const bands = captions === "under" ? captionBands(rows, (i) => !!caption(i)) : rows.map(() => false);
-    const nBands = bands.filter(Boolean).length;
+    const plan = planGallery({
+      aspects, crops: o.cells.map((_, i) => o.getCrop?.(i)), width, gap: s.gap, maxPerRow: s.maxPerRow, rowHeight: s.rowHeight,
+      // Captions underneath: a band below each row that has one, sized by CSS from the caption font.
+      hasCaption: captions === "under" ? (i) => !!caption(i) : undefined,
+    });
+    const { height: total, bands: nBands } = plan;
     // explicit, so content can never change the block's size by itself
     wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`;
     wrap.replaceChildren(
-      ...rows.map((r, ri) => {
+      ...plan.rows.map((r, ri) => {
         const rowEl = createDiv();
         rowEl.className = "patchwork-row";
-        rowEl.style.height = bands[ri] ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`;
-        rowEl.style.setProperty("--patchwork-band", bands[ri] ? "var(--patchwork-under-h)" : "0px");
+        rowEl.style.height = r.band ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`;
+        rowEl.style.setProperty("--patchwork-band", r.band ? "var(--patchwork-under-h)" : "0px");
         if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
         // The same row as proportions of its pictures' total width. Print styles size rows from the
         // page's width with these, since an exported page is narrower than the width laid out here.
-        const pictures = r.widths.reduce((a, b) => a + b, 0);
-        rowEl.style.setProperty("--patchwork-n", String(r.indices.length));
-        rowEl.style.setProperty("--patchwork-h", String(r.height / pictures));
-        r.indices.forEach((idx, j) => {
-          o.cells[idx].style.width = `${r.widths[j]}px`;
-          o.cells[idx].style.setProperty("--patchwork-w", String(r.widths[j] / pictures));
-          rowEl.appendChild(o.cells[idx]);
+        rowEl.style.setProperty("--patchwork-n", String(r.cells.length));
+        rowEl.style.setProperty("--patchwork-h", String(r.heightShare));
+        for (const c of r.cells) {
+          const cell = o.cells[c.index];
+          cell.style.width = `${c.width}px`;
+          cell.style.setProperty("--patchwork-w", String(c.share));
+          rowEl.appendChild(cell);
           // A cropped image, or a row that hit the height cap, is cropped: keep each focal point in view.
-          const focus = o.getFocus?.(idx);
-          const img = o.cells[idx].querySelector("img");
+          const focus = o.getFocus?.(c.index);
+          const img = cell.querySelector("img");
           if (img) {
-            if (focus && Number.isFinite(aspects[idx])) {
-              const pos = focusToPosition(focus, aspects[idx], r.widths[j] / r.height);
+            if (focus && Number.isFinite(aspects[c.index])) {
+              const pos = focusToPosition(focus, aspects[c.index], c.aspect);
               img.style.objectPosition = `${pos.x}% ${pos.y}%`;
             } else img.style.objectPosition = "";
           }
-        });
+        }
         return rowEl;
       }),
       ...(o.keep ?? []),

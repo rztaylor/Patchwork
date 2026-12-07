@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseTemplateList, templateBands, type Template } from "../src/core/templates.ts";
+import { bandCells, parseTemplateList, templateBands, type Template } from "../src/core/templates.ts";
+import { inNoteOrder } from "../src/core/zoom.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
 const { templates: defaults } = parseTemplateList(json);
@@ -60,4 +61,32 @@ test("every built-in layout splits into bands that rebuild it exactly", () => {
       owner.set(l, i);
     }));
   }
+});
+
+test("each band names the pictures it draws, and every picture is drawn exactly once", () => {
+  assert.deepEqual(bandCells(get("3e")), [[1, 2], [0]]);
+  assert.deepEqual(bandCells(get("6c")), [[0, 1, 2], [3, 4, 5]]);
+  for (const t of defaults) {
+    const drawn = bandCells(t).flat();
+    assert.deepEqual([...drawn].sort((a, b) => a - b), Array.from({ length: t.count }, (_, i) => i), t.id);
+  }
+});
+
+test("the lightbox steps through every built-in layout's pictures in note order", () => {
+  // The page holds a collage's cells band by band, then any pictures past its count as a gallery.
+  // Each carries its place in the note; the lightbox sorts by it.
+  let outOfOrder = 0;
+  for (const t of defaults) {
+    const total = t.count + 2;
+    const page = [...bandCells(t).flat(), t.count, t.count + 1];
+    if (page.some((p, i) => p !== i)) outOfOrder++;
+    assert.deepEqual(inNoteOrder(page, (p) => p), Array.from({ length: total }, (_, i) => i), t.id);
+  }
+  assert.ok(outOfOrder > 0, "at least one built-in layout is drawn out of note order");
+});
+
+test("pictures without a place keep their page order, after those with one", () => {
+  const items = [{ n: "x" }, { n: "b", at: 1 }, { n: "y" }, { n: "a", at: 0 }];
+  assert.deepEqual(inNoteOrder(items, (i) => i.at).map((i) => i.n), ["a", "b", "x", "y"]);
+  assert.deepEqual(inNoteOrder([], () => 0), []);
 });

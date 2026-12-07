@@ -155,6 +155,20 @@ export function templateBands(t: Template): Band[] {
   return bands;
 }
 
+/**
+ * The pictures (0-based, note order) drawn in each of a template's bands, in the order the page holds
+ * them. Read band by band, the page order can differ from the note's: 3e ("b c" over "a a") holds the
+ * second, third, then first picture.
+ */
+export function bandCells(t: Template): number[][] {
+  return templateBands(t).map((b) => {
+    const letters = new Set(b.areas.join(" ").split(/\s+/));
+    const cells: number[] = [];
+    for (let i = 0; i < t.count; i++) if (letters.has(cellArea(i))) cells.push(i);
+    return cells;
+  });
+}
+
 /** Fraction of the image's area removed when cropped to fill a cell (0 = no loss). */
 export function cropLoss(imageAspect: number, cellAspect: number): number {
   if (!(imageAspect > 0) || !(cellAspect > 0)) return 0;

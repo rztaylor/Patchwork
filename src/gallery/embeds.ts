@@ -48,3 +48,12 @@ export function embedName(host: Element): string {
 export function naturalAspect(img: HTMLImageElement | null): number {
   return img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : NaN;
 }
+
+/**
+ * A drawn picture's place in its block's note order, where the page holds it elsewhere (a collage
+ * draws its cells band by band); `undefined` where the page order is the note order.
+ */
+export function notePlace(el: Element): number | undefined {
+  const place = el.closest<HTMLElement>("[data-patchwork-index]")?.dataset.patchworkIndex;
+  return place === undefined ? undefined : Number(place);
+}

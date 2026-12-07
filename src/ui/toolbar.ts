@@ -11,11 +11,11 @@ export interface ToolbarActions {
 
 export function createToolbar(actions: ToolbarActions): HTMLElement {
   const bar = createDiv();
-  bar.className = "pthwk-toolbar";
+  bar.className = "patchwork-toolbar";
   const add = (icon: string, label: string, fn: (button: HTMLElement) => void) => {
     const b = createEl("button");
     b.type = "button";
-    b.className = "pthwk-tb-btn";
+    b.className = "patchwork-tb-btn";
     b.setAttribute("aria-label", label);
     b.title = label;
     setIcon(b, icon);

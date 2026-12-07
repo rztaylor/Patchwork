@@ -12,7 +12,7 @@ export interface FloatContext {
 }
 
 /** Pictures may float or be centred only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
-const NOT_HERE = "li, blockquote, .callout, table, a, .pthwk-gallery, .pthwk-collage";
+const NOT_HERE = "li, blockquote, .callout, table, a, .patchwork-gallery, .patchwork-collage";
 
 function isImageEmbed(node: Element): boolean {
   if (node.tagName === "IMG") return true;

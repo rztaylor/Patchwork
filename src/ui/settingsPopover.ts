@@ -46,7 +46,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   // Escape gives focus back here (the note, at the same cursor position).
   const before = o.returnTo ?? (doc.activeElement as HTMLElement | null);
   const el = doc.createElement("div");
-  el.className = "pthwk-popover";
+  el.className = "patchwork-popover";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", "Patchwork settings");
   el.tabIndex = -1;
@@ -61,7 +61,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
    */
   const liveGrid = (): HTMLElement | undefined => {
     if (view && pos !== undefined) {
-      for (const g of Array.from(view.dom.querySelectorAll<HTMLElement>(".pthwk-collage"))) {
+      for (const g of Array.from(view.dom.querySelectorAll<HTMLElement>(".patchwork-collage"))) {
         const callout = g.closest<HTMLElement>(".callout");
         if (callout && refFromCollage(callout)?.pos === pos) return g;
       }
@@ -105,7 +105,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     if (perCollage && ownKey) {
       const overridden = own[ownKey] !== undefined;
       const value = overridden ? own[ownKey]! : plugin.settings[key];
-      const cssVar = ownKey === "gap" ? "--pthwk-collage-gap" : "--pthwk-collage-radius";
+      const cssVar = ownKey === "gap" ? "--patchwork-collage-gap" : "--patchwork-collage-radius";
       // Preview while dragging: gap and radius are CSS variables; height rescales the grid's shape.
       const preview = (v: number | null) => {
         const g = liveGrid();
@@ -175,7 +175,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   };
 
   const check = (parent: HTMLElement, label: string, checked: boolean, onChange: (v: boolean) => void, title?: string) => {
-    const row = parent.createEl("label", { cls: "pthwk-pop-check" });
+    const row = parent.createEl("label", { cls: "patchwork-pop-check" });
     if (title) row.title = title;
     const box = row.createEl("input", { type: "checkbox" });
     box.checked = checked;
@@ -187,26 +187,26 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     el.replaceChildren();
     /** What the settings apply to, with the scope itself highlighted: few people read the whole hint. */
     const scopeHint = (scope: string, rest: string) => {
-      const hint = el.createDiv({ cls: "pthwk-pop-hint" });
+      const hint = el.createDiv({ cls: "patchwork-pop-hint" });
       hint.appendText("These apply to ");
-      hint.createEl("strong", { cls: "pthwk-pop-scope", text: scope });
+      hint.createEl("strong", { cls: "patchwork-pop-scope", text: scope });
       hint.appendText(rest);
     };
     /** A break between the sliders and the choice groups (frame, frame colour, captions). */
-    const groupBreak = () => el.createDiv({ cls: "pthwk-pop-group-break" });
+    const groupBreak = () => el.createDiv({ cls: "patchwork-pop-group-break" });
     /** "Reset to plugin defaults", right under the settings it resets. */
     const addReset = (label: string, disabled: boolean, onClick: () => void) => {
-      const row = el.createDiv({ cls: "pthwk-pop-actions" });
-      const btn = row.createEl("button", { cls: "pthwk-pop-revert" });
-      setIcon(btn.createSpan({ cls: "pthwk-pop-revert-icon" }), "rotate-ccw");
+      const row = el.createDiv({ cls: "patchwork-pop-actions" });
+      const btn = row.createEl("button", { cls: "patchwork-pop-revert" });
+      setIcon(btn.createSpan({ cls: "patchwork-pop-revert-icon" }), "rotate-ccw");
       btn.createSpan({ text: label });
       btn.disabled = disabled;
       btn.dataset.key = "revert";
       btn.addEventListener("click", onClick);
     };
-    const head = el.createDiv({ cls: "pthwk-popover-head" });
-    head.createDiv({ cls: "pthwk-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? (galleryNote ? "Galleries in this note" : "Galleries") : "Collage" });
-    const more = head.createEl("a", { cls: "pthwk-pop-more", text: "Plugin settings", href: "#" });
+    const head = el.createDiv({ cls: "patchwork-popover-head" });
+    head.createDiv({ cls: "patchwork-popover-title", text: perCollage ? "This collage" : o.kind === "gallery" ? (galleryNote ? "Galleries in this note" : "Galleries") : "Collage" });
+    const more = head.createEl("a", { cls: "patchwork-pop-more", text: "Plugin settings", href: "#" });
     more.addEventListener("click", (ev) => {
       ev.preventDefault();
       close();
@@ -215,7 +215,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
     });
     // Clicking outside and Escape also close it, but nothing on screen says so.
-    const shut = head.createEl("button", { cls: "pthwk-pop-close clickable-icon", attr: { "aria-label": "Close", type: "button" } });
+    const shut = head.createEl("button", { cls: "patchwork-pop-close clickable-icon", attr: { "aria-label": "Close", type: "button" } });
     setIcon(shut, "x");
     shut.addEventListener("click", () => {
       close();
@@ -233,8 +233,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       addReset("Reset to plugin defaults", !hasOverrides(), () => {
         clearOverrides(view, pos!);
         const g = liveGrid();
-        g?.style.removeProperty("--pthwk-collage-gap");
-        g?.style.removeProperty("--pthwk-collage-radius");
+        g?.style.removeProperty("--patchwork-collage-gap");
+        g?.style.removeProperty("--patchwork-collage-radius");
         const base = Number(g?.dataset.baseAspect);
         if (g && base > 0) g.style.aspectRatio = String(base / plugin.settings.collageHeight);
         refresh();
@@ -251,7 +251,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         writeNote({ gap: null, radius: null, rowHeight: null, frame: null, frameColor: null, galleryCaptions: null }));
     } else {
       // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
-      el.createDiv({ cls: "pthwk-pop-hint", text: o.kind === "gallery"
+      el.createDiv({ cls: "patchwork-pop-hint", text: o.kind === "gallery"
         ? "Settings for every gallery are in Plugin settings."
         : "Open the note in Live Preview to change this collage. Settings for every collage are in Plugin settings." });
     }
@@ -259,10 +259,10 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     // The note switch is about the whole note, not this block's settings: its own footer, last.
     if (o.file) {
       const file = o.file;
-      const foot = el.createDiv({ cls: "pthwk-pop-foot" });
+      const foot = el.createDiv({ cls: "patchwork-pop-foot" });
       check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
         "Off adds patchwork: false to this note's properties.");
-      foot.createDiv({ cls: "pthwk-pop-foot-hint", text: "Off shows this note's pictures as plain Obsidian images." });
+      foot.createDiv({ cls: "patchwork-pop-foot-hint", text: "Off shows this note's pictures as plain Obsidian images." });
     }
   };
 

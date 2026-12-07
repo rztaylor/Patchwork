@@ -14,7 +14,7 @@ import { refreshGalleries } from "./gallery";
 
 /** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
 const PICTURES = ".internal-embed.image-embed, img:not(.cm-widgetBuffer)";
-const SKIP = ".pthwk-gallery, .pthwk-collage, .callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote";
+const SKIP = ".patchwork-gallery, .patchwork-collage, .callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote";
 
 /** Pictures in an auto-gallery are not single, so they cannot float, while galleries are on. */
 const galleriesOf = (s: PatchworkSettings) => (s.enabled ? { sameLine: s.sameLine } : null);
@@ -90,13 +90,13 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
           }
         }
         // A picture whose pw:float was removed keeps its element when Obsidian reuses it.
-        view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-float]").forEach((el) => {
+        view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-float]").forEach((el) => {
           if (!floated.has(el)) { clearFloat(el); removeFloatHint(el); changed = true; }
         });
-        view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-center]").forEach((el) => {
+        view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach((el) => {
           if (!centred.has(el)) { clearCenter(el); changed = true; }
         });
-        view.contentDOM.querySelectorAll<HTMLElement>(".pthwk-align").forEach((group) => {
+        view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-align").forEach((group) => {
           const box = group.closest<HTMLElement>(".image-embed");
           if (box && !controlled.has(box)) removeAlignButtons(box);
         });
@@ -130,12 +130,12 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
     destroy() {
       if (this.frame) (this.view.dom.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.frame);
       this.mo.disconnect();
-      this.view.contentDOM.querySelectorAll<HTMLElement>(".pthwk-align").forEach((group) => {
+      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-align").forEach((group) => {
         const box = group.closest<HTMLElement>(".image-embed");
         if (box) removeAlignButtons(box);
       });
-      this.view.contentDOM.querySelectorAll<HTMLElement>(".pthwk-float-hint").forEach((hint) => hint.remove());
-      this.view.contentDOM.querySelectorAll<HTMLElement>("[data-pthwk-center]").forEach(clearCenter);
+      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());
+      this.view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach(clearCenter);
       releaseFloats(this.view.contentDOM);
     }
   });

@@ -68,13 +68,13 @@ export function captionVariables(s: PatchworkSettings): Record<string, string> {
     : THEME_FONT[s.captionFont];
   const bg = hexToRgba(s.captionBgColor, s.captionBgOpacity);
   return {
-    "--pthwk-caption-font": font,
-    "--pthwk-caption-scale": String(s.captionSize),
-    "--pthwk-note-caption-scale": String(s.noteCaptionSize),
-    "--pthwk-caption-color": s.captionColor,
-    "--pthwk-caption-shadow": s.captionBackground === "none" ? CAPTION_SHADOW : "none",
-    "--pthwk-caption-pill-bg": s.captionBackground === "pill" ? bg : "transparent",
-    "--pthwk-caption-band-bg": s.captionBackground === "band" ? bg : "transparent",
+    "--patchwork-caption-font": font,
+    "--patchwork-caption-scale": String(s.captionSize),
+    "--patchwork-note-caption-scale": String(s.noteCaptionSize),
+    "--patchwork-caption-color": s.captionColor,
+    "--patchwork-caption-shadow": s.captionBackground === "none" ? CAPTION_SHADOW : "none",
+    "--patchwork-caption-pill-bg": s.captionBackground === "pill" ? bg : "transparent",
+    "--patchwork-caption-band-bg": s.captionBackground === "band" ? bg : "transparent",
   };
 }
 

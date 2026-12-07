@@ -72,7 +72,7 @@ export class EditPanel {
     // A dimmed overlay with the dialog centred in it: over the note's pane when editing (every edit is
     // already in the note, so clicking outside simply closes), over the window for a new collage.
     this.overlay = doc.createElement("div");
-    this.overlay.className = "pthwk-overlay";
+    this.overlay.className = "patchwork-overlay";
     if (this.draft) {
       this.overlay.classList.add("is-draft");
       // A file dropped beside the dialog must not be opened by the window.
@@ -83,16 +83,16 @@ export class EditPanel {
     }
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.requestClose(); } });
     this.el = doc.createElement("div");
-    this.el.className = "pthwk-panel";
+    this.el.className = "patchwork-panel";
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
     this.nameEl = doc.createElement("span");
-    this.nameEl.className = "pthwk-sr-only";
-    this.nameEl.id = `pthwk-panel-name-${++panelCount}`;
+    this.nameEl.className = "patchwork-sr-only";
+    this.nameEl.id = `patchwork-panel-name-${++panelCount}`;
     this.el.setAttribute("aria-labelledby", this.nameEl.id);
     this.body = doc.createElement("div");
-    this.body.className = "pthwk-panel-body";
+    this.body.className = "patchwork-panel-body";
     this.el.append(this.nameEl, this.body);
     this.overlay.append(this.el);
     this.el.addEventListener("keydown", this.onKey);
@@ -231,7 +231,7 @@ export class EditPanel {
    * A ratio written by hand that is not on the list is shown as custom and kept until another is picked.
    */
   private shapeSelect(row: HTMLElement, i: number, crop: CropRatio | undefined): void {
-    const label = row.createEl("label", { cls: "pthwk-shape" });
+    const label = row.createEl("label", { cls: "patchwork-shape" });
     label.createSpan({ text: "Shape" });
     const select = label.createEl("select", { cls: "dropdown" });
     select.title = "Crop this picture to a fixed shape in the gallery. The lightbox still shows all of it.";
@@ -342,10 +342,10 @@ export class EditPanel {
     const base = collageAspect(r, 1);
     // While dragging only the preview changes; letting go writes the note (one undo step).
     const preview = (v: number) => {
-      const grid = this.body.querySelector<HTMLElement>(".pthwk-schematic-grid");
+      const grid = this.body.querySelector<HTMLElement>(".patchwork-schematic-grid");
       if (!grid || !base) return;
       grid.style.aspectRatio = String(base / v);
-      grid.style.setProperty("--pthwk-shape", String(base / v));
+      grid.style.setProperty("--patchwork-shape", String(base / v));
     };
     settingSlider(parent, {
       label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
@@ -359,15 +359,15 @@ export class EditPanel {
     const fit = bestAspect(aspects, chosen).aspect;
     const kept = b.overrides.aspect;
     const state = layoutFit(kept, parseAspect(chosen.aspect) ?? base, fit);
-    const row = parent.createDiv({ cls: "pthwk-fit-row" });
+    const row = parent.createDiv({ cls: "patchwork-fit-row" });
     if (state === "fitted") {
-      const status = row.createSpan({ cls: "pthwk-fit-state" });
-      setIcon(status.createSpan({ cls: "pthwk-fit-icon" }), "check");
+      const status = row.createSpan({ cls: "patchwork-fit-state" });
+      setIcon(status.createSpan({ cls: "patchwork-fit-icon" }), "check");
       status.createSpan({ text: "Fitted to pictures" });
       status.title = "This layout has the shape that crops these pictures least. Height adjusts from this shape.";
     } else {
-      const btn = row.createEl("button", { cls: "pthwk-fit-btn" });
-      setIcon(btn.createSpan({ cls: "pthwk-fit-icon" }), "scan");
+      const btn = row.createEl("button", { cls: "patchwork-fit-btn" });
+      setIcon(btn.createSpan({ cls: "patchwork-fit-icon" }), "scan");
       btn.createSpan({ text: "Fit to pictures" });
       btn.disabled = state === "best" || this.saving;
       btn.title = state === "best"
@@ -376,7 +376,7 @@ export class EditPanel {
       btn.addEventListener("click", () => this.edit((t) => fitLayoutShape(t, fit, defaultHeight)));
     }
     if (kept !== undefined) {
-      const back = row.createEl("button", { cls: "pthwk-fit-undo", text: "Use layout's shape" });
+      const back = row.createEl("button", { cls: "patchwork-fit-undo", text: "Use layout's shape" });
       back.disabled = this.saving;
       back.title = "Go back to the shape this layout was designed with (height stays as it is)";
       back.addEventListener("click", () => this.edit(useLayoutShape));
@@ -518,18 +518,18 @@ export class EditPanel {
     if (this.mode) { this.renderPositionView(b, this.mode.index); return; }
 
     const head = doc.createElement("div");
-    head.className = "pthwk-panel-head";
+    head.className = "patchwork-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
     this.nameEl.textContent = this.draft ? name : "Edit images";
     // The badge's icon and word carry the type; its tint only supports them. A new block is told apart by its
     // Insert and Cancel buttons, so the title needs no "New" or "Edit".
-    const title = head.createDiv({ cls: "pthwk-panel-title" });
-    const badge = title.createSpan({ cls: `pthwk-type-badge is-${b.kind}` });
+    const title = head.createDiv({ cls: "patchwork-panel-title" });
+    const badge = title.createSpan({ cls: `patchwork-type-badge is-${b.kind}` });
     appendTypeIcon(badge, b.kind);
     badge.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
-    title.createSpan({ cls: "pthwk-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
+    title.createSpan({ cls: "patchwork-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     const btn = (icon: string, label: string, fn: () => void) => {
-      const x = head.createEl("button", { cls: "pthwk-tb-btn" });
+      const x = head.createEl("button", { cls: "patchwork-tb-btn" });
       x.type = "button";
       x.setAttribute("aria-label", label);
       x.title = label;
@@ -554,11 +554,11 @@ export class EditPanel {
     }));
 
     const actions = doc.createElement("div");
-    actions.className = "pthwk-panel-actions";
+    actions.className = "patchwork-panel-actions";
     if (this.selected !== null) {
       const i = this.selected;
-      const row = actions.createDiv({ cls: "pthwk-actions-row" });
-      row.createSpan({ cls: "pthwk-actions-label", text: "Image actions:" });
+      const row = actions.createDiv({ cls: "patchwork-actions-row" });
+      row.createSpan({ cls: "patchwork-actions-label", text: "Image actions:" });
       const textBtn = (label: string, title: string, onClick: () => void, opts: { disabled?: boolean; cls?: string; parent?: HTMLElement } = {}) => {
         const btn = (opts.parent ?? row).createEl("button", { text: label, cls: opts.cls });
         btn.type = "button";
@@ -587,14 +587,14 @@ export class EditPanel {
       }
       const tooFew = !this.draft && b.spans.length <= MIN_IMAGES;
       // The divider and Remove wrap together on narrow screens.
-      const end = row.createSpan({ cls: "pthwk-actions-end" });
-      end.createSpan({ cls: "pthwk-actions-divider" });
+      const end = row.createSpan({ cls: "patchwork-actions-end" });
+      end.createSpan({ cls: "patchwork-actions-divider" });
       textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : this.draft ? `Take out of this ${b.kind}` : "Remove from this note (the file stays in your vault)",
-        () => this.remove(i), { disabled: tooFew, cls: "pthwk-remove-btn", parent: end });
+        () => this.remove(i), { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
       // Caption: saved when you press Enter or leave the field.
-      const capRow = actions.createDiv({ cls: "pthwk-actions-row" });
+      const capRow = actions.createDiv({ cls: "patchwork-actions-row" });
       const cap = capRow.createEl("input", { type: "text", placeholder: `Caption for image ${i + 1} (shown in the lightbox)` });
-      cap.addClass("pthwk-caption");
+      cap.addClass("patchwork-caption");
       cap.setAttribute("aria-label", `Caption for image ${i + 1}`);
       cap.value = b.spans[i].embed.params.caption ?? "";
       const saveCaption = () => {
@@ -606,23 +606,23 @@ export class EditPanel {
       // Tab goes on to the panel, which keeps focus inside it; other keys stay in the field.
       cap.addEventListener("keydown", (e) => { if (e.key !== "Tab") e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveCaption(); } if (e.key === "Escape") { cap.value = b.spans[i].embed.params.caption ?? ""; } });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
     } else {
-      actions.createSpan({ cls: "pthwk-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
     }
 
     const main = doc.createElement("div");
-    main.className = "pthwk-panel-main has-side";
-    const left = main.createDiv({ cls: "pthwk-col" });
+    main.className = "patchwork-panel-main has-side";
+    const left = main.createDiv({ cls: "patchwork-col" });
     left.append(schematic);
     const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
 
-    const side = main.createDiv({ cls: "pthwk-col" });
+    const side = main.createDiv({ cls: "patchwork-col" });
     if (b.kind === "collage") {
       const pool = this.templates.filter((t) => t.count === b.spans.length);
       if (b.spans.length < MIN_IMAGES) {
         side.createEl("h4", { text: "Layout" });
-        side.createDiv({ cls: "pthwk-panel-hint", text: `Add at least ${MIN_IMAGES} images to choose a layout.` });
+        side.createDiv({ cls: "patchwork-panel-hint", text: `Add at least ${MIN_IMAGES} images to choose a layout.` });
       } else if (pool.length) {
         side.createEl("h4", { text: "Layout" });
         const strip = side.createDiv();
@@ -635,16 +635,16 @@ export class EditPanel {
     // A new gallery has nothing to say about layout.
     if (b.kind === "gallery" && !this.draft) {
       side.createEl("h4", { text: "Layout" });
-      side.createDiv({ cls: "pthwk-panel-hint", text: "Galleries arrange themselves. Convert to a collage to choose a layout." });
+      side.createDiv({ cls: "patchwork-panel-hint", text: "Galleries arrange themselves. Convert to a collage to choose a layout." });
     }
     this.buildTray(side, b, addInput);
     side.append(addInput);
     const footer = doc.createElement("div");
-    footer.className = "pthwk-panel-footer";
+    footer.className = "patchwork-panel-footer";
     footer.append(actions);
-    const block = footer.createDiv({ cls: "pthwk-footer-block" });
+    const block = footer.createDiv({ cls: "patchwork-footer-block" });
     const target = b.kind === "collage" ? "gallery" : "collage";
-    const conv = block.createEl("button", { cls: "pthwk-convert-btn" });
+    const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
     appendTypeIcon(conv, target);
     conv.createSpan({ text: `Convert to ${target}` });
     conv.disabled = this.saving;
@@ -656,7 +656,7 @@ export class EditPanel {
       const cancel = block.createEl("button", { text: "Cancel" });
       cancel.disabled = this.saving;
       cancel.addEventListener("click", () => this.requestClose());
-      const insert = block.createEl("button", { text: this.saving ? "Saving…" : "Insert", cls: "mod-cta pthwk-insert" });
+      const insert = block.createEl("button", { text: this.saving ? "Saving…" : "Insert", cls: "mod-cta patchwork-insert" });
       insert.disabled = this.saving || b.spans.length < MIN_IMAGES;
       insert.addEventListener("click", () => void this.insert());
     } else {
@@ -672,8 +672,8 @@ export class EditPanel {
    * tray at the foot of the panel, so they are a Tab or two from the image they act on.
    */
   private keepFocusInside(e: KeyboardEvent): void {
-    const selected = this.el.querySelector(".pthwk-slot.is-selected");
-    moveTab(e, groupAfterAnchor(tabStops(this.el), (n) => !!selected && !!n.closest(".pthwk-panel-actions"),
+    const selected = this.el.querySelector(".patchwork-slot.is-selected");
+    moveTab(e, groupAfterAnchor(tabStops(this.el), (n) => !!selected && !!n.closest(".patchwork-panel-actions"),
       (n) => !!selected && selected.contains(n)));
   }
 
@@ -699,7 +699,7 @@ export class EditPanel {
     input.type = "file";
     input.accept = "image/*";
     input.multiple = multiple;
-    input.className = "pthwk-hidden";
+    input.className = "patchwork-hidden";
     input.addEventListener("change", () => { onFiles(Array.from(input.files ?? [])); input.value = ""; });
     return input;
   }
@@ -730,12 +730,12 @@ export class EditPanel {
   /** Vault images you can click to add (or to replace the selected image), or drag onto a slot. */
   private buildTray(parent: HTMLElement, b: Block, addInput: HTMLInputElement): void {
     parent.createEl("h4", { text: "Images" });
-    const tools = parent.createDiv({ cls: "pthwk-tray-tools" });
+    const tools = parent.createDiv({ cls: "patchwork-tray-tools" });
     const device = tools.createEl("button", { text: "Add from your device…" });
     device.addEventListener("click", () => addInput.click());
-    const chips = tools.createDiv({ cls: "pthwk-chips" });
+    const chips = tools.createDiv({ cls: "patchwork-chips" });
     const chip = (f: TrayFilter, label: string) => {
-      const c = chips.createEl("button", { text: label, cls: "pthwk-chip" });
+      const c = chips.createEl("button", { text: label, cls: "patchwork-chip" });
       c.setAttribute("aria-pressed", String(this.trayFilter === f));
       if (this.trayFilter === f) c.addClass("is-selected");
       c.addEventListener("click", () => {
@@ -751,11 +751,11 @@ export class EditPanel {
     chip("note", "In this note");
     chip("folder", "This folder");
     const search = parent.createEl("input", { type: "search", placeholder: "Search images" });
-    search.addClass("pthwk-search");
+    search.addClass("patchwork-search");
     search.setAttribute("aria-label", "Search images");
     search.value = this.trayQuery;
     search.addEventListener("input", () => { this.trayQuery = search.value; this.trayFocus = 0; fill(); });
-    const grid = parent.createDiv({ cls: "pthwk-tray-grid" });
+    const grid = parent.createDiv({ cls: "patchwork-tray-grid" });
     grid.setAttribute("role", "group");
     grid.setAttribute("aria-label", "Images in your vault (arrow keys move between them)");
     // One Tab stop for the whole tray; arrow keys, Home and End move between its images.
@@ -782,10 +782,10 @@ export class EditPanel {
       grid.replaceChildren();
       const all = this.trayFiles();
       this.trayList = all.slice(0, TRAY_LIMIT);
-      if (!this.trayList.length) { grid.createDiv({ cls: "pthwk-empty", text: "No images found." }); return; }
+      if (!this.trayList.length) { grid.createDiv({ cls: "patchwork-empty", text: "No images found." }); return; }
       const used = new Set(b.spans.map((s) => this.source.fileFor(s)?.path));
       this.trayList.forEach((f, i) => {
-        const t = grid.createEl("button", { cls: "pthwk-imgtile" });
+        const t = grid.createEl("button", { cls: "patchwork-imgtile" });
         t.type = "button";
         t.dataset.tile = String(i);
         t.tabIndex = i === Math.min(this.trayFocus, this.trayList.length - 1) ? 0 : -1;
@@ -793,17 +793,17 @@ export class EditPanel {
         t.setAttribute("aria-label", inUse ? `${f.name} (already used)` : f.name);
         if (inUse) {
           t.addClass("is-used");
-          setIcon(t.createSpan({ cls: "pthwk-used-mark" }), "check");
+          setIcon(t.createSpan({ cls: "patchwork-used-mark" }), "check");
         }
         const img = t.createEl("img");
         img.loading = "lazy"; img.alt = "";
         img.src = this.app.vault.getResourcePath(f);
-        t.createSpan({ cls: "pthwk-imgname", text: f.name });
+        t.createSpan({ cls: "patchwork-imgname", text: f.name });
         // Mouse and touch go through the pointer handler below; a click with no pointer (keyboard
         // Enter or Space, or assistive technology) adds the image directly.
         t.addEventListener("click", (e) => { if (e.detail === 0) this.trayPick(f); });
       });
-      if (all.length > this.trayList.length) grid.createDiv({ cls: "pthwk-empty", text: `Showing ${this.trayList.length} of ${all.length}. Type to narrow the list.` });
+      if (all.length > this.trayList.length) grid.createDiv({ cls: "patchwork-empty", text: `Showing ${this.trayList.length} of ${all.length}. Type to narrow the list.` });
     };
     fill();
 
@@ -857,14 +857,14 @@ export class EditPanel {
     const ca = this.cellAspectFor(b, i);
 
     const head = doc.createElement("div");
-    head.className = "pthwk-panel-head";
-    const back = head.createEl("button", { cls: "pthwk-tb-btn" });
+    head.className = "patchwork-panel-head";
+    const back = head.createEl("button", { cls: "patchwork-tb-btn" });
     back.type = "button"; back.title = "Back"; back.setAttribute("aria-label", "Back");
     setIcon(back, "arrow-left");
     back.addEventListener("click", () => { this.leavePosition(); });
-    head.createDiv({ cls: "pthwk-panel-title", text: `Position image ${i + 1}` });
+    head.createDiv({ cls: "patchwork-panel-title", text: `Position image ${i + 1}` });
     const ico = (icon: string, label: string, fn: () => void) => {
-      const x = head.createEl("button", { cls: "pthwk-tb-btn" });
+      const x = head.createEl("button", { cls: "patchwork-tb-btn" });
       x.type = "button"; x.title = label; x.setAttribute("aria-label", label);
       setIcon(x, icon);
       x.addEventListener("click", fn);
@@ -874,18 +874,18 @@ export class EditPanel {
     ico("x", "Close", () => this.requestClose());
 
     const main = doc.createElement("div");
-    main.className = "pthwk-panel-main";
-    main.createDiv({ cls: "pthwk-panel-hint", text: "Drag the picture, or use the arrow keys, to choose which part stays visible when it is cropped. The same part stays in view if you change the layout." });
-    const frame = main.createDiv({ cls: "pthwk-focus-frame" });
+    main.className = "patchwork-panel-main";
+    main.createDiv({ cls: "patchwork-panel-hint", text: "Drag the picture, or use the arrow keys, to choose which part stays visible when it is cropped. The same part stays in view if you change the layout." });
+    const frame = main.createDiv({ cls: "patchwork-focus-frame" });
     frame.style.aspectRatio = String(ca);
-    frame.style.setProperty("--pthwk-frame-aspect", String(ca));
+    frame.style.setProperty("--patchwork-frame-aspect", String(ca));
     frame.tabIndex = 0;
     const img = frame.createEl("img");
     img.draggable = false;
     img.alt = "";
     if (src) img.src = src;
-    frame.createDiv({ cls: "pthwk-focus-grid" });
-    const readout = main.createDiv({ cls: "pthwk-panel-hint pthwk-focus-readout" });
+    frame.createDiv({ cls: "patchwork-focus-grid" });
+    const readout = main.createDiv({ cls: "patchwork-panel-hint patchwork-focus-readout" });
 
     const current: Point | undefined = span.embed.params.focus;
     let pos: Point = { x: 50, y: 50 };
@@ -968,12 +968,12 @@ export class EditPanel {
     frame.addEventListener("dblclick", reset);
 
     const footer = doc.createElement("div");
-    footer.className = "pthwk-panel-footer";
-    const actions = footer.createDiv({ cls: "pthwk-panel-actions" });
+    footer.className = "patchwork-panel-footer";
+    const actions = footer.createDiv({ cls: "patchwork-panel-actions" });
     const resetBtn = actions.createEl("button", { text: "Reset to centre" });
     resetBtn.disabled = !current;
     resetBtn.addEventListener("click", reset);
-    footer.createDiv({ cls: "pthwk-spacer" });
+    footer.createDiv({ cls: "patchwork-spacer" });
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => { this.leavePosition(); });
 
@@ -984,7 +984,7 @@ export class EditPanel {
   private slot(b: Block, i: number, cellAspect = 1): HTMLElement {
     const doc = this.el.ownerDocument;
     const s = doc.createElement("div");
-    s.className = "pthwk-slot" + (this.selected === i ? " is-selected" : "");
+    s.className = "patchwork-slot" + (this.selected === i ? " is-selected" : "");
     s.dataset.slot = String(i);
     s.tabIndex = 0;
     s.setAttribute("role", "button");
@@ -1024,8 +1024,8 @@ export class EditPanel {
     });
     place();
     s.append(img);
-    s.createSpan({ cls: "pthwk-slot-num", text: String(i + 1) });
-    const rm = s.createEl("button", { cls: "pthwk-slot-x" });
+    s.createSpan({ cls: "patchwork-slot-num", text: String(i + 1) });
+    const rm = s.createEl("button", { cls: "patchwork-slot-x" });
     rm.type = "button";
     rm.setAttribute("aria-label", `Remove image ${i + 1}`);
     rm.title = this.draft ? `Take out of this ${b.kind}` : "Remove from this note";
@@ -1039,7 +1039,7 @@ export class EditPanel {
     const aspects = b.spans.map((s) => this.aspects.get(s.embed.target) ?? 1.5);
     const r = resolveTemplate(b.templateId, aspects, this.templates, b.overrides.aspect);
     const wrap = doc.createElement("div");
-    wrap.className = "pthwk-schematic";
+    wrap.className = "patchwork-schematic";
     const t = r.template;
     if (this.draft && !b.spans.length) {
       wrap.append(this.emptyDraft());
@@ -1050,19 +1050,19 @@ export class EditPanel {
       b.spans.forEach((_, i) => wrap.append(this.slot(b, i)));
       return wrap;
     }
-    const grid = wrap.createDiv({ cls: "pthwk-schematic-grid" });
+    const grid = wrap.createDiv({ cls: "patchwork-schematic-grid" });
     // Same shape the page uses: Auto's chosen shape, or the template's own.
     const shape = collageAspect(r, b.overrides.height ?? this.getSettings().collageHeight) ?? undefined;
     grid.style.aspectRatio = shape ? String(shape) : t.aspect;
     // The CSS scales the preview down to fit the room it has; it needs the shape as a number.
-    grid.style.setProperty("--pthwk-shape", String(shape ?? parseAspect(t.aspect)));
+    grid.style.setProperty("--patchwork-shape", String(shape ?? parseAspect(t.aspect)));
     grid.style.gridTemplateColumns = t.columns;
     grid.style.gridTemplateRows = t.rows;
     grid.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
     const cellAspect = cellAspects(t, shape);
     // The caption style the collage will have, so the preview shows it too.
     const overlay = (b.overrides.captions ?? this.getSettings().collageCaptions) === "overlay";
-    grid.classList.toggle("pthwk-captions-overlay", overlay);
+    grid.classList.toggle("patchwork-captions-overlay", overlay);
     for (let i = 0; i < t.count && i < b.spans.length; i++) {
       const s = this.slot(b, i, cellAspect[i]);
       s.style.gridArea = LETTERS[i];
@@ -1070,9 +1070,9 @@ export class EditPanel {
       grid.append(s);
     }
     if (r.overflow.length) {
-      const extra = wrap.createDiv({ cls: "pthwk-schematic-extra" });
-      extra.createDiv({ cls: "pthwk-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it${this.draft ? "." : "; select one and split before it to make a collage of the rest."}` });
-      const row = extra.createDiv({ cls: "pthwk-schematic is-strip" });
+      const extra = wrap.createDiv({ cls: "patchwork-schematic-extra" });
+      extra.createDiv({ cls: "patchwork-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it${this.draft ? "." : "; select one and split before it to make a collage of the rest."}` });
+      const row = extra.createDiv({ cls: "patchwork-schematic is-strip" });
       r.overflow.forEach((i) => row.append(this.slot(b, i)));
       // Slots in the extra row must also take part in dragging.
       wrap.append(extra);
@@ -1082,14 +1082,14 @@ export class EditPanel {
 
   private emptyDraft(): HTMLElement {
     const empty = this.el.ownerDocument.createElement("div");
-    empty.className = "pthwk-draft-empty";
+    empty.className = "patchwork-draft-empty";
     empty.textContent = "Pick images from the list, add them from your device, or paste or drop them here.";
     return empty;
   }
 
   private gallerySchematic(b: Block): HTMLElement {
     const wrap = this.el.ownerDocument.createElement("div");
-    wrap.className = "pthwk-schematic pthwk-gallery-preview";
+    wrap.className = "patchwork-schematic patchwork-gallery-preview";
     // The same justified rows as the page: lay them out at the note's real width, then scale the whole
     // thing down to fit this column, so tile shapes and crops match what the gallery will look like.
     const doc = this.el.ownerDocument;
@@ -1099,7 +1099,7 @@ export class EditPanel {
     }
     const pageWidth = this.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
     const inner = doc.createElement("div");
-    inner.className = "pthwk-gallery-inner";
+    inner.className = "patchwork-gallery-inner";
     inner.style.width = `${pageWidth}px`;
     const slots = b.spans.map((_, i) => this.slot(b, i));
     this.galleryMounted?.dispose();
@@ -1115,7 +1115,7 @@ export class EditPanel {
     wrap.append(inner);
     const fit = () => {
       const w = wrap.clientWidth;
-      if (w > 0) inner.style.setProperty("--pthwk-fit", String(Math.min(1, w / pageWidth)));
+      if (w > 0) inner.style.setProperty("--patchwork-fit", String(Math.min(1, w / pageWidth)));
     };
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);

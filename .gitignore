@@ -3,13 +3,13 @@ main.js
 *.map
 .DS_Store
 test-vault/.obsidian/workspace*.json
-test-vault/.obsidian/plugins/pthwk/main.js
-test-vault/.obsidian/plugins/pthwk/manifest.json
-test-vault/.obsidian/plugins/pthwk/styles.css
+test-vault/.obsidian/plugins/patchwork/main.js
+test-vault/.obsidian/plugins/patchwork/manifest.json
+test-vault/.obsidian/plugins/patchwork/styles.css
 test-vault/debug-*
 test-vault/.obsidian/plugins/editor-width-slider/
 test-vault/debug-loaded.txt
 test-vault/debug-log.txt
-test-vault/.obsidian/plugins/pthwk/data.json
+test-vault/.obsidian/plugins/patchwork/data.json
 test-vault/.obsidian/themes/
 test-vault/README preview/

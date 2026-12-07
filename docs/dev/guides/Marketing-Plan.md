@@ -73,7 +73,7 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 - `manifest.json`, `package.json` and `versions.json` at the release version; the git tag equals it with no leading `v`; `CHANGELOG.md` has its section (PAT-5).
 - The release workflow attests `main.js`, `manifest.json` and `styles.css`, and the build is reproducible (PAT-91).
 - `LICENSE` (MIT, present) and a `CONTRIBUTING.md` (PAT-92).
-- The plugin guidelines checklist and Obsidian's lint rules pass: no `innerHTML`, no global `app`, commands without a default hotkey, sentence-case UI text, cleanup on unload, no debug code (removed in PAT-53). The name and the id `pthwk` are still free (PAT-92).
+- The plugin guidelines checklist and Obsidian's lint rules pass: no `innerHTML`, no global `app`, commands without a default hotkey, sentence-case UI text, cleanup on unload, no debug code (removed in PAT-53). The name and the id `patchwork` are still free (PAT-92, PAT-96).
 - 1.0 is desktop only (`isDesktopOnly: true`); mobile is turned on in 1.1.0 after the phone check, PAT-55 (PAT-87).
 - Submit through the directory's form, fill in the listing, and check the first scan (PAT-93).
 

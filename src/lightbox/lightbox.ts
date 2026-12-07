@@ -11,7 +11,7 @@ import {
 } from "../core/zoom";
 
 /** Elements whose images open the lightbox (and whose images form the navigation set). */
-const GROUP = ".pthwk-gallery, .pthwk-collage-callout";
+const GROUP = ".patchwork-gallery, .patchwork-collage-callout";
 const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
 /** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
@@ -25,7 +25,7 @@ let enabled: () => boolean = () => true;
 export function configureLightbox(isEnabled: () => boolean): void { enabled = isEnabled; }
 
 function captionOf(img: HTMLImageElement): string | undefined {
-  const direct = img.dataset.pthwkCaption;
+  const direct = img.dataset.patchworkCaption;
   if (direct) return direct;
   const alt = img.closest("span.internal-embed")?.getAttribute("alt") ?? img.alt;
   const caption = alt ? parseAlt(alt).caption : undefined;
@@ -67,7 +67,7 @@ export function handleImageClick(e: MouseEvent): void {
     // Tag names, not instanceof: a popout window has its own element classes.
     const img = target.tagName === "IMG"
       ? (target as HTMLImageElement)
-      : (target.closest(".pthwk-cell, .pthwk-collage-cell")?.querySelector("img") ?? null);
+      : (target.closest(".patchwork-cell, .patchwork-collage-cell")?.querySelector("img") ?? null);
     if (!img) return;
     const found = groupOf(img);
     if (!found) return;
@@ -84,7 +84,7 @@ export function handleImageClick(e: MouseEvent): void {
 export function handleImageKey(e: KeyboardEvent): void {
   try {
     if (!enabled() || (e.key !== "Enter" && e.key !== " ") || e.metaKey || e.ctrlKey || e.altKey) return;
-    const cell = (e.target as Element | null)?.closest?.(".pthwk-cell, .pthwk-collage-cell");
+    const cell = (e.target as Element | null)?.closest?.(".patchwork-cell, .patchwork-collage-cell");
     if (!cell || cell !== e.target) return;
     const img = cell.querySelector("img");
     const found = img ? groupOf(img) : null;
@@ -127,7 +127,7 @@ class Lightbox {
 
     const el = (tag: string, cls: string) => { const n = doc.createElement(tag); n.className = cls; return n; };
     const button = (cls: string, label: string, text: string, fn: () => void) => {
-      const b = el("button", `pthwk-lb-btn ${cls}`) as HTMLButtonElement;
+      const b = el("button", `patchwork-lb-btn ${cls}`) as HTMLButtonElement;
       b.type = "button";
       b.setAttribute("aria-label", label);
       b.textContent = text;
@@ -136,27 +136,27 @@ class Lightbox {
       return b;
     };
 
-    this.root = el("div", "pthwk-lightbox");
+    this.root = el("div", "patchwork-lightbox");
     this.root.tabIndex = -1;
     this.root.setAttribute("role", "dialog");
     this.root.setAttribute("aria-modal", "true");
     // Named through a hidden label, not aria-label: Obsidian shows a hover tooltip for every
     // aria-label, and one for the whole screen stayed behind after the viewer closed (PAT-60).
-    const label = el("span", "pthwk-sr-only");
-    label.id = `pthwk-lb-label-${++labelCount}`;
+    const label = el("span", "patchwork-sr-only");
+    label.id = `patchwork-lb-label-${++labelCount}`;
     label.textContent = "Image viewer";
     this.root.setAttribute("aria-labelledby", label.id);
-    this.stage = el("div", "pthwk-lb-stage");
-    this.img = el("img", "pthwk-lb-img") as HTMLImageElement;
+    this.stage = el("div", "patchwork-lb-stage");
+    this.img = el("img", "patchwork-lb-img") as HTMLImageElement;
     this.img.draggable = false;
     this.img.alt = "";
     this.stage.appendChild(this.img);
-    this.prevBtn = button("pthwk-lb-prev", "Previous image", "‹", () => this.step(-1));
-    this.nextBtn = button("pthwk-lb-next", "Next image", "›", () => this.step(1));
-    const closeBtn = button("pthwk-lb-close", "Close", "×", () => this.close());
-    this.counter = el("div", "pthwk-lb-counter");
-    this.captionEl = el("div", "pthwk-lb-caption");
-    this.captionText = el("span", "pthwk-lb-caption-text");
+    this.prevBtn = button("patchwork-lb-prev", "Previous image", "‹", () => this.step(-1));
+    this.nextBtn = button("patchwork-lb-next", "Next image", "›", () => this.step(1));
+    const closeBtn = button("patchwork-lb-close", "Close", "×", () => this.close());
+    this.counter = el("div", "patchwork-lb-counter");
+    this.captionEl = el("div", "patchwork-lb-caption");
+    this.captionText = el("span", "patchwork-lb-caption-text");
     this.captionEl.appendChild(this.captionText);
     this.root.append(label, this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
 
@@ -257,7 +257,7 @@ class Lightbox {
     st.width = `${box.width}px`;
     st.bottom = `${box.bottom}px`;
     st.maxHeight = `${box.maxHeight}px`;
-    st.setProperty("--pthwk-caption-inset", `${box.inset}px`);
+    st.setProperty("--patchwork-caption-inset", `${box.inset}px`);
   }
 
   private onResize = () => this.apply();

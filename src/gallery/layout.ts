@@ -36,10 +36,10 @@ const UNDER_BAND_ESTIMATE = 22;
  * named after the caption ("Open <caption> in the image viewer"), and the picture keeps it as alt text.
  */
 export function addCellCaption(cell: HTMLElement, text: string | undefined): void {
-  cell.querySelector(":scope > .pthwk-cell-caption")?.remove();
+  cell.querySelector(":scope > .patchwork-cell-caption")?.remove();
   if (!text) return;
   const cap = cell.ownerDocument.createElement("div");
-  cap.className = "pthwk-cell-caption";
+  cap.className = "patchwork-cell-caption";
   cap.setAttribute("aria-hidden", "true");
   const span = cell.ownerDocument.createElement("span");
   span.textContent = text;
@@ -56,8 +56,8 @@ export interface Mounted { relayout: () => void; dispose: () => void }
 export function makeOpenable(cell: HTMLElement, name: string): void {
   // Named by a hidden label, not aria-label: Obsidian shows any aria-label as a tooltip on hover.
   const label = cell.ownerDocument.createElement("span");
-  label.className = "pthwk-sr-only";
-  label.id = `pthwk-pic-${++pictureLabels}`;
+  label.className = "patchwork-sr-only";
+  label.id = `patchwork-pic-${++pictureLabels}`;
   label.textContent = `Open ${name} in the image viewer`;
   cell.append(label);
   cell.tabIndex = 0;
@@ -86,16 +86,16 @@ function whenAttached(el: HTMLElement, fn: () => void, frames = 30): void {
 
 export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const s = o.settings;
-  wrap.style.setProperty("--pthwk-gap", `${s.gap}px`);
-  wrap.style.setProperty("--pthwk-radius", `${s.radius}px`);
+  wrap.style.setProperty("--patchwork-gap", `${s.gap}px`);
+  wrap.style.setProperty("--patchwork-radius", `${s.radius}px`);
   // The frame is set per gallery too, since a note can give its galleries their own.
   const frame = frameValues(s.frame, s.frameColor);
-  wrap.style.setProperty("--pthwk-frame-width", frame.width);
-  wrap.style.setProperty("--pthwk-frame-edge", frame.edge);
-  wrap.style.setProperty("--pthwk-frame-color", frame.color);
+  wrap.style.setProperty("--patchwork-frame-width", frame.width);
+  wrap.style.setProperty("--patchwork-frame-edge", frame.edge);
+  wrap.style.setProperty("--patchwork-frame-color", frame.color);
   const captions = o.captions ?? s.galleryCaptions;
-  wrap.classList.toggle("pthwk-captions-under", captions === "under");
-  wrap.classList.toggle("pthwk-captions-overlay", captions === "overlay");
+  wrap.classList.toggle("patchwork-captions-under", captions === "under");
+  wrap.classList.toggle("patchwork-captions-overlay", captions === "overlay");
   const caption = (i: number) => (captions === "lightbox" ? undefined : o.getCaption?.(i));
   o.cells.forEach((cell, i) => addCellCaption(cell, caption(i)));
 
@@ -116,22 +116,22 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     const bands = captions === "under" ? captionBands(rows, (i) => !!caption(i)) : rows.map(() => false);
     const nBands = bands.filter(Boolean).length;
     // explicit, so content can never change the block's size by itself
-    wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--pthwk-under-h))` : `${total}px`;
+    wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`;
     wrap.replaceChildren(
       ...rows.map((r, ri) => {
         const rowEl = createDiv();
-        rowEl.className = "pthwk-row";
-        rowEl.style.height = bands[ri] ? `calc(${r.height}px + var(--pthwk-under-h))` : `${r.height}px`;
-        rowEl.style.setProperty("--pthwk-band", bands[ri] ? "var(--pthwk-under-h)" : "0px");
+        rowEl.className = "patchwork-row";
+        rowEl.style.height = bands[ri] ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`;
+        rowEl.style.setProperty("--patchwork-band", bands[ri] ? "var(--patchwork-under-h)" : "0px");
         if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
         // The same row as proportions of its pictures' total width. Print styles size rows from the
         // page's width with these, since an exported page is narrower than the width laid out here.
         const pictures = r.widths.reduce((a, b) => a + b, 0);
-        rowEl.style.setProperty("--pthwk-n", String(r.indices.length));
-        rowEl.style.setProperty("--pthwk-h", String(r.height / pictures));
+        rowEl.style.setProperty("--patchwork-n", String(r.indices.length));
+        rowEl.style.setProperty("--patchwork-h", String(r.height / pictures));
         r.indices.forEach((idx, j) => {
           o.cells[idx].style.width = `${r.widths[j]}px`;
-          o.cells[idx].style.setProperty("--pthwk-w", String(r.widths[j] / pictures));
+          o.cells[idx].style.setProperty("--patchwork-w", String(r.widths[j] / pictures));
           rowEl.appendChild(o.cells[idx]);
           // A cropped image, or a row that hit the height cap, is cropped: keep each focal point in view.
           const focus = o.getFocus?.(idx);
@@ -147,7 +147,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
       }),
       ...(o.keep ?? []),
     );
-    if (o.hideUntilLaidOut) wrap.removeClass("pthwk-laying-out");
+    if (o.hideUntilLaidOut) wrap.removeClass("patchwork-laying-out");
     o.onLayout?.(total + nBands * UNDER_BAND_ESTIMATE, width);
     return true;
   };
@@ -161,7 +161,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const relayout = () => { if (!raf && !disposed) raf = window.requestAnimationFrame(run); };
 
   if (o.hideUntilLaidOut) {
-    wrap.addClass("pthwk-laying-out");
+    wrap.addClass("patchwork-laying-out");
     wrap.style.height = `${s.rowHeight}px`;
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));

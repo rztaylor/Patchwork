@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-07: The plugin id is `patchwork`, not `pthwk` (PAT-96)
+
+- Decision: the plugin's id, which names its folder, its directory URL (`community.obsidian.md/plugins/patchwork`) and the prefix on its command ids, is `patchwork`. CSS classes and variables follow it (`patchwork-gallery`, `--patchwork-collage-gap`), as do data attributes (`data-patchwork-caption`). The `pw:` parameter prefix, the `patchwork-*` properties and the collage callout names are note syntax and do not change.
+- Why: the id is seen rarely, in a shared URL, the plugin folder and theme authors' CSS, so being short buys nothing, and the full name is the easiest to recognise. `pthwk` was an abbreviation from the first scaffold with no recorded reason. Once released, a new id makes Obsidian treat the plugin as a new one and existing users stop getting updates, so it had to change before 1.0. No listed plugin's id or name contains "patchwork". Obsidian's rules (lowercase letters and hyphens, not containing "obsidian", not ending in "plugin") set no length limit.
+- Rules out: `pthwk` and `patwk` (abbreviations with no benefit) and `pw` (cryptic, reads as "password", and a `pw-` CSS prefix is more likely to clash). The id does not need to match the `pw:` prefix, which is kept short because it is typed in every image link.
+
 ## 2026-12-07: The first release is 1.0.0; mobile arrives as 1.1.0 (PAT-5)
 
 - Decision: Patchwork's first public release is `1.0.0`, desktop only. Bug fixes and dependency updates follow as patch releases (`1.0.1`). Turning on mobile once the phone check (PAT-55) passes is `1.1.0`.

@@ -1,8 +1,8 @@
 # Patchwork: specification
 
-Plugin name: **Patchwork**. Plugin id: `pthwk`. Caption-parameter prefix: `pw:`. Licence: **MIT**.
+Plugin name: **Patchwork**. Plugin id: `patchwork`. Caption-parameter prefix: `pw:`. Licence: **MIT**.
 
-Name check (2026-11-29): no entry containing "patchwork", "pthwk" or "collage" in the id or name exists in the Obsidian community plugin list (11,061 plugins) or in the deprecations list. Re-check immediately before submission.
+Name check (2026-12-07): no entry containing "patchwork" or "collage" in the id or name exists in the Obsidian community plugin list (11,355 plugins) or in the deprecations list. Re-check on release day.
 
 ## 1. Purpose
 
@@ -38,7 +38,7 @@ Non-goals
 - Clicking any image opens a lightbox showing it alone.
 - Auto-gallery rows always fill the width edge to edge (both the left and right edges line up on every row, including the last).
 - Build fresh. Borrow ideas from AutoGallery, Figure Layouts and similar plugins but do not copy their code (AutoGallery is GPL-3.0).
-- Name Patchwork, id `pthwk`, prefix `pw:`, MIT licence.
+- Name Patchwork, id `patchwork`, prefix `pw:`, MIT licence.
 - Milestone order: scaffold, then the Live Preview spike with a go/no-go report, then the remaining milestones.
 
 ## 4. Syntax
@@ -358,7 +358,7 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 
 - Unit tests: row splitting, justified row heights (including the height cap), template parsing and validation, crop-loss scoring, parameter parsing.
 - A test vault in the repo (`test-vault/`) with real travel photos of mixed aspect ratios (landscape, portrait, square, panorama). `Demo/` holds polished trip pages for screenshots; `Tests/` holds the deliberately awkward notes covering every case: 2 to 9 images, collage per template, mismatches, same-line images, blank-line opt-out, callout variants, links around images, text next to images, lists and callouts containing images, floated pictures (left, right, one after another, each block that ends a wrap, a narrow window, a long note for scroll stability), dark and light themes.
-- The plugin build output is symlinked into `test-vault/.obsidian/plugins/pthwk/` and the plugin is enabled in that vault's `community-plugins.json`.
+- The plugin build output is symlinked into `test-vault/.obsidian/plugins/patchwork/` and the plugin is enabled in that vault's `community-plugins.json`.
 - Opening the test vault in Obsidian requires registering it in Obsidian's own config, which is outside the project, so it needs the user's approval. The user must also click "Trust author and enable plugins" once. A hot-reload plugin would be a download into the test vault and also needs approval; without it the plugin is reloaded manually.
 - Visual checks by screenshot in Reading view and Live Preview at desktop, tablet and phone widths. Record before/after for any layout change. Anything that could not be verified is reported as such.
 - `.gitignore`: `node_modules`, `main.js`, and the test vault's workspace files.

@@ -37,7 +37,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
         const el = resetEl?.extraSettingsEl;
         if (!el) return;
         const hide = this.plugin.settings[key] === DEFAULT_SETTINGS[key];
-        el.toggleClass("pthwk-hidden", hide);
+        el.toggleClass("patchwork-hidden", hide);
         el.tabIndex = hide ? -1 : 0;
         if (hide) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
       };
@@ -96,7 +96,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     // A row of buttons (frame style, frame colour swatches), redrawn on each change to show the choice.
     const choices = <K extends ChoiceKey>(name: string, desc: string, key: K, list: Choice<PatchworkSettings[K]>[]) =>
       control(name, desc, key, (setting, change) => {
-        const host = setting.controlEl.createDiv({ cls: "pthwk-choices-host" });
+        const host = setting.controlEl.createDiv({ cls: "patchwork-choices-host" });
         const draw = (v: PatchworkSettings[K]) => {
           host.empty();
           choiceButtons(host, { label: name, choices: list, value: v, onPick: (p) => { change(p); draw(p); } });
@@ -155,8 +155,8 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Captions over pictures").setDesc("In the lightbox, and in notes when captions are overlaid. Captions underneath pictures use your theme's text colour.");
     // A stand-in picture with a caption, styled by the same variables as the lightbox's.
-    const preview = containerEl.createDiv({ cls: "pthwk-caption-preview", attr: { "aria-hidden": "true" } });
-    preview.createDiv({ cls: "pthwk-lb-caption" }).createSpan({ cls: "pthwk-lb-caption-text", text: "Sunset over the dunes at Huacachina" });
+    const preview = containerEl.createDiv({ cls: "patchwork-caption-preview", attr: { "aria-hidden": "true" } });
+    preview.createDiv({ cls: "patchwork-lb-caption" }).createSpan({ cls: "patchwork-lb-caption-text", text: "Sunset over the dunes at Huacachina" });
     dropdown("Background", "Behind the caption: nothing (the text gets a soft shadow), a pill around the text, or a band across the full width of the picture.", "captionBackground",
       { none: "None", pill: "Pill", band: "Band" });
     colour("Text colour", "captionColor");
@@ -164,13 +164,13 @@ export class PatchworkSettingTab extends PluginSettingTab {
     const bgOpacity = slider("Background opacity", "In percent. 0 is fully see-through.", "captionBgOpacity");
     showDependents = () => {
       const now = this.plugin.settings;
-      maxHeight.settingEl.toggleClass("pthwk-hidden", !now.limitHeight);
-      frameColour.settingEl.toggleClass("pthwk-hidden", now.frame === "none");
-      collageFrameColour.settingEl.toggleClass("pthwk-hidden", now.collageFrame === "none");
-      customFont.settingEl.toggleClass("pthwk-hidden", now.captionFont !== "custom");
-      lightboxSize.settingEl.toggleClass("pthwk-hidden", !now.lightbox);
-      bgColour.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
-      bgOpacity.settingEl.toggleClass("pthwk-hidden", now.captionBackground === "none");
+      maxHeight.settingEl.toggleClass("patchwork-hidden", !now.limitHeight);
+      frameColour.settingEl.toggleClass("patchwork-hidden", now.frame === "none");
+      collageFrameColour.settingEl.toggleClass("patchwork-hidden", now.collageFrame === "none");
+      customFont.settingEl.toggleClass("patchwork-hidden", now.captionFont !== "custom");
+      lightboxSize.settingEl.toggleClass("patchwork-hidden", !now.lightbox);
+      bgColour.settingEl.toggleClass("patchwork-hidden", now.captionBackground === "none");
+      bgOpacity.settingEl.toggleClass("patchwork-hidden", now.captionBackground === "none");
     };
     showDependents();
 

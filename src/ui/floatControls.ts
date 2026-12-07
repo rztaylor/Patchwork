@@ -26,7 +26,7 @@ const CHOICES: { align: Align | null; icon: Shape; label: string }[] = [
 
 function drawIcon(parent: HTMLElement, { rect: [x, y, width, height], lines }: Shape): void {
   const svg = parent.createSvg("svg", {
-    cls: ["svg-icon", "pthwk-align-icon"],
+    cls: ["svg-icon", "patchwork-align-icon"],
     attr: { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" },
   });
   svg.createSvg("rect", { attr: { x, y, width, height, rx: 1 } });
@@ -47,13 +47,13 @@ const handlers = new WeakMap<HTMLElement, (align: Align | null) => void>();
  */
 export function setAlignButtons(embed: HTMLElement, align: Align | undefined, onPick: (align: Align | null) => void): void {
   handlers.set(embed, onPick);
-  let group = embed.querySelector<HTMLElement>(":scope > .embed-actions > .pthwk-align");
+  let group = embed.querySelector<HTMLElement>(":scope > .embed-actions > .patchwork-align");
   if (!group) {
-    const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions") ?? embed.createDiv({ cls: "embed-actions pthwk-own-actions" });
-    group = bar.createDiv({ cls: "pthwk-align" });
+    const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions") ?? embed.createDiv({ cls: "embed-actions patchwork-own-actions" });
+    group = bar.createDiv({ cls: "patchwork-align" });
     for (const choice of CHOICES) {
       // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
-      const b = group.createDiv({ cls: "embed-action pthwk-align-btn", attr: { role: "button", "aria-label": choice.label, "data-align": choice.align ?? "none" } });
+      const b = group.createDiv({ cls: "embed-action patchwork-align-btn", attr: { role: "button", "aria-label": choice.label, "data-align": choice.align ?? "none" } });
       drawIcon(b, choice.icon);
       // mousedown, not click: stop the editor moving its cursor or selecting the picture.
       b.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
@@ -67,16 +67,16 @@ export function setAlignButtons(embed: HTMLElement, align: Align | undefined, on
     b.toggleClass("is-active", on);
     b.setAttribute("aria-pressed", String(on));
   }
-  embed.toggleClass("pthwk-bar-room", embed.offsetWidth >= BAR_MIN_WIDTH);
+  embed.toggleClass("patchwork-bar-room", embed.offsetWidth >= BAR_MIN_WIDTH);
 }
 
 /** Take the alignment buttons off a picture, and the bar if Patchwork made it. */
 export function removeAlignButtons(embed: HTMLElement): void {
-  const group = embed.querySelector<HTMLElement>(":scope > .embed-actions > .pthwk-align");
+  const group = embed.querySelector<HTMLElement>(":scope > .embed-actions > .patchwork-align");
   const bar = group?.parentElement;
   group?.remove();
-  if (bar?.hasClass("pthwk-own-actions") && bar.childElementCount === 0) bar.remove();
-  embed.removeClass("pthwk-bar-room");
+  if (bar?.hasClass("patchwork-own-actions") && bar.childElementCount === 0) bar.remove();
+  embed.removeClass("patchwork-bar-room");
   handlers.delete(embed);
 }
 
@@ -86,18 +86,18 @@ export function removeAlignButtons(embed: HTMLElement): void {
  * column in percent. Shown only while the picture is floated (styles.css).
  */
 export function setFloatHint(embed: HTMLElement, side: FloatSide, width: number): void {
-  let hint = embed.querySelector<HTMLElement>(":scope > .pthwk-float-hint");
+  let hint = embed.querySelector<HTMLElement>(":scope > .patchwork-float-hint");
   if (!hint) {
-    hint = embed.createDiv({ cls: "pthwk-float-hint", attr: { "aria-hidden": "true" } });
-    hint.createDiv({ cls: "pthwk-float-hint-text", text: "Text wraps here in Reading view and print" });
+    hint = embed.createDiv({ cls: "patchwork-float-hint", attr: { "aria-hidden": "true" } });
+    hint.createDiv({ cls: "patchwork-float-hint-text", text: "Text wraps here in Reading view and print" });
     // At the foot of the box: the text below the picture moves up into this space.
-    setIcon(hint.createDiv({ cls: "pthwk-float-hint-arrow" }), "arrow-up-from-line");
+    setIcon(hint.createDiv({ cls: "patchwork-float-hint-arrow" }), "arrow-up-from-line");
   }
   hint.dataset.side = side;
   // The hint is placed inside the picture, so its width is given as a share of the picture's width.
-  hint.style.setProperty("--pthwk-hint-width", `calc(${Math.round(((100 - width) / width) * 100000) / 1000}% - 1em)`);
+  hint.style.setProperty("--patchwork-hint-width", `calc(${Math.round(((100 - width) / width) * 100000) / 1000}% - 1em)`);
 }
 
 export function removeFloatHint(embed: HTMLElement): void {
-  embed.querySelector(":scope > .pthwk-float-hint")?.remove();
+  embed.querySelector(":scope > .patchwork-float-hint")?.remove();
 }

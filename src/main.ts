@@ -66,12 +66,12 @@ export default class PatchworkPlugin extends Plugin {
   }
 
   private applyVariables(doc: Document): void {
-    doc.body.style.setProperty("--pthwk-collage-gap", `${this.settings.collageGap}px`);
-    doc.body.style.setProperty("--pthwk-collage-radius", `${this.settings.collageRadius}px`);
+    doc.body.style.setProperty("--patchwork-collage-gap", `${this.settings.collageGap}px`);
+    doc.body.style.setProperty("--patchwork-collage-radius", `${this.settings.collageRadius}px`);
     for (const [name, value] of Object.entries(captionVariables(this.settings))) doc.body.style.setProperty(name, value);
     for (const [name, value] of Object.entries(frameVariables(this.settings))) doc.body.style.setProperty(name, value);
-    doc.body.style.setProperty("--pthwk-max-height", `${this.settings.maxHeight}px`);
-    doc.body.toggleClass("pthwk-limit-height", this.settings.limitHeight);
+    doc.body.style.setProperty("--patchwork-max-height", `${this.settings.maxHeight}px`);
+    doc.body.toggleClass("patchwork-limit-height", this.settings.limitHeight);
   }
 
   /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
@@ -240,11 +240,11 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("window-open", (_w, win) => watch(win.document)));
     this.registerEvent(this.app.workspace.on("window-close", (_w, win) => { watched.delete(win.document); }));
     this.register(() => watched.forEach((doc) => {
-      doc.body.style.removeProperty("--pthwk-collage-gap");
-      doc.body.style.removeProperty("--pthwk-collage-radius");
-      doc.body.style.removeProperty("--pthwk-max-height");
+      doc.body.style.removeProperty("--patchwork-collage-gap");
+      doc.body.style.removeProperty("--patchwork-collage-radius");
+      doc.body.style.removeProperty("--patchwork-max-height");
       for (const name of Object.keys(frameVariables(DEFAULT_SETTINGS))) doc.body.style.removeProperty(name);
-      doc.body.removeClass("pthwk-limit-height");
+      doc.body.removeClass("patchwork-limit-height");
     }));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
@@ -308,10 +308,10 @@ export default class PatchworkPlugin extends Plugin {
         cm.contentDOM.blur();
         const open = () => {
           const end = b.from + b.text.length;
-          const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".pthwk-collage, .pthwk-gallery")).find((g) => {
+          const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
             try { const p = cm.posAtDOM(g); return p >= b.from && p <= end; } catch { return false; }
           });
-          const gear = drawn?.querySelector<HTMLElement>(":scope > .pthwk-toolbar button[aria-label='Settings']") ?? undefined;
+          const gear = drawn?.querySelector<HTMLElement>(":scope > .patchwork-toolbar button[aria-label='Settings']") ?? undefined;
           const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
           openSettingsPopover(this, {
             anchor: gear ?? cm.contentDOM, kind: b.kind, view: cm, pos: b.from, blockEl: gear ? drawn : undefined,

@@ -15,8 +15,9 @@
   outline: 3px solid var(--interactive-accent); outline-offset: -3px;
 }
 
-/* Collage (Reading view and Live Preview) */
-.callout[data-callout^="collage"] {
+/* Collage (Reading view and Live Preview). A note with patchwork: false (.pthwk-off on its editor or
+   Reading view section) keeps Obsidian's own callout: border, icon and title. */
+.callout[data-callout^="collage"]:not(.pthwk-off *) {
   background: none;
   border: 0;
   padding: var(--pthwk-block-margin, 14px) 0;
@@ -24,8 +25,8 @@
   mix-blend-mode: normal;
   overflow: visible;
 }
-.callout[data-callout^="collage"] > .callout-title { display: none; }
-.callout[data-callout^="collage"] > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
+.callout[data-callout^="collage"]:not(.pthwk-off *) > .callout-title { display: none; }
+.callout[data-callout^="collage"]:not(.pthwk-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
 /* A collage is a column of bands, split wherever no picture spans the line. Each band is a grid of
    its rows; its flex share makes the bands add up to the one grid of the template. */
 .pthwk-collage {

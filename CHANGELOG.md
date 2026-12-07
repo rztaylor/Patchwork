@@ -40,6 +40,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- In a note with Patchwork turned off (`patchwork: false`), collages show as ordinary callouts, with their box, icon and title and stacked pictures, in Live Preview and Reading view. Turning a note off or back on shows at once in both views, without reopening it.
 - In light mode, the slider handles in a block's settings popover and in the editor have a visible edge, instead of white on white.
 - A collage's Edit and Settings buttons work straight after Patchwork is turned on or updated, without reopening the note.
 - Changing the collage height or collage captions in Settings updates collages already shown in Live Preview, without reopening the note.

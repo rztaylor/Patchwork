@@ -1,7 +1,7 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { cropAspect, parseAlt, parseCalloutType } from "../core/params";
+import { NOTE_OFF_CLASS, cropAspect, parseAlt, parseCalloutType } from "../core/params";
 import { focusToPosition } from "../core/focus";
 import { noteCaption } from "../core/caption";
 import { frameValues } from "../core/frame";
@@ -58,6 +58,28 @@ export function collageSettled(callout: HTMLElement): boolean {
 }
 
 /**
+ * Put a drawn collage back as Obsidian draws a callout: its pictures stacked in order, in one paragraph
+ * as the note's lines make them. Used when its note turns Patchwork off (`patchwork: false`).
+ */
+function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
+  lastKey.delete(callout);
+  if (!callout.classList.contains("pthwk-collage-callout")) return;
+  callout.classList.remove("pthwk-collage-callout");
+  const items = collectItems(content);
+  extrasMounted.get(callout)?.dispose();
+  extrasMounted.delete(callout);
+  content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
+  if (items.length === 0) return;
+  const p = document.createElement("p");
+  items.forEach(({ host, img }, i) => {
+    img.style.objectPosition = "";
+    if (i > 0) p.append(document.createElement("br"));
+    p.append(host);
+  });
+  content.prepend(p);
+}
+
+/**
  * Build or rebuild the collage layout inside one callout element.
  * Safe to call repeatedly; it only rebuilds when the images or their shapes changed.
  */
@@ -66,6 +88,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector(":scope > .callout-content") as HTMLElement | null;
     if (!parsed || !content) return;
+    // A note with patchwork: false (its editor or Reading view section is marked) shows plain callouts.
+    if (callout.closest(`.${NOTE_OFF_CLASS}`)) { unrenderCollage(callout, content); return; }
     hideStrayHeaders(content);
     const items = collectItems(content);
     if (items.length === 0) return;
@@ -225,12 +249,14 @@ export function refreshAllCollages(docs: Iterable<Document> = [], templates: Tem
 }
 
 /**
- * Redraw the collages already drawn inside `root`. A collage this copy of the plugin has not drawn is
- * rebuilt, so one drawn before a reload gets a toolbar wired to the plugin now running.
+ * Redraw the collages inside `root`. A collage this copy of the plugin has not drawn is rebuilt, so one
+ * drawn before a reload gets a toolbar wired to the plugin now running. One put back as a plain callout
+ * when its note turned Patchwork off is drawn again once the note is back on, and one whose note is now
+ * off is put back.
  */
 export function redrawCollagesIn(root: ParentNode, templates: Template[], getSettings: () => PatchworkSettings): void {
   if (templates.length === 0) return; // templates not loaded yet: redrawing would undo the grid
-  root.querySelectorAll<HTMLElement>(".callout.pthwk-collage-callout").forEach((callout) => {
+  root.querySelectorAll<HTMLElement>('.callout.pthwk-collage-callout, .cm-editor .callout[data-callout^="collage"]').forEach((callout) => {
     renderCollage(callout, templates, () => {}, getSettings);
   });
 }

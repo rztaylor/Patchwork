@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, cellAspects, cropLoss,
   pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
-  cellArea, collageGeometry, gridAreas, UNKNOWN_ASPECT,
+  cellArea, collageGeometry, gridAreas, UNKNOWN_ASPECT, templateBands, bandCells, AUTO_ASPECT_MAX,
 } from "../src/core/templates.ts";
 
 const json = JSON.parse(readFileSync(new URL("../src/templates/default.json", import.meta.url), "utf8"));
@@ -68,38 +68,100 @@ test("band layouts fit 7 to 9 matching landscapes with no crop", () => {
   }
 });
 
-test("validateTemplate: rejects broken templates with a reason", () => {
-  const ok = { id: "x1", count: 2, name: "X", aspect: "3/2", columns: "1fr 1fr", rows: "1fr", areas: ["a b"] };
-  assert.equal(validateTemplate(ok).ok, true);
-  const cases: [string, unknown][] = [
-    ["id", { ...ok, id: "Bad Id" }],
-    ["count", { ...ok, count: 1 }],
-    ["aspect", { ...ok, aspect: "wide" }],
-    ["columns", { ...ok, columns: "100px 1fr" }],
-    ["row count", { ...ok, rows: "1fr 1fr" }],
-    ["entry per column", { ...ok, areas: ["a"] }],
-    ["letters", { ...ok, areas: ["a c"] }],
-    ["rectangle", { ...ok, count: 3, columns: "1fr 1fr 1fr", rows: "1fr", areas: ["a b a"] }],
-    ["not an object", null],
+const OK_TEMPLATE = { id: "x1", count: 2, name: "X", aspect: "3/2", columns: "1fr 1fr", rows: "1fr", areas: ["a b"] };
+const reasonOf = (x: unknown) => {
+  const v = validateTemplate(x);
+  assert.equal(v.ok, false, `accepted ${JSON.stringify(x)}`);
+  return v.ok ? "" : v.reason;
+};
+
+test("validateTemplate: a well-formed template is accepted as its own copy", () => {
+  const v = validateTemplate(OK_TEMPLATE);
+  assert.ok(v.ok);
+  assert.deepEqual(v.template, OK_TEMPLATE);
+  assert.notEqual(v.template.areas, OK_TEMPLATE.areas);
+});
+
+test("validateTemplate: accepts counts 2 to 9, decimal fr tracks, padded tracks and ids with - and _", () => {
+  const nine = { ...OK_TEMPLATE, count: 9, columns: Array(9).fill("1fr").join(" "), areas: ["a b c d e f g h i"] };
+  assert.equal(validateTemplate(nine).ok, true);
+  assert.equal(validateTemplate({ ...OK_TEMPLATE, columns: "1.5fr 1fr", rows: " 1fr " }).ok, true);
+  assert.equal(validateTemplate({ ...OK_TEMPLATE, id: "a-b_9" }).ok, true);
+});
+
+test("validateTemplate: a picture may span several rows and columns when its area is a rectangle", () => {
+  const t = { ...OK_TEMPLATE, count: 3, columns: "1fr 1fr 1fr", rows: "1fr 1fr", areas: ["a a b", "a a c"] };
+  assert.equal(validateTemplate(t).ok, true);
+});
+
+test("validateTemplate: each rule rejects with its own reason", () => {
+  const cases: [string, unknown, string][] = [
+    ["null", null, "not an object"],
+    ["a string", "2a", "not an object"],
+    ["upper case id", { ...OK_TEMPLATE, id: "Bad Id" }, "id must be lowercase letters, digits, - or _"],
+    ["id starting with -", { ...OK_TEMPLATE, id: "-x" }, "id must be lowercase letters, digits, - or _"],
+    ["id not a string", { ...OK_TEMPLATE, id: 7 }, "id must be lowercase letters, digits, - or _"],
+    ["count 1", { ...OK_TEMPLATE, count: 1 }, "count must be an integer from 2 to 9"],
+    ["count 10", { ...OK_TEMPLATE, count: 10 }, "count must be an integer from 2 to 9"],
+    ["count 2.5", { ...OK_TEMPLATE, count: 2.5 }, "count must be an integer from 2 to 9"],
+    ["count a string", { ...OK_TEMPLATE, count: "2" }, "count must be an integer from 2 to 9"],
+    ["empty name", { ...OK_TEMPLATE, name: "" }, "name is required"],
+    ["no name", { ...OK_TEMPLATE, name: undefined }, "name is required"],
+    ["aspect a word", { ...OK_TEMPLATE, aspect: "wide" }, "aspect must look like 3/2"],
+    ["aspect a number", { ...OK_TEMPLATE, aspect: 1.5 }, "aspect must look like 3/2"],
+    ["columns not a string", { ...OK_TEMPLATE, columns: 2 }, "columns and rows must be strings"],
+    ["rows not a string", { ...OK_TEMPLATE, rows: ["1fr"] }, "columns and rows must be strings"],
+    ["pixel column", { ...OK_TEMPLATE, columns: "100px 1fr" }, "columns must be fr tracks such as '2fr 1fr'"],
+    ["pixel row", { ...OK_TEMPLATE, rows: "100px" }, "rows must be fr tracks such as '1fr 1fr'"],
+    ["areas a string", { ...OK_TEMPLATE, areas: "a b" }, "areas must be an array of strings"],
+    ["areas holding a number", { ...OK_TEMPLATE, areas: [1] }, "areas must be an array of strings"],
+    ["more rows than areas", { ...OK_TEMPLATE, rows: "1fr 1fr" }, "areas row count must match rows"],
+    ["areas row too short", { ...OK_TEMPLATE, areas: ["a"] }, "every areas row must have one entry per column"],
+    ["a letter past i", { ...OK_TEMPLATE, areas: ["a z"] }, "areas may only use letters a to i"],
+    ["a name longer than a letter", { ...OK_TEMPLATE, areas: ["ab b"] }, "areas may only use letters a to i"],
+    ["a skipped letter", { ...OK_TEMPLATE, areas: ["a c"] }, "areas must use exactly the letters ab"],
+    ["too few letters", { ...OK_TEMPLATE, count: 3, areas: ["a b"] }, "areas must use exactly the letters abc"],
+    ["too many letters", { ...OK_TEMPLATE, columns: "1fr 1fr 1fr", areas: ["a b c"] }, "areas must use exactly the letters ab"],
+    ["split along a row", { ...OK_TEMPLATE, columns: "1fr 1fr 1fr", areas: ["a b a"] }, "area a is not a rectangle"],
+    ["split down a column", { ...OK_TEMPLATE, columns: "1fr", rows: "1fr 1fr 1fr", areas: ["b", "a", "b"] }, "area b is not a rectangle"],
+    ["an L shape", { ...OK_TEMPLATE, rows: "1fr 1fr", areas: ["a a", "a b"] }, "area a is not a rectangle"],
   ];
-  for (const [what, bad] of cases) {
-    const v = validateTemplate(bad);
-    assert.equal(v.ok, false, what);
-  }
+  for (const [what, bad, reason] of cases) assert.equal(reasonOf(bad), reason, what);
 });
 
-test("parseTemplateList drops invalid and duplicate entries, never throws", () => {
-  const ok = { id: "x1", count: 2, name: "X", aspect: "3/2", columns: "1fr 1fr", rows: "1fr", areas: ["a b"] };
-  const r = parseTemplateList([ok, ok, { nope: true }, 5]);
-  assert.equal(r.templates.length, 1);
-  assert.equal(r.errors.length, 3);
-  assert.equal(parseTemplateList("nope").templates.length, 0);
+test("parseTemplateList: drops invalid and duplicate entries, naming each by its place in the list from 1", () => {
+  const r = parseTemplateList([OK_TEMPLATE, OK_TEMPLATE, { nope: true }, 5]);
+  assert.deepEqual(r.templates, [OK_TEMPLATE]);
+  assert.deepEqual(r.errors, [
+    "template #2: duplicate id x1",
+    "template #3: id must be lowercase letters, digits, - or _",
+    "template #4: not an object",
+  ]);
+  assert.deepEqual(parseTemplateList("nope"), { templates: [], errors: ["template list is not an array"] });
 });
 
-test("parseAspect", () => {
+test("parseAspect: width over height, spaces allowed; a zero or missing side is no shape", () => {
   near(parseAspect("3/2")!, 1.5);
+  near(parseAspect(" 3 / 2 ")!, 1.5);
   assert.equal(parseAspect("0/2"), null);
+  assert.equal(parseAspect("3/0"), null);
   assert.equal(parseAspect("x"), null);
+});
+
+test("a template written with extra spaces lays out the same as a tidy one", () => {
+  const tidy = { ...OK_TEMPLATE, count: 3, rows: "1fr 2fr", areas: ["a b", "a c"] };
+  const padded = { ...tidy, rows: " 1fr  2fr ", areas: [" a  b ", "a c "] };
+  const v = validateTemplate(padded);
+  assert.ok(v.ok);
+  assert.deepEqual(cellAspects(v.template), cellAspects(tidy));
+  assert.deepEqual(templateBands(v.template).map((b) => [b.rows, b.tracks, b.share]), [["1fr 2fr", 2, 1]]);
+  assert.deepEqual(bandCells(v.template), [[0, 1, 2]]);
+});
+
+test("bandCells: a padded nine-picture template holds exactly its nine pictures", () => {
+  const nine = { ...OK_TEMPLATE, count: 9, columns: "1fr 1fr 1fr", rows: "1fr 1fr 1fr", areas: [" a b c ", " d e f ", " g h i "] };
+  assert.ok(validateTemplate(nine).ok);
+  assert.deepEqual(bandCells(nine), [[0, 1, 2], [3, 4, 5], [6, 7, 8]]);
 });
 
 test("5 or more images: every count has at least two templates with 2+ large cells", () => {
@@ -147,6 +209,52 @@ test("cropLoss", () => {
   near(cropLoss(2, 1), 0.5);
   near(cropLoss(1, 2), 0.5); // symmetric
   near(cropLoss(NaN, 1), 0);
+  assert.equal(cropLoss(0, 1), 0); // a picture or cell with no shape is not counted as cropped
+  assert.equal(cropLoss(1, 0), 0);
+});
+
+// Two side-by-side cells, so each cell is half the overall shape. Used to build exact ties.
+const pair = (id: string, aspect: string): Template => ({ id, count: 2, name: id, aspect, columns: "1fr 1fr", rows: "1fr", areas: ["a b"] });
+
+test("pickBest: a template must crop less by more than 1e-9 to win; exactly 1e-9 less is still a tie", () => {
+  const first = pair("first", "0.8/1");
+  const tie = pair("tie", "0.8000000010000001/1");
+  assert.equal(totalCropLoss([1, 1], tie), totalCropLoss([1, 1], first) - 1e-9);
+  assert.equal(pickBest([1, 1], [first, tie])!.id, "first");
+  assert.equal(pickBest([1, 1], [first, pair("better", "0.80001/1")])!.id, "better");
+});
+
+// Two pictures and a coarse search step (1.2) chosen so that 1.2 scores exactly 1e-9 better than the
+// designed shape 1.2000000006063867; found by search, since such exact ties are rare in floating point.
+const TIE_PICTURES = [0.6000000000000807, 0.6000000000000807];
+
+test("bestAspect: another shape must score more than 1e-9 better to replace the designed one", () => {
+  const designed = pair("t", "1.2000000006063867/1");
+  assert.equal(bestAspect(TIE_PICTURES, designed).aspect, 1.2000000006063867);
+  assert.equal(bestAspect(TIE_PICTURES, pair("t", "1.2000000012/1")).aspect, 1.2); // a clear gain does
+});
+
+test("pickBestAdaptive: a later template must score more than 1e-9 better to win; ties keep list order", () => {
+  const first = pair("first", "1.2000000006063867/1");
+  const tie = pair("tie", "6/5");
+  assert.equal(bestAspect(TIE_PICTURES, tie).aspect, 1.2);
+  assert.equal(pickBestAdaptive(TIE_PICTURES, [first, tie])!.template.id, "first");
+});
+
+test("bestAspect: the coarse search includes the widest allowed shape, so pictures that fit just inside it are not cropped", () => {
+  const fit = AUTO_ASPECT_MAX * (1 - 0.0012); // one fine step below the widest shape
+  const r = bestAspect([fit / 2, fit / 2], pair("t", "1/1"));
+  assert.equal(r.aspect, fit);
+  assert.equal(r.loss, 0);
+});
+
+test("bestAspect: the fine search reaches 4.8% above the best coarse shape", () => {
+  // The designed shape fits the first picture, 4.8% wider fits the second; the two sit either side
+  // of the most comfortable shape, the wider one a little closer, and every coarse step does worse.
+  const own = (1.35 / Math.sqrt(1.048)) * (1 - 1e-4);
+  const wider = own * (1 + 40 * 0.0012);
+  const r = bestAspect([own / 2, wider / 2], pair("t", `${own}/1`));
+  assert.equal(r.aspect, wider);
 });
 
 test("pickBest: portraits prefer tall cells; landscapes prefer wide cells", () => {
@@ -165,30 +273,43 @@ test("pickBest: ties keep the earlier template in list order", () => {
 
 test("nearestCount prefers the smaller on ties", () => {
   assert.equal(nearestCount(5, [4, 6]), 4);
+  assert.equal(nearestCount(5, [6, 4]), 4); // whatever the order of the list
   assert.equal(nearestCount(12, [2, 3, 9]), 9);
   assert.equal(nearestCount(1, [2, 3]), 2);
   assert.equal(nearestCount(3, []), null);
 });
 
-test("resolveTemplate: auto picks a template with the right count", () => {
+test("resolveTemplate: auto picks a template with the right count and raises no flag", () => {
   const r = resolveTemplate(null, [1.5, 0.67, 1], defaults);
   assert.equal(r.template!.count, 3);
   assert.equal(r.mismatch, false);
+  assert.equal(r.unknownId, false);
   assert.deepEqual(r.overflow, []);
 });
 
-test("resolveTemplate: explicit id with matching count is used", () => {
+test("resolveTemplate: explicit id with matching count is used and raises no flag", () => {
   const r = resolveTemplate("3b", [1.5, 0.67, 1], defaults);
   assert.equal(r.template!.id, "3b");
+  assert.equal(r.mismatch, false);
+  assert.equal(r.unknownId, false);
+  assert.deepEqual(r.overflow, []);
 });
 
-test("resolveTemplate: count mismatch uses nearest fit, flags it, never drops images", () => {
+test("resolveTemplate: count mismatch uses nearest fit, flags it as a mismatch only, never drops images", () => {
   const fewer = resolveTemplate("4a", [1.5, 0.67, 1], defaults);
   assert.equal(fewer.template!.count, 3);
   assert.equal(fewer.mismatch, true);
+  assert.equal(fewer.unknownId, false);
+  assert.deepEqual(fewer.overflow, []);
   const more = resolveTemplate("3b", [1, 1, 1, 1, 1], defaults);
   assert.equal(more.template!.count, 5);
   assert.equal(more.mismatch, true);
+  assert.equal(more.unknownId, false);
+});
+
+test("resolveTemplate: no templates at all gives no template", () => {
+  const r = resolveTemplate(null, [1.5, 1.5], []);
+  assert.deepEqual(r, { template: null, mismatch: false, unknownId: false, overflow: [], aspect: null });
 });
 
 test("resolveTemplate: more than 9 images -> 9-cell template plus overflow", () => {
@@ -202,6 +323,7 @@ test("resolveTemplate: unknown id falls back to auto without a mismatch", () => 
   assert.equal(r.unknownId, true);
   assert.equal(r.mismatch, false);
   assert.equal(r.template!.count, 3);
+  assert.deepEqual(r, { ...resolveTemplate(null, [1.5, 0.67, 1], defaults), unknownId: true }); // otherwise exactly Auto
 });
 
 test("resolveTemplate: fewer than 2 images -> no template", () => {
@@ -256,6 +378,9 @@ test("resolveTemplate: an explicit template keeps its designed shape; collageAsp
   const auto = resolveTemplate(null, imgs, defaults);
   assert.ok(Math.abs(collageAspect(auto, 2)! - auto.aspect! / 2) < 1e-9);
   assert.equal(collageAspect(resolveTemplate(null, [1.5], defaults), 1), null);
+  // A height multiplier of zero or less is ignored rather than dividing by it.
+  assert.equal(collageAspect(r, 0), base);
+  assert.equal(collageAspect(r, -2), base);
 });
 
 test("layoutFit: fitted when the kept shape is the best one, best when the designed shape already is", () => {
@@ -296,6 +421,24 @@ test("collageGeometry: unknown picture shapes are laid out as UNKNOWN_ASPECT, th
   assert.deepEqual(unknown.imageAspects, [UNKNOWN_ASPECT, UNKNOWN_ASPECT, UNKNOWN_ASPECT]);
   assert.equal(unknown.template?.id, known.template?.id);
   near(unknown.shape!, known.shape!);
+});
+
+test("collageGeometry: Auto lays out the pictures' real shapes, not the shape assumed for unknown ones", () => {
+  // Two portraits sit side by side (2a); two unknown pictures, taken as 3:2, would be stacked (2b).
+  const portraits = [0.67, 0.67];
+  const g = collageGeometry(null, portraits, defaults, {}, 1);
+  const r = resolveTemplate(null, portraits, defaults);
+  assert.deepEqual(g.imageAspects, portraits);
+  assert.equal(g.template?.id, "2a");
+  assert.equal(r.template?.id, "2a");
+  near(g.shape!, r.aspect!);
+  assert.deepEqual(g.cells, cellAspects(get("2a"), r.aspect!));
+  assert.equal(collageGeometry(null, [undefined, undefined], defaults, {}, 1).template?.id, "2b");
+});
+
+test("collageGeometry: only missing, non-finite or non-positive shapes are replaced by UNKNOWN_ASPECT", () => {
+  const g = collageGeometry(null, [2, undefined, Infinity, -1, 0.5], defaults, {}, 1);
+  assert.deepEqual(g.imageAspects, [2, UNKNOWN_ASPECT, UNKNOWN_ASPECT, UNKNOWN_ASPECT, 0.5]);
 });
 
 test("collageGeometry: fewer than two pictures has no template, shape or cells", () => {

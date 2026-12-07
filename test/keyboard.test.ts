@@ -34,14 +34,26 @@ test("gridStep: other keys are not grid moves", () => {
   assert.equal(gridStep(1, "a", 10, 4), null);
 });
 
-test("gridStep: an empty grid or a bad column count never moves", () => {
+test("gridStep: down and up land exactly on the last and first items", () => {
+  // 10 items, 4 per row: 0 1 2 3 / 4 5 6 7 / 8 9
+  assert.equal(gridStep(5, "ArrowDown", 10, 4), 9);
+  assert.equal(gridStep(4, "ArrowUp", 10, 4), 0);
+  assert.equal(gridStep(7, "ArrowUp", 10, 4), 3);
+  // 8 items, a full last row: down from the row above lands on the very last item.
+  assert.equal(gridStep(3, "ArrowDown", 8, 4), 7);
+});
+
+test("gridStep: an empty grid has no moves; a column count below 1 counts as one column", () => {
   assert.equal(gridStep(0, "ArrowRight", 0, 4), null);
   assert.equal(gridStep(2, "ArrowDown", 5, 0), 3);
+  assert.equal(gridStep(2, "ArrowUp", 5, -3), 1);
+  assert.equal(gridStep(1, "ArrowDown", 6, 2.9), 3); // a fractional count is rounded down
 });
 
 test("spanIndexAt: the picture under the cursor, else the one before it", () => {
   const spans = [{ from: 0, to: 10 }, { from: 11, to: 20 }, { from: 22, to: 30 }];
   assert.equal(spanIndexAt(spans, 0), 0);
+  assert.equal(spanIndexAt(spans, 11), 1); // the first character of a picture's embed is on it
   assert.equal(spanIndexAt(spans, 15), 1);
   assert.equal(spanIndexAt(spans, 20), 1);
   assert.equal(spanIndexAt(spans, 21), 1);
@@ -76,6 +88,10 @@ test("groupAfterAnchor: a group's items follow the last anchor item", () => {
   const anchor = (t: string) => t.startsWith("slot2");
   assert.deepEqual(groupAfterAnchor(items, group, anchor),
     ["undo", "slot1", "slot2", "slot2x", "shape", "caption", "add", "tray", "done"]);
+});
+
+test("groupAfterAnchor: an anchor first in the order still pulls the group up behind it", () => {
+  assert.deepEqual(groupAfterAnchor(["anchor", "b", "g"], (t) => t === "g", (t) => t === "anchor"), ["anchor", "g", "b"]);
 });
 
 test("groupAfterAnchor: no anchor or no group leaves the order alone", () => {

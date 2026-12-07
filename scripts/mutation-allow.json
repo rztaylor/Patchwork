@@ -82,5 +82,101 @@
     "op": "true → false",
     "text": "center?: true;",
     "reason": "a type annotation in an interface, not code that runs"
+  },
+  {
+    "file": "keyboard.ts",
+    "op": "<= → <",
+    "text": "case \"ArrowDown\": return index + c <= last ? index + c : Math.floor(index / c) === Math.floor(last / c) ? index : last;",
+    "reason": "when index + c is exactly last, index is in the row above last's, so the other branch returns last, the same item"
+  },
+  {
+    "file": "rows.ts",
+    "op": "<= → <",
+    "text": "if (max <= 1) return new Array<number>(n).fill(1);",
+    "reason": "with max 1 the search below can only try rows of one picture, so it returns the same all-ones list"
+  },
+  {
+    "file": "rows.ts",
+    "op": "- 1 → + 1",
+    "text": "for (let i = n - 1; i >= 0; i--) {",
+    "reason": "the two extra passes (i = n + 1 and i = n) have no row size to try, since min(max, n - i) is below 1, so they change nothing"
+  },
+  {
+    "file": "templates.ts",
+    "op": "return → undefined",
+    "text": "if (!parts.length || !parts.every((p) => FR.test(p))) return null;",
+    "reason": "tracks() is private; its callers only test the result with ! or call it on validated templates, where undefined and null act the same"
+  },
+  {
+    "file": "templates.ts",
+    "op": "|| → &&",
+    "text": "if (ch.length !== 1 || !LETTERS.includes(ch)) return;",
+    "reason": "any area name that is not one letter a to i fails the next check (\"areas may only use letters a to i\") before the recorded bounds are read, so what is recorded for it never matters"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "const total = aspect ?? parseAspect(t.aspect)!;",
+    "reason": "every caller passes no shape or a positive one (a bestAspect candidate of 0.6 to 2.4 or the template's own, or collageGeometry's drawn shape), never 0"
+  },
+  {
+    "file": "templates.ts",
+    "op": "< → <=",
+    "text": "const same = (a: number) => Math.abs(a / best - 1) < 1e-3;",
+    "reason": "a / best - 1 is exact and a multiple of 2^-53 when a / best is within 0.5 to 2 (and at least 0.5 away otherwise); the double 1e-3 is not such a multiple (its low 9 mantissa bits are not zero), so it can never be equal"
+  },
+  {
+    "file": "templates.ts",
+    "op": "< → <=",
+    "text": "if (d < bd || (d === bd && c < best)) best = c;",
+    "reason": "for c < best: when c equals best, setting best = c changes nothing. (The d < bd change on this line is caught by the nearestCount tie tests.)"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "return { template: requested, mismatch: false, unknownId: false, overflow: [], aspect: keptAspect ?? null };",
+    "reason": "the kept shape comes from pw:aspect, which parseCollageMetadata keeps only when it is above 0, so it is never 0"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "const template = picked?.template ?? pool[0];",
+    "reason": "a template is an object, always truthy"
+  },
+  {
+    "file": "templates.ts",
+    "op": "> → >=",
+    "text": "const overflow = n > count ? Array.from({ length: n - count }, (_, i) => count + i) : [];",
+    "reason": "when n equals count the overflow list has length 0 either way"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "return { template, mismatch: !!requested, unknownId, overflow, aspect: picked?.aspect ?? null };",
+    "reason": "bestAspect's shape is at least AUTO_ASPECT_MIN or the template's own positive shape, never 0"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "const base = r.aspect ?? parseAspect(r.template.aspect)!;",
+    "reason": "r.aspect is null, Auto's shape (0.6 to 2.4 or a template's own) or a kept pw:aspect (above 0), never 0"
+  },
+  {
+    "file": "templates.ts",
+    "op": "?? → ||",
+    "text": "const shape = collageAspect(r, own.height ?? defaultHeight);",
+    "reason": "own.height comes from pw:height, which parseCollageMetadata clamps to 0.5 to 1.5, so it is never 0"
+  },
+  {
+    "file": "templates.ts",
+    "op": "&& → ||",
+    "text": "const cells = r.template && shape !== null ? cellAspects(r.template, shape) : [];",
+    "reason": "collageAspect returns null exactly when there is no template, so the two sides are always both true or both false"
+  },
+  {
+    "file": "zoom.ts",
+    "op": "< → <=",
+    "text": "if (ax >= 60 && ax >= 1.5 * ay) return dx < 0 ? \"next\" : \"prev\";",
+    "reason": "dx is never 0 here, since this branch needs |dx| of at least 60"
   }
 ]

@@ -63,7 +63,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       let set = (_v: number) => {};
       setting.addSlider((sl) => {
         sl.setLimits(lo, hi, step).setValue(s[key]).setDynamicTooltip().onChange(change);
-        set = (v) => sl.setValue(v);
+        set = (v) => { sl.setValue(v); };
       });
       return (v) => set(v);
     });
@@ -71,7 +71,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       let set = (_v: boolean) => {};
       setting.addToggle((t) => {
         t.setValue(s[key]).onChange(change);
-        set = (v) => t.setValue(v);
+        set = (v) => { t.setValue(v); };
       });
       return (v) => set(v);
     });
@@ -80,7 +80,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
         let set = (_v: string) => {};
         setting.addDropdown((d) => {
           d.addOptions(options).setValue(s[key]).onChange((v) => change(v as PatchworkSettings[K]));
-          set = (v) => d.setValue(v);
+          set = (v) => { d.setValue(v); };
         });
         return (v) => set(v);
       });
@@ -88,7 +88,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       let set = (_v: string) => {};
       setting.addColorPicker((c) => {
         c.setValue(s[key]).onChange(change);
-        set = (v) => c.setValue(v);
+        set = (v) => { c.setValue(v); };
       });
       return (v) => set(v);
     });
@@ -146,7 +146,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
       let set = (_v: string) => {};
       setting.addText((t) => {
         t.setPlaceholder("Georgia, serif").setValue(s.captionFontCustom).onChange(change);
-        set = (v) => t.setValue(v);
+        set = (v) => { t.setValue(v); };
       });
       return (v) => set(v);
     });

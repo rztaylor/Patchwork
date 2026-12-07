@@ -21,7 +21,7 @@ const observers = new WeakMap<Window, ResizeObserver>();
 function observerFor(win: Window): ResizeObserver {
   let ro = observers.get(win);
   if (!ro) {
-    ro = new (win as Window & typeof globalThis).ResizeObserver((records) => {
+    ro = new (win as Window & typeof window).ResizeObserver((records) => {
       for (const r of records) byHost.get(r.target as HTMLElement)?.forEach(decide);
     });
     observers.set(win, ro);

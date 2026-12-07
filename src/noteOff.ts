@@ -3,10 +3,11 @@
 // changed, so a collage's section keeps how it was drawn: when a note is turned off or on, its open
 // Reading views are rendered again. (Live Preview's side is `livePreview/noteSwitch.ts`.)
 import { MarkdownView, type App, type Plugin, type TFile } from "obsidian";
+import { NOTE_OFF_KEY, isOffProperties } from "./core/noteSettings";
 
-/** Whether a note's parsed properties turn Patchwork off. */
+/** Whether a note's parsed properties turn Patchwork off (`patchwork: false`, `no` or `off`). */
 export function isOffNote(frontmatter: unknown): boolean {
-  return (frontmatter as Record<string, unknown> | undefined | null)?.patchwork === false;
+  return typeof frontmatter === "object" && isOffProperties(frontmatter as Record<string, unknown> | null);
 }
 
 /** Whether Patchwork is on for a note (always, for no note). */
@@ -17,7 +18,9 @@ export function noteEnabled(app: App, file: TFile | null): boolean {
 /** Turn Patchwork off or on for one note by writing or removing `patchwork: false` in its properties. */
 export async function setNoteEnabled(app: App, file: TFile, enabled: boolean): Promise<void> {
   await app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-    if (enabled) delete fm.patchwork; else fm.patchwork = false;
+    // Turning on removes the property whatever its case or value (`Patchwork: no` included).
+    for (const k of Object.keys(fm)) if (k.toLowerCase() === NOTE_OFF_KEY) delete fm[k];
+    if (!enabled) fm[NOTE_OFF_KEY] = false;
   });
 }
 

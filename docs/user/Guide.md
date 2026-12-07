@@ -261,7 +261,7 @@ Printing and **Export to PDF** never cut a picture in half at a page edge.
 
 ## Turning Patchwork off in one note
 
-Add `patchwork: false` to a note's properties, run **Patchwork: Turn on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them: galleries as stacked pictures, and collages as ordinary callouts with their box, icon and "Collage" title. The change shows at once in Live Preview and Reading view, both ways, without reopening the note.
+Add `patchwork: false` to a note's properties (`no` or `off` work too), run **Patchwork: Turn on or off in this note**, or untick **Use Patchwork in this note** in a block's popover. That note's pictures are then shown just as Obsidian shows them: galleries as stacked pictures, and collages as ordinary callouts with their box, icon and "Collage" title. The change shows at once in Live Preview and Reading view, both ways, without reopening the note.
 
 ## Settings
 
@@ -331,7 +331,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 
 A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there.
 
-A note's properties can hold settings for its galleries: `patchwork-gap`, `patchwork-radius` (0 to 24), `patchwork-row-height` (120 to 480), `patchwork-frame`, `patchwork-frame-color`, `patchwork-captions` (`lightbox`, `under`, `overlay`), and `patchwork: false` to turn Patchwork off in that note.
+A note's properties can hold settings for its galleries: `patchwork-gap`, `patchwork-radius` (0 to 24), `patchwork-row-height` (120 to 480), `patchwork-frame`, `patchwork-frame-color`, `patchwork-captions` (`lightbox`, `under`, `overlay`), and `patchwork: false` (or `no`, or `off`) to turn Patchwork off in that note.
 
 ## Without the plugin
 

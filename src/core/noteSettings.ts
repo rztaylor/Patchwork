@@ -10,6 +10,42 @@
 import { frontmatterLines } from "./frontmatter.ts";
 import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
 
+/** The note property that turns Patchwork off for a note. */
+export const NOTE_OFF_KEY = "patchwork";
+
+/**
+ * Whether a value of the `patchwork` property turns Patchwork off: false, or the text false, no or off
+ * in any case (Obsidian keeps `no` and `off` as text). Anything else, or no value, leaves it on.
+ */
+export function isOffValue(v: unknown): boolean {
+  if (v === false) return true;
+  return typeof v === "string" && /^(false|no|off)$/i.test(v.trim());
+}
+
+/** Whether a note's parsed properties turn Patchwork off. The property name may be in any case. */
+export function isOffProperties(fm: Record<string, unknown> | null | undefined): boolean {
+  if (!fm) return false;
+  return Object.keys(fm).some((k) => k.toLowerCase() === NOTE_OFF_KEY && isOffValue(fm[k]));
+}
+
+/** The simple `key: value` properties in a note's text, as written (quotes around a value removed). */
+export function propertiesFromLines(lines: string[]): Record<string, string> {
+  const fm: Record<string, string> = {};
+  for (const line of frontmatterLines(lines)) {
+    const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(line);
+    if (m) fm[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return fm;
+}
+
+/**
+ * Whether a note's text turns Patchwork off (Live Preview reads the lines, not the parsed properties,
+ * and must follow edits at once). The same rule as `isOffProperties`.
+ */
+export function isDisabledByFrontmatter(lines: string[]): boolean {
+  return isOffProperties(propertiesFromLines(lines));
+}
+
 export interface NoteGalleryOverrides {
   gap?: number;
   radius?: number;
@@ -72,14 +108,7 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
  * must follow edits at once). Only simple `key: value` lines between the opening and closing `---`.
  */
 export function noteGalleryOverridesFromLines(lines: string[]): NoteGalleryOverrides {
-  const wanted = new Set(Object.values(NOTE_KEYS));
-  const fm: Record<string, string> = {};
-  for (const line of frontmatterLines(lines)) {
-    const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(line);
-    if (!m || !wanted.has(m[1])) continue;
-    fm[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
-  }
-  return noteGalleryOverrides(fm);
+  return noteGalleryOverrides(propertiesFromLines(lines));
 }
 
 /** The plugin settings with a note's gallery values laid over them; the same object when the note sets none. */

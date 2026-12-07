@@ -7,7 +7,7 @@ import { focusToPosition } from "../core/focus";
 import { pictureName } from "../core/keyboard";
 import { noteGalleryOverrides, withNoteGallery } from "../core/noteSettings";
 import { cropAspect } from "../core/params";
-import { layoutGalleryRows } from "../core/rows";
+import { planGallery, plannedCellAspect } from "../core/galleryPlan";
 import type { PatchworkSettings } from "../core/settings";
 import { cellArea, gridAreas, UNKNOWN_ASPECT } from "../core/templates";
 import { addCellCaption, mountRows } from "../gallery/layout";
@@ -35,14 +35,14 @@ export function cellAspectFor(ctx: PanelContext, b: Block, i: number): number {
   if (b.kind === "collage") return ctx.geometry(b).cells[i] ?? UNKNOWN_ASPECT;
   // A gallery tile's shape comes from the justified row it lands in: lay the rows out at the note's
   // real width with the real settings, and take this image's width over its row's height.
+  // The same plan the page draws from (core/galleryPlan.ts).
   const st = gallerySettings(ctx);
-  const aspects = b.spans.map((sp) => cropAspect(sp.embed.params.crop) ?? ctx.aspects.get(sp.embed.target) ?? NaN);
-  const rows = layoutGalleryRows(aspects, { width: ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow, rowHeight: st.rowHeight });
-  for (const row of rows) {
-    const k = row.indices.indexOf(i);
-    if (k >= 0 && row.height > 0) return row.widths[k] / row.height;
-  }
-  return UNKNOWN_ASPECT;
+  const plan = planGallery({
+    aspects: b.spans.map((sp) => ctx.aspects.get(sp.embed.target) ?? NaN),
+    crops: b.spans.map((sp) => cropAspect(sp.embed.params.crop)),
+    width: ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH, gap: st.gap, maxPerRow: st.maxPerRow, rowHeight: st.rowHeight,
+  });
+  return plannedCellAspect(plan, i) ?? UNKNOWN_ASPECT;
 }
 
 function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect = 1): HTMLElement {

@@ -44,6 +44,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Insert collage opens the editor dialog on a new collage, replacing its separate window. The note and vault are untouched until Insert, and the editor's image tray marks images already used.
 
 ### Fixed
+- `patchwork: no` and `patchwork: off` now turn Patchwork off in Reading view, the commands and the block popover, as they already did in Live Preview, so all views agree. The property name may be in any case.
 - A note whose first line is a `---` divider with no closing `---` has no properties, as in Obsidian: a `patchwork: false` or `patchwork-gap` line further down no longer changes the note in Live Preview.
 - A collage whose pictures are not drawn in note order, such as two small pictures over one wide one (3e), no longer shuffles its pictures when it redraws (for example once they load), and the lightbox opens on the picture you clicked and steps in note order. Pictures past a collage's ninth step with the rest of the collage.
 - In a note with Patchwork turned off (`patchwork: false`), collages show as ordinary callouts, with their box, icon and title and stacked pictures, in Live Preview and Reading view. Turning a note off or back on shows at once in both views, without reopening it.

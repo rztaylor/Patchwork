@@ -12,7 +12,7 @@
 // target (`popoverTarget.ts`); this file draws every field the same way.
 import { setIcon, type TFile } from "obsidian";
 import { SETTING_RANGES } from "../core/settings";
-import type { ViewUpdate } from "@codemirror/view";
+import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { choiceField } from "./choiceField";
 import type { SettingsRequest } from "./editBridge";
@@ -200,4 +200,27 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   window.setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
   current = { el, close, onUpdate: (u) => target?.follow?.(u) };
+}
+
+/**
+ * Open the popover for the block at the cursor (the keyboard command). The editor shows a block's
+ * source while it has focus, and draws it once focus leaves (the popover takes it). Let it draw first,
+ * so the popover sits under the block's toolbar Settings button, as after a click, and previews changes
+ * on the block. If it is not drawn, place it at the cursor.
+ */
+export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, block: { kind: "collage" | "gallery"; from: number; to: number; file: TFile | null }): void {
+  cm.contentDOM.blur();
+  const open = () => {
+    const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
+      try { const p = cm.posAtDOM(g); return p >= block.from && p <= block.to; } catch { return false; }
+    });
+    const gear = drawn?.querySelector<HTMLElement>(":scope > .patchwork-toolbar button[aria-label='Settings']") ?? undefined;
+    const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
+    openSettingsPopover(plugin, {
+      anchor: gear ?? cm.contentDOM, kind: block.kind, view: cm, pos: block.from, blockEl: gear ? drawn : undefined,
+      file: block.file, at, keyboard: true, returnTo: cm.contentDOM,
+    });
+  };
+  const win = cm.contentDOM.ownerDocument.defaultView ?? window;
+  win.requestAnimationFrame(() => win.requestAnimationFrame(open));
 }

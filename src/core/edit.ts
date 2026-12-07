@@ -233,6 +233,25 @@ export function galleryToCollage(text: string): string {
 }
 
 /**
+ * A blank line to put after a rewritten block whose next line has text, so the two do not run
+ * together. `next` is the line after the block, or undefined at the end of the note.
+ */
+export function blankAfter(next: string | undefined): string {
+  return next !== undefined && next.trim() ? "\n" : "";
+}
+
+/**
+ * The blank lines to put around a block converted into a gallery or a collage, given the lines just
+ * before and after it (undefined at the start or end of the note). A gallery needs one after text above,
+ * which would otherwise take its images into the paragraph; a collage needs one after a quote above,
+ * which would otherwise swallow its callout. Either needs one before text below.
+ */
+export function convertPadding(into: "gallery" | "collage", prev: string | undefined, next: string | undefined): { pre: string; post: string } {
+  const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : /^\s*>/.test(prev));
+  return { pre: merges ? "\n" : "", post: blankAfter(next) };
+}
+
+/**
  * Replace the i-th image embed with a new one. The old embed's parameters are dropped on purpose:
  * a focus point or caption belongs to the old picture, not the new one.
  */

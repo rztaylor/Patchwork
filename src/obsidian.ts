@@ -1,7 +1,7 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownView, TFile } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
@@ -49,4 +49,13 @@ export function markdownViewFor(app: App, view: EditorView): MarkdownView | null
     if (v instanceof MarkdownView && v.containerEl.contains(view.dom)) return v;
   }
   return null;
+}
+
+/** Run `fn` when Obsidian unloads the rendered section holding `host` (a post-processor's cleanup). */
+export function cleanupWith(ctx: MarkdownPostProcessorContext): (host: HTMLElement, fn: () => void) => void {
+  return (host, fn) => {
+    const child = new MarkdownRenderChild(host);
+    child.onunload = fn;
+    ctx.addChild(child);
+  };
 }

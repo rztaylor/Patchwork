@@ -21,13 +21,12 @@ export interface PositionOptions {
 
 /** The view's head, main area and footer, and the frame to focus once they are shown. */
 export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HTMLElement[]; focus: HTMLElement } {
-  const doc = ctx.source.doc;
   const i = o.index;
   const span = o.block.spans[i];
   const src = ctx.source.imageSrc(span);
   const ca = o.cellAspect;
 
-  const head = doc.createElement("div");
+  const head = createDiv();
   head.className = "patchwork-panel-head";
   iconButton(head, "arrow-left", "Back", o.leave);
   head.createDiv({ cls: "patchwork-panel-title", text: `Position image ${i + 1}` });
@@ -35,7 +34,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   iconButton(head, "redo-2", "Redo", () => ctx.history("redo"));
   iconButton(head, "x", "Close", () => ctx.requestClose());
 
-  const main = doc.createElement("div");
+  const main = createDiv();
   main.className = "patchwork-panel-main";
   main.createDiv({ cls: "patchwork-panel-hint", text: "Drag the picture, or use the arrow keys, to choose which part stays visible when it is cropped. The same part stays in view if you change the layout." });
   const frame = main.createDiv({ cls: "patchwork-focus-frame" });
@@ -120,7 +119,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   const reset = () => { if (current) ctx.edit((t) => setParamOnEmbed(t, i, "focus", null)); else { pos = { x: 50, y: 50 }; show(); } };
   frame.addEventListener("dblclick", reset);
 
-  const footer = doc.createElement("div");
+  const footer = createDiv();
   footer.className = "patchwork-panel-footer";
   const actions = footer.createDiv({ cls: "patchwork-panel-actions" });
   const resetBtn = actions.createEl("button", { text: "Reset to centre" });

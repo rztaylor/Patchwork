@@ -5,7 +5,10 @@
 /* Hidden for the moment before the first layout, so the pictures do not flash at their own size. */
 .patchwork-gallery.patchwork-laying-out { visibility: hidden; }
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
-.patchwork-row { display: flex; gap: var(--patchwork-gap, 8px); flex: 0 0 auto; }
+/* Sizes the layout computes (src/gallery/layout.ts), set as variables so print styles can override them. */
+.patchwork-gallery, .patchwork-gallery-inner { height: var(--patchwork-gallery-h, auto); }
+.patchwork-row { display: flex; gap: var(--patchwork-gap, 8px); flex: 0 0 auto; height: var(--patchwork-row-h, auto); }
+.patchwork-row > :is(.patchwork-cell, .patchwork-slot) { width: var(--patchwork-cell-w, auto); }
 /* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */
 .patchwork-row + .patchwork-row { margin-top: var(--patchwork-gap, 8px); }
 .patchwork-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--patchwork-radius, 8px); background: var(--background-modifier-border); }
@@ -36,6 +39,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  aspect-ratio: var(--patchwork-aspect);
   gap: var(--patchwork-collage-gap, 8px);
   margin: 0;
 }
@@ -140,7 +144,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   animation: patchwork-fade .14s ease-out;
 }
 @keyframes patchwork-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .patchwork-lightbox { animation: none; } .patchwork-lb-img { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .patchwork-lightbox { animation: none; } .patchwork-lb-img { transition: none; } }
 .patchwork-lb-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
 .patchwork-lb-img {
   max-width: 100%; max-height: 100%; object-fit: contain; margin: 0;
@@ -151,7 +155,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 /* Read by screen readers, not shown. */
 .patchwork-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .patchwork-lb-btn {
   position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center;
@@ -625,20 +629,20 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
    bands of a collage, never through a picture, and the lines introducing a block stay with it. */
 @media print {
-  .patchwork-toolbar, .patchwork-badge, .patchwork-align, .patchwork-float-hint { display: none !important; }
+  .patchwork-toolbar, .cm-editor .patchwork-toolbar, .patchwork-badge, .patchwork-align, .patchwork-float-hint { display: none; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
-  .patchwork-gallery { height: auto !important; overflow: visible; container-type: inline-size; }
+  .patchwork-gallery { height: auto; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row
      to the page width, keeping its shape (the layout stores its proportions). */
   .patchwork-row {
     break-inside: avoid;
     /* plus the caption band, when captions are underneath */
-    height: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-h) + var(--patchwork-band, 0px)) !important;
+    height: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-h) + var(--patchwork-band, 0px));
   }
-  .patchwork-row > .patchwork-cell { width: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-w)) !important; }
+  .patchwork-row > .patchwork-cell { width: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-w)); }
   /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band
      moved to the next page takes the rest of the collage with it instead of overlapping what follows. */
-  .patchwork-collage { display: block; aspect-ratio: auto !important; container-type: inline-size; }
+  .patchwork-collage { display: block; aspect-ratio: auto; container-type: inline-size; }
   .patchwork-collage-band {
     break-inside: avoid;
     height: calc((100cqw / var(--patchwork-aspect, 1.5) - var(--patchwork-row-gaps, 0) * var(--patchwork-collage-gap, 8px)) * var(--patchwork-share, 1) + (var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap, 8px));

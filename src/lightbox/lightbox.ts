@@ -126,7 +126,7 @@ class Lightbox {
     this.i = index;
     this.previousFocus = doc.activeElement;
 
-    const el = (tag: string, cls: string) => { const n = doc.createElement(tag); n.className = cls; return n; };
+    const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
     const button = (cls: string, label: string, text: string, fn: () => void) => {
       const b = el("button", `patchwork-lb-btn ${cls}`) as HTMLButtonElement;
       b.type = "button";

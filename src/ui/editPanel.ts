@@ -76,7 +76,7 @@ export class EditPanel {
     const doc = source.doc;
     // A dimmed overlay with the dialog centred in it: over the note's pane when editing (every edit is
     // already in the note, so clicking outside simply closes), over the window for a new collage.
-    this.overlay = doc.createElement("div");
+    this.overlay = createDiv();
     this.overlay.className = "patchwork-overlay";
     if (this.draft) {
       this.overlay.classList.add("is-draft");
@@ -87,16 +87,16 @@ export class EditPanel {
       app.keymap.pushScope(this.scope);
     }
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.requestClose(); } });
-    this.el = doc.createElement("div");
+    this.el = createDiv();
     this.el.className = "patchwork-panel";
     this.el.tabIndex = -1;
     this.el.setAttribute("role", "dialog");
     this.el.setAttribute("aria-modal", "true");
-    this.nameEl = doc.createElement("span");
+    this.nameEl = createSpan();
     this.nameEl.className = "patchwork-sr-only";
     this.nameEl.id = `patchwork-panel-name-${++panelCount}`;
     this.el.setAttribute("aria-labelledby", this.nameEl.id);
-    this.body = doc.createElement("div");
+    this.body = createDiv();
     this.body.className = "patchwork-panel-body";
     this.el.append(this.nameEl, this.body);
     this.overlay.append(this.el);
@@ -382,7 +382,6 @@ export class EditPanel {
     if (this.closed) return;
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
-    const doc = this.el.ownerDocument;
     let b = this.read();
     if (b?.kind === "collage") {
       // Collage headers left inside by joining two collages are removed quietly (one undo step), and the
@@ -408,7 +407,7 @@ export class EditPanel {
       return;
     }
 
-    const head = doc.createElement("div");
+    const head = createDiv();
     head.className = "patchwork-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
     this.nameEl.textContent = this.draft ? name : "Edit images";
@@ -437,7 +436,7 @@ export class EditPanel {
       onDrop: (el, target, side) => this.drop(Number(el.dataset.slot), Number(target.dataset.slot), b.kind, side),
     }));
 
-    const actions = doc.createElement("div");
+    const actions = createDiv();
     actions.className = "patchwork-panel-actions";
     if (this.selected !== null) {
       const i = this.selected;
@@ -454,7 +453,7 @@ export class EditPanel {
       actions.createSpan({ cls: "patchwork-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
     }
 
-    const main = doc.createElement("div");
+    const main = createDiv();
     main.className = "patchwork-panel-main has-side";
     const left = main.createDiv({ cls: "patchwork-col" });
     left.append(schematic);
@@ -473,7 +472,7 @@ export class EditPanel {
       },
     });
     side.append(addInput);
-    const footer = doc.createElement("div");
+    const footer = createDiv();
     footer.className = "patchwork-panel-footer";
     footer.append(actions);
     const block = footer.createDiv({ cls: "patchwork-footer-block" });
@@ -529,7 +528,7 @@ export class EditPanel {
   }
 
   private fileInput(multiple: boolean, onFiles: (files: File[]) => void): HTMLInputElement {
-    const input = this.el.ownerDocument.createElement("input");
+    const input = createEl("input");
     input.type = "file";
     input.accept = "image/*";
     input.multiple = multiple;

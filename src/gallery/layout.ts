@@ -38,10 +38,10 @@ const UNDER_BAND_ESTIMATE = 22;
 export function addCellCaption(cell: HTMLElement, text: string | undefined): void {
   cell.querySelector(":scope > .patchwork-cell-caption")?.remove();
   if (!text) return;
-  const cap = cell.ownerDocument.createElement("div");
+  const cap = createDiv();
   cap.className = "patchwork-cell-caption";
   cap.setAttribute("aria-hidden", "true");
-  const span = cell.ownerDocument.createElement("span");
+  const span = createSpan();
   span.textContent = text;
   cap.append(span);
   cell.append(cap);
@@ -55,7 +55,7 @@ export interface Mounted { relayout: () => void; dispose: () => void }
  */
 export function makeOpenable(cell: HTMLElement, name: string): void {
   // Named by a hidden label, not aria-label: Obsidian shows any aria-label as a tooltip on hover.
-  const label = cell.ownerDocument.createElement("span");
+  const label = createSpan();
   label.className = "patchwork-sr-only";
   label.id = `patchwork-pic-${++pictureLabels}`;
   label.textContent = `Open ${name} in the image viewer`;
@@ -117,12 +117,13 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     });
     const { height: total, bands: nBands } = plan;
     // explicit, so content can never change the block's size by itself
-    wrap.style.height = nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`;
+    // As variables rather than inline sizes, so print styles can resize the block without !important.
+    wrap.style.setProperty("--patchwork-gallery-h", nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`);
     wrap.replaceChildren(
       ...plan.rows.map((r, ri) => {
         const rowEl = createDiv();
         rowEl.className = "patchwork-row";
-        rowEl.style.height = r.band ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`;
+        rowEl.style.setProperty("--patchwork-row-h", r.band ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`);
         rowEl.style.setProperty("--patchwork-band", r.band ? "var(--patchwork-under-h)" : "0px");
         if (ri > 0) rowEl.style.marginTop = `${s.gap}px`; // inline too: survives theme overrides
         // The same row as proportions of its pictures' total width. Print styles size rows from the
@@ -131,7 +132,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
         rowEl.style.setProperty("--patchwork-h", String(r.heightShare));
         for (const c of r.cells) {
           const cell = o.cells[c.index];
-          cell.style.width = `${c.width}px`;
+          cell.style.setProperty("--patchwork-cell-w", `${c.width}px`);
           cell.style.setProperty("--patchwork-w", String(c.share));
           rowEl.appendChild(cell);
           // A cropped image, or a row that hit the height cap, is cropped: keep each focal point in view.
@@ -163,7 +164,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
 
   if (o.hideUntilLaidOut) {
     wrap.addClass("patchwork-laying-out");
-    wrap.style.height = `${s.rowHeight}px`;
+    wrap.style.setProperty("--patchwork-gallery-h", `${s.rowHeight}px`);
   }
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));

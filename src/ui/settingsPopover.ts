@@ -42,7 +42,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   const doc = o.anchor.ownerDocument;
   // Escape gives focus back here (the note, at the same cursor position).
   const before = o.returnTo ?? (doc.activeElement as HTMLElement | null);
-  const el = doc.createElement("div");
+  const el = createDiv();
   el.className = "patchwork-popover";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", "Patchwork settings");

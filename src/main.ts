@@ -9,7 +9,7 @@ import { closeLightbox, configureLightbox, handleImageClick, handleImageKey, ope
 import { readBlockLines } from "./core/block";
 import { spanIndexAt } from "./core/keyboard";
 import { findEmbedSpans } from "./core/params";
-import { embedFile } from "./ui/panelSource";
+import { editorView, markdownViewFor, resolveImage, strictLineBreaks } from "./obsidian";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { captionVariables } from "./core/caption";
 import { frameVariables } from "./core/frame";
@@ -86,14 +86,6 @@ export default class PatchworkPlugin extends Plugin {
     return this.app.metadataCache.getFileCache(file)?.frontmatter?.patchwork !== false;
   }
 
-  /** The note an editor belongs to. */
-  fileForEditor(view: EditorView): TFile | null {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view as MarkdownView;
-      if (v.containerEl.contains(view.dom)) return v.file;
-    }
-    return null;
-  }
 
   async onload() {
     this.settings = sanitizeSettings(await this.loadData());
@@ -127,7 +119,7 @@ export default class PatchworkPlugin extends Plugin {
       },
     });
     setSettingsHandler((req) => {
-      const file = req.view ? this.fileForEditor(req.view) : null;
+      const file = req.view ? markdownViewFor(this.app, req.view)?.file ?? null : null;
       openSettingsPopover(this, { ...req, file });
     });
     this.register(() => { setSettingsHandler(null); closeSettingsPopover(); });
@@ -181,8 +173,7 @@ export default class PatchworkPlugin extends Plugin {
     });
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (!this.settings.enabled || disabledFor(ctx.frontmatter)) return;
-      // Strict line breaks is an Obsidian editor option with no public accessor.
-      const strict = !!(this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("strictLineBreaks");
+      const strict = strictLineBreaks(this.app);
       processGalleries(el, {
         // The note's own gallery settings (its properties) over the plugin's.
         settings: withNoteGallery(this.settings, noteGalleryOverrides(ctx.frontmatter)),
@@ -287,7 +278,7 @@ export default class PatchworkPlugin extends Plugin {
       name: "Edit the gallery or collage at the cursor",
       editorCheckCallback: (checking, editor, view) => {
         // Obsidian's editor wraps a CodeMirror view, which the editor dialog works on.
-        const cm = (editor as unknown as { cm?: EditorView }).cm;
+        const cm = editorView(editor);
         const b = cm ? blockAtCursor(editor, view) : null;
         if (!b || !cm) return false;
         if (!checking) panel.open(cm, b.from);
@@ -298,7 +289,7 @@ export default class PatchworkPlugin extends Plugin {
       id: "settings-at-cursor",
       name: "Show the settings of the gallery or collage at the cursor",
       editorCheckCallback: (checking, editor, view) => {
-        const cm = (editor as unknown as { cm?: EditorView }).cm;
+        const cm = editorView(editor);
         const b = cm ? blockAtCursor(editor, view) : null;
         if (!b || !cm) return false;
         if (checking) return true;
@@ -335,7 +326,7 @@ export default class PatchworkPlugin extends Plugin {
         const entries: LightboxEntry[] = [];
         let start = 0;
         spans.forEach((span, i) => {
-          const file = embedFile(this.app, span, b.view.file!.path);
+          const file = resolveImage(this.app, span.embed.target, b.view.file!.path);
           if (!file) return;
           if (i <= at) start = entries.length;
           const caption = span.embed.params.caption;

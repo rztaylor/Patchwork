@@ -1,7 +1,7 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows, and shows the plain source while the cursor is in the run.
 // Source mode shows the note as text, so it gets no galleries.
-import { App, TFile, editorInfoField, editorLivePreviewField } from "obsidian";
+import { App, editorInfoField, editorLivePreviewField } from "obsidian";
 import { EditorState, StateEffect, StateField, Range } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { cropAspect, findImageRuns, isDisabledByFrontmatter, type ImageEmbed } from "../core/params";
@@ -10,6 +10,7 @@ import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
+import { resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
@@ -60,13 +61,11 @@ class GalleryWidget extends WidgetType {
       cell.className = "patchwork-cell";
       const img = createEl("img");
       img.draggable = false;
-      let name = e.target;
-      try { name = decodeURI(e.target); } catch { /* keep as written */ }
-      const file = this.app.metadataCache.getFirstLinkpathDest(name, this.sourcePath);
-      const cacheKey = file instanceof TFile ? file.path : name;
+      const file = resolveImage(this.app, e.target, this.sourcePath);
+      const cacheKey = file ? file.path : e.target;
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
-      if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
+      if (file) img.src = this.app.vault.getResourcePath(file);
       if (e.params.caption) img.dataset.patchworkCaption = e.params.caption;
       // Screen readers hear the caption once, from the picture: the caption drawn on the page is hidden.
       img.alt = shownCaption(e.params.caption) ?? "";

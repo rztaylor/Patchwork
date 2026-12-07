@@ -5,5 +5,5 @@ User controls: toolbar, the alignment buttons (Left, Centre, Right, None) and th
 - Not here: text rewriting rules (`core/edit.ts`); the page rendering of blocks (`gallery/`, `collage/`).
 - Note edits are single editor transactions built from `core/` helpers.
 - The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or `draftSource.ts` (a new collage or gallery, which writes nothing until Insert).
-- Depends on: `core/`, `gallery/` (previews), and the plugin type from `main.ts`.
+- Depends on: `core/`, `gallery/` (previews), `obsidian.ts` (Obsidian lookups), and the plugin type from `main.ts`.
 - Renderers reach the UI through `editBridge` and `toolbar` only.

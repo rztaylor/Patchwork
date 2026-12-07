@@ -10,6 +10,7 @@ import { headerOverrides, type CollageOverrides } from "../core/overrides";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { discardImages, saveNewImage } from "./attachments";
+import { markdownViewFor, resolveImage } from "../obsidian";
 
 export interface Block {
   kind: "collage" | "gallery";
@@ -45,14 +46,6 @@ export interface PanelSource {
   dispose(): void;
 }
 
-/** The vault file an embed points at, as seen from the note at `sourcePath`. */
-export function embedFile(app: App, span: EmbedSpan, sourcePath: string): TFile | null {
-  let name = span.embed.target;
-  try { name = decodeURI(name); } catch { /* keep as written */ }
-  const f = app.metadataCache.getFirstLinkpathDest(name, sourcePath);
-  return f instanceof TFile ? f : null;
-}
-
 export function fileLink(app: App, file: TFile, sourcePath: string): string {
   return ensureEmbed(app.fileManager.generateMarkdownLink(file, sourcePath));
 }
@@ -75,13 +68,7 @@ export class NoteSource implements PanelSource {
     this.file = this.noteFile();
   }
 
-  private noteView(): MarkdownView | null {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view as MarkdownView;
-      if (v.containerEl.contains(this.view.dom)) return v;
-    }
-    return null;
-  }
+  private noteView(): MarkdownView | null { return markdownViewFor(this.app, this.view); }
 
   private noteFile(): TFile | null { return this.noteView()?.file ?? null; }
 
@@ -141,7 +128,7 @@ export class NoteSource implements PanelSource {
 
   sourcePath(): string { return this.noteFile()?.path ?? ""; }
   linkFor(file: TFile): string { return fileLink(this.app, file, this.sourcePath()); }
-  fileFor(span: EmbedSpan): TFile | null { return embedFile(this.app, span, this.sourcePath()); }
+  fileFor(span: EmbedSpan): TFile | null { return resolveImage(this.app, span.embed.target, this.sourcePath()); }
 
   imageSrc(span: EmbedSpan): string | null {
     const file = this.fileFor(span);

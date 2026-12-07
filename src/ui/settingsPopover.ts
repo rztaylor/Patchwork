@@ -21,6 +21,7 @@ import { choiceField, COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_
 import { refFromCollage, type SettingsRequest } from "./editBridge";
 import { moveTab, tabStops } from "./focusTrap";
 import { settingSlider } from "./settingSlider";
+import { openPluginSettings } from "../obsidian";
 
 type NumberKey = keyof typeof SETTING_RANGES;
 
@@ -210,9 +211,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     more.addEventListener("click", (ev) => {
       ev.preventDefault();
       close();
-      // Opening a specific settings tab has no public API; if it is unavailable nothing happens.
-      const setting = (plugin.app as unknown as { setting?: { open: () => void; openTabById: (id: string) => void } }).setting;
-      try { setting?.open(); setting?.openTabById(plugin.manifest.id); } catch { /* ignore */ }
+      openPluginSettings(plugin.app, plugin.manifest.id);
     });
     // Clicking outside and Escape also close it, but nothing on screen says so.
     const shut = head.createEl("button", { cls: "patchwork-pop-close clickable-icon", attr: { "aria-label": "Close", type: "button" } });

@@ -41,6 +41,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - In a note with Patchwork turned off (`patchwork: false`), collages show as ordinary callouts, with their box, icon and title and stacked pictures, in Live Preview and Reading view. Turning a note off or back on shows at once in both views, without reopening it.
+- In Source mode, galleries show as their markdown lines, as the rest of the note does; switching between Source mode and Live Preview shows and hides them at once.
 - In light mode, the slider handles in a block's settings popover and in the editor have a visible edge, instead of white on white.
 - A collage's Edit and Settings buttons work straight after Patchwork is turned on or updated, without reopening the note.
 - Changing the collage height or collage captions in Settings updates collages already shown in Live Preview, without reopening the note.

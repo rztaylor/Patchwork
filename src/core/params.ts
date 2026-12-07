@@ -243,12 +243,8 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
   return runs;
 }
 
-/** Parse a callout type such as "collage" or "collage-3b". Returns null if not a collage. */
-export function parseCalloutType(type: string): { templateId: string | null } | null {
-  const m = /^collage(?:-([a-z0-9_-]+))?$/i.exec(type.trim());
-  if (!m) return null;
-  return { templateId: m[1] ? m[1].toLowerCase() : null };
-}
+/** Parse a callout type such as "collage" or "collage-3b" (kept here for callers that already import params). */
+export { parseCalloutType } from "./header.ts";
 
 /** True if the note's frontmatter turns the plugin off for this note (`patchwork: false`). */
 /** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */

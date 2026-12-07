@@ -2,6 +2,7 @@
 //   > [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]
 // Obsidian keeps and ignores unknown metadata, so without the plugin the callout still shows normally.
 // Galleries have no header, so they only use the plugin-wide settings. Pure; no DOM, no Obsidian.
+import { formatCollageHeader, parseCollageHeader, type CollageHeader } from "./header.ts";
 import { COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, roundTo, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle } from "./settings.ts";
 
 export interface CollageOverrides {
@@ -72,13 +73,15 @@ export function formatCollageMetadata(o: CollageOverrides): string {
   return parts.join(" ");
 }
 
-const HEADER_META = /\[!collage(?:-[a-z0-9_-]+)?(?:\|([^\]]*))?\]/i;
-const HEADER_SPLIT = /^(\s*>\s*\[!collage(?:-[a-z0-9_-]+)?)(?:\|[^\]]*)?(\].*)$/i;
-
 /** The overrides written in a collage's header line. */
 export function headerOverrides(headerLine: string): CollageOverrides {
-  const m = HEADER_META.exec(headerLine);
-  return m && m[1] ? parseCollageMetadata(m[1]) : {};
+  const h = parseCollageHeader(headerLine);
+  return h && h.meta ? parseCollageMetadata(h.meta) : {};
+}
+
+/** The header line with its metadata rewritten from `o`, keeping the template id, fold marker and title. */
+function withMetadata(h: CollageHeader, o: CollageOverrides): string {
+  return formatCollageHeader({ ...h, meta: formatCollageMetadata(o) });
 }
 
 /**
@@ -86,13 +89,12 @@ export function headerOverrides(headerLine: string): CollageOverrides {
  * title. A header that is not a collage header is returned unchanged.
  */
 export function setCollageOverride(headerLine: string, key: OverrideKey, value: number | null): string {
-  const m = HEADER_SPLIT.exec(headerLine);
-  if (!m) return headerLine;
+  const h = parseCollageHeader(headerLine);
+  if (!h) return headerLine;
   const o = headerOverrides(headerLine);
   if (value === null) delete o[key];
   else o[key] = clampTo(Number(value), rangeFor(key));
-  const meta = formatCollageMetadata(o);
-  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
+  return withMetadata(h, o);
 }
 
 /**
@@ -100,35 +102,32 @@ export function setCollageOverride(headerLine: string, key: OverrideKey, value: 
  * outside its list, or a header that is not a collage header, leaves the line unchanged.
  */
 export function setCollageChoice<K extends ChoiceKey>(headerLine: string, key: K, value: ChoiceValue<K> | null): string {
-  const m = HEADER_SPLIT.exec(headerLine);
-  if (!m || (value !== null && !isChoice(key, value))) return headerLine;
+  const h = parseCollageHeader(headerLine);
+  if (!h || (value !== null && !isChoice(key, value))) return headerLine;
   const o = headerOverrides(headerLine);
   if (value === null) delete o[key];
   else o[key] = value;
-  const meta = formatCollageMetadata(o);
-  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
+  return withMetadata(h, o);
 }
 
 /** Set or clear (null) the kept overall shape in a collage header line. */
 export function setHeaderAspect(headerLine: string, aspect: number | null): string {
-  const m = HEADER_SPLIT.exec(headerLine);
-  if (!m) return headerLine;
+  const h = parseCollageHeader(headerLine);
+  if (!h) return headerLine;
   const o = headerOverrides(headerLine);
   if (aspect === null) {
     if (o.aspect === undefined) return headerLine;
     delete o.aspect;
   } else o.aspect = aspect;
-  const meta = formatCollageMetadata(o);
-  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
+  return withMetadata(h, o);
 }
 
 /** Remove every setting override from a collage header line, so it follows the plugin defaults again. */
 export function clearCollageOverrides(headerLine: string): string {
-  const m = HEADER_SPLIT.exec(headerLine);
-  if (!m) return headerLine;
+  const h = parseCollageHeader(headerLine);
+  if (!h) return headerLine;
   // The kept shape belongs to the layout, not to the settings, so it stays.
-  const meta = formatCollageMetadata({ aspect: headerOverrides(headerLine).aspect });
-  return `${m[1]}${meta ? "|" + meta : ""}${m[2]}`;
+  return withMetadata(h, { aspect: headerOverrides(headerLine).aspect });
 }
 
 export interface CollageStyle { gap: number; radius: number; height: number }

@@ -1,20 +1,18 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { NOTE_OFF_CLASS, cropAspect, parseAlt, parseCalloutType } from "../core/params";
+import { NOTE_OFF_CLASS, cropAspect } from "../core/params";
+import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
-import { noteCaption } from "../core/caption";
 import { frameValues } from "../core/frame";
 import { formatCollageMetadata, parseCollageMetadata } from "../core/overrides";
-import { cellAspects, collageAspect, resolveTemplate, templateBands, type Template } from "../core/templates";
+import { cellArea, collageGeometry, gridAreas, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { pictureName } from "../core/keyboard";
+import { embedCaption, embedHost, embedName, embedParams, naturalAspect } from "../gallery/embeds";
 
-const FALLBACK_ASPECT = 1.5;
-const LETTERS = "abcdefghi";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
 
@@ -26,7 +24,7 @@ const extrasMounted = new WeakMap<HTMLElement, Mounted>();
 function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
   content.querySelectorAll("img").forEach((img) => {
-    const host = img.closest<HTMLElement>("span.internal-embed") ?? img;
+    const host = embedHost(img);
     if (!items.some((i) => i.host === host)) items.push({ host, img });
   });
   return items;
@@ -37,16 +35,11 @@ function collectItems(content: HTMLElement): Item[] {
  * first as plain text ("[!collage-3b]"). Blank it out so the page shows one collage; the editor
  * dialog removes the line from the note.
  */
-const STRAY_HEADER = /^\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\][+-]?/i;
 function hideStrayHeaders(content: HTMLElement): void {
   const walker = content.ownerDocument.createTreeWalker(content, NodeFilter.SHOW_TEXT);
   const hits: Text[] = [];
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (STRAY_HEADER.test(n.textContent ?? "")) hits.push(n as Text);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (startsWithCollageHeader(n.textContent ?? "")) hits.push(n as Text);
   hits.forEach((t) => { t.textContent = ""; });
-}
-
-function aspectOf(img: HTMLImageElement): number {
-  return img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : NaN;
 }
 
 /** True once every embed in the callout has an image (Reading view creates them asynchronously). */
@@ -100,12 +93,12 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", onNeedsRerender, { once: true });
     });
 
-    const aspects = items.map(({ img }) => aspectOf(img));
+    const aspects = items.map(({ img }) => naturalAspect(img));
     // This collage's own settings (callout metadata) win over the plugin defaults.
     const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
     const settings = getSettings();
     const heightMultiplier = own.height ?? settings.collageHeight;
-    const resolved = resolveTemplate(parsed.templateId, aspects.map((a) => (Number.isFinite(a) ? a : FALLBACK_ASPECT)), templates, own.aspect);
+    const resolved = collageGeometry(parsed.templateId, aspects, templates, own, settings.collageHeight);
     const inEditor = !!callout.closest(".cm-editor");
     const captions = own.captions ?? settings.collageCaptions;
     const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, captions, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
@@ -140,8 +133,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     if (own.frameColor !== undefined) grid.style.setProperty("--patchwork-collage-frame-color", frameValues("none", own.frameColor).color);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
     // The height multiplier (the collage's own, else the plugin default) then scales the height.
-    const shape = collageAspect(resolved, heightMultiplier) ?? undefined;
-    grid.dataset.baseAspect = String(collageAspect(resolved, 1));
+    const shape = resolved.shape ?? undefined;
+    grid.dataset.baseAspect = String(resolved.baseAspect);
     grid.style.aspectRatio = String(shape);
     // Print styles size each band from the shape, so they need it as a variable too. (The settings
     // popover's live Height preview sets only aspect-ratio; the note is re-rendered when it saves.)
@@ -159,7 +152,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       band.style.setProperty("--patchwork-tracks", String(b.tracks));
       band.style.gridTemplateColumns = t.columns;
       band.style.gridTemplateRows = b.rows;
-      band.style.gridTemplateAreas = b.areas.map((a) => `'${a}'`).join(" ");
+      band.style.gridTemplateAreas = gridAreas(b.areas);
       for (const l of b.areas.join(" ").split(/\s+/)) bandFor.set(l, band);
       grid.appendChild(band);
     }
@@ -167,19 +160,18 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     items.slice(0, t.count).forEach(({ host, img }, i) => {
       const cell = createDiv();
       cell.className = "patchwork-collage-cell";
-      cell.style.gridArea = LETTERS[i];
+      cell.style.gridArea = cellArea(i);
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
-      const params = parseAlt(host.getAttribute("alt") ?? img.alt ?? "");
-      const focus = params.focus;
+      const focus = embedParams(host).focus;
       if (focus && Number.isFinite(aspects[i])) {
-        const pos = focusToPosition(focus, aspects[i], cellAspects(t, shape)[i]);
+        const pos = focusToPosition(focus, aspects[i], resolved.cells[i]);
         img.style.objectPosition = `${pos.x}% ${pos.y}%`;
       } else img.style.objectPosition = "";
       cell.appendChild(host);
-      if (captions === "overlay") addCellCaption(cell, noteCaption(host.getAttribute("alt") ?? img.alt));
-      if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
-      bandFor.get(LETTERS[i])!.appendChild(cell);
+      if (captions === "overlay") addCellCaption(cell, embedCaption(host));
+      if (!inEditor && settings.lightbox) makeOpenable(cell, embedName(host));
+      bandFor.get(cellArea(i))!.appendChild(cell);
     });
 
     // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).
@@ -203,21 +195,21 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       const extras = items.slice(t.count);
       const wrap = createDiv();
       wrap.className = "patchwork-gallery patchwork-extras";
-      const cells = extras.map(({ host, img }) => {
+      const cells = extras.map(({ host }) => {
         const cell = createDiv();
         cell.className = "patchwork-cell";
         cell.appendChild(host);
-        if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
+        if (!inEditor && settings.lightbox) makeOpenable(cell, embedName(host));
         return cell;
       });
       grid.after(wrap);
       extrasMounted.set(callout, mountRows(wrap, {
         settings,
         cells,
-        getAspect: (i) => aspectOf(extras[i].img),
-        getCrop: (i) => cropAspect(parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").crop),
-        getFocus: (i) => parseAlt(extras[i].host.getAttribute("alt") ?? extras[i].img.alt ?? "").focus,
-        getCaption: (i) => noteCaption(extras[i].host.getAttribute("alt") ?? extras[i].img.alt),
+        getAspect: (i) => naturalAspect(extras[i].img),
+        getCrop: (i) => cropAspect(embedParams(extras[i].host).crop),
+        getFocus: (i) => embedParams(extras[i].host).focus,
+        getCaption: (i) => embedCaption(extras[i].host),
         captions,
         initialWidth: Math.floor(grid.clientWidth) || undefined,
       }));

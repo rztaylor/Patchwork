@@ -4,7 +4,7 @@
 // the background closes it.
 import { captionBox } from "../core/caption";
 import { pictureName } from "../core/keyboard";
-import { parseAlt } from "../core/params";
+import { embedCaption, embedHost } from "../gallery/embeds";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, midpoint, scaleFromWheel, stepIndex, zoomAt,
   type Point,
@@ -12,7 +12,6 @@ import {
 
 /** Elements whose images open the lightbox (and whose images form the navigation set). */
 const GROUP = ".patchwork-gallery, .patchwork-collage-callout";
-const FILENAME = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
 /** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
 export interface LightboxEntry { src: string; caption?: string; name: string }
@@ -27,9 +26,8 @@ export function configureLightbox(isEnabled: () => boolean): void { enabled = is
 function captionOf(img: HTMLImageElement): string | undefined {
   const direct = img.dataset.patchworkCaption;
   if (direct) return direct;
-  const alt = img.closest("span.internal-embed")?.getAttribute("alt") ?? img.alt;
-  const caption = alt ? parseAlt(alt).caption : undefined;
-  return caption && !FILENAME.test(caption) ? caption : undefined;
+  // The same rule as captions in the note: never parameters, a width or a file name.
+  return embedCaption(embedHost(img));
 }
 
 /** The images an image opens with (its gallery or collage) and its place among them. */
@@ -41,7 +39,7 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
   if (index < 0) return null;
   const entries = imgs.map((i) => {
     const caption = captionOf(i);
-    const file = i.closest("span.internal-embed")?.getAttribute("src") ?? i.src;
+    const file = embedHost(i).getAttribute("src") ?? i.src;
     return { src: i.currentSrc || i.src, caption, name: caption ?? pictureName(null, file) };
   });
   return { entries, index };

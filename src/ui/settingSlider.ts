@@ -1,6 +1,7 @@
 // One numeric setting drawn as a label line (name, a "default" or "custom" tag, the value and a reset
 // arrow when overridden) with a full-width slider below. Shared by the settings popover and the editor
 // dialog, so a collage's settings look and behave the same in both.
+import { fieldHeader } from "./fieldHeader";
 
 export interface SettingSliderOptions {
   label: string;
@@ -24,17 +25,7 @@ export interface SettingSliderOptions {
 export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTMLInputElement {
   const [lo, hi, step] = o.range;
   const field = parent.createDiv({ cls: "patchwork-pop-field" });
-  const top = field.createDiv({ cls: "patchwork-pop-fieldtop" });
-  top.createSpan({ cls: "patchwork-pop-label", text: o.label });
-  if (o.overridden !== undefined) top.createSpan({ cls: "patchwork-pop-tag" + (o.overridden ? " is-custom" : ""), text: o.overridden ? "custom" : "default" });
-  const readout = top.createSpan({ cls: "patchwork-pop-value", text: String(o.value) });
-  if (o.overridden && o.onReset) {
-    const reset = top.createEl("button", { cls: "patchwork-pop-reset", text: "↺" });
-    reset.title = "Use the plugin default";
-    reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
-    if (o.key) reset.dataset.key = `${o.key}:reset`;
-    reset.addEventListener("click", o.onReset);
-  }
+  const readout = fieldHeader(field, { label: o.label, value: String(o.value), overridden: o.overridden, key: o.key, onReset: o.onReset }).value;
   const input = field.createEl("input", { type: "range" });
   if (o.key) input.dataset.key = o.key;
   if (o.ariaLabel) input.setAttribute("aria-label", o.ariaLabel);

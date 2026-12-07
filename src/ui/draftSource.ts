@@ -5,10 +5,12 @@ import { buildCollageBlock, padBlock } from "../core/collage";
 import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources, type History, type Placed } from "../core/draft";
 import { nameForNewImage } from "../core/files";
 import { headerOverrides } from "../core/overrides";
-import { findEmbedSpans, parseCalloutType, type EmbedSpan } from "../core/params";
+import { parseCollageHeader } from "../core/header";
+import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { placeCollage, safeInsertPosition, selectedEmbeds, widenToCollages } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
-import { embedFile, fileLink, type Block, type PanelSource } from "./panelSource";
+import { fileLink, type Block, type PanelSource } from "./panelSource";
+import { resolveImage } from "../obsidian";
 
 interface Pending { file: File; name: string; url: string }
 
@@ -34,7 +36,7 @@ export class DraftSource implements PanelSource {
       this.selection = editor.getRange(from, to);
       for (const e of selectedEmbeds(this.selection)) {
         const span = findEmbedSpans(e.text)[0];
-        const file = span ? embedFile(app, span, this.sourcePath()) : null;
+        const file = span ? resolveImage(app, span.embed.target, this.sourcePath()) : null;
         // An image that cannot be found stays where it is: its key matches nothing in the draft.
         this.sources.push({ key: file?.path ?? "", text: e.text });
         if (file) embeds.push(e.text);
@@ -61,11 +63,10 @@ export class DraftSource implements PanelSource {
     const text = this.draft.present;
     const kind = draftKind(text);
     const header = kind === "collage" ? text.split("\n")[0] : "";
-    const type = /\[!([A-Za-z0-9_-]+)/.exec(header);
     return {
       kind,
       text,
-      templateId: (type && parseCalloutType(type[1])?.templateId) || null,
+      templateId: parseCollageHeader(header)?.templateId ?? null,
       spans: findEmbedSpans(text),
       overrides: headerOverrides(header),
     };
@@ -83,7 +84,7 @@ export class DraftSource implements PanelSource {
   }
 
   fileFor(span: EmbedSpan): TFile | null {
-    return this.pending.has(span.embed.target) ? null : embedFile(this.app, span, this.sourcePath());
+    return this.pending.has(span.embed.target) ? null : resolveImage(this.app, span.embed.target, this.sourcePath());
   }
 
   imageSrc(span: EmbedSpan): string | null {

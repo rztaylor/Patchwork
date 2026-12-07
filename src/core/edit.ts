@@ -2,6 +2,7 @@
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
 import { formatCollageMetadata, headerOverrides, setCollageChoice, setCollageOverride, setHeaderAspect, type ChoiceKey, type ChoiceValue, type OverrideKey } from "./overrides.ts";
+import { collageHeaderLine, collageType, formatCollageHeader, isCollageHeader, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
@@ -61,13 +62,10 @@ export function removeEmbed(text: string, i: number): string {
   return removed;
 }
 
-const HEADER = /^(\s*>\s*\[!)collage(?:-[a-z0-9_-]+)?((?:\|[^\]]*)?\][+-]?.*)$/i;
-
 /** Set a collage callout's template id (null means auto), keeping any fold marker and title. */
 export function setTemplateId(headerLine: string, id: string | null): string {
-  const m = HEADER.exec(headerLine);
-  if (!m) return headerLine;
-  return `${m[1]}collage${id ? `-${id}` : ""}${m[2]}`;
+  const h = parseCollageHeader(headerLine);
+  return h ? formatCollageHeader({ ...h, type: collageType(id) }) : headerLine;
 }
 
 /**
@@ -154,21 +152,18 @@ export function setParamOnEmbed(text: string, i: number, key: string, value: str
  * template ids and blocks without a collage header are left alone.
  */
 export function fitTemplateToCount(text: string, templateCount: (id: string) => number | undefined): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  const m = /\[!collage-([a-z0-9_-]+)(?:\|[^\]]*)?\]/i.exec(header);
-  if (!m) return text;
-  const cells = templateCount(m[1].toLowerCase());
+  const { header, rest } = splitHeader(text);
+  const id = parseCollageHeader(header)?.templateId;
+  if (!id) return text;
+  const cells = templateCount(id);
   if (cells === undefined || cells === findEmbedSpans(text).length) return text;
-  return setHeaderAspect(setTemplateId(header, null), null) + (nl === -1 ? "" : text.slice(nl));
+  return setHeaderAspect(setTemplateId(header, null), null) + rest;
 }
 
 /** Set the template id on a collage block's header line (the first line); null means Auto. */
 export function withTemplateId(text: string, id: string | null): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
   // A layout picked by hand (or Auto) drops any shape kept from an earlier lock.
-  return setHeaderAspect(setTemplateId(header, id), null) + (nl === -1 ? "" : text.slice(nl));
+  return mapHeader(text, (header) => setHeaderAspect(setTemplateId(header, id), null));
 }
 
 /**
@@ -176,24 +171,19 @@ export function withTemplateId(text: string, id: string | null): string {
  * images does not rearrange it. A collage that already names a template is left alone.
  */
 export function pinLayout(text: string, id: string, aspect: number): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  if (!/\[!collage(?:\|[^\]]*)?\]/i.test(header)) return text;
-  return setHeaderAspect(setTemplateId(header, id), aspect) + (nl === -1 ? "" : text.slice(nl));
+  const { header, rest } = splitHeader(text);
+  if (parseCollageHeader(header)?.templateId !== null) return text;
+  return setHeaderAspect(setTemplateId(header, id), aspect) + rest;
 }
 
 /** Set or clear (null) one of a collage's own setting overrides on its header line (the first line). */
 export function withOverride(text: string, key: OverrideKey, value: number | null): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  return setCollageOverride(header, key, value) + (nl === -1 ? "" : text.slice(nl));
+  return mapHeader(text, (header) => setCollageOverride(header, key, value));
 }
 
 /** Set or clear (null) one of a collage's own chosen settings (frame, frame colour, captions) on its header line. */
 export function withChoice<K extends ChoiceKey>(text: string, key: K, value: ChoiceValue<K> | null): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  return setCollageChoice(header, key, value) + (nl === -1 ? "" : text.slice(nl));
+  return mapHeader(text, (header) => setCollageChoice(header, key, value));
 }
 
 /**
@@ -202,11 +192,10 @@ export function withChoice<K extends ChoiceKey>(text: string, key: K, value: Cho
  * is 1 and writing `pw:height=1` otherwise. An Auto collage, which fits itself, is left alone.
  */
 export function fitLayoutShape(text: string, aspect: number, defaultHeight: number): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  if (!/\[!collage-[a-z0-9_-]+(?:\|[^\]]*)?\]/i.test(header)) return text;
+  const { header, rest } = splitHeader(text);
+  if (!parseCollageHeader(header)?.templateId) return text;
   const height = setCollageOverride(header, "height", defaultHeight === 1 ? null : 1);
-  return setHeaderAspect(height, aspect) + (nl === -1 ? "" : text.slice(nl));
+  return setHeaderAspect(height, aspect) + rest;
 }
 
 /**
@@ -214,13 +203,10 @@ export function fitLayoutShape(text: string, aspect: number, defaultHeight: numb
  * designed shape. Height and the other settings stay. An Auto collage is left alone.
  */
 export function useLayoutShape(text: string): string {
-  const nl = text.indexOf("\n");
-  const header = nl === -1 ? text : text.slice(0, nl);
-  if (!/\[!collage-[a-z0-9_-]+(?:\|[^\]]*)?\]/i.test(header)) return text;
-  return setHeaderAspect(header, null) + (nl === -1 ? "" : text.slice(nl));
+  const { header, rest } = splitHeader(text);
+  if (!parseCollageHeader(header)?.templateId) return text;
+  return setHeaderAspect(header, null) + rest;
 }
-
-const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;
 
 /**
  * A collage callout as a plain auto-gallery: the header goes, the quote markers go, and the image
@@ -229,10 +215,10 @@ const COLLAGE_HEADER = /^\s*>\s*\[!collage(?:-[a-z0-9_-]+)?(?:\|[^\]]*)?\]/i;
  */
 export function collageToGallery(text: string): string | null {
   const lines = text.split("\n");
-  if (!COLLAGE_HEADER.test(lines[0])) return null;
+  if (!isCollageHeader(lines[0])) return null;
   const out: string[] = [];
   for (const raw of lines.slice(1)) {
-    if (COLLAGE_HEADER.test(raw)) continue; // a header left inside by joining two collages
+    if (isCollageHeader(raw)) continue; // a header left inside by joining two collages
     const line = raw.replace(/^\s*>\s?/, "");
     if (line.trim() === "") continue;
     if (!parseImageLine(line, true)) return null;
@@ -243,7 +229,26 @@ export function collageToGallery(text: string): string | null {
 
 /** An auto-gallery's image lines as an Auto collage callout. */
 export function galleryToCollage(text: string): string {
-  return ["> [!collage]", ...text.split("\n").filter((l) => l.trim() !== "").map((l) => `> ${l}`)].join("\n");
+  return [collageHeaderLine(null), ...text.split("\n").filter((l) => l.trim() !== "").map((l) => `> ${l}`)].join("\n");
+}
+
+/**
+ * A blank line to put after a rewritten block whose next line has text, so the two do not run
+ * together. `next` is the line after the block, or undefined at the end of the note.
+ */
+export function blankAfter(next: string | undefined): string {
+  return next !== undefined && next.trim() ? "\n" : "";
+}
+
+/**
+ * The blank lines to put around a block converted into a gallery or a collage, given the lines just
+ * before and after it (undefined at the start or end of the note). A gallery needs one after text above,
+ * which would otherwise take its images into the paragraph; a collage needs one after a quote above,
+ * which would otherwise swallow its callout. Either needs one before text below.
+ */
+export function convertPadding(into: "gallery" | "collage", prev: string | undefined, next: string | undefined): { pre: string; post: string } {
+  const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : /^\s*>/.test(prev));
+  return { pre: merges ? "\n" : "", post: blankAfter(next) };
 }
 
 /**
@@ -330,10 +335,10 @@ export function setCaptionOnEmbed(text: string, i: number, caption: string | nul
  */
 export function splitCollage(text: string, sizes: number[]): string | null {
   const lines = text.split("\n");
-  if (!COLLAGE_HEADER.test(lines[0])) return null;
+  if (!isCollageHeader(lines[0])) return null;
   const body: string[] = [];
   for (const raw of lines.slice(1)) {
-    if (COLLAGE_HEADER.test(raw)) continue; // a header left inside by joining two collages
+    if (isCollageHeader(raw)) continue; // a header left inside by joining two collages
     const line = raw.replace(/^\s*>\s?/, "");
     if (line.trim() === "") continue;
     if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;
@@ -341,7 +346,7 @@ export function splitCollage(text: string, sizes: number[]): string | null {
   }
   if (sizes.length < 2 || sizes.some((s) => s < 1) || sizes.reduce((a, b) => a + b, 0) !== body.length) return null;
   const meta = formatCollageMetadata({ ...headerOverrides(lines[0]), aspect: undefined });
-  const plainHeader = `> [!collage${meta ? "|" + meta : ""}]`;
+  const plainHeader = collageHeaderLine(null, meta);
   const out: string[] = [];
   let at = 0;
   sizes.forEach((size, i) => {
@@ -358,7 +363,7 @@ export function splitCollage(text: string, sizes: number[]): string | null {
  */
 export function removeStrayCollageHeaders(text: string): string {
   const lines = text.split("\n");
-  if (!COLLAGE_HEADER.test(lines[0])) return text;
-  const kept = lines.filter((l, i) => i === 0 || !COLLAGE_HEADER.test(l));
+  if (!isCollageHeader(lines[0])) return text;
+  const kept = lines.filter((l, i) => i === 0 || !isCollageHeader(l));
   return kept.length === lines.length ? text : kept.join("\n");
 }

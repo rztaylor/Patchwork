@@ -28,22 +28,22 @@ test("hex colours become rgba with the given opacity in percent", () => {
 
 test("default caption variables keep today's look: interface font, white text, shadow, no background", () => {
   const v = captionVariables(DEFAULT_SETTINGS);
-  assert.equal(v["--pthwk-caption-font"], "var(--font-interface)");
-  assert.equal(v["--pthwk-caption-scale"], "1");
-  assert.equal(v["--pthwk-caption-color"], "#ffffff");
-  assert.notEqual(v["--pthwk-caption-shadow"], "none");
-  assert.equal(v["--pthwk-caption-pill-bg"], "transparent");
-  assert.equal(v["--pthwk-caption-band-bg"], "transparent");
+  assert.equal(v["--patchwork-caption-font"], "var(--font-interface)");
+  assert.equal(v["--patchwork-caption-scale"], "1");
+  assert.equal(v["--patchwork-caption-color"], "#ffffff");
+  assert.notEqual(v["--patchwork-caption-shadow"], "none");
+  assert.equal(v["--patchwork-caption-pill-bg"], "transparent");
+  assert.equal(v["--patchwork-caption-band-bg"], "transparent");
 });
 
 test("a pill puts the background behind the text only; a band behind the full width", () => {
   const pill = captionVariables({ ...DEFAULT_SETTINGS, captionBackground: "pill", captionBgColor: "#102030", captionBgOpacity: 40 });
-  assert.equal(pill["--pthwk-caption-pill-bg"], "rgba(16, 32, 48, 0.4)");
-  assert.equal(pill["--pthwk-caption-band-bg"], "transparent");
-  assert.equal(pill["--pthwk-caption-shadow"], "none");
+  assert.equal(pill["--patchwork-caption-pill-bg"], "rgba(16, 32, 48, 0.4)");
+  assert.equal(pill["--patchwork-caption-band-bg"], "transparent");
+  assert.equal(pill["--patchwork-caption-shadow"], "none");
   const band = captionVariables({ ...DEFAULT_SETTINGS, captionBackground: "band" });
-  assert.equal(band["--pthwk-caption-pill-bg"], "transparent");
-  assert.match(band["--pthwk-caption-band-bg"], /^rgba\(0, 0, 0, /);
+  assert.equal(band["--patchwork-caption-pill-bg"], "transparent");
+  assert.match(band["--patchwork-caption-band-bg"], /^rgba\(0, 0, 0, /);
 });
 
 test("typed font names are quoted; generic families stay bare; empty parts are dropped", () => {
@@ -53,11 +53,11 @@ test("typed font names are quoted; generic families stay bare; empty parts are d
 });
 
 test("font choices map to the theme's fonts; a custom font falls back to the interface font", () => {
-  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "text" })["--pthwk-caption-font"], "var(--font-text)");
-  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "monospace" })["--pthwk-caption-font"], "var(--font-monospace)");
+  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "text" })["--patchwork-caption-font"], "var(--font-text)");
+  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "monospace" })["--patchwork-caption-font"], "var(--font-monospace)");
   assert.equal(
-    captionVariables({ ...DEFAULT_SETTINGS, captionFont: "custom", captionFontCustom: "Georgia" })["--pthwk-caption-font"],
+    captionVariables({ ...DEFAULT_SETTINGS, captionFont: "custom", captionFontCustom: "Georgia" })["--patchwork-caption-font"],
     "\"Georgia\", var(--font-interface)",
   );
-  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "custom", captionFontCustom: "" })["--pthwk-caption-font"], "var(--font-interface)");
+  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, captionFont: "custom", captionFontCustom: "" })["--patchwork-caption-font"], "var(--font-interface)");
 });

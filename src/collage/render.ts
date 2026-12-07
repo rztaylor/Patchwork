@@ -63,12 +63,12 @@ export function collageSettled(callout: HTMLElement): boolean {
  */
 function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
   lastKey.delete(callout);
-  if (!callout.classList.contains("pthwk-collage-callout")) return;
-  callout.classList.remove("pthwk-collage-callout");
+  if (!callout.classList.contains("patchwork-collage-callout")) return;
+  callout.classList.remove("patchwork-collage-callout");
   const items = collectItems(content);
   extrasMounted.get(callout)?.dispose();
   extrasMounted.delete(callout);
-  content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
+  content.querySelectorAll(":scope > .patchwork-collage, :scope > .patchwork-extras").forEach((n) => n.remove());
   if (items.length === 0) return;
   const p = createEl("p");
   items.forEach(({ host, img }, i) => {
@@ -109,12 +109,12 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     const inEditor = !!callout.closest(".cm-editor");
     const captions = own.captions ?? settings.collageCaptions;
     const key = [resolved.template?.id ?? "none", resolved.mismatch, inEditor, heightMultiplier, captions, formatCollageMetadata(own), items.length, ...aspects.map((a) => a.toFixed(3))].join("|");
-    if (lastKey.get(callout) === key && content.querySelector(":scope > .pthwk-collage")) return;
+    if (lastKey.get(callout) === key && content.querySelector(":scope > .patchwork-collage")) return;
     lastKey.set(callout, key);
 
-    callout.classList.add("pthwk-collage-callout");
+    callout.classList.add("patchwork-collage-callout");
     extrasMounted.get(callout)?.dispose();
-    content.querySelectorAll(":scope > .pthwk-collage, :scope > .pthwk-extras").forEach((n) => n.remove());
+    content.querySelectorAll(":scope > .patchwork-collage, :scope > .patchwork-extras").forEach((n) => n.remove());
     const t = resolved.template;
     if (!t) {
       // Fewer than 2 images (or no templates yet): leave the plain stack, putting back any pictures the
@@ -124,20 +124,20 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     }
 
     const grid = createDiv();
-    grid.className = "pthwk-collage";
+    grid.className = "patchwork-collage";
     grid.dataset.template = t.id;
-    grid.classList.toggle("pthwk-captions-overlay", captions === "overlay");
+    grid.classList.toggle("patchwork-captions-overlay", captions === "overlay");
     // Gap and corner radius default to the plugin-wide values (CSS variables on the page); a collage
     // that sets its own overrides them for itself only.
-    if (own.gap !== undefined) grid.style.setProperty("--pthwk-collage-gap", `${own.gap}px`);
-    if (own.radius !== undefined) grid.style.setProperty("--pthwk-collage-radius", `${own.radius}px`);
+    if (own.gap !== undefined) grid.style.setProperty("--patchwork-collage-gap", `${own.gap}px`);
+    if (own.radius !== undefined) grid.style.setProperty("--patchwork-collage-radius", `${own.radius}px`);
     // A collage's own frame or colour: whichever it does not set still follows the default.
     if (own.frame !== undefined) {
       const f = frameValues(own.frame, "auto");
-      grid.style.setProperty("--pthwk-collage-frame-width", f.width);
-      grid.style.setProperty("--pthwk-collage-frame-edge", f.edge);
+      grid.style.setProperty("--patchwork-collage-frame-width", f.width);
+      grid.style.setProperty("--patchwork-collage-frame-edge", f.edge);
     }
-    if (own.frameColor !== undefined) grid.style.setProperty("--pthwk-collage-frame-color", frameValues("none", own.frameColor).color);
+    if (own.frameColor !== undefined) grid.style.setProperty("--patchwork-collage-frame-color", frameValues("none", own.frameColor).color);
     // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
     // The height multiplier (the collage's own, else the plugin default) then scales the height.
     const shape = collageAspect(resolved, heightMultiplier) ?? undefined;
@@ -145,18 +145,18 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     grid.style.aspectRatio = String(shape);
     // Print styles size each band from the shape, so they need it as a variable too. (The settings
     // popover's live Height preview sets only aspect-ratio; the note is re-rendered when it saves.)
-    if (shape) grid.style.setProperty("--pthwk-aspect", String(shape));
+    if (shape) grid.style.setProperty("--patchwork-aspect", String(shape));
     // The grid is drawn as stacked bands, split wherever no picture spans the line (see styles.css).
     // On screen they add up to the same grid; in print a page may break between bands, never
     // through a picture.
     const bands = templateBands(t);
-    grid.style.setProperty("--pthwk-row-gaps", String(bands.reduce((n, b) => n + b.tracks, 0) - 1));
+    grid.style.setProperty("--patchwork-row-gaps", String(bands.reduce((n, b) => n + b.tracks, 0) - 1));
     const bandFor = new Map<string, HTMLElement>();
     for (const b of bands) {
       const band = createDiv();
-      band.className = "pthwk-collage-band";
-      band.style.setProperty("--pthwk-share", String(b.share));
-      band.style.setProperty("--pthwk-tracks", String(b.tracks));
+      band.className = "patchwork-collage-band";
+      band.style.setProperty("--patchwork-share", String(b.share));
+      band.style.setProperty("--patchwork-tracks", String(b.tracks));
       band.style.gridTemplateColumns = t.columns;
       band.style.gridTemplateRows = b.rows;
       band.style.gridTemplateAreas = b.areas.map((a) => `'${a}'`).join(" ");
@@ -166,7 +166,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
 
     items.slice(0, t.count).forEach(({ host, img }, i) => {
       const cell = createDiv();
-      cell.className = "pthwk-collage-cell";
+      cell.className = "patchwork-collage-cell";
       cell.style.gridArea = LETTERS[i];
       // The focal point is converted per cell from the image's and the cell's shapes. Until the image
       // has loaded its shape is unknown (it re-renders on load), so it stays centred.
@@ -191,7 +191,7 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
 
     if (resolved.mismatch && inEditor) {
       const badge = createDiv();
-      badge.className = "pthwk-badge";
+      badge.className = "patchwork-badge";
       badge.textContent = `${items.length} images, template "${parsed.templateId}" has ${items.length === t.count ? "a different count" : "fewer or more cells"}: using ${t.id}`;
       grid.appendChild(badge);
     }
@@ -202,10 +202,10 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
     if (items.length > t.count) {
       const extras = items.slice(t.count);
       const wrap = createDiv();
-      wrap.className = "pthwk-gallery pthwk-extras";
+      wrap.className = "patchwork-gallery patchwork-extras";
       const cells = extras.map(({ host, img }) => {
         const cell = createDiv();
-        cell.className = "pthwk-cell";
+        cell.className = "patchwork-cell";
         cell.appendChild(host);
         if (!inEditor && settings.lightbox) makeOpenable(cell, pictureName(host.getAttribute("alt"), host.getAttribute("src") ?? img.src));
         return cell;
@@ -256,7 +256,7 @@ export function refreshAllCollages(docs: Iterable<Document> = [], templates: Tem
  */
 export function redrawCollagesIn(root: ParentNode, templates: Template[], getSettings: () => PatchworkSettings): void {
   if (templates.length === 0) return; // templates not loaded yet: redrawing would undo the grid
-  root.querySelectorAll<HTMLElement>('.callout.pthwk-collage-callout, .cm-editor .callout[data-callout^="collage"]').forEach((callout) => {
+  root.querySelectorAll<HTMLElement>('.callout.patchwork-collage-callout, .cm-editor .callout[data-callout^="collage"]').forEach((callout) => {
     renderCollage(callout, templates, () => {}, getSettings);
   });
 }

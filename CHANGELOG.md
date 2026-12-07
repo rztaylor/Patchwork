@@ -27,6 +27,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Settings changed outside the plugin, for example by Obsidian Sync from another device, apply at once without restarting Obsidian. Invalid values are cleaned up as at startup.
 
 ### Changed
+- The plugin's id is now `patchwork` (it was `pthwk`), so its folder is `.obsidian/plugins/patchwork/` and its listing reads plainly. Notes are unaffected. If you installed a test build by hand, move the folder and turn the plugin on again.
 - The command "Turn Patchwork on or off in this note" is now "Turn on or off in this note", following Obsidian's guideline that a command's name leaves out the plugin's (the palette already shows "Patchwork:" in front). Hotkeys assigned to it keep working.
 - Patchwork is desktop only for its first release. Phones and tablets follow in version 1.1, once it has been checked on real devices.
 - The plugin's description now says what it does: "Galleries and collages that arrange themselves around your pictures, cropping as little as possible." The README opens the same way.

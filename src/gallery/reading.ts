@@ -54,7 +54,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
   try {
     const s = ctx.settings;
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
-      if (p.closest('.callout[data-callout^="collage"], .pthwk-gallery, .pthwk-collage, table')) return;
+      if (p.closest('.callout[data-callout^="collage"], .patchwork-gallery, .patchwork-collage, table')) return;
       if (p.closest("a")) return;
       const found = paragraphUnits(p);
       if (!found || found.units.length < 2) return;
@@ -79,7 +79,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
         } else {
           if (!plain) { plain = p.cloneNode(false) as HTMLElement; pieces.push(plain); }
           // Stay stacked, as without the plugin, but spaced like a gallery block (a floated picture floats here).
-          if (plain.firstChild) found.units[i].host.classList.add("pthwk-stacked");
+          if (plain.firstChild) found.units[i].host.classList.add("patchwork-stacked");
           plain.appendChild(found.units[i].host);
           i++;
         }
@@ -93,7 +93,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
 
 function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   const wrap = createDiv();
-  wrap.className = "pthwk-gallery";
+  wrap.className = "patchwork-gallery";
 
   const watchers: MutationObserver[] = [];
   const mountedRef: { relayout?: () => void } = {};
@@ -111,12 +111,12 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
 
   const cells = units.map((u) => {
     const cell = createDiv();
-    cell.className = "pthwk-cell";
+    cell.className = "patchwork-cell";
     cell.appendChild(u.host);
     // Focusable only while the lightbox is on: with it off, Enter would do nothing.
     if (ctx.settings.lightbox) makeOpenable(cell, pictureName(u.host.getAttribute("alt"), u.host.getAttribute("src") ?? imgFor(u)?.src ?? ""));
     const wire = (img: HTMLImageElement) => {
-      if (u.params.caption) img.dataset.pthwkCaption = u.params.caption;
+      if (u.params.caption) img.dataset.patchworkCaption = u.params.caption;
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", () => mountedRef.relayout?.(), { once: true });
     };
     const img = imgFor(u);

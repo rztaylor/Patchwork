@@ -75,7 +75,7 @@ test("rows with a caption band still fill the width edge to edge", () => {
 });
 
 test("captionVariables carries the in-note caption size", () => {
-  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, noteCaptionSize: 0.9 })["--pthwk-note-caption-scale"], "0.9");
+  assert.equal(captionVariables({ ...DEFAULT_SETTINGS, noteCaptionSize: 0.9 })["--patchwork-note-caption-scale"], "0.9");
 });
 
 test("noteCaption: Obsidian's file-name alt text is not a caption", async () => {

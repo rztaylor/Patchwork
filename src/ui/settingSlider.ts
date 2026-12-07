@@ -23,13 +23,13 @@ export interface SettingSliderOptions {
 
 export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTMLInputElement {
   const [lo, hi, step] = o.range;
-  const field = parent.createDiv({ cls: "pthwk-pop-field" });
-  const top = field.createDiv({ cls: "pthwk-pop-fieldtop" });
-  top.createSpan({ cls: "pthwk-pop-label", text: o.label });
-  if (o.overridden !== undefined) top.createSpan({ cls: "pthwk-pop-tag" + (o.overridden ? " is-custom" : ""), text: o.overridden ? "custom" : "default" });
-  const readout = top.createSpan({ cls: "pthwk-pop-value", text: String(o.value) });
+  const field = parent.createDiv({ cls: "patchwork-pop-field" });
+  const top = field.createDiv({ cls: "patchwork-pop-fieldtop" });
+  top.createSpan({ cls: "patchwork-pop-label", text: o.label });
+  if (o.overridden !== undefined) top.createSpan({ cls: "patchwork-pop-tag" + (o.overridden ? " is-custom" : ""), text: o.overridden ? "custom" : "default" });
+  const readout = top.createSpan({ cls: "patchwork-pop-value", text: String(o.value) });
   if (o.overridden && o.onReset) {
-    const reset = top.createEl("button", { cls: "pthwk-pop-reset", text: "↺" });
+    const reset = top.createEl("button", { cls: "patchwork-pop-reset", text: "↺" });
     reset.title = "Use the plugin default";
     reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
     if (o.key) reset.dataset.key = `${o.key}:reset`;

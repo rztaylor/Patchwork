@@ -1,6 +1,6 @@
 # Patchwork
 
-Obsidian community plugin (id `pthwk`): justified image galleries, template collages, a lightbox and a visual editor, all stored as plain markdown.
+Obsidian community plugin (id `patchwork`): justified image galleries, template collages, a lightbox and a visual editor, all stored as plain markdown.
 
 Read `.agents/facts/*.md` for project facts before changing structure, docs, release or workflow. The product spec is `docs/dev/specs/Specification.md`.
 

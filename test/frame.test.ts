@@ -27,17 +27,17 @@ test("saved frame settings are kept when valid and fall back when not", () => {
 });
 
 test("frameValues: widths for each style and a theme colour variable for each preset", () => {
-  assert.deepEqual(frameValues("none", "auto"), { width: "0px", edge: "0px", color: "var(--pthwk-frame-auto)" });
-  assert.deepEqual(frameValues("hairline", "grey"), { width: "1px", edge: "0px", color: "var(--pthwk-frame-grey)" });
-  assert.deepEqual(frameValues("thick", "white"), { width: "4px", edge: "1px", color: "var(--pthwk-frame-white)" });
+  assert.deepEqual(frameValues("none", "auto"), { width: "0px", edge: "0px", color: "var(--patchwork-frame-auto)" });
+  assert.deepEqual(frameValues("hairline", "grey"), { width: "1px", edge: "0px", color: "var(--patchwork-frame-grey)" });
+  assert.deepEqual(frameValues("thick", "white"), { width: "4px", edge: "1px", color: "var(--patchwork-frame-white)" });
 });
 
 test("frameVariables gives the collage defaults; galleries set their own frame", () => {
   const v = frameVariables({ ...DEFAULT_SETTINGS, frame: "hairline", frameColor: "black", collageFrame: "thick", collageFrameColor: "accent" });
-  assert.equal(v["--pthwk-frame-width"], undefined);
-  assert.equal(v["--pthwk-collage-frame-width"], "4px");
-  assert.equal(v["--pthwk-collage-frame-edge"], "1px");
-  assert.equal(v["--pthwk-collage-frame-color"], "var(--pthwk-frame-accent)");
+  assert.equal(v["--patchwork-frame-width"], undefined);
+  assert.equal(v["--patchwork-collage-frame-width"], "4px");
+  assert.equal(v["--patchwork-collage-frame-edge"], "1px");
+  assert.equal(v["--patchwork-collage-frame-color"], "var(--patchwork-frame-accent)");
 });
 
 test("collage headers carry pw:frame and pw:frame-color; junk values are ignored", () => {

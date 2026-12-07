@@ -1,651 +1,651 @@
 /* Patchwork styles. Filled in from milestone 4 onward. */
 
 /* Auto-gallery rows (Live Preview) */
-.pthwk-gallery { position: relative; width: 100%; margin: 0; padding: var(--pthwk-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
+.patchwork-gallery { position: relative; width: 100%; margin: 0; padding: var(--patchwork-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
 /* Hidden for the moment before the first layout, so the pictures do not flash at their own size. */
-.pthwk-gallery.pthwk-laying-out { visibility: hidden; }
+.patchwork-gallery.patchwork-laying-out { visibility: hidden; }
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
-.pthwk-row { display: flex; gap: var(--pthwk-gap, 8px); flex: 0 0 auto; }
+.patchwork-row { display: flex; gap: var(--patchwork-gap, 8px); flex: 0 0 auto; }
 /* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */
-.pthwk-row + .pthwk-row { margin-top: var(--pthwk-gap, 8px); }
-.pthwk-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--pthwk-radius, 8px); background: var(--background-modifier-border); }
-.pthwk-cell > .internal-embed, .pthwk-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
-.pthwk-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.patchwork-row + .patchwork-row { margin-top: var(--patchwork-gap, 8px); }
+.patchwork-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--patchwork-radius, 8px); background: var(--background-modifier-border); }
+.patchwork-cell > .internal-embed, .patchwork-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
+.patchwork-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
 /* Reading view pictures can be reached with Tab (Enter opens the viewer); the ring sits inside the
    picture, since a gallery row leaves no room around it. */
-.pthwk-cell[tabindex]:focus-visible, .pthwk-collage-cell[tabindex]:focus-visible {
+.patchwork-cell[tabindex]:focus-visible, .patchwork-collage-cell[tabindex]:focus-visible {
   outline: 3px solid var(--interactive-accent); outline-offset: -3px;
 }
 
-/* Collage (Reading view and Live Preview). A note with patchwork: false (.pthwk-off on its editor or
+/* Collage (Reading view and Live Preview). A note with patchwork: false (.patchwork-off on its editor or
    Reading view section) keeps Obsidian's own callout: border, icon and title. */
-.callout[data-callout^="collage"]:not(.pthwk-off *) {
+.callout[data-callout^="collage"]:not(.patchwork-off *) {
   background: none;
   border: 0;
-  padding: var(--pthwk-block-margin, 14px) 0;
+  padding: var(--patchwork-block-margin, 14px) 0;
   box-shadow: none;
   mix-blend-mode: normal;
   overflow: visible;
 }
-.callout[data-callout^="collage"]:not(.pthwk-off *) > .callout-title { display: none; }
-.callout[data-callout^="collage"]:not(.pthwk-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
+.callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-title { display: none; }
+.callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
 /* A collage is a column of bands, split wherever no picture spans the line. Each band is a grid of
    its rows; its flex share makes the bands add up to the one grid of the template. */
-.pthwk-collage {
+.patchwork-collage {
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
-  gap: var(--pthwk-collage-gap, 8px);
+  gap: var(--patchwork-collage-gap, 8px);
   margin: 0;
 }
-.pthwk-collage-band {
+.patchwork-collage-band {
   display: grid;
-  gap: var(--pthwk-collage-gap, 8px);
+  gap: var(--patchwork-collage-gap, 8px);
   min-height: 0;
   /* Basis: the band's own row gaps. Grow: its share of the row height left once all gaps are taken. */
-  flex: calc(var(--pthwk-share, 1) * 1000) 0 calc((var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 8px));
+  flex: calc(var(--patchwork-share, 1) * 1000) 0 calc((var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap, 8px));
 }
-.pthwk-collage-cell {
+.patchwork-collage-cell {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--pthwk-collage-radius, 8px);
+  border-radius: var(--patchwork-collage-radius, 8px);
   background: var(--background-modifier-border);
 }
-.pthwk-collage-cell > .internal-embed,
-.pthwk-collage-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
-.pthwk-collage-cell img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; max-width: none; }
+.patchwork-collage-cell > .internal-embed,
+.patchwork-collage-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
+.patchwork-collage-cell img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; max-width: none; }
 /* Picture frames (settings frame and frame colour, a collage's pw:frame and pw:frame-color). Drawn
    as inset shadows over each picture's edge, so they take no layout space and follow the corner
    radius. The colour presets are tuned per theme; a thick frame also gets a fine edge line, so a white
    frame still shows on a white page. */
 body {
-  --pthwk-frame-auto: rgba(0, 0, 0, .28);
-  --pthwk-frame-white: #f6f4ef;
-  --pthwk-frame-black: #1e1e1e;
-  --pthwk-frame-grey: #9b9b9b;
-  --pthwk-frame-accent: var(--interactive-accent);
-  --pthwk-frame-line: rgba(0, 0, 0, .2);
+  --patchwork-frame-auto: rgba(0, 0, 0, .28);
+  --patchwork-frame-white: #f6f4ef;
+  --patchwork-frame-black: #1e1e1e;
+  --patchwork-frame-grey: #9b9b9b;
+  --patchwork-frame-accent: var(--interactive-accent);
+  --patchwork-frame-line: rgba(0, 0, 0, .2);
 }
 body.theme-dark {
-  --pthwk-frame-auto: rgba(255, 255, 255, .38);
-  --pthwk-frame-white: #e9e5dd;
-  --pthwk-frame-black: #0c0c0c;
-  --pthwk-frame-grey: #777777;
-  --pthwk-frame-line: rgba(255, 255, 255, .18);
+  --patchwork-frame-auto: rgba(255, 255, 255, .38);
+  --patchwork-frame-white: #e9e5dd;
+  --patchwork-frame-black: #0c0c0c;
+  --patchwork-frame-grey: #777777;
+  --patchwork-frame-line: rgba(255, 255, 255, .18);
 }
-.pthwk-cell, .pthwk-collage-cell { position: relative; }
-.pthwk-cell::after, .pthwk-collage-cell::after {
+.patchwork-cell, .patchwork-collage-cell { position: relative; }
+.patchwork-cell::after, .patchwork-collage-cell::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   box-shadow:
-    inset 0 0 0 var(--pthwk-frame-edge, 0px) var(--pthwk-frame-line),
-    inset 0 0 0 var(--pthwk-frame-width, 0px) var(--pthwk-frame-color, transparent);
+    inset 0 0 0 var(--patchwork-frame-edge, 0px) var(--patchwork-frame-line),
+    inset 0 0 0 var(--patchwork-frame-width, 0px) var(--patchwork-frame-color, transparent);
 }
-.pthwk-collage-cell::after {
+.patchwork-collage-cell::after {
   box-shadow:
-    inset 0 0 0 var(--pthwk-collage-frame-edge, 0px) var(--pthwk-frame-line),
-    inset 0 0 0 var(--pthwk-collage-frame-width, 0px) var(--pthwk-collage-frame-color, transparent);
+    inset 0 0 0 var(--patchwork-collage-frame-edge, 0px) var(--patchwork-frame-line),
+    inset 0 0 0 var(--patchwork-collage-frame-width, 0px) var(--patchwork-collage-frame-color, transparent);
 }
 /* Captions in the note. Overlaid: on the picture's bottom edge, in the lightbox caption's font, background
    and colours, at most two lines. Underneath (galleries): a one-line band below every picture of a row
    that has a caption, so the row stays aligned, centred in the caption font but in the theme's muted text
    colour (the caption colours are for text on a photo). The editor dialog's previews (slots) look the same. */
-body { --pthwk-under-h: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, 1) * 1.35 + 6px); }
-.pthwk-cell-caption {
+body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1) * 1.35 + 6px); }
+.patchwork-cell-caption {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
   padding: .35em .6em .4em;
-  background: var(--pthwk-caption-band-bg, transparent);
-  font-family: var(--pthwk-caption-font, var(--font-interface));
-  font-size: calc(var(--font-ui-small, 13px) * var(--pthwk-note-caption-scale, 1));
-  line-height: 1.3; text-align: center; color: var(--pthwk-caption-color, #fff);
-  text-shadow: var(--pthwk-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
+  background: var(--patchwork-caption-band-bg, transparent);
+  font-family: var(--patchwork-caption-font, var(--font-interface));
+  font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+  line-height: 1.3; text-align: center; color: var(--patchwork-caption-color, #fff);
+  text-shadow: var(--patchwork-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
 }
-.pthwk-cell-caption > span {
+.patchwork-cell-caption > span {
   display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; box-sizing: border-box; overflow-wrap: break-word;
-  padding: .1em .5em; background: var(--pthwk-caption-pill-bg, transparent); border-radius: .85em;
+  padding: .1em .5em; background: var(--patchwork-caption-pill-bg, transparent); border-radius: .85em;
 }
 /* A collage cell too small to hold a caption without hiding the picture shows none (the lightbox still
    has it). Galleries keep theirs: hiding some captions in a row looks like a mistake. */
-.pthwk-captions-overlay .pthwk-collage-cell { container: pthwk-cell / size; }
-@container pthwk-cell (max-width: 110px) or (max-height: 90px) { .pthwk-cell-caption { display: none; } }
-:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under :is(.pthwk-cell, .pthwk-slot) { background: none; border-radius: 0; overflow: visible; }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell > :is(.internal-embed, img),
-.pthwk-gallery-inner.pthwk-captions-under .pthwk-slot > img {
-  height: calc(100% - var(--pthwk-band, 0px)); overflow: hidden;
-  border-radius: var(--pthwk-radius, 8px); background: var(--background-modifier-border);
+.patchwork-captions-overlay .patchwork-collage-cell { container: patchwork-cell / size; }
+@container patchwork-cell (max-width: 110px) or (max-height: 90px) { .patchwork-cell-caption { display: none; } }
+:is(.patchwork-gallery, .patchwork-gallery-inner).patchwork-captions-under :is(.patchwork-cell, .patchwork-slot) { background: none; border-radius: 0; overflow: visible; }
+.patchwork-gallery.patchwork-captions-under .patchwork-cell > :is(.internal-embed, img),
+.patchwork-gallery-inner.patchwork-captions-under .patchwork-slot > img {
+  height: calc(100% - var(--patchwork-band, 0px)); overflow: hidden;
+  border-radius: var(--patchwork-radius, 8px); background: var(--background-modifier-border);
 }
-.pthwk-gallery.pthwk-captions-under .pthwk-cell::after { bottom: var(--pthwk-band, 0px); border-radius: var(--pthwk-radius, 8px); }
-:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption {
-  position: absolute; top: auto; height: var(--pthwk-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
+.patchwork-gallery.patchwork-captions-under .patchwork-cell::after { bottom: var(--patchwork-band, 0px); border-radius: var(--patchwork-radius, 8px); }
+:is(.patchwork-gallery, .patchwork-gallery-inner).patchwork-captions-under .patchwork-cell-caption {
+  position: absolute; top: auto; height: var(--patchwork-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
   background: none; text-shadow: none; color: var(--text-muted); text-align: center;
-  font-family: var(--pthwk-caption-font, var(--font-interface)); line-height: 1.35;
+  font-family: var(--patchwork-caption-font, var(--font-interface)); line-height: 1.35;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-:is(.pthwk-gallery, .pthwk-gallery-inner).pthwk-captions-under .pthwk-cell-caption > span { display: inline; background: none; padding: 0; }
-.pthwk-badge {
+:is(.patchwork-gallery, .patchwork-gallery-inner).patchwork-captions-under .patchwork-cell-caption > span { display: inline; background: none; padding: 0; }
+.patchwork-badge {
   position: absolute; top: 6px; right: 6px; z-index: 1;
   max-width: 70%; padding: 2px 8px; border-radius: 10px;
   font-size: var(--font-ui-smaller); color: var(--text-on-accent); background: var(--interactive-accent); opacity: .85;
 }
 
-.pthwk-gallery img, .pthwk-collage-callout img { cursor: zoom-in; }
+.patchwork-gallery img, .patchwork-collage-callout img { cursor: zoom-in; }
 
 /* Lightbox */
-.pthwk-lightbox {
+.patchwork-lightbox {
   position: fixed; inset: 0; z-index: 10000; outline: none;
   background: rgba(0, 0, 0, .88); color: #fff;
   touch-action: none; user-select: none; -webkit-user-select: none;
-  animation: pthwk-fade .14s ease-out;
+  animation: patchwork-fade .14s ease-out;
 }
-@keyframes pthwk-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pthwk-lightbox { animation: none; } .pthwk-lb-img { transition: none !important; } }
-.pthwk-lb-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
-.pthwk-lb-img {
+@keyframes patchwork-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .patchwork-lightbox { animation: none; } .patchwork-lb-img { transition: none !important; } }
+.patchwork-lb-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+.patchwork-lb-img {
   max-width: 100%; max-height: 100%; object-fit: contain; margin: 0;
   transform-origin: center center; will-change: transform; cursor: zoom-in;
   -webkit-user-drag: none; border-radius: 0;
 }
-.pthwk-lightbox.is-zoomed .pthwk-lb-img { cursor: grab; }
+.patchwork-lightbox.is-zoomed .patchwork-lb-img { cursor: grab; }
 /* Read by screen readers, not shown. */
-.pthwk-sr-only {
+.patchwork-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
-.pthwk-lb-btn {
+.patchwork-lb-btn {
   position: absolute; z-index: 2; display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   font-size: 30px; line-height: 1; color: #fff; background: rgba(255, 255, 255, .16);
 }
-.pthwk-lb-btn:hover, .pthwk-lb-btn:focus-visible { background: rgba(255, 255, 255, .3); }
-.pthwk-lb-btn[hidden] { display: none; }
-.pthwk-lb-prev { left: max(12px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
-.pthwk-lb-next { right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
-.pthwk-lb-close { right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
-.pthwk-lb-counter {
+.patchwork-lb-btn:hover, .patchwork-lb-btn:focus-visible { background: rgba(255, 255, 255, .3); }
+.patchwork-lb-btn[hidden] { display: none; }
+.patchwork-lb-prev { left: max(12px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
+.patchwork-lb-next { right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
+.patchwork-lb-close { right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
+.patchwork-lb-counter {
   position: absolute; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   padding: 2px 10px; border-radius: 12px; background: rgba(0, 0, 0, .55);
   font-size: var(--font-ui-small, 13px); pointer-events: none;
 }
 /* The caption sits on the picture's bottom edge, as wide as the picture (placed by the lightbox).
-   Its look comes from the caption settings, as --pthwk-caption-* variables on the body. */
-.pthwk-lb-caption {
+   Its look comes from the caption settings, as --patchwork-caption-* variables on the body. */
+.patchwork-lb-caption {
   position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; overflow: hidden;
   display: flex; justify-content: center; align-items: flex-end;
-  padding: .6em calc(1em + var(--pthwk-caption-inset, 0px)) max(.75em, env(safe-area-inset-bottom));
-  background: var(--pthwk-caption-band-bg, transparent);
-  font-family: var(--pthwk-caption-font, var(--font-interface));
-  font-size: calc(var(--font-ui-medium, 15px) * var(--pthwk-caption-scale, 1));
-  line-height: 1.35; text-align: center; color: var(--pthwk-caption-color, #fff);
-  text-shadow: var(--pthwk-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
+  padding: .6em calc(1em + var(--patchwork-caption-inset, 0px)) max(.75em, env(safe-area-inset-bottom));
+  background: var(--patchwork-caption-band-bg, transparent);
+  font-family: var(--patchwork-caption-font, var(--font-interface));
+  font-size: calc(var(--font-ui-medium, 15px) * var(--patchwork-caption-scale, 1));
+  line-height: 1.35; text-align: center; color: var(--patchwork-caption-color, #fff);
+  text-shadow: var(--patchwork-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
   pointer-events: none; transition: opacity .15s ease-out;
 }
-.pthwk-lb-caption[hidden] { display: none; }
-.pthwk-lb-caption-text {
+.patchwork-lb-caption[hidden] { display: none; }
+.patchwork-lb-caption-text {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
   max-width: 100%; overflow-wrap: anywhere;
-  padding: .25em .8em; border-radius: .85em; background: var(--pthwk-caption-pill-bg, transparent);
+  padding: .25em .8em; border-radius: .85em; background: var(--patchwork-caption-pill-bg, transparent);
 }
-.pthwk-lightbox.is-zoomed .pthwk-lb-caption { opacity: 0; }
+.patchwork-lightbox.is-zoomed .patchwork-lb-caption { opacity: 0; }
 
 /* Settings preview: a stand-in picture with a caption styled like the lightbox's. */
-.pthwk-caption-preview {
+.patchwork-caption-preview {
   position: relative; width: min(100%, 420px); aspect-ratio: 16 / 9; margin: 4px 0 12px auto; overflow: hidden;
   border-radius: var(--radius-m);
   background: linear-gradient(180deg, #8fb8de 0%, #cfe3f1 46%, #e9d9b5 47%, #b9a173 72%, #6f5b3a 100%);
 }
-.pthwk-caption-preview .pthwk-lb-caption { font-size: calc(var(--font-ui-small, 13px) * var(--pthwk-caption-scale, 1)); }
+.patchwork-caption-preview .patchwork-lb-caption { font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-caption-scale, 1)); }
 
 /* Template picker and image tiles */
-.pthwk-tile.is-selected {
+.patchwork-tile.is-selected {
   outline: 2px solid var(--interactive-accent); outline-offset: -2px;
 }
-.pthwk-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-.pthwk-tile {
+.patchwork-picker { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.patchwork-tile {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px;
   width: 96px; height: auto; padding: 6px; border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m); background: var(--background-secondary); cursor: pointer; box-shadow: none;
 }
-.pthwk-tile:hover { background: var(--background-modifier-hover); }
-.pthwk-tile-label { font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: center; }
-.pthwk-thumb { display: grid; gap: 2px; width: 100%; }
-.pthwk-thumb-cell {
+.patchwork-tile:hover { background: var(--background-modifier-hover); }
+.patchwork-tile-label { font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: center; }
+.patchwork-thumb { display: grid; gap: 2px; width: 100%; }
+.patchwork-thumb-cell {
   display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0;
   border-radius: 2px; font-size: 10px; font-weight: 600; color: var(--text-on-accent);
   background: var(--interactive-accent); opacity: .85;
 }
-.pthwk-thumb-cell:nth-child(2n) { background: var(--color-orange, var(--interactive-accent)); }
-.pthwk-thumb-cell:nth-child(3n) { background: var(--color-green, var(--interactive-accent)); }
-.pthwk-search { width: 100%; }
-.pthwk-imgtile {
+.patchwork-thumb-cell:nth-child(2n) { background: var(--color-orange, var(--interactive-accent)); }
+.patchwork-thumb-cell:nth-child(3n) { background: var(--color-green, var(--interactive-accent)); }
+.patchwork-search { width: 100%; }
+.patchwork-imgtile {
   position: relative; display: flex; flex-direction: column; gap: 3px; height: auto; padding: 4px;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m);
   background: var(--background-secondary); cursor: pointer; box-shadow: none;
 }
-.pthwk-imgtile img { width: 100%; height: 72px; object-fit: cover; border-radius: 3px; }
-.pthwk-imgname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.pthwk-empty { grid-column: 1 / -1; padding: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
-.pthwk-hidden { display: none; }
-.pthwk-imgtile.is-used img { opacity: .45; }
-.pthwk-imgtile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
-.pthwk-used-mark {
+.patchwork-imgtile img { width: 100%; height: 72px; object-fit: cover; border-radius: 3px; }
+.patchwork-imgname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.patchwork-empty { grid-column: 1 / -1; padding: 8px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.patchwork-hidden { display: none; }
+.patchwork-imgtile.is-used img { opacity: .45; }
+.patchwork-imgtile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.patchwork-used-mark {
   position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;
   border-radius: 50%; color: var(--text-on-accent); background: var(--interactive-accent);
 }
-.pthwk-used-mark .svg-icon { width: 14px; height: 14px; }
+.patchwork-used-mark .svg-icon { width: 14px; height: 14px; }
 
 /* Toolbar on galleries and collages (editor only) */
-.pthwk-toolbar {
+.patchwork-toolbar {
   position: absolute; top: 6px; left: 6px; z-index: 3; display: none; gap: 4px; padding: 2px;
   border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: var(--shadow-s); opacity: 0; transition: opacity .12s;
 }
-.cm-editor .pthwk-toolbar { display: flex; }
-.pthwk-gallery:hover > .pthwk-toolbar, .pthwk-collage:hover > .pthwk-toolbar, .pthwk-toolbar:focus-within { opacity: .95; }
-@media (hover: none) { .pthwk-toolbar { opacity: .8; } }
-.pthwk-tb-btn {
+.cm-editor .patchwork-toolbar { display: flex; }
+.patchwork-gallery:hover > .patchwork-toolbar, .patchwork-collage:hover > .patchwork-toolbar, .patchwork-toolbar:focus-within { opacity: .95; }
+@media (hover: none) { .patchwork-toolbar { opacity: .8; } }
+.patchwork-tb-btn {
   display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
   border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text-normal); cursor: pointer; box-shadow: none;
 }
-.pthwk-tb-btn:hover, .pthwk-tb-btn:focus-visible { background: var(--background-modifier-hover); }
-.pthwk-tb-btn .svg-icon { width: 16px; height: 16px; }
+.patchwork-tb-btn:hover, .patchwork-tb-btn:focus-visible { background: var(--background-modifier-hover); }
+.patchwork-tb-btn .svg-icon { width: 16px; height: 16px; }
 
 /* Editor dialog: a dimmed overlay over the note's pane with the dialog centred in it */
-.pthwk-overlay {
+.patchwork-overlay {
   position: fixed; z-index: 900; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, .5); padding: 3%;
 }
-.pthwk-panel {
+.patchwork-panel {
   display: flex; flex-direction: column; width: min(980px, 100%); height: min(780px, 100%); overflow: hidden;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
 }
 /* A new collage covers the window like a modal, so the discard question and notices sit above it. */
-.pthwk-overlay.is-draft { z-index: var(--layer-modal, 50); }
-.pthwk-draft-empty {
+.patchwork-overlay.is-draft { z-index: var(--layer-modal, 50); }
+.patchwork-draft-empty {
   display: flex; align-items: center; justify-content: center; min-height: 220px; padding: 24px; text-align: center;
   border: 2px dashed var(--background-modifier-border); border-radius: var(--radius-m); color: var(--text-muted);
 }
-@media (max-width: 600px) { .pthwk-overlay { padding: 0; } .pthwk-panel { width: 100%; height: 100%; border-radius: 0; } }
-.pthwk-panel-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.pthwk-panel-main { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; }
-.pthwk-panel-footer {
+@media (max-width: 600px) { .patchwork-overlay { padding: 0; } .patchwork-panel { width: 100%; height: 100%; border-radius: 0; } }
+.patchwork-panel-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.patchwork-panel-main { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; }
+.patchwork-panel-footer {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;
   border-top: 1px solid var(--background-modifier-border);
 }
-.pthwk-panel-footer .pthwk-panel-actions { flex: 1; margin: 0; }
-.pthwk-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
-.pthwk-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.patchwork-panel-footer .patchwork-panel-actions { flex: 1; margin: 0; }
+.patchwork-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
+.patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
 /* Type badge: the icon and word say collage or gallery; the theme-coloured tint only supports them. */
-.pthwk-type-badge {
+.patchwork-type-badge {
   display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 7px; border-radius: 999px;
   font-size: var(--font-ui-medium); line-height: 1.6; color: var(--text-normal);
-  background: rgba(var(--pthwk-type-rgb), .16); border: 1px solid rgba(var(--pthwk-type-rgb), .5);
+  background: rgba(var(--patchwork-type-rgb), .16); border: 1px solid rgba(var(--patchwork-type-rgb), .5);
 }
-.pthwk-type-badge.is-collage { --pthwk-type-rgb: var(--color-orange-rgb, 236, 117, 0); }
-.pthwk-type-badge.is-gallery { --pthwk-type-rgb: var(--color-blue-rgb, 8, 109, 221); }
-.pthwk-type-badge .pthwk-type-icon { width: 18px; height: 18px; color: rgb(var(--pthwk-type-rgb)); }
-.pthwk-panel-count { white-space: nowrap; color: var(--text-muted); font-size: var(--font-ui-medium); font-weight: var(--font-normal); }
-.pthwk-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
-.pthwk-convert-btn .pthwk-type-icon { width: 16px; height: 16px; }
+.patchwork-type-badge.is-collage { --patchwork-type-rgb: var(--color-orange-rgb, 236, 117, 0); }
+.patchwork-type-badge.is-gallery { --patchwork-type-rgb: var(--color-blue-rgb, 8, 109, 221); }
+.patchwork-type-badge .patchwork-type-icon { width: 18px; height: 18px; color: rgb(var(--patchwork-type-rgb)); }
+.patchwork-panel-count { white-space: nowrap; color: var(--text-muted); font-size: var(--font-ui-medium); font-weight: var(--font-normal); }
+.patchwork-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
+.patchwork-convert-btn .patchwork-type-icon { width: 16px; height: 16px; }
 /* Editor: "Fit to pictures" under the collage's Height slider */
-.pthwk-fit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
-.pthwk-fit-btn { display: inline-flex; align-items: center; gap: 6px; }
+.patchwork-fit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+.patchwork-fit-btn { display: inline-flex; align-items: center; gap: 6px; }
 /* The fitted state reads as a status, not a control; its undo sits beside it. */
-.pthwk-fit-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
-.pthwk-fit-state .pthwk-fit-icon { color: var(--color-green); }
-.pthwk-fit-undo { font-size: var(--font-ui-small); }
-.pthwk-fit-icon { display: inline-flex; }
-.pthwk-fit-icon svg { width: 16px; height: 16px; }
-.pthwk-schematic { display: flex; flex-direction: column; gap: 8px; }
-.pthwk-schematic.is-strip { flex-direction: row; flex-wrap: wrap; }
-.pthwk-schematic-grid { display: grid; gap: 6px; margin: 0 auto;
+.patchwork-fit-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.patchwork-fit-state .patchwork-fit-icon { color: var(--color-green); }
+.patchwork-fit-undo { font-size: var(--font-ui-small); }
+.patchwork-fit-icon { display: inline-flex; }
+.patchwork-fit-icon svg { width: 16px; height: 16px; }
+.patchwork-schematic { display: flex; flex-direction: column; gap: 8px; }
+.patchwork-schematic.is-strip { flex-direction: row; flex-wrap: wrap; }
+.patchwork-schematic-grid { display: grid; gap: 6px; margin: 0 auto;
   /* Scaled to fit, centred: never wider than the column or 640px, nor taller than the room it has
      (half the screen in the one-column layout, where the slider sits below it and should not jump). */
-  --pthwk-preview-room: 50vh;
-  width: min(100%, 640px, calc(var(--pthwk-preview-room) * var(--pthwk-shape, 1.5))); }
-.pthwk-slot {
+  --patchwork-preview-room: 50vh;
+  width: min(100%, 640px, calc(var(--patchwork-preview-room) * var(--patchwork-shape, 1.5))); }
+.patchwork-slot {
   position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-s);
   background: var(--background-modifier-border); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.pthwk-schematic.is-strip > .pthwk-slot, .pthwk-schematic-extra .pthwk-slot { width: 132px; height: 132px; }
-.pthwk-slot img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.pthwk-slot.is-selected { z-index: 1; }
-.pthwk-slot.is-selected::after {
+.patchwork-schematic.is-strip > .patchwork-slot, .patchwork-schematic-extra .patchwork-slot { width: 132px; height: 132px; }
+.patchwork-slot img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.patchwork-slot.is-selected { z-index: 1; }
+.patchwork-slot.is-selected::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   border: 4px solid var(--interactive-accent); box-shadow: inset 0 0 0 2px var(--background-primary);
 }
-.pthwk-slot.is-selected .pthwk-slot-num { box-shadow: 0 0 0 2px var(--background-primary); }
-.pthwk-schematic:has(.pthwk-slot.is-selected) .pthwk-slot:not(.is-selected) img { opacity: .5; }
-.pthwk-slot img { transition: opacity .12s; }
-.pthwk-slot.is-dragging { opacity: .35; }
+.patchwork-slot.is-selected .patchwork-slot-num { box-shadow: 0 0 0 2px var(--background-primary); }
+.patchwork-schematic:has(.patchwork-slot.is-selected) .patchwork-slot:not(.is-selected) img { opacity: .5; }
+.patchwork-slot img { transition: opacity .12s; }
+.patchwork-slot.is-dragging { opacity: .35; }
 /* Drawn over the picture: the slot's own outline would sit under its absolutely positioned image. */
-.pthwk-slot.is-drop-target::before {
+.patchwork-slot.is-drop-target::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   border: 3px dashed var(--interactive-accent); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25);
 }
-.pthwk-slot-num {
+.patchwork-slot-num {
   position: absolute; top: 4px; left: 4px; min-width: 18px; padding: 0 5px; border-radius: 9px; text-align: center;
   font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-on-accent); background: var(--interactive-accent); pointer-events: none;
 }
-.pthwk-slot-x {
+.patchwork-slot-x {
   position: absolute; top: 3px; right: 3px; display: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
   align-items: center; justify-content: center; color: #fff; background: rgba(0, 0, 0, .6); cursor: pointer; box-shadow: none;
 }
-.pthwk-slot:hover .pthwk-slot-x, .pthwk-slot.is-selected .pthwk-slot-x { display: flex; }
-.pthwk-slot-x .svg-icon { width: 14px; height: 14px; }
+.patchwork-slot:hover .patchwork-slot-x, .patchwork-slot.is-selected .patchwork-slot-x { display: flex; }
+.patchwork-slot-x .svg-icon { width: 14px; height: 14px; }
 /* Gallery drops land between pictures: a bar in the gap shows where (placed by dragSwap.ts, fixed to the viewport). */
-.pthwk-drop-marker {
+.patchwork-drop-marker {
   position: fixed; z-index: 10000; width: 4px; transform: translateX(-50%); pointer-events: none;
   border-radius: 2px; background: var(--interactive-accent); box-shadow: 0 0 0 2px var(--background-primary);
 }
-.pthwk-drag-ghost {
+.patchwork-drag-ghost {
   position: fixed; z-index: 10001; pointer-events: none; opacity: .85; transform: translate(-50%, -50%);
   border-radius: var(--radius-s); overflow: hidden; box-shadow: var(--shadow-l);
 }
-.pthwk-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pthwk-panel-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-panel { container: pthwk-panel / inline-size; }
-.pthwk-panel-main h4 { margin: 14px 0 8px; }
-.pthwk-panel-main .pthwk-picker { margin-top: 0; }
-.pthwk-panel-main.has-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-@container pthwk-panel (max-width: 720px) { .pthwk-panel-main.has-side { display: block; } .pthwk-panel-main.has-side > .pthwk-col + .pthwk-col { margin-top: 12px; } }
+.patchwork-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.patchwork-panel-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.patchwork-panel { container: patchwork-panel / inline-size; }
+.patchwork-panel-main h4 { margin: 14px 0 8px; }
+.patchwork-panel-main .patchwork-picker { margin-top: 0; }
+.patchwork-panel-main.has-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@container patchwork-panel (max-width: 720px) { .patchwork-panel-main.has-side { display: block; } .patchwork-panel-main.has-side > .patchwork-col + .patchwork-col { margin-top: 12px; } }
 
 /* Image tray in the editor dialog */
-.pthwk-tray-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.pthwk-chips { display: flex; gap: 4px; }
-.pthwk-chip { height: auto; padding: 3px 10px; border-radius: 12px; box-shadow: none; font-size: var(--font-ui-smaller); }
-.pthwk-chip.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
-.pthwk-tray-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 8px; }
-.pthwk-tray-grid .pthwk-imgtile { touch-action: pan-y; cursor: grab; }
-.pthwk-tray-grid .pthwk-imgtile img { pointer-events: none; }
-.pthwk-imgtile { min-width: 0; }
-.pthwk-imgname { display: block; max-width: 100%; }
+.patchwork-tray-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.patchwork-chips { display: flex; gap: 4px; }
+.patchwork-chip { height: auto; padding: 3px 10px; border-radius: 12px; box-shadow: none; font-size: var(--font-ui-smaller); }
+.patchwork-chip.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
+.patchwork-tray-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 8px; }
+.patchwork-tray-grid .patchwork-imgtile { touch-action: pan-y; cursor: grab; }
+.patchwork-tray-grid .patchwork-imgtile img { pointer-events: none; }
+.patchwork-imgtile { min-width: 0; }
+.patchwork-imgname { display: block; max-width: 100%; }
 
 /* Position view and caption */
-.pthwk-panel-actions { flex-direction: column; align-items: stretch; }
-.pthwk-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pthwk-caption { flex: 1; min-width: 200px; }
-.pthwk-spacer { flex: 1; }
-.pthwk-focus-frame {
-  position: relative; width: min(100%, 560px, calc(var(--pthwk-frame-aspect, 1.5) * 52vh)); margin: 12px auto 8px; overflow: hidden; cursor: grab;
+.patchwork-panel-actions { flex-direction: column; align-items: stretch; }
+.patchwork-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.patchwork-caption { flex: 1; min-width: 200px; }
+.patchwork-spacer { flex: 1; }
+.patchwork-focus-frame {
+  position: relative; width: min(100%, 560px, calc(var(--patchwork-frame-aspect, 1.5) * 52vh)); margin: 12px auto 8px; overflow: hidden; cursor: grab;
   border-radius: var(--radius-m); background: var(--background-modifier-border); touch-action: none; outline-offset: 2px;
 }
-.pthwk-focus-frame.is-dragging { cursor: grabbing; }
-.pthwk-focus-frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
-.pthwk-focus-grid {
+.patchwork-focus-frame.is-dragging { cursor: grabbing; }
+.patchwork-focus-frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+.patchwork-focus-grid {
   position: absolute; inset: 0; pointer-events: none;
   background-image:
     linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
     linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px));
 }
-.pthwk-focus-readout { text-align: center; }
-.pthwk-panel-actions > button { align-self: flex-start; }
+.patchwork-focus-readout { text-align: center; }
+.patchwork-panel-actions > button { align-self: flex-start; }
 
 /* The dialog's preview must be shaped by the template alone, never by the pictures inside it. */
-.pthwk-slot img, .pthwk-focus-frame img { position: absolute; inset: 0; }
-.pthwk-focus-frame { position: relative; }
-.pthwk-schematic-grid { contain: layout; }
+.patchwork-slot img, .patchwork-focus-frame img { position: absolute; inset: 0; }
+.patchwork-focus-frame { position: relative; }
+.patchwork-schematic-grid { contain: layout; }
 
 /* Choice buttons (frame style and frame colour) in the popover and the settings tab */
-.pthwk-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pthwk-pop-field .pthwk-choices { margin-top: 8px; }
+.patchwork-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.patchwork-pop-field .patchwork-choices { margin-top: 8px; }
 /* In the settings tab, keep the row on one line beside the description. */
-.pthwk-choices-host { flex: 0 0 auto; }
-.pthwk-choices-host .pthwk-choices { flex-wrap: nowrap; }
-.pthwk-choices > button { box-shadow: none; }
+.patchwork-choices-host { flex: 0 0 auto; }
+.patchwork-choices-host .patchwork-choices { flex-wrap: nowrap; }
+.patchwork-choices > button { box-shadow: none; }
 /* Two classes deep, to win over Obsidian's own button background. */
-.pthwk-choices > .pthwk-choice { height: auto; padding: 3px 10px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); background: var(--background-primary); font-size: var(--font-ui-small); }
-.pthwk-choices > .pthwk-choice.is-active { border-color: var(--interactive-accent); background: var(--interactive-accent); color: var(--text-on-accent); }
-.pthwk-choices > .pthwk-swatch {
+.patchwork-choices > .patchwork-choice { height: auto; padding: 3px 10px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); background: var(--background-primary); font-size: var(--font-ui-small); }
+.patchwork-choices > .patchwork-choice.is-active { border-color: var(--interactive-accent); background: var(--interactive-accent); color: var(--text-on-accent); }
+.patchwork-choices > .patchwork-swatch {
   width: 24px; height: 24px; padding: 0; border-radius: 50%;
-  border: 1px solid var(--text-faint); background: var(--pthwk-swatch);
+  border: 1px solid var(--text-faint); background: var(--patchwork-swatch);
 }
-.pthwk-swatch[data-color="auto"] { --pthwk-swatch: linear-gradient(135deg, #f6f4ef 50%, #2a2a2a 50%); }
-.pthwk-swatch[data-color="white"] { --pthwk-swatch: var(--pthwk-frame-white); }
-.pthwk-swatch[data-color="black"] { --pthwk-swatch: var(--pthwk-frame-black); }
-.pthwk-swatch[data-color="grey"] { --pthwk-swatch: var(--pthwk-frame-grey); }
-.pthwk-swatch[data-color="accent"] { --pthwk-swatch: var(--pthwk-frame-accent); }
-.pthwk-choices > .pthwk-swatch.is-active { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
-.pthwk-choices > button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
-.pthwk-swatch.is-active:focus-visible { outline-offset: 4px; }
-.pthwk-popover .pthwk-swatch:focus-visible { border-radius: 50%; }
+.patchwork-swatch[data-color="auto"] { --patchwork-swatch: linear-gradient(135deg, #f6f4ef 50%, #2a2a2a 50%); }
+.patchwork-swatch[data-color="white"] { --patchwork-swatch: var(--patchwork-frame-white); }
+.patchwork-swatch[data-color="black"] { --patchwork-swatch: var(--patchwork-frame-black); }
+.patchwork-swatch[data-color="grey"] { --patchwork-swatch: var(--patchwork-frame-grey); }
+.patchwork-swatch[data-color="accent"] { --patchwork-swatch: var(--patchwork-frame-accent); }
+.patchwork-choices > .patchwork-swatch.is-active { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
+.patchwork-choices > button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.patchwork-swatch.is-active:focus-visible { outline-offset: 4px; }
+.patchwork-popover .patchwork-swatch:focus-visible { border-radius: 50%; }
 
 /* Settings popover from the block toolbar */
-.pthwk-popover {
+.patchwork-popover {
   position: fixed; z-index: var(--layer-popover, 30); width: 300px; padding: 12px;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
 }
-.pthwk-popover-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.pthwk-popover-title { margin-right: auto; font-weight: var(--font-semibold); }
+.patchwork-popover-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.patchwork-popover-title { margin-right: auto; font-weight: var(--font-semibold); }
 /* The ✕ sits in the corner beside Plugin settings; Obsidian's clickable-icon gives it the hover. */
-.pthwk-pop-close { width: 24px; height: 24px; margin: -4px -6px -4px -6px; padding: 0; }
-.pthwk-pop-close svg { width: 16px; height: 16px; }
-.pthwk-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.patchwork-pop-close { width: 24px; height: 24px; margin: -4px -6px -4px -6px; padding: 0; }
+.patchwork-pop-close svg { width: 16px; height: 16px; }
+.patchwork-pop-hint { margin-bottom: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 /* The scope in the hint ("this collage only", "every gallery in this note"), so it is seen without reading. */
-.pthwk-pop-scope { color: var(--text-accent); font-weight: var(--font-semibold); }
+.patchwork-pop-scope { color: var(--text-accent); font-weight: var(--font-semibold); }
 /* Sliders, then a clear break, then the choice groups (frame, frame colour, captions). */
-.pthwk-pop-group-break { height: 8px; }
+.patchwork-pop-group-break { height: 8px; }
 /* Reset to plugin defaults: a labelled button under the settings it resets. */
-.pthwk-pop-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
-.pthwk-pop-revert { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 4px 10px; font-size: var(--font-ui-small); }
-.pthwk-pop-revert-icon { display: inline-flex; }
-.pthwk-pop-revert-icon svg { width: 14px; height: 14px; }
-.pthwk-pop-revert:disabled { opacity: .45; cursor: default; }
+.patchwork-pop-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.patchwork-pop-revert { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 4px 10px; font-size: var(--font-ui-small); }
+.patchwork-pop-revert-icon { display: inline-flex; }
+.patchwork-pop-revert-icon svg { width: 14px; height: 14px; }
+.patchwork-pop-revert:disabled { opacity: .45; cursor: default; }
 /* The note switch: about the whole note, so set apart below a divider. */
-.pthwk-pop-foot { margin: 12px -12px 0; padding: 10px 12px 0; border-top: 1px solid var(--background-modifier-border); }
-.pthwk-pop-foot .pthwk-pop-check { margin: 0; }
-.pthwk-pop-foot-hint { margin: 2px 0 0 calc(var(--checkbox-size, 15px) + 8px); color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.pthwk-pop-label { color: var(--text-muted); }
-.pthwk-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
-.pthwk-pop-more { font-size: var(--font-ui-smaller); white-space: nowrap; }
+.patchwork-pop-foot { margin: 12px -12px 0; padding: 10px 12px 0; border-top: 1px solid var(--background-modifier-border); }
+.patchwork-pop-foot .patchwork-pop-check { margin: 0; }
+.patchwork-pop-foot-hint { margin: 2px 0 0 calc(var(--checkbox-size, 15px) + 8px); color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.patchwork-pop-label { color: var(--text-muted); }
+.patchwork-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
+.patchwork-pop-more { font-size: var(--font-ui-smaller); white-space: nowrap; }
 
 
 /* Popover fields: label line above a full-width control */
-.pthwk-pop-field { margin: 10px 0; }
-.pthwk-pop-fieldtop { display: flex; align-items: baseline; gap: 8px; min-height: 22px; font-size: var(--font-ui-small); }
-.pthwk-pop-label { color: var(--text-normal); }
-.pthwk-pop-tag { color: var(--text-faint); font-size: var(--font-ui-smaller); }
-.pthwk-pop-tag.is-custom { color: var(--interactive-accent); }
-.pthwk-pop-value { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.pthwk-pop-reset { align-self: center; width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
-.pthwk-pop-field input[type="range"], .pthwk-pop-field select { display: block; width: 100%; margin: 9px 0 0; }
+.patchwork-pop-field { margin: 10px 0; }
+.patchwork-pop-fieldtop { display: flex; align-items: baseline; gap: 8px; min-height: 22px; font-size: var(--font-ui-small); }
+.patchwork-pop-label { color: var(--text-normal); }
+.patchwork-pop-tag { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.patchwork-pop-tag.is-custom { color: var(--interactive-accent); }
+.patchwork-pop-value { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.patchwork-pop-reset { align-self: center; width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
+.patchwork-pop-field input[type="range"], .patchwork-pop-field select { display: block; width: 100%; margin: 9px 0 0; }
 /* Light mode: Obsidian's white slider handle has a hairline edge that is lost on the popover's and
    editor's white background (the settings tab is grey). Give it a visible edge and shadow. The shadow
    variables are set here too, because Obsidian's focused variants copy the body's faint shadow. */
-.theme-light .pthwk-pop-field input[type="range"] {
+.theme-light .patchwork-pop-field input[type="range"] {
   --slider-thumb-border-width: 1px;
   --slider-thumb-border-color: var(--text-faint);
   --slider-thumb-shadow: 0 1px 3px rgba(0, 0, 0, .2);
   --slider-thumb-shadow-active: var(--slider-thumb-shadow);
   --slider-thumb-shadow-focus: var(--slider-thumb-shadow), 0 0 0 2px var(--background-modifier-border-focus);
 }
-.pthwk-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
-.pthwk-pop-revert:not(:disabled):active { background: var(--interactive-accent); color: var(--text-on-accent); }
-.pthwk-pop-revert:disabled:hover { background: var(--interactive-normal); box-shadow: none; }
+.patchwork-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
+.patchwork-pop-revert:not(:disabled):active { background: var(--interactive-accent); color: var(--text-on-accent); }
+.patchwork-pop-revert:disabled:hover { background: var(--interactive-normal); box-shadow: none; }
 /* Keyboard focus in the popover and on the shared setting sliders: Obsidian's sliders, links and
    checkboxes show no ring of their own here. */
-.pthwk-pop-field input[type="range"]:focus-visible,
-.pthwk-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
+.patchwork-pop-field input[type="range"]:focus-visible,
+.patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
 
 /* Keep the footer the same height whether or not an image is selected, so selecting never resizes the preview above it. */
-.pthwk-panel-footer .pthwk-panel-actions { min-height: 76px; justify-content: center; }
+.patchwork-panel-footer .patchwork-panel-actions { min-height: 76px; justify-content: center; }
 
 /* Gallery editor preview: real rows at the page width, scaled to fit the column */
-.pthwk-gallery-preview { display: block; }
-.pthwk-gallery-inner { zoom: var(--pthwk-fit, 1); }
-.pthwk-gallery-inner > .pthwk-row { width: 100%; }
-.pthwk-gallery-inner .pthwk-slot { flex: 0 0 auto; height: 100%; }
-.pthwk-gallery-inner .pthwk-slot-num, .pthwk-gallery-inner .pthwk-slot-x { zoom: calc(1 / var(--pthwk-fit, 1)); }
+.patchwork-gallery-preview { display: block; }
+.patchwork-gallery-inner { zoom: var(--patchwork-fit, 1); }
+.patchwork-gallery-inner > .patchwork-row { width: 100%; }
+.patchwork-gallery-inner .patchwork-slot { flex: 0 0 auto; height: 100%; }
+.patchwork-gallery-inner .patchwork-slot-num, .patchwork-gallery-inner .patchwork-slot-x { zoom: calc(1 / var(--patchwork-fit, 1)); }
 
 /* Settings tab: keep the reset arrow's space when hidden so sliders do not shift as it appears */
-.setting-item .extra-setting-button.pthwk-hidden { display: flex; visibility: hidden; }
+.setting-item .extra-setting-button.patchwork-hidden { display: flex; visibility: hidden; }
 
 /* Plain stacked images (pw:solo and leftovers) get the same spacing as a gallery block.
    Live Preview: padding on the line (CodeMirror ignores vertical margins). Reading view: block host. */
-.markdown-source-view .cm-content > .cm-line.pthwk-stacked { padding-top: var(--pthwk-block-margin, 14px) !important; }
-.internal-embed.pthwk-stacked { display: block; margin-top: var(--pthwk-block-margin, 14px); }
+.markdown-source-view .cm-content > .cm-line.patchwork-stacked { padding-top: var(--patchwork-block-margin, 14px) !important; }
+.internal-embed.patchwork-stacked { display: block; margin-top: var(--patchwork-block-margin, 14px); }
 
 /* Extra images past a collage's ninth: room around the explanation */
-.pthwk-schematic-extra { margin-top: 20px; }
-.pthwk-schematic-extra .pthwk-panel-hint { margin-bottom: 12px; line-height: 1.5; }
+.patchwork-schematic-extra { margin-top: 20px; }
+.patchwork-schematic-extra .patchwork-panel-hint { margin-bottom: 12px; line-height: 1.5; }
 
 /* Many extra images: the strip scrolls inside its own box (about two rows) so it never takes over the panel */
-.pthwk-schematic-extra .pthwk-schematic.is-strip { max-height: 280px; overflow-y: auto; padding-right: 4px; }
+.patchwork-schematic-extra .patchwork-schematic.is-strip { max-height: 280px; overflow-y: auto; padding-right: 4px; }
 
 /* Editor: the dialog itself does not scroll, only the image picker does (wide layout). The layout
    choices are a compact single row so the picker gets the room. */
-@container pthwk-panel (min-width: 721px) {
-  .pthwk-panel-main.has-side { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .pthwk-panel-main.has-side > .pthwk-col { display: flex; flex-direction: column; min-height: 0; }
-  .pthwk-panel-main.has-side > .pthwk-col > * { flex: 0 0 auto; }
-  .pthwk-panel-main.has-side > .pthwk-col > .pthwk-tray-grid { flex: 1 1 0; min-height: 0; max-height: none; }
+@container patchwork-panel (min-width: 721px) {
+  .patchwork-panel-main.has-side { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .patchwork-panel-main.has-side > .patchwork-col { display: flex; flex-direction: column; min-height: 0; }
+  .patchwork-panel-main.has-side > .patchwork-col > * { flex: 0 0 auto; }
+  .patchwork-panel-main.has-side > .patchwork-col > .patchwork-tray-grid { flex: 1 1 0; min-height: 0; max-height: none; }
 }
-.pthwk-panel-main .pthwk-picker { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
-.pthwk-panel-main .pthwk-tile { width: 64px; padding: 4px; flex: 0 0 auto; }
-.pthwk-panel-main h4 { margin: 10px 0 6px; }
+.patchwork-panel-main .patchwork-picker { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+.patchwork-panel-main .patchwork-tile { width: 64px; padding: 4px; flex: 0 0 auto; }
+.patchwork-panel-main h4 { margin: 10px 0 6px; }
 
 /* Editor, wide layout: one scroller per list. The left column never scrolls itself: the extra images
    take the remaining height and scroll in their own box (a gallery preview scrolls inside itself). */
-@container pthwk-panel (min-width: 721px) {
-  .pthwk-panel-main.has-side > .pthwk-col:first-child { overflow: hidden; }
-  .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-schematic:not(.pthwk-gallery-preview) { flex: 1 1 0; min-height: 0; }
-  .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-gallery-preview { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-  .pthwk-panel-main.has-side .pthwk-schematic > .pthwk-schematic-grid { flex: 0 0 auto; }
+@container patchwork-panel (min-width: 721px) {
+  .patchwork-panel-main.has-side > .patchwork-col:first-child { overflow: hidden; }
+  .patchwork-panel-main.has-side > .patchwork-col:first-child > .patchwork-schematic:not(.patchwork-gallery-preview) { flex: 1 1 0; min-height: 0; }
+  .patchwork-panel-main.has-side > .patchwork-col:first-child > .patchwork-gallery-preview { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  .patchwork-panel-main.has-side .patchwork-schematic > .patchwork-schematic-grid { flex: 0 0 auto; }
   /* The collage preview fits the column's height: all of it, or 60% when the extra images (past the
      ninth) are listed below it, so their warning and at least a row of them stay in view. */
-  .pthwk-panel-main.has-side > .pthwk-col:first-child > .pthwk-schematic:not(.pthwk-gallery-preview) { container-type: size; }
-  .pthwk-panel-main.has-side .pthwk-schematic > .pthwk-schematic-grid { --pthwk-preview-room: 100cqh; }
-  .pthwk-panel-main.has-side .pthwk-schematic:has(> .pthwk-schematic-extra) > .pthwk-schematic-grid { --pthwk-preview-room: 60cqh; }
-  .pthwk-panel-main.has-side .pthwk-schematic-extra { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-  .pthwk-panel-main.has-side .pthwk-schematic-extra .pthwk-schematic.is-strip { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
+  .patchwork-panel-main.has-side > .patchwork-col:first-child > .patchwork-schematic:not(.patchwork-gallery-preview) { container-type: size; }
+  .patchwork-panel-main.has-side .patchwork-schematic > .patchwork-schematic-grid { --patchwork-preview-room: 100cqh; }
+  .patchwork-panel-main.has-side .patchwork-schematic:has(> .patchwork-schematic-extra) > .patchwork-schematic-grid { --patchwork-preview-room: 60cqh; }
+  .patchwork-panel-main.has-side .patchwork-schematic-extra { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .patchwork-panel-main.has-side .patchwork-schematic-extra .patchwork-schematic.is-strip { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
 }
 
 /* Editor footer: the selected image's controls on the left, whole-block buttons stacked on the right */
-.pthwk-footer-block { display: flex; flex-direction: column; justify-content: center; gap: 8px; align-self: stretch; padding-left: 12px; border-left: 1px solid var(--background-modifier-border); }
-.pthwk-actions-label { font-weight: var(--font-semibold); font-size: var(--font-ui-small); }
-.pthwk-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
-.pthwk-actions-end { display: flex; gap: 8px; }
-.pthwk-actions-divider { align-self: stretch; width: 1px; margin: 4px; background: var(--background-modifier-border); }
-.pthwk-panel-actions .pthwk-remove-btn { color: var(--text-error); }
-.pthwk-panel-actions .pthwk-caption { flex: 1 1 100%; }
-@container pthwk-panel (max-width: 600px) {
-  .pthwk-panel-footer { flex-wrap: wrap; }
-  .pthwk-panel-footer .pthwk-panel-actions { flex-basis: 100%; }
-  .pthwk-footer-block { flex: 1; flex-direction: row; padding-left: 0; border-left: 0; }
-  .pthwk-footer-block > button { flex: 1; }
+.patchwork-footer-block { display: flex; flex-direction: column; justify-content: center; gap: 8px; align-self: stretch; padding-left: 12px; border-left: 1px solid var(--background-modifier-border); }
+.patchwork-actions-label { font-weight: var(--font-semibold); font-size: var(--font-ui-small); }
+.patchwork-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
+.patchwork-actions-end { display: flex; gap: 8px; }
+.patchwork-actions-divider { align-self: stretch; width: 1px; margin: 4px; background: var(--background-modifier-border); }
+.patchwork-panel-actions .patchwork-remove-btn { color: var(--text-error); }
+.patchwork-panel-actions .patchwork-caption { flex: 1 1 100%; }
+@container patchwork-panel (max-width: 600px) {
+  .patchwork-panel-footer { flex-wrap: wrap; }
+  .patchwork-panel-footer .patchwork-panel-actions { flex-basis: 100%; }
+  .patchwork-footer-block { flex: 1; flex-direction: row; padding-left: 0; border-left: 0; }
+  .patchwork-footer-block > button { flex: 1; }
 }
 
 /* The Auto tile: as large as the layout tiles beside it, filled while it is on */
-.pthwk-picker .pthwk-auto { align-self: stretch; height: auto; min-width: 64px; justify-content: center; font-size: var(--font-ui-small); }
-.pthwk-picker .pthwk-auto.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
+.patchwork-picker .patchwork-auto { align-self: stretch; height: auto; min-width: 64px; justify-content: center; font-size: var(--font-ui-small); }
+.patchwork-picker .patchwork-auto.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
 
-.pthwk-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }
+.patchwork-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }
 
-.pthwk-panel .pthwk-insert:disabled { opacity: .4; cursor: default; }
+.patchwork-panel .patchwork-insert:disabled { opacity: .4; cursor: default; }
 
 /* Height limit for single pictures (opt-in setting): a picture with no size of its own is no taller than
    the limit and keeps its shape, on screen and on paper. Display only; the note is never changed. Left
    alone: a size in the embed (Obsidian's width attribute) or set by another plugin (an inline width),
    pictures in galleries, collages and floats, and notes with patchwork: false. */
-body.pthwk-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-preview)
-  img:not([width], [style*="width"], .pthwk-gallery img, .pthwk-collage img, .callout[data-callout^="collage"] img, .pthwk-float img, .pthwk-off img) {
-  max-height: var(--pthwk-max-height, 500px); width: auto; height: auto;
+body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-preview)
+  img:not([width], [style*="width"], .patchwork-gallery img, .patchwork-collage img, .callout[data-callout^="collage"] img, .patchwork-float img, .patchwork-off img) {
+  max-height: var(--patchwork-max-height, 500px); width: auto; height: auto;
 }
 
 /* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside
    the picture (src/float/apply.ts); without them the picture is exactly as Obsidian draws it. */
-.pthwk-float {
-  display: block; box-sizing: border-box; width: var(--pthwk-float-width, 40%) !important; max-width: none;
+.patchwork-float {
+  display: block; box-sizing: border-box; width: var(--patchwork-float-width, 40%) !important; max-width: none;
   margin-top: .25em; margin-bottom: 1em; break-inside: avoid;
 }
-.pthwk-float img { display: block; width: 100% !important; height: auto !important; max-width: 100%; border-radius: var(--pthwk-float-radius, 4px); }
+.patchwork-float img { display: block; width: 100% !important; height: auto !important; max-width: 100%; border-radius: var(--patchwork-float-radius, 4px); }
 /* The line break after the picture would leave an empty line beside it. */
-.pthwk-float + br { display: none; }
+.patchwork-float + br { display: none; }
 /* Reading view and print: the picture floats and the text after it wraps. A second floated picture,
    and the paragraph it starts, begins below the first. */
-.markdown-preview-view .pthwk-float { clear: both; }
-.markdown-preview-view .pthwk-float-left { float: left; margin-right: 1em; }
-.markdown-preview-view .pthwk-float-right { float: right; margin-left: 1em; }
+.markdown-preview-view .patchwork-float { clear: both; }
+.markdown-preview-view .patchwork-float-left { float: left; margin-right: 1em; }
+.markdown-preview-view .patchwork-float-right { float: right; margin-left: 1em; }
 /* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched. */
-.markdown-preview-view:has(.pthwk-float) :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .pthwk-gallery),
+.markdown-preview-view:has(.patchwork-float) :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .patchwork-gallery),
 /* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. */
-.markdown-preview-view:has(.pthwk-float) :is(.el-table, .table-wrapper, div:has(> table)),
-.markdown-preview-view:has(.pthwk-float) p:has(> .pthwk-float),
-.markdown-preview-view:has(.pthwk-float) p:has(> :is(.internal-embed, img):not(.pthwk-float)) { clear: both; }
+.markdown-preview-view:has(.patchwork-float) :is(.el-table, .table-wrapper, div:has(> table)),
+.markdown-preview-view:has(.patchwork-float) p:has(> .patchwork-float),
+.markdown-preview-view:has(.patchwork-float) p:has(> :is(.internal-embed, img):not(.patchwork-float)) { clear: both; }
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
-.markdown-preview-view:has(.pthwk-float) :is(ul, ol) { display: flow-root; }
+.markdown-preview-view:has(.patchwork-float) :is(ul, ol) { display: flow-root; }
 /* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
    Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. */
-.markdown-source-view .cm-line > .pthwk-float { display: block; }
-.markdown-source-view .cm-line > .pthwk-float-left { margin-right: auto; }
-.markdown-source-view .cm-line > .pthwk-float-right { margin-left: auto; }
+.markdown-source-view .cm-line > .patchwork-float { display: block; }
+.markdown-source-view .cm-line > .patchwork-float-left { margin-right: auto; }
+.markdown-source-view .cm-line > .patchwork-float-right { margin-left: auto; }
 /* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
    in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
    below it. A bare <img> (a Markdown link) keeps its own width. */
-.pthwk-center { display: block; margin-left: auto; margin-right: auto; }
-.pthwk-center:not(img) { width: fit-content; max-width: 100%; }
+.patchwork-center { display: block; margin-left: auto; margin-right: auto; }
+.patchwork-center:not(img) { width: fit-content; max-width: 100%; }
 /* Live Preview draws the picture inline-flex inside its line (see the float rules above). */
-.markdown-source-view .cm-line > .pthwk-center { display: block; margin-left: auto; margin-right: auto; }
-.pthwk-center img { display: block; margin-left: auto; margin-right: auto; }
-.pthwk-center + br { display: none; }
+.markdown-source-view .cm-line > .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
+.patchwork-center img { display: block; margin-left: auto; margin-right: auto; }
+.patchwork-center + br { display: none; }
 
 /* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
    picture's element, so it is placed from the picture's edge and sized as a share of its width. */
-.pthwk-float-hint { display: none; }
-.markdown-source-view .pthwk-float > .pthwk-float-hint {
-  position: absolute; top: 0; bottom: 0; width: var(--pthwk-hint-width, 150%); box-sizing: border-box;
+.patchwork-float-hint { display: none; }
+.markdown-source-view .patchwork-float > .patchwork-float-hint {
+  position: absolute; top: 0; bottom: 0; width: var(--patchwork-hint-width, 150%); box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--size-4-2, 8px);
   padding: var(--size-4-3, 12px); border: 1px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m, 8px);
   color: var(--text-faint); font-size: var(--font-ui-small); line-height: var(--line-height-tight, 1.3); text-align: center;
   pointer-events: none; user-select: none;
 }
-.markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="right"] { right: calc(100% + 1em); }
-.markdown-source-view .pthwk-float > .pthwk-float-hint[data-side="left"] { left: calc(100% + 1em); }
-.pthwk-float-hint-text { margin-block: auto; }
-.pthwk-float-hint-arrow { display: flex; opacity: 0.7; }
-.pthwk-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
+.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="right"] { right: calc(100% + 1em); }
+.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="left"] { left: calc(100% + 1em); }
+.patchwork-float-hint-text { margin-block: auto; }
+.patchwork-float-hint-arrow { display: flex; opacity: 0.7; }
+.patchwork-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
-.markdown-source-view [data-pthwk-float] .image-resize-corner { display: none; }
+.markdown-source-view [data-patchwork-float] .image-resize-corner { display: none; }
 /* Left, Centre, Right and None, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
-.pthwk-align { display: flex; gap: inherit; }
-.pthwk-align:not(:last-child) { padding-inline-end: var(--size-2-2, 4px); border-inline-end: 1px solid var(--background-modifier-border); }
-.embed-actions .embed-action.pthwk-align-btn.is-active { color: var(--text-accent); background-color: var(--background-modifier-active-hover); }
+.patchwork-align { display: flex; gap: inherit; }
+.patchwork-align:not(:last-child) { padding-inline-end: var(--size-2-2, 4px); border-inline-end: 1px solid var(--background-modifier-border); }
+.embed-actions .embed-action.patchwork-align-btn.is-active { color: var(--text-accent); background-color: var(--background-modifier-active-hover); }
 /* Obsidian decides to hide its bar on a small picture once, sometimes before the picture has a width;
    Patchwork measures again and marks pictures wide enough for the bar. */
 @media (hover: hover) {
-  .cm-content .image-embed.no-hover-actions.pthwk-bar-room:hover .embed-actions { opacity: 1; pointer-events: auto; }
+  .cm-content .image-embed.no-hover-actions.patchwork-bar-room:hover .embed-actions { opacity: 1; pointer-events: auto; }
 }
 /* On touch there is no hover: the buttons are always shown, like the gallery toolbar. */
 @media (hover: none) {
-  .cm-content .image-embed.pthwk-bar-room .embed-actions:has(> .pthwk-align) { opacity: 1; pointer-events: auto; }
+  .cm-content .image-embed.patchwork-bar-room .embed-actions:has(> .patchwork-align) { opacity: 1; pointer-events: auto; }
 }
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
    bands of a collage, never through a picture, and the lines introducing a block stay with it. */
 @media print {
-  .pthwk-toolbar, .pthwk-badge, .pthwk-align, .pthwk-float-hint { display: none !important; }
+  .patchwork-toolbar, .patchwork-badge, .patchwork-align, .patchwork-float-hint { display: none !important; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
-  .pthwk-gallery { height: auto !important; overflow: visible; container-type: inline-size; }
+  .patchwork-gallery { height: auto !important; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row
      to the page width, keeping its shape (the layout stores its proportions). */
-  .pthwk-row {
+  .patchwork-row {
     break-inside: avoid;
     /* plus the caption band, when captions are underneath */
-    height: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 8px)) * var(--pthwk-h) + var(--pthwk-band, 0px)) !important;
+    height: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-h) + var(--patchwork-band, 0px)) !important;
   }
-  .pthwk-row > .pthwk-cell { width: calc((100cqw - (var(--pthwk-n, 1) - 1) * var(--pthwk-gap, 8px)) * var(--pthwk-w)) !important; }
+  .patchwork-row > .patchwork-cell { width: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-w)) !important; }
   /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band
      moved to the next page takes the rest of the collage with it instead of overlapping what follows. */
-  .pthwk-collage { display: block; aspect-ratio: auto !important; container-type: inline-size; }
-  .pthwk-collage-band {
+  .patchwork-collage { display: block; aspect-ratio: auto !important; container-type: inline-size; }
+  .patchwork-collage-band {
     break-inside: avoid;
-    height: calc((100cqw / var(--pthwk-aspect, 1.5) - var(--pthwk-row-gaps, 0) * var(--pthwk-collage-gap, 8px)) * var(--pthwk-share, 1) + (var(--pthwk-tracks, 1) - 1) * var(--pthwk-collage-gap, 8px));
+    height: calc((100cqw / var(--patchwork-aspect, 1.5) - var(--patchwork-row-gaps, 0) * var(--patchwork-collage-gap, 8px)) * var(--patchwork-share, 1) + (var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap, 8px));
   }
-  .pthwk-collage-band + .pthwk-collage-band { margin-top: var(--pthwk-collage-gap, 8px); }
+  .patchwork-collage-band + .patchwork-collage-band { margin-top: var(--patchwork-collage-gap, 8px); }
   /* A block's lead-in stays with its first row: the heading or paragraph just above it (not another
      block), and a heading just above that paragraph. Reading view wraps each top-level block in a div. */
-  div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery)),
-  div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .pthwk-gallery)) { break-after: avoid; }
+  div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
+  div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
 }

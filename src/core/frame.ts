@@ -16,7 +16,7 @@ export interface FrameValues {
 }
 
 export function frameValues(style: FrameStyle, color: FrameColor): FrameValues {
-  return { width: `${WIDTH[style]}px`, edge: style === "thick" ? "1px" : "0px", color: `var(--pthwk-frame-${color})` };
+  return { width: `${WIDTH[style]}px`, edge: style === "thick" ? "1px" : "0px", color: `var(--patchwork-frame-${color})` };
 }
 
 /**
@@ -26,8 +26,8 @@ export function frameValues(style: FrameStyle, color: FrameColor): FrameValues {
 export function frameVariables(s: PatchworkSettings): Record<string, string> {
   const c = frameValues(s.collageFrame, s.collageFrameColor);
   return {
-    "--pthwk-collage-frame-width": c.width,
-    "--pthwk-collage-frame-edge": c.edge,
-    "--pthwk-collage-frame-color": c.color,
+    "--patchwork-collage-frame-width": c.width,
+    "--patchwork-collage-frame-edge": c.edge,
+    "--patchwork-collage-frame-color": c.color,
   };
 }

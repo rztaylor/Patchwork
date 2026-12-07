@@ -84,7 +84,7 @@ export function enableDrag(o: DragOptions): () => void {
     const x = s === "before" ? (n ? (n.right + r.left) / 2 : r.left) : (n ? (r.right + n.left) / 2 : r.right);
     if (!marker) {
       marker = target.ownerDocument.createElement("div");
-      marker.className = "pthwk-drop-marker";
+      marker.className = "patchwork-drop-marker";
       target.ownerDocument.body.appendChild(marker);
     }
     marker.show();
@@ -150,7 +150,7 @@ export function enableDrag(o: DragOptions): () => void {
       src.classList.add("is-dragging");
       const r = src.getBoundingClientRect();
       ghost = src.cloneNode(true) as HTMLElement;
-      ghost.classList.add("pthwk-drag-ghost");
+      ghost.classList.add("patchwork-drag-ghost");
       ghost.style.width = `${r.width}px`;
       ghost.style.height = `${r.height}px`;
       src.ownerDocument.body.appendChild(ghost);

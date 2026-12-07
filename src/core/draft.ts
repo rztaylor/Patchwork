@@ -54,7 +54,7 @@ export function redo(h: History): History {
 
 /** The link target standing in for the n-th image that is waiting to be saved. */
 export function pendingTarget(n: number, name: string): string {
-  return `pthwk-pending-${n}.${/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "png"}`;
+  return `patchwork-pending-${n}.${/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "png"}`;
 }
 
 /** The pipe-separated text of an embed: after the target of a wikilink, or the alt of a markdown one. */

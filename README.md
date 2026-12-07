@@ -6,7 +6,7 @@ Put pictures on consecutive lines and they become a tidy gallery; wrap them in a
 
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
-To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/pthwk/` in your vault.
+To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault.
 
 ## No syntax to learn
 

@@ -50,14 +50,14 @@ class GalleryWidget extends WidgetType {
 
   toDOM(view: EditorView) {
     const wrap = createDiv();
-    wrap.className = "pthwk-gallery";
+    wrap.className = "patchwork-gallery";
 
     const aspects: number[] = [];
     const cacheKeys: string[] = [];
     let mounted: Mounted | undefined;
     const cells = this.embeds.map((e, i) => {
       const cell = createDiv();
-      cell.className = "pthwk-cell";
+      cell.className = "patchwork-cell";
       const img = createEl("img");
       img.draggable = false;
       let name = e.target;
@@ -67,7 +67,7 @@ class GalleryWidget extends WidgetType {
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file instanceof TFile) img.src = this.app.vault.getResourcePath(file);
-      if (e.params.caption) img.dataset.pthwkCaption = e.params.caption;
+      if (e.params.caption) img.dataset.patchworkCaption = e.params.caption;
       // Screen readers hear the caption once, from the picture: the caption drawn on the page is hidden.
       img.alt = shownCaption(e.params.caption) ?? "";
       img.addEventListener("load", () => {
@@ -117,7 +117,7 @@ class GalleryWidget extends WidgetType {
 /** Obsidian's Live Preview switch for this editor; Source mode is the editor with it off. */
 const isLivePreview = (state: EditorState) => state.field(editorLivePreviewField, false) ?? true;
 
-const stackedLine = Decoration.line({ class: "pthwk-stacked" });
+const stackedLine = Decoration.line({ class: "patchwork-stacked" });
 
 export function galleryField(app: App, getSettings: () => PatchworkSettings) {
   const build = (state: EditorState): DecorationSet => {

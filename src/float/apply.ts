@@ -48,15 +48,15 @@ function decide(el: HTMLElement): boolean {
   const drawn = fits ? `${spec.side} ${spec.width} ${spec.radius}` : "off";
   if (entry.drawn === drawn) return false;
   entry.drawn = drawn;
-  el.toggleClass("pthwk-float", fits);
-  el.toggleClass("pthwk-float-left", fits && spec.side === "left");
-  el.toggleClass("pthwk-float-right", fits && spec.side === "right");
+  el.toggleClass("patchwork-float", fits);
+  el.toggleClass("patchwork-float-left", fits && spec.side === "left");
+  el.toggleClass("patchwork-float-right", fits && spec.side === "right");
   if (fits) {
-    el.style.setProperty("--pthwk-float-width", `${spec.width}%`);
-    el.style.setProperty("--pthwk-float-radius", `${spec.radius}px`);
+    el.style.setProperty("--patchwork-float-width", `${spec.width}%`);
+    el.style.setProperty("--patchwork-float-radius", `${spec.radius}px`);
   } else {
-    el.style.removeProperty("--pthwk-float-width");
-    el.style.removeProperty("--pthwk-float-radius");
+    el.style.removeProperty("--patchwork-float-width");
+    el.style.removeProperty("--patchwork-float-radius");
   }
   return true;
 }
@@ -69,7 +69,7 @@ export function setFloat(el: HTMLElement, spec: FloatSpec, host: HTMLElement): b
   const prev = entries.get(el);
   if (prev && prev.host !== host) byHost.get(prev.host)?.delete(el);
   entries.set(el, { spec, host, drawn: prev?.host === host ? prev.drawn : undefined });
-  el.dataset.pthwkFloat = spec.side;
+  el.dataset.patchworkFloat = spec.side;
   let set = byHost.get(host);
   if (!set) {
     set = new Set();
@@ -84,10 +84,10 @@ export function setFloat(el: HTMLElement, spec: FloatSpec, host: HTMLElement): b
 export function clearFloat(el: HTMLElement): void {
   const entry = entries.get(el);
   entries.delete(el);
-  el.removeClasses(["pthwk-float", "pthwk-float-left", "pthwk-float-right"]);
-  el.style.removeProperty("--pthwk-float-width");
-  el.style.removeProperty("--pthwk-float-radius");
-  delete el.dataset.pthwkFloat;
+  el.removeClasses(["patchwork-float", "patchwork-float-left", "patchwork-float-right"]);
+  el.style.removeProperty("--patchwork-float-width");
+  el.style.removeProperty("--patchwork-float-radius");
+  delete el.dataset.patchworkFloat;
   if (!entry) return;
   const set = byHost.get(entry.host);
   set?.delete(el);
@@ -122,14 +122,14 @@ export function releaseFloats(host: HTMLElement): void {
  * at any width. Returns true when the picture changed.
  */
 export function setCenter(el: HTMLElement): boolean {
-  if (el.dataset.pthwkCenter !== undefined) return false;
-  el.dataset.pthwkCenter = "";
-  el.addClass("pthwk-center");
+  if (el.dataset.patchworkCenter !== undefined) return false;
+  el.dataset.patchworkCenter = "";
+  el.addClass("patchwork-center");
   return true;
 }
 
 /** Put a centred picture back as Obsidian drew it. */
 export function clearCenter(el: HTMLElement): void {
-  el.removeClass("pthwk-center");
-  delete el.dataset.pthwkCenter;
+  el.removeClass("patchwork-center");
+  delete el.dataset.patchworkCenter;
 }

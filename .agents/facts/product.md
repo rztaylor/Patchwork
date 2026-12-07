@@ -1,6 +1,6 @@
 # Product
 
-- Name: Patchwork. Plugin id `pthwk`. Caption parameter prefix `pw:`. Licence MIT.
+- Name: Patchwork. Plugin id `patchwork` (was `pthwk` until 2026-12-07, before any release; see `docs/dev/decisions.md`). CSS classes and variables use the `patchwork-` prefix. Caption parameter prefix `pw:`. Licence MIT.
 - Repository: https://github.com/rztaylor/Patchwork (public).
 - Shape: Obsidian community plugin, desktop and mobile (`isDesktopOnly: false`), minimum app version in `manifest.json`.
 - Audience: Obsidian users who keep photos in notes (travel, journals, projects).

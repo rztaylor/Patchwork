@@ -18,7 +18,7 @@ export function appendTypeIcon(parent: HTMLElement, kind: BlockKind): SVGSVGElem
   const doc = parent.ownerDocument;
   const svg = doc.createElementNS(SVG_NS, "svg");
   const attrs: Record<string, string> = {
-    class: "svg-icon pthwk-type-icon", viewBox: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor",
+    class: "svg-icon patchwork-type-icon", viewBox: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor",
     "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
   };
   for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);

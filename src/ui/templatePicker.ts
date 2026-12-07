@@ -15,12 +15,12 @@ const LETTERS = "abcdefghi";
 export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o: PickerOptions): void {
   parent.empty?.();
   parent.replaceChildren();
-  parent.classList.add("pthwk-picker");
+  parent.classList.add("patchwork-picker");
 
   const tile = (label: string, selected: boolean, onClick: () => void, thumb: HTMLElement, title?: string) => {
     const b = createEl("button");
     b.type = "button";
-    b.className = "pthwk-tile" + (selected ? " is-selected" : "");
+    b.className = "patchwork-tile" + (selected ? " is-selected" : "");
     b.setAttribute("aria-pressed", String(selected));
     b.setAttribute("aria-label", title ?? label);
     b.title = title ?? label;
@@ -35,20 +35,20 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
     const label = createSpan();
     label.textContent = on ? "✓ Auto" : "Auto";
     const auto = tile("Auto", on, () => o.onPick(null), label, "Auto: pick the best layout for the images");
-    auto.classList.add("pthwk-auto");
+    auto.classList.add("patchwork-auto");
     parent.append(auto);
   }
 
   for (const t of templates) {
     const thumb = createDiv();
-    thumb.className = "pthwk-thumb";
+    thumb.className = "patchwork-thumb";
     thumb.style.aspectRatio = t.aspect;
     thumb.style.gridTemplateColumns = t.columns;
     thumb.style.gridTemplateRows = t.rows;
     thumb.style.gridTemplateAreas = t.areas.map((a) => `'${a}'`).join(" ");
     for (let i = 0; i < t.count; i++) {
       const cell = createDiv();
-      cell.className = "pthwk-thumb-cell";
+      cell.className = "patchwork-thumb-cell";
       cell.style.gridArea = LETTERS[i];
       cell.textContent = String(i + 1);
       thumb.append(cell);

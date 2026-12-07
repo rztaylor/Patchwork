@@ -382,9 +382,7 @@ test("removeEmbed: -1 or the count leaves the text alone", () => {
   assert.equal(removeEmbed(three, 3), three);
 });
 
-// Bug found while writing these tests (reported, not fixed here): the first image of a gallery starts the
-// text at 0, `lastIndexOf("\n", -1)` finds the newline that now sits at 0, and a blank line is left above.
-test("removeEmbed: the first image of a gallery takes its line and newline with it", { todo: "removeEmbed leaves a blank first line" }, () => {
+test("removeEmbed: the first image of a gallery takes its line and newline with it", () => {
   assert.equal(removeEmbed(three, 0), "![[b.jpg]]\n![[c.jpg]]");
 });
 

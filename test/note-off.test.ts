@@ -31,6 +31,8 @@ test("each value of patchwork turns the note off, or leaves it on, the same way 
 
 test("a missing property, or no properties, leaves the note on", () => {
   assert.equal(isOffValue(undefined), false);
+  assert.equal(isOffValue(" off "), true, "spaces around the word");
+  assert.equal(isOffValue(" "), false);
   assert.equal(isOffProperties(undefined), false);
   assert.equal(isOffProperties(null), false);
   assert.equal(isOffProperties({ title: "x" }), false);

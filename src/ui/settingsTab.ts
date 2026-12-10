@@ -111,7 +111,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Galleries");
     toggle("Lay out consecutive images", "Two or more image lines in a row, with nothing else in the paragraph, become tidy rows that fill the width. A blank line between images keeps them separate.", "enabled");
-    toggle("Also images on one line", "Treat several images on the same line (separated by spaces) as a gallery too.", "sameLine");
+    toggle("Also images on one line", "Images on the same line, with or without spaces between them, join the gallery too. Off: such a line stays as it is and splits the gallery around it.", "sameLine");
     slider("Most images per row", "A row never holds more images than this. Narrow screens use fewer.", "maxPerRow");
     slider("Row height", "In pixels. The height rows aim for: each row still fills the width, so its height varies with the pictures' shapes, and none is taller than 1.6 times this. A note can set its own.", "rowHeight");
     slider("Gap between images", "In pixels.", "gap");

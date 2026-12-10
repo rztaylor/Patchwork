@@ -102,7 +102,12 @@ test("parseImageLine: same-line embeds only when enabled", () => {
   const line = "![[a.jpg]] ![[b.jpg]] ![c](c.png)";
   assert.equal(parseImageLine(line, false), null);
   assert.equal(parseImageLine(line, true)?.length, 3);
-  assert.equal(parseImageLine("![[a.jpg]]![[b.jpg]]", true), null); // must be space separated
+  // Pictures written right next to each other count too, for both kinds of embed.
+  assert.equal(parseImageLine("![[a.jpg]]![[b.jpg]]", true)?.length, 2);
+  assert.equal(parseImageLine("![](a.jpg)![](b.jpg)", true)?.length, 2);
+  assert.equal(parseImageLine("![[a.jpg]]![](b.jpg)  ![[c.png]]", true)?.length, 3);
+  assert.equal(parseImageLine("![[a.jpg]]![[b.jpg]]", false), null);
+  assert.equal(parseImageLine("![[a.jpg]]text", true), null);
 });
 
 test("findImageRuns: groups consecutive lines, blank line splits", () => {
@@ -249,7 +254,7 @@ test("parseParams: a crop with a zero side is ignored", () => {
   assert.equal(parseParams(["pw:crop=0:1"]).crop, undefined);
 });
 
-test("pictures sharing a line count only with same-line on; the default is off", () => {
+test("pictures sharing a line count only with same-line on", () => {
   assert.equal(parseImageLine("![[a.jpg]] ![[b.jpg]]"), null);
   assert.deepEqual(findImageRuns(["![[a.jpg]] ![[b.jpg]]"]), []);
   assert.equal(findImageRuns(["![[a.jpg]] ![[b.jpg]]"], true).length, 1);

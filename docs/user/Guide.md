@@ -31,7 +31,7 @@ Put two or more image links on consecutive lines, with no blank line between the
 
 ![Three image links on consecutive lines, and the gallery of three canal photos they become, each with its caption on a band across the bottom](../media/markdown-to-gallery.jpg)
 
-Both `![[wikilink]]` and `![alt](path)` links count, for PNG, JPEG, GIF, WebP, SVG, BMP, AVIF, HEIC and TIFF files. If you turn on **Also images on one line** in Settings, images on the same line separated by spaces count too.
+Both `![[wikilink]]` and `![alt](path)` links count, for PNG, JPEG, GIF, WebP, SVG, BMP, AVIF, HEIC and TIFF files. Images on the same line count too, with or without spaces between them, so pictures you drop in side by side become a gallery. To keep pictures that share a line apart, turn off **Also images on one line** in Settings: each such line then stays as Obsidian draws it, and the lines around it still form galleries.
 
 Rows are justified: every row, the last one included, runs from edge to edge. Patchwork breaks rows where the pictures' shapes suit, so each row stays close to the row height you choose (120 to 480 pixels, 240 by default). No row is taller than 1.6 times that height; one that would be is cropped slightly instead. A row never holds more than **Most images per row** (4 by default), and narrow screens use fewer, so pictures never shrink to slivers.
 
@@ -272,7 +272,7 @@ Everything is in Settings, Patchwork, grouped by where it applies. Changes apply
 | Group | Setting | Range and default |
 | --- | --- | --- |
 | Galleries | Lay out consecutive images | On |
-| | Also images on one line | Off |
+| | Also images on one line | On |
 | | Most images per row | 2 to 8, default 4 |
 | | Row height | 120 to 480 px, default 240 |
 | | Gap between images; Corner radius | 0 to 24 px, default 8 |

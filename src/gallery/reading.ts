@@ -1,7 +1,7 @@
 // Reading view auto-gallery. A Markdown post-processor finds paragraphs that contain nothing but
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
-import { cropAspect, paragraphQualifies, planParagraph, standsAlone, type parseAlt } from "../core/params";
+import { cropAspect, planParagraph, sharesLine, standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
@@ -9,13 +9,13 @@ import { makeOpenable, mountRows } from "./layout";
 
 const aspectCache = new Map<string, number>(); // image src -> aspect ratio
 
-interface Unit { host: HTMLElement; params: ReturnType<typeof parseAlt> }
+interface Unit { host: HTMLElement; params: ReturnType<typeof parseAlt>; /** Line breaks before it in the paragraph. */ line: number }
 
 /**
  * The image units of a paragraph, or null if the paragraph holds anything else (text, links,
- * other elements). `<br>` and whitespace between images are fine; `breaks` counts the `<br>`s.
+ * other elements). `<br>` and whitespace between images are fine.
  */
-function paragraphUnits(p: HTMLElement): { units: Unit[]; breaks: number } | null {
+function paragraphUnits(p: HTMLElement): Unit[] | null {
   const units: Unit[] = [];
   let brs = 0;
   for (const node of Array.from(p.childNodes)) {
@@ -26,9 +26,9 @@ function paragraphUnits(p: HTMLElement): { units: Unit[]; breaks: number } | nul
     if (!(node.instanceOf(HTMLElement))) return null;
     if (node.tagName === "BR") { brs++; continue; }
     if (!isImageEmbed(node) || node.querySelector("a")) return null;
-    units.push({ host: node, params: embedParams(node) });
+    units.push({ host: node, params: embedParams(node), line: brs });
   }
-  return { units, breaks: brs };
+  return units;
 }
 
 export interface ReadingContext {
@@ -45,21 +45,31 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
       if (p.closest('.callout[data-callout^="collage"], .patchwork-gallery, .patchwork-collage, table')) return;
       if (p.closest("a")) return;
-      const found = paragraphUnits(p);
-      if (!found || !paragraphQualifies(found.units.length, found.breaks, s.sameLine, ctx.strictLineBreaks)) return;
-      const plan = planParagraph(found.units.map((u) => standsAlone(u.params)));
+      const units = paragraphUnits(p);
+      if (!units || units.length < 2) return;
+      const crowded = sharesLine(units.map((u) => u.line), s.sameLine, ctx.strictLineBreaks);
+      const plan = planParagraph(units.map((u, i) => crowded[i] || standsAlone(u.params)));
       if (!plan) return;
 
       // Rebuild the paragraph in note order: each run becomes a gallery, and the pictures between runs
       // (solo pictures) stay together in a plain paragraph at their original position. Pictures are
       // moved, not copied, so the plan holds each exactly once.
       const pieces = plan.map((piece) => {
-        const units = piece.items.map((i) => found.units[i]);
-        if (piece.kind === "gallery") return buildGallery(units, ctx);
+        const pieceUnits = piece.items.map((i) => units[i]);
+        if (piece.kind === "gallery") return buildGallery(pieceUnits, ctx);
         const plain = p.cloneNode(false) as HTMLElement;
         // Stay stacked, as without the plugin, but spaced like a gallery block (a floated picture floats here).
-        for (const i of piece.stacked) found.units[i].host.classList.add("patchwork-stacked");
-        plain.append(...units.map((u) => u.host));
+        // Pictures sharing a line stay side by side, so they are not made blocks; a line break keeps
+        // each such line apart from the picture before it, which was dropped with the paragraph's <br>s.
+        let prevBlock = false;
+        piece.items.forEach((i, k) => {
+          const u = units[i];
+          const block = piece.stacked.includes(i) && !crowded[i];
+          if (block) u.host.classList.add("patchwork-stacked");
+          else if (k > 0 && !prevBlock && units[piece.items[k - 1]].line !== u.line) plain.createEl("br");
+          plain.append(u.host);
+          prevBlock = block;
+        });
         return plain;
       });
       p.replaceWith(...pieces);

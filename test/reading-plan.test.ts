@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findImageRuns, paragraphQualifies, parseImageLine, planParagraph, standsAlone } from "../src/core/params.ts";
+import { findImageRuns, parseImageLine, planParagraph, sharesLine, standsAlone } from "../src/core/params.ts";
 
 // Each picture a paragraph can hold: plain, or one that stands alone (pinned, floated or centred).
 const KINDS = ["", "|pw:solo", "|pw:float=left", "|pw:float=right,30", "|pw:center"];
@@ -72,23 +72,34 @@ test("Reading view forms the same galleries as Live Preview for the same lines",
   }
 });
 
-test("a paragraph qualifies with two or more pictures on separate lines, or when lines can't be told apart", () => {
-  assert.equal(paragraphQualifies(0, 0, false, false), false);
-  assert.equal(paragraphQualifies(1, 0, true, true), false);
-  assert.equal(paragraphQualifies(2, 1, false, false), true);
-  assert.equal(paragraphQualifies(3, 2, false, false), true);
-  // Two pictures on one line (fewer breaks than gaps) need same-line detection.
-  assert.equal(paragraphQualifies(3, 1, false, false), false);
-  assert.equal(paragraphQualifies(2, 0, false, false), false);
-  assert.equal(paragraphQualifies(2, 0, true, false), true);
+test("pictures sharing a line stand alone only while same-line galleries are off and lines can be told apart", () => {
+  // Line breaks before each picture: a, b on line 0; c on line 1.
+  assert.deepEqual(sharesLine([0, 0, 1], false, false), [true, true, false]);
+  assert.deepEqual(sharesLine([0, 1, 2], false, false), [false, false, false]);
+  assert.deepEqual(sharesLine([0, 0, 1], true, false), [false, false, false]);
   // Under strict line breaks a single newline is a space, so lines can't be told apart.
-  assert.equal(paragraphQualifies(2, 0, false, true), true);
+  assert.deepEqual(sharesLine([0, 0, 0], false, true), [false, false, false]);
 });
 
-test("Live Preview agrees: pictures on one line form a gallery only with same-line detection", () => {
+test("Live Preview agrees: a line of several pictures joins the gallery only with same-line on", () => {
   const lines = ["![[a.jpg]] ![[b.jpg]]", "![[c.jpg]]"];
-  assert.deepEqual(findImageRuns(lines, false), []);
-  assert.equal(paragraphQualifies(3, 1, false, false), false);
   assert.deepEqual(findImageRuns(lines, true).map((r) => r.embeds.length), [3]);
-  assert.equal(paragraphQualifies(3, 1, true, false), true);
+  // Off: the shared line stays as drawn and the lone c makes no gallery, as in Reading view.
+  assert.deepEqual(findImageRuns(lines, false), []);
+  assert.equal(planParagraph(sharesLine([0, 0, 1], false, false)), null);
+});
+
+test("with same-line off, a line of several pictures splits the gallery instead of cancelling it", () => {
+  const lines = ["![[a.jpg]]", "![[b.jpg]]", "![[c.jpg]] ![[d.jpg]]", "![[e.jpg]]", "![[f.jpg]]"];
+  const stacked: number[] = [];
+  const runs = findImageRuns(lines, false, stacked);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[0, 1], [3, 4]]);
+  assert.deepEqual(stacked, []);
+  // Reading view: pictures a..f with line breaks before them 0,1,2,2,3,4.
+  const plan = planParagraph(sharesLine([0, 1, 2, 2, 3, 4], false, false));
+  assert.deepEqual(plan, [
+    { kind: "gallery", items: [0, 1] },
+    { kind: "plain", items: [2, 3], stacked: [3] },
+    { kind: "gallery", items: [4, 5] },
+  ]);
 });

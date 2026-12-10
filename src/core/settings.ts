@@ -1,6 +1,8 @@
 // The plugin's settings: shape, defaults, ranges and validation. Pure; no DOM, no Obsidian.
 
 export interface PatchworkSettings {
+  /** Which version of these settings was saved, so a changed default can reach settings saved before it. */
+  settingsVersion: number;
   /** Master switch for the auto-gallery (consecutive image lines become justified rows). */
   enabled: boolean;
   /** Treat several images on one line as a gallery. */
@@ -68,9 +70,16 @@ export type FrameStyle = (typeof FRAME_STYLES)[number];
 export const FRAME_COLORS = ["auto", "white", "black", "grey", "accent"] as const;
 export type FrameColor = (typeof FRAME_COLORS)[number];
 
+/**
+ * The settings version this build saves. 2 (PAT-132): "Also images on one line" became on by default,
+ * and settings saved before it (no version) are switched on once, whatever they held.
+ */
+export const SETTINGS_VERSION = 2;
+
 export const DEFAULT_SETTINGS: PatchworkSettings = {
+  settingsVersion: SETTINGS_VERSION,
   enabled: true,
-  sameLine: false,
+  sameLine: true,
   maxPerRow: 4,
   rowHeight: 240,
   gap: 8,
@@ -146,6 +155,10 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   const src = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const out: PatchworkSettings = { ...DEFAULT_SETTINGS };
   for (const key of BOOLEANS) if (typeof src[key] === "boolean") out[key] = src[key];
+  // Saved before version 2: turn same-line galleries on once. Saving then records version 2, so
+  // turning it off again sticks.
+  const version = typeof src.settingsVersion === "number" ? src.settingsVersion : 1;
+  if (version < 2) out.sameLine = true;
   for (const key of Object.keys(SETTING_RANGES) as NumericKey[]) {
     const v = src[key];
     if (typeof v !== "number" || !Number.isFinite(v)) continue;

@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-10: Pictures on one line form a gallery by default, and existing users are switched over once (PAT-132)
+
+- Decision: "Also images on one line" is on by default. Pictures with no space between them (`![[a.jpg]]![[b.jpg]]`) count as separate pictures. With the setting off, a line of several pictures stays as Obsidian draws it and splits the gallery around it, like a `pw:solo` picture, instead of stopping the whole paragraph from forming galleries. Settings saved before this change (no `settingsVersion`) are switched on once; the saved settings then carry version 2, so turning it off again sticks.
+- Why: pictures dropped or pasted side by side were silently left as plain pictures, and one such line inside a block of picture lines cancelled the whole gallery with nothing to say why. Users who kept the old default never chose it, and saved settings cannot tell a choice from a default, so the user chose to switch everyone once. Pictures sharing a line with text are still never a gallery, so small inline images such as badges are not affected.
+- Rules out: keeping the old default for existing users; requiring spaces between pictures on a line.
+
 ## 2026-12-07: The plugin id is `patchwork`, not `pthwk` (PAT-96)
 
 - Decision: the plugin's id, which names its folder, its directory URL (`community.obsidian.md/plugins/patchwork`) and the prefix on its command ids, is `patchwork`. CSS classes and variables follow it (`patchwork-gallery`, `--patchwork-collage-gap`), as do data attributes (`data-patchwork-caption`). The `pw:` parameter prefix, the `patchwork-*` properties and the collage callout names are note syntax and do not change.

@@ -146,7 +146,7 @@ export function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } |
 }
 
 /**
- * Parse a line that must contain only image embeds.
+ * Parse a line that must contain only image embeds, side by side with or without spaces between them.
  * Returns the embeds, or null if the line has any other content.
  * With sameLine false, exactly one embed is allowed.
  */
@@ -157,9 +157,7 @@ export function parseImageLine(line: string, sameLine = false): ImageEmbed[] | n
     const hit = matchEmbedAt(rest);
     if (!hit) return null;
     embeds.push(hit.embed);
-    rest = rest.slice(hit.length);
-    if (rest.length && !/^\s/.test(rest)) return null; // embeds must be space-separated
-    rest = rest.trimStart();
+    rest = rest.slice(hit.length).trimStart();
   }
   if (!embeds.length) return null;
   if (!sameLine && embeds.length > 1) return null;
@@ -200,8 +198,9 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
 /**
  * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.
- * Within a qualifying paragraph, 2+ embeds form a run (embeds on one line count when sameLine).
- * Embeds marked pw:solo or pw:float never join a run and split it. Frontmatter and fenced code are skipped.
+ * Within a qualifying paragraph, 2+ embeds form a run. Embeds sharing a line join it when sameLine;
+ * without it, such a line stays as Obsidian draws it and splits the run, as pw:solo, pw:float and
+ * pw:center embeds do. Frontmatter and fenced code are skipped.
  * If `stacked` is given, it receives the zero-based index of every image line that is not in a run
  * and directly follows another such line, in a paragraph where a run forms, so the editor can space
  * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
@@ -220,7 +219,7 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
     const first = runs.length;
     const close = () => { if (cur && cur.embeds.length >= 2) runs.push(cur); cur = null; };
     for (const { line, embeds } of p) {
-      if (embeds!.some((e) => standsAlone(e.params))) { close(); continue; }
+      if ((!sameLine && embeds!.length > 1) || embeds!.some((e) => standsAlone(e.params))) { close(); continue; }
       if (cur) { cur.endLine = line; cur.embeds.push(...embeds!); }
       else cur = { startLine: line, endLine: line, embeds: [...embeds!] };
     }
@@ -238,7 +237,7 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
     if (fence.line(text)) { flush(); continue; }
     if (fence.open) continue;
     if (text.trim() === "" || BLOCK_BOUNDARY.test(text)) { flush(); continue; }
-    para.push({ line: i, embeds: parseImageLine(text, sameLine) });
+    para.push({ line: i, embeds: parseImageLine(text, true) });
   }
   flush();
   return runs;
@@ -273,13 +272,14 @@ export type ParagraphPiece =
   | { kind: "plain"; items: number[]; stacked: number[] };
 
 /**
- * Whether a Reading view paragraph holding `count` pictures and `breaks` line breaks may become
- * galleries. With line breaks kept, the pictures must be on separate lines (a break between each)
- * unless same-line detection is on; under strict line breaks the page cannot tell lines from spaces,
- * so the paragraph is accepted.
+ * For each picture of a Reading view paragraph (`lineOf[i]`: how many line breaks come before it),
+ * whether it shares its line with another picture while same-line galleries are off. Such pictures
+ * stay as Obsidian draws them and split the gallery around them, as in Live Preview. Under strict
+ * line breaks the page cannot tell lines from spaces, so none is marked.
  */
-export function paragraphQualifies(count: number, breaks: number, sameLine: boolean, strictLineBreaks: boolean): boolean {
-  return count >= 2 && (sameLine || strictLineBreaks || breaks >= count - 1);
+export function sharesLine(lineOf: number[], sameLine: boolean, strictLineBreaks: boolean): boolean[] {
+  if (sameLine || strictLineBreaks) return lineOf.map(() => false);
+  return lineOf.map((line) => lineOf.filter((l) => l === line).length > 1);
 }
 
 /**

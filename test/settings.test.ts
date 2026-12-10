@@ -5,8 +5,9 @@ import { DEFAULT_SETTINGS, SETTING_RANGES, sanitizeSettings } from "../src/core/
 test("every setting's default value", () => {
   // A changed default changes every vault that never touched the setting: update this list on purpose only.
   assert.deepEqual(DEFAULT_SETTINGS, {
+    settingsVersion: 2,
     enabled: true,
-    sameLine: false,
+    sameLine: true,
     maxPerRow: 4,
     rowHeight: 240,
     gap: 8,
@@ -145,4 +146,18 @@ test("gallery row height defaults to 240 pixels and is clamped to 120 to 480 in 
   assert.equal(sanitizeSettings({ rowHeight: 255 }).rowHeight, 260);
   assert.equal(sanitizeSettings({ rowHeight: "tall" }).rowHeight, 240);
   assert.equal(sanitizeSettings({ gap: 3 }).rowHeight, 240);
+});
+
+test("settings saved before version 2 get same-line galleries turned on once", () => {
+  // A 1.0.x save, with the old default.
+  const migrated = sanitizeSettings({ enabled: true, sameLine: false, gap: 10 });
+  assert.equal(migrated.sameLine, true);
+  assert.equal(migrated.gap, 10);
+  assert.equal(migrated.settingsVersion, 2);
+  // Turned off after the update: saved with version 2, so it stays off.
+  assert.equal(sanitizeSettings({ ...migrated, sameLine: false }).sameLine, false);
+  // A version from a later build is kept to its own values.
+  assert.equal(sanitizeSettings({ settingsVersion: 3, sameLine: false }).sameLine, false);
+  // A junk version counts as an old save.
+  assert.equal(sanitizeSettings({ settingsVersion: "2", sameLine: false }).sameLine, true);
 });

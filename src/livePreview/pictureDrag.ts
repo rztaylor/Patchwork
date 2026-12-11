@@ -1,26 +1,54 @@
-// Live Preview: drag a single picture by a grip in its hover bar to another place in the note (PAT-150).
-// While dragging, a line shows the gap between blocks where the picture will land, a faded copy follows
-// the pointer, the picture stays dimmed in place, and the note scrolls near its top and bottom edges.
-// Escape cancels. The drop is one undo step of plain markdown: only the picture's line moves
-// (`dropSlots` and `dropPicture` in src/core/regroup.ts). Pointer events cover mouse, pen and touch; the
-// grip sets touch-action: none so a touch drag is not taken as a scroll (touch is checked in PAT-152).
+// Live Preview: drag a picture by its grip to another place in the note (PAT-150, PAT-151). A single
+// picture's grip is the first button in its hover bar; a gallery picture's sits in its top-right corner.
+// While dragging, a line shows where the picture will land: across the note between blocks, or upright
+// in a gap of a gallery under the pointer. A faded copy follows the pointer, the picture stays dimmed
+// in place, and the note scrolls near its top and bottom edges. Escape cancels. The drop is one undo
+// step of plain markdown: only the picture's embed moves (`dropTargets` and `dropPicture` in
+// src/core/regroup.ts). Pointer events cover mouse, pen and touch; the grip sets touch-action: none so
+// a touch drag is not taken as a scroll (touch is checked in PAT-152).
 import { setIcon } from "obsidian";
-import type { EditorView } from "@codemirror/view";
-import { dropPicture, dropSlots, textChange, type Galleries, type PictureRef } from "../core/regroup";
+import { EditorView } from "@codemirror/view";
+import { dropPicture, dropTargets, pictureInBlock, textChange, type DropTarget, type Galleries, type PictureRef } from "../core/regroup";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
 const EDGE = 56;
 const MAX_SPEED = 20; // px per frame at the very edge
 /** The pointer must move this far before a press becomes a drag, so a click on the grip does nothing. */
 const THRESHOLD = 4;
+/** How far outside a gallery the pointer may be and still aim at its gaps. */
+const GALLERY_REACH = 8;
 const LABEL = "Drag to move";
+
+/** What a drag needs to know about the picture, read when the drag starts. */
+interface Dragged {
+  view: EditorView;
+  at: PictureRef;
+  galleries: Galleries;
+  /** The element dimmed while dragging, whose picture the faded copy shows. */
+  shown: HTMLElement;
+  /** The element showing the picture now, if the editor has drawn it anew since the drag started. */
+  refind?: () => HTMLElement | null;
+}
 
 type Source = () => { view: EditorView; at: PictureRef; galleries: Galleries } | null;
 const sources = new WeakMap<HTMLElement, Source>();
 
+/** A grip element: named by aria-label, which Obsidian shows as a tooltip, like the buttons beside it. */
+function makeGrip(parent: HTMLElement, cls: string, onPress: (e: PointerEvent, grip: HTMLElement) => void): HTMLElement {
+  const grip = parent.createDiv({ cls: `${cls} patchwork-drag-grip`, attr: { "aria-label": LABEL } });
+  setIcon(grip, "move");
+  // mousedown, not only pointerdown: stop the editor moving its cursor or selecting the picture, and a
+  // click from opening the lightbox.
+  grip.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
+  grip.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
+  grip.addEventListener("pointerdown", (e) => { if (e.button === 0) onPress(e, grip); });
+  return grip;
+}
+
 /**
- * Show the drag grip in `embed`'s hover bar, as its first button. `source` says, when a drag
- * starts, which picture it is and where; it returns null when the picture can no longer be dragged.
+ * Show the drag grip in a single picture's hover bar (`embed` is Obsidian's `.image-embed`), as its
+ * first button. `source` says, when a drag starts, which picture it is and where; it returns null when
+ * the picture can no longer be dragged.
  */
 export function setDragGrip(embed: HTMLElement, source: Source): void {
   sources.set(embed, source);
@@ -32,34 +60,60 @@ export function setDragGrip(embed: HTMLElement, source: Source): void {
     if (bar.firstElementChild !== had) bar.prepend(had);
     return;
   }
-  // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
-  const grip = bar.createDiv({ cls: "embed-action patchwork-drag-grip", attr: { "aria-label": LABEL } });
-  setIcon(grip, "move");
-  bar.prepend(grip);
-  // mousedown, not only pointerdown: stop the editor moving its cursor or selecting the picture.
-  grip.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
-  grip.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
-  grip.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+  const grip = makeGrip(bar, "embed-action", (e, g) => {
     const s = sources.get(embed)?.();
-    if (s) press(e, embed, grip, s.view, s.at, s.galleries);
+    if (s) press(e, g, { ...s, shown: embed, refind: () => drawnEmbed(s.view, s.at) });
   });
+  bar.prepend(grip);
 }
 
-/** Take the grip off a picture. */
+/** Take the grip off a single picture. */
 export function removeDragGrip(embed: HTMLElement): void {
   embed.querySelector(":scope > .embed-actions > .patchwork-drag-grip")?.remove();
   sources.delete(embed);
 }
 
-/** The pointer went down on the grip: follow it, and start dragging once it has moved a little. */
-function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: EditorView, at: PictureRef, galleries: Galleries): void {
+/**
+ * Give a gallery picture its grip, in the top-right corner of its cell, shown on hover. `index` is the
+ * picture's place in the gallery and `wrap` the gallery's element in the editor.
+ */
+export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number, view: EditorView, galleries: Galleries): void {
+  makeGrip(cell, "patchwork-cell-grip", (e, grip) => {
+    let pos: number;
+    try { pos = view.posAtDOM(wrap); } catch { return; }
+    const lines = view.state.doc.toString().split("\n");
+    const start = view.state.doc.lineAt(pos).number - 1;
+    const at = pictureInBlock(lines, start, lines.length - 1, index);
+    if (at) press(e, grip, { view, at, galleries, shown: cell });
+  });
+}
+
+/** Obsidian's element for a single picture, found again from its line; null while it is not drawn. */
+function drawnEmbed(view: EditorView, at: PictureRef): HTMLElement | null {
+  const line = view.state.doc.line(at.line + 1);
+  for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".internal-embed.image-embed"))) {
+    try {
+      const pos = view.posAtDOM(el);
+      if (pos >= line.from && pos <= line.to) return el;
+    } catch { /* not in the note's text */ }
+  }
+  return null;
+}
+
+/** A place on screen to show a drop target: a line across the note, or upright in a gallery gap. */
+interface Mark { target: DropTarget; x: number; y: number; length: number; upright: boolean }
+
+/** The pointer went down on a grip: follow it, and start dragging once it has moved a little. */
+function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   e.preventDefault();
   e.stopPropagation();
+  const { view, at, galleries } = d;
   const lines = view.state.doc.toString().split("\n");
   const before = view.state.doc;
-  const slots = dropSlots(lines, at, galleries);
-  if (!slots.length) return;
+  const targets = dropTargets(lines, at, galleries);
+  if (!targets.length) return;
+  const lineTargets = targets.filter((t) => t.kind === "line");
+  const gapTargets = targets.filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap");
   const doc = view.dom.ownerDocument;
   const win = doc.defaultView ?? window;
   // Followed on the document. Once dragging, the pointer is captured by the editor's own element:
@@ -68,16 +122,23 @@ function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: Edi
   let captor: HTMLElement = grip;
   grip.setPointerCapture(e.pointerId);
 
-  let x = e.clientX, y = e.clientY, raf = 0, target: number | null = null;
+  let x = e.clientX, y = e.clientY, raf = 0, target: DropTarget | null = null, dropY = y;
   let ghost: HTMLElement | null = null, line: HTMLElement | null = null;
+  let shown = d.shown;
   const dragging = () => ghost !== null;
+
+  /** Dim the picture in place, again if CodeMirror has drawn it anew (scrolled out of view and back). */
+  const dim = () => {
+    if (!shown.isConnected) shown = d.refind?.() ?? shown;
+    shown.addClass("patchwork-dragging");
+  };
 
   const begin = () => {
     // No tooltip during the drag: Obsidian shows one from aria-label, and it would stay up.
     grip.removeAttribute("aria-label");
     doc.body.querySelectorAll(".tooltip").forEach((t) => t.remove());
     ghost = doc.body.createDiv({ cls: "patchwork-drag-ghost" });
-    const img = embed.querySelector("img");
+    const img = d.shown.querySelector("img");
     if (img) ghost.createEl("img", { attr: { src: img.currentSrc || img.src, alt: "" } });
     line = doc.body.createDiv({ cls: "patchwork-drop-line" });
     dim();
@@ -85,40 +146,64 @@ function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: Edi
     grip.addClass("is-dragging");
   };
 
-  /** Dim the picture in place, again if CodeMirror has drawn it anew (scrolled out of view and back). */
-  let shownEmbed = embed;
-  const dim = () => {
-    if (!shownEmbed.isConnected) {
-      try {
-        const { node } = view.domAtPos(before.line(at.line + 1).from);
-        const el = node instanceof HTMLElement ? node : node.parentElement;
-        const found = el?.closest(".cm-line, .cm-embed-block")?.querySelector<HTMLElement>(".image-embed") ?? el?.querySelector<HTMLElement>(".image-embed");
-        if (found) shownEmbed = found;
-      } catch { /* not drawn now */ }
+  /** The gallery gaps around the pointer, if it is over a drawn gallery that takes the picture. */
+  const gapMarks = (): Mark[] => {
+    if (!gapTargets.length) return [];
+    for (const wrap of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-gallery"))) {
+      const r = wrap.getBoundingClientRect();
+      if (x < r.left - GALLERY_REACH || x > r.right + GALLERY_REACH || y < r.top - GALLERY_REACH || y > r.bottom + GALLERY_REACH) continue;
+      let start: number;
+      try { start = view.state.doc.lineAt(view.posAtDOM(wrap)).number - 1; } catch { continue; }
+      const cells = Array.from(wrap.querySelectorAll<HTMLElement>(".patchwork-cell")).map((c) => c.getBoundingClientRect());
+      const marks: Mark[] = [];
+      for (const t of gapTargets) {
+        if (t.line !== start) continue;
+        const left = cells[t.gap - 1], right = cells[t.gap];
+        if (left && right && Math.abs(left.top - right.top) < 2) {
+          marks.push({ target: t, x: (left.right + right.left) / 2, y: left.top, length: left.height, upright: true });
+          continue;
+        }
+        // At the end of a row and the start of the next: both places mean the same gap.
+        if (left) marks.push({ target: t, x: left.right + 3, y: left.top, length: left.height, upright: true });
+        if (right) marks.push({ target: t, x: right.left - 3, y: right.top, length: right.height, upright: true });
+      }
+      return marks;
     }
-    shownEmbed.addClass("patchwork-dragging");
+    return [];
   };
 
-  /** The slot nearest the pointer, by the document's line heights (known even off screen). */
+  /** The target nearest the pointer: a gallery gap when over a gallery, else the nearest line between blocks. */
   const place = () => {
     if (!ghost || !line) return;
     // The note changed under the drag (a sync, another pane): its places no longer match. Cancel.
     if (view.state.doc !== before) { finish(false); return; }
     ghost.setCssProps({ "--patchwork-drag-x": `${x + 12}px`, "--patchwork-drag-y": `${y + 12}px` });
-    const top = view.documentTop;
-    let best: { slot: number; y: number } | null = null;
-    for (const slot of slots) {
-      const sy = slotY(view, lines, slot) + top;
-      if (!best || Math.abs(sy - y) < Math.abs(best.y - y)) best = { slot, y: sy };
-    }
-    target = best?.slot ?? null;
     dim();
-    const scroller = view.scrollDOM.getBoundingClientRect();
-    const shown = !!best && best.y >= scroller.top && best.y <= scroller.bottom;
-    line.toggleClass("is-shown", shown);
-    if (best) {
+    let best: Mark | null = null;
+    let bestDistance = Infinity;
+    for (const m of gapMarks()) {
+      const dy = y < m.y ? m.y - y : y > m.y + m.length ? y - (m.y + m.length) : 0;
+      const dist = Math.hypot(x - m.x, dy);
+      if (dist < bestDistance) { best = m; bestDistance = dist; }
+    }
+    if (!best) {
+      const top = view.documentTop;
       const content = view.contentDOM.getBoundingClientRect();
-      line.setCssProps({ "--patchwork-drop-top": `${best.y - 1.5}px`, "--patchwork-drop-left": `${content.left}px`, "--patchwork-drop-width": `${content.width}px` });
+      for (const t of lineTargets) {
+        const sy = slotY(view, lines, t.line) + top;
+        if (Math.abs(sy - y) < bestDistance) { best = { target: t, x: content.left, y: sy, length: content.width, upright: false }; bestDistance = Math.abs(sy - y); }
+      }
+    }
+    target = best?.target ?? null;
+    if (best) dropY = best.y;
+    const scroller = view.scrollDOM.getBoundingClientRect();
+    const shownNow = !!best && best.y + (best.upright ? best.length : 0) >= scroller.top && best.y <= scroller.bottom;
+    line.toggleClass("is-shown", shownNow);
+    line.toggleClass("is-upright", !!best?.upright);
+    if (best) {
+      line.setCssProps(best.upright
+        ? { "--patchwork-drop-top": `${best.y}px`, "--patchwork-drop-left": `${best.x - 1.5}px`, "--patchwork-drop-width": "3px", "--patchwork-drop-height": `${best.length}px` }
+        : { "--patchwork-drop-top": `${best.y - 1.5}px`, "--patchwork-drop-left": `${best.x}px`, "--patchwork-drop-width": `${best.length}px`, "--patchwork-drop-height": "3px" });
     }
   };
 
@@ -156,8 +241,8 @@ function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: Edi
     const was = dragging();
     ghost?.remove(); line?.remove();
     ghost = null; line = null;
-    embed.removeClass("patchwork-dragging");
-    shownEmbed.removeClass("patchwork-dragging");
+    d.shown.removeClass("patchwork-dragging");
+    shown.removeClass("patchwork-dragging");
     grip.removeClass("is-dragging");
     grip.setAttribute("aria-label", LABEL);
     // Only if the note is as it was when the drag started; otherwise the change could land elsewhere.
@@ -167,8 +252,11 @@ function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: Edi
     if (!moved || !change) return;
     // One change, one undo step. The cursor goes to the start of the picture's line, as Move up/down
     // puts it, and the editor takes focus so Undo works at once.
+    // The picture is kept where it was dropped on screen: taking a tall picture out above it would
+    // otherwise move the note up under the pointer.
     const anchor = moved.lines.slice(0, moved.line).reduce((n, l) => n + l.length + 1, 0);
-    view.dispatch({ changes: change, selection: { anchor }, userEvent: "move.drop" });
+    const offset = Math.max(0, dropY - view.scrollDOM.getBoundingClientRect().top - 24);
+    view.dispatch({ changes: change, selection: { anchor }, userEvent: "move.drop", effects: EditorView.scrollIntoView(anchor, { y: "start", yMargin: offset }) });
     view.focus();
   };
   const up = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) finish(true); };
@@ -186,8 +274,8 @@ function press(e: PointerEvent, embed: HTMLElement, grip: HTMLElement, view: Edi
 }
 
 /**
- * Where the drop line for `slot` goes, from the top of the document: halfway across the gap between the
- * block before the slot and the line it goes before, or just below the last block for the end.
+ * Where the drop line for a line target goes, from the top of the document: halfway across the gap
+ * between the block before it and the line it goes before, or just below the last block for the end.
  */
 function slotY(view: EditorView, lines: readonly string[], slot: number): number {
   const doc = view.state.doc;

@@ -65,6 +65,8 @@ export function handleImageClick(e: MouseEvent): void {
     const target = e.target as Element | null;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!target?.closest) return;
+    // A picture's drag grip sits on the picture: pressing it never opens the lightbox.
+    if (target.closest(".patchwork-drag-grip")) return;
     // Tag names, not instanceof: a popout window has its own element classes.
     const img = target.tagName === "IMG"
       ? (target as HTMLImageElement)

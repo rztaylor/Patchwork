@@ -1,4 +1,4 @@
-*Checks for PAT-150. Hover a single picture and drag it by the grip (the four-way arrow, first in its hover bar). A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
+*Checks for PAT-150. Hover a single picture and drag it by the grip (the four-way arrow, first in its hover bar); a gallery picture has the same grip in its top-right corner (PAT-151). Over a gallery the line stands upright in the gap where the picture will join it. A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
 
 ## Start
 
@@ -16,6 +16,11 @@ so a drop can land either side of it.
 ![[peru-stairs.jpg]]
 
 Text after the gallery.
+
+## A second gallery
+
+![[sa-zebra.jpg]]
+![[sa-giraffes.jpg]]
 
 ## No grip on these
 

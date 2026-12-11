@@ -515,8 +515,8 @@ export class EditPanel {
 
   /**
    * The dialog is modal: Tab and Shift+Tab wrap around at its ends instead of reaching the note behind.
-   * The selected image's actions (shape, replace, remove, caption) come straight after it, not after the
-   * tray at the foot of the panel, so they are a Tab or two from the image they act on.
+   * The selected image's picture panel (caption, shape, replace, remove) comes straight after it, not after the
+   * tray at the foot of the dialog, so its controls are a Tab or two from the image they act on.
    */
   private keepFocusInside(e: KeyboardEvent): void {
     const selected = this.el.querySelector(".patchwork-slot.is-selected");

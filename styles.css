@@ -545,8 +545,10 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
 .patchwork-actions-end { display: flex; gap: 8px; }
 .patchwork-actions-divider { align-self: stretch; width: 1px; margin: 4px; background: var(--background-modifier-border); }
-.patchwork-panel-actions .patchwork-remove-btn { color: var(--text-error); }
-.patchwork-panel-actions .patchwork-caption { flex: 1 1 100%; }
+/* The picture panel (src/ui/picturePanel.ts): the picture's name and caption, then its controls. */
+.patchwork-picture-panel { display: flex; flex-direction: column; gap: 8px; }
+.patchwork-picture-panel .patchwork-remove-btn { color: var(--text-error); }
+.patchwork-picture-panel .patchwork-caption { flex: 1 1 200px; }
 @container patchwork-panel (max-width: 600px) {
   .patchwork-panel-footer { flex-wrap: wrap; }
   .patchwork-panel-footer .patchwork-panel-actions { flex-basis: 100%; }

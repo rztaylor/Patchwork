@@ -122,11 +122,11 @@ To see a gallery's lines without the mouse, run **Show the lines of the gallery 
 
 The editor shows the block's pictures on one side and its options on the other. Every change is written to the note straight away, as plain markdown, and each change is a single undo step. **Done**, the close button (×), Escape or a click outside closes the editor, and so does leaving the note.
 
-![The editor open on a two-picture collage with the second picture selected. On the right are the layouts, the height slider, Fit to pictures, the caption choice and the image list. Along the bottom are the image actions and the selected picture's caption](../media/guide/editor-collage.jpg)
+![The editor open on a two-picture collage with the second picture selected. On the right are the layouts, the height slider, Fit to pictures, the caption choice and the image list. Along the bottom is the selected picture's panel: its caption and actions](../media/guide/editor-collage.jpg)
 
 **Moving pictures.** In a collage, drag one picture onto another to swap them; the cell under the pointer is outlined. In a gallery, drag a picture between two others, and a bar shows where it will land. Clicking a picture only selects it, so you can pick another without moving anything. With the keyboard, select a picture and press Alt with the left or right arrow.
 
-**Image actions.** Click a picture (or press Enter or Space on it) to select it. Its actions then appear along the bottom of the editor:
+**Picture panel.** Click a picture (or press Enter or Space on it) to select it. Its panel then appears along the bottom of the editor: the picture's caption first, then its actions:
 
 - **Shape** (galleries): Original, Square, 4:3, 3:2, 16:9, 3:4 or 2:3. It is saved as `pw:crop`.
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
@@ -135,9 +135,9 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block. After a gallery split or move-out the editor closes, since the gallery has changed.
 - **Remove**: removes the picture from the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
-![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
+![The picture panel for the second picture of a gallery: its name and an empty caption field, then Shape set to Original, Replace, Move out, Split here and, set apart, Remove](../media/guide/gallery-actions.jpg)
 
-The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
+The text field beside the picture's name is its caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
 
 **Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
 

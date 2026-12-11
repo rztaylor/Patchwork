@@ -2,6 +2,13 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: Single pictures are edited in the editor dialog and moved by dragging a grip (PAT-134)
+
+- Decision: a single picture gets **Edit picture…** in its picture menu, which opens the editor dialog on that one picture. The dialog shows the picture large, with its focus point set by dragging, and a picture panel with Caption, Alignment, Width (when floated), Shape and Replace. The same panel edits the selected picture in the gallery and collage editor (PAT-148, PAT-149). Single pictures take `pw:crop` and `pw:focus` as gallery pictures do (PAT-147). A picture is moved by a grip in its hover bar: a drop line between blocks follows the pointer and the note auto-scrolls near its edges (PAT-150). Gallery gaps and collage cells become drop targets later (PAT-151). The menu keeps its quick choices; the dialog is for anything that needs a preview.
+- Why: of three concepts mocked in PAT-134, the user chose the editor dialog (direction A) with the drag from "edit in place" (direction B). The dialog fits the rule of 2026-12-11: the menu holds one-click actions, the editor anything needing a preview. It also reuses the editor's preview and focus dragging. A throwaway prototype in Live Preview showed the drop line, auto-scroll, a plain-markdown move and one-step undo working with a mouse. Touch is checked on a phone in PAT-55.
+- Rules out: handles for crop and width drawn on the picture in the note (direction B), which would sit over pictures Obsidian draws and clash with its resize corner. Also ruled out: a picture inspector pane in the sidebar with a mini-map for moving (direction C), and a free crop rectangle (`pw:crop=x,y,w,h`), because a shape plus a focus point keeps the subject framed when the shape changes.
+- Still open: whether a centred picture gets a percentage width (`pw:center=60`) or keeps Obsidian's pixel size (PAT-149).
+
 ## 2026-12-11: Menus run from the smallest change to the largest, destructive last (PAT-141)
 
 - Decision: every Patchwork menu and row of actions is ordered from small, related changes to larger ones, then opening the editor, and destructive actions last in their own section. The picture menu is: align and width (single pictures), move to start/end or up/down, Move out, Split, Join, Edit, Remove. The editor's picture row is: Shape, Position, Replace, Move out, Split here, then Remove behind a divider.

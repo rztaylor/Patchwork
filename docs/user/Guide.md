@@ -241,11 +241,11 @@ Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.
 
 Choose **Edit picture…** from a single picture's menu, or run **Edit the picture at the cursor**, to edit it in one place. The picture is shown on the left and its settings on the right:
 
-- **Caption**: Enter saves it, Escape puts back what was there.
-- **Show caption**: On shows the caption in the note too, under the picture or over it as **Single picture captions** in Settings says. Off keeps it for the lightbox.
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
 - **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
+- **Caption**: Enter saves it, Escape puts back what was there.
+- **Show caption**: On shows the caption in the note too, under the picture or over it as **Single picture captions** in Settings says. Off keeps it for the lightbox.
 - **Replace…**: pick another picture from your device. It keeps the alignment, width and shape.
 
 Every change is made in the note at once, so Undo and Redo work as usual; **Done** closes the dialog.

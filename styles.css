@@ -731,6 +731,8 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 /* Width while the picture doesn't float: shown, so nothing moves, but dimmed and off. */
 .patchwork-picture-section.is-disabled { opacity: .45; }
 .patchwork-picture-section.is-disabled .patchwork-choice { cursor: default; }
+/* Replace changes the picture itself: a little more room above it than between the settings. */
+.patchwork-picture-replace-row { margin-top: 10px; }
 .patchwork-picture-shapes { display: flex; flex-direction: column; gap: 6px; }
 
 /* A single picture's caption in the note (pw:captions, src/float/apply.ts). The picture's element holds it,

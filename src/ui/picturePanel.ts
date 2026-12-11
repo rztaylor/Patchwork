@@ -42,39 +42,6 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     return { s, labelId: label.id };
   };
 
-  // Caption: saved when you press Enter or leave the field; Escape puts back what was there.
-  {
-    const { s, labelId } = section("Caption", "caption");
-    const cap = s.createEl("input", { type: "text", cls: "patchwork-caption", placeholder: "Shown in the lightbox" });
-    cap.setAttribute("aria-labelledby", labelId);
-    cap.value = o.state.caption;
-    const save = () => {
-      const next = cap.value.trim();
-      if (next !== o.state.caption) o.change({ kind: "caption", value: next || null });
-    };
-    cap.addEventListener("change", save);
-    cap.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") return;
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); save(); }
-      if (e.key === "Escape") { e.preventDefault(); cap.value = o.state.caption; }
-    });
-  }
-
-  // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.
-  {
-    const has = o.state.caption.trim() !== "";
-    const { s, labelId } = section("Show caption", "captions");
-    s.toggleClass("is-disabled", !has);
-    const row = choiceButtons(s, {
-      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
-      choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
-      onPick: (v) => o.change({ kind: "showCaption", value: v === "on" }),
-    });
-    row.addClass("patchwork-segmented");
-    if (!has) row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-  }
-
   {
     const { s, labelId } = section("Alignment", "align");
     choiceButtons(s, {
@@ -119,8 +86,42 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     }
   }
 
+  // Caption: saved when you press Enter or leave the field; Escape puts back what was there.
   {
-    const s = panel.createDiv({ cls: "patchwork-picture-section" });
+    const { s, labelId } = section("Caption", "caption");
+    const cap = s.createEl("input", { type: "text", cls: "patchwork-caption", placeholder: "Shown in the lightbox" });
+    cap.setAttribute("aria-labelledby", labelId);
+    cap.value = o.state.caption;
+    const save = () => {
+      const next = cap.value.trim();
+      if (next !== o.state.caption) o.change({ kind: "caption", value: next || null });
+    };
+    cap.addEventListener("change", save);
+    cap.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") return;
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); save(); }
+      if (e.key === "Escape") { e.preventDefault(); cap.value = o.state.caption; }
+    });
+  }
+
+  // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.
+  {
+    const has = o.state.caption.trim() !== "";
+    const { s, labelId } = section("Show caption", "captions");
+    s.toggleClass("is-disabled", !has);
+    const row = choiceButtons(s, {
+      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
+      choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
+      onPick: (v) => o.change({ kind: "showCaption", value: v === "on" }),
+    });
+    row.addClass("patchwork-segmented");
+    if (!has) row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  }
+
+  {
+    // Set apart: it swaps the picture itself, not how it shows.
+    const s = panel.createDiv({ cls: "patchwork-picture-section patchwork-picture-replace-row" });
     const btn = s.createEl("button", { text: "Replace…", cls: "patchwork-picture-replace" });
     btn.type = "button";
     btn.title = "Pick an image from your computer or phone to show here instead. Its place, alignment and shape stay.";

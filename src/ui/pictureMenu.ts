@@ -11,7 +11,7 @@ import { readBlockLines } from "../core/block";
 import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { TemplateCount } from "../core/arrange";
-import { MENU_ACTIONS, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
+import { MENU_ACTIONS, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type MenuAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/params";
@@ -26,27 +26,17 @@ declare module "obsidian" {
   }
 }
 
-const ICONS: Record<PictureAction, string> = {
+const ICONS: Record<MenuAction, string> = {
   split: "scissors",
-  takeOut: "square-arrow-out-down-right",
-  moveToStart: "arrow-left-to-line",
-  moveToEnd: "arrow-right-to-line",
   joinAbove: "merge",
   joinBelow: "merge",
-  moveUp: "arrow-up",
-  moveDown: "arrow-down",
 };
 
-function label(action: PictureAction, kind: "collage" | "gallery" | "single"): string {
+function label(action: MenuAction, kind: "collage" | "gallery" | "single"): string {
   switch (action) {
     case "split": return kind === "collage" ? "Split collage before this picture" : "Split gallery before this picture";
-    case "takeOut": return "Move out of gallery";
-    case "moveToStart": return "Move to start of gallery";
-    case "moveToEnd": return "Move to end of gallery";
     case "joinAbove": return kind === "gallery" ? "Join gallery with the pictures above" : "Join with the pictures above";
     case "joinBelow": return kind === "gallery" ? "Join gallery with the pictures below" : "Join with the pictures below";
-    case "moveUp": return "Move picture up";
-    case "moveDown": return "Move picture down";
   }
 }
 
@@ -101,7 +91,8 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     }
   }
   for (const { action, lines: after } of pictureActions(lines, at, galleries, MENU_ACTIONS)) {
-    entries.push({ title: label(action, kind), icon: ICONS[action], section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
+    const a = action as MenuAction; // only menu actions were asked for
+    entries.push({ title: label(a, kind), icon: ICONS[a], section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
   }
   if (choices) {
     // After the quick choices and Join, as Edit sits in a gallery's menu.

@@ -1,7 +1,8 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { NOTE_OFF_CLASS, cropAspect } from "../core/params";
+import { cropAspect } from "../core/params";
+import { NOTE_OFF_CLASS } from "../core/noteSettings";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
 import { inNoteOrder } from "../core/zoom";
@@ -230,10 +231,6 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
   }
 }
 
-/**
- * Keep a collage up to date: render now, again when images load, and (until the embeds have
- * all appeared) when Obsidian adds them. Returns a function that stops observing.
- */
 const refreshers = new Set<() => void>();
 
 /**
@@ -259,6 +256,10 @@ export function redrawCollagesIn(root: ParentNode, templates: Template[], getSet
   });
 }
 
+/**
+ * Keep a collage up to date: render now, again when images load, and (until the embeds have
+ * all appeared) when Obsidian adds them. Returns a function that stops observing.
+ */
 export function attachCollage(callout: HTMLElement, templates: Template[], getSettings: () => PatchworkSettings): () => void {
   let raf = 0;
   let stopped = false;

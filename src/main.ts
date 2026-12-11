@@ -20,7 +20,8 @@ import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
-import { NOTE_OFF_CLASS, noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
+import { noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
+import { NOTE_OFF_CLASS } from "./core/noteSettings";
 import { isOffNote, noteEnabled, setNoteEnabled, watchNoteSwitches } from "./noteOff";
 
 export default class PatchworkPlugin extends Plugin {
@@ -32,11 +33,19 @@ export default class PatchworkPlugin extends Plugin {
   private editors = new Set<EditorView>();
   private saveTimer = 0;
 
+  /** Write a pending settings save now. */
+  private flushSave(): void {
+    if (!this.saveTimer) return;
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = 0;
+    void this.saveData(this.settings);
+  }
+
   /** Change settings: validate, store, save shortly after, and update everything on screen. */
   updateSettings(patch: Partial<PatchworkSettings>): void {
     this.settings = sanitizeSettings({ ...this.settings, ...patch });
     window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => { void this.saveData(this.settings); }, 400);
+    this.saveTimer = window.setTimeout(() => { this.saveTimer = 0; void this.saveData(this.settings); }, 400);
     this.applySettings();
   }
 
@@ -88,6 +97,8 @@ export default class PatchworkPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => this.applySettings());
     configureLightbox(() => this.settings.lightbox);
     this.register(() => configureLightbox(() => true));
+    // A change saved shortly after it is made is written now if the plugin unloads first.
+    this.register(() => this.flushSave());
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
     // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
     // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live

@@ -1,13 +1,14 @@
 // Pure maths for the lightbox: zoom about a point, pan limits, swipe classification, stepping.
 // No DOM, no Obsidian imports.
 
-export interface Point { x: number; y: number }
+import { clamp, type Point } from "./focus.ts";
+
+export { clamp, type Point };
 export interface Size { w: number; h: number }
 
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 6;
 
-export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /**
  * The lightbox's pictures in note order, given each one's place in the note as drawn on the page

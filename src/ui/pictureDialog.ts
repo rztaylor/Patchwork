@@ -39,7 +39,7 @@ export class PictureDialog {
   private ro: ResizeObserver | null = null;
   private closed = false;
 
-  constructor(private app: App, readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
+  constructor(readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
     const doc = source.doc;
     this.overlay = createDiv({ cls: "patchwork-overlay" });
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.close(); } });
@@ -302,7 +302,7 @@ export class PictureDialogController {
     this.dialog?.close();
     this.dialog = null;
     // It can close itself while opening (no picture there); a closed dialog is not kept.
-    const dialog = new PictureDialog(this.app, new PictureSource(this.app, view, pos, this.getSettings), this.getSettings, () => {
+    const dialog = new PictureDialog(new PictureSource(this.app, view, pos, this.getSettings), this.getSettings, () => {
       if (this.dialog && this.dialog.isClosed()) this.dialog = null;
     });
     if (!dialog.isClosed()) this.dialog = dialog;

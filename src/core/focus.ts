@@ -6,7 +6,8 @@
 
 export interface Point { x: number; y: number }
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+/** `n` kept between `lo` and `hi`. */
+export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /**
  * The fraction of the image that stays visible along each axis when it covers the cell

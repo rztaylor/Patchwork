@@ -180,17 +180,6 @@ export function totalCropLoss(imageAspects: number[], t: Template, aspect?: numb
   return cells.reduce((sum, c, i) => sum + cropLoss(imageAspects[i], c), 0);
 }
 
-/** Template with least total crop loss among those whose count equals the images'. Ties keep list order. */
-export function pickBest(imageAspects: number[], candidates: Template[]): Template | null {
-  let best: Template | null = null;
-  let bestLoss = Infinity;
-  for (const t of candidates) {
-    const loss = totalCropLoss(imageAspects, t);
-    if (loss < bestLoss - 1e-9) { best = t; bestLoss = loss; }
-  }
-  return best;
-}
-
 /** Overall shapes an Auto collage may take (width / height). */
 export const AUTO_ASPECT_MIN = 0.6;
 export const AUTO_ASPECT_MAX = 2.4;

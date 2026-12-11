@@ -11,8 +11,7 @@ import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, parseImageLine,
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
 
-export const PICTURE_ACTIONS = ["split", "takeOut", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const;
-export type PictureAction = (typeof PICTURE_ACTIONS)[number];
+export type PictureAction = "split" | "takeOut" | "moveToStart" | "moveToEnd" | "joinAbove" | "joinBelow" | "moveUp" | "moveDown";
 
 /** Auto-gallery detection as set (`null` when galleries are off: then nothing can be split or joined). */
 export type Galleries = { sameLine: boolean } | null;
@@ -181,10 +180,10 @@ function chunks(lines: readonly string[]): { start: number; end: number }[] {
 
 /**
  * Move a single picture (a line holding only that picture, in no gallery or quote) past the block above
- * or below it. It lands with a blank line on each side, so it joins nothing, and where it was the lines
- * left behind are kept apart if they would otherwise become one gallery. Null when there is nothing to pass.
+ * or below it (moveUp or moveDown), with the line the picture is on afterwards, for the cursor to follow
+ * it. It lands with a blank line on each side, so it joins nothing, and where it was the lines left
+ * behind are kept apart if they would otherwise become one gallery. Null when there is nothing to pass.
  */
-/** moveUp or moveDown, with the line the picture is on afterwards (for the cursor to follow it). */
 export function movePicture(lines: readonly string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lines: string[]; line: number } | null {
   return move([...lines], at, g, dir);
 }
@@ -494,7 +493,8 @@ const ALL_ACTIONS: readonly PictureAction[] = ["takeOut", "split", "moveToStart"
  * Moves (up, down, to the start or end of a gallery, out of it) are left to dragging the picture by its
  * grip, and to their commands.
  */
-export const MENU_ACTIONS: readonly PictureAction[] = ["split", "joinAbove", "joinBelow"];
+export const MENU_ACTIONS = ["split", "joinAbove", "joinBelow"] as const satisfies readonly PictureAction[];
+export type MenuAction = (typeof MENU_ACTIONS)[number];
 
 const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
 

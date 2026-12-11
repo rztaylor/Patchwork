@@ -9,8 +9,6 @@ export interface EmbedParams {
   /** Forced cell shape for auto-gallery rows (`pw:crop=16:9`), as written. */
   crop?: CropRatio;
   solo: boolean;
-  /** Collage v2: number of cells to span. */
-  span?: number;
   /** Obsidian's own width parameter; ignored inside galleries and on floated pictures. */
   width?: number;
   /** Float this single picture to one side so the text beside it wraps (`pw:float`). */
@@ -82,7 +80,7 @@ export function isImageTarget(target: string): boolean {
   return IMAGE_EXT.test(clean);
 }
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+import { clamp } from "./focus.ts";
 
 /** Parse the pipe-separated segments that follow the link target (or fill the alt text). */
 export function parseParams(segments: string[]): EmbedParams {
@@ -112,9 +110,6 @@ export function parseParams(segments: string[]): EmbedParams {
           const n = floatWidthOf(parts.width);
           if (n !== null) out.floatWidth = clamp(Math.round(n), ...FLOAT_WIDTH_RANGE);
         }
-      } else if (key === "span") {
-        const n = Number(val);
-        if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;
       }
       continue; // unknown and malformed pw: params are ignored, never shown as caption
     }
@@ -287,12 +282,6 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
   flush();
   return runs;
 }
-
-/** Parse a callout type such as "collage" or "collage-3b" (kept here for callers that already import params). */
-export { parseCalloutType } from "./header.ts";
-
-/** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
-export const NOTE_OFF_CLASS = "patchwork-off";
 
 /**
  * Group consecutive non-solo items into runs of two or more. A solo item is never in a run and

@@ -101,7 +101,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 | `pw:float=left,40` | Float this single picture to the left or right (`left`, `right`); the text after it wraps beside it (5.6). The optional number after the comma is its width in percent of the column, clamped to 20 to 60; without it the plugin's default float width applies (6.5), and a width that is not a number is ignored. Like `pw:solo`, the picture is never part of an auto-gallery. Ignored inside collages, lists, tables and callouts, and on pictures wrapped in a link. Any side other than `left` or `right` is ignored, with its width. A bare number (Obsidian's pixel width) is ignored on a floated picture. |
 | `pw:captions` | Show this single picture's caption in the note as well as the lightbox, underneath or overlaid as the Single picture captions setting says (5.9). Ignored in galleries and collages, whose own setting decides. |
 | `pw:center` | Centre this single picture in the column (5.8). Like `pw:solo`, the picture is never part of an auto-gallery. Ignored where `pw:float` is ignored, and while the picture also has `pw:float`, which wins. Written before a size (`![[a.jpg|pw:center|300]]`), because Obsidian reads a size only from the last part after a pipe. |
-| `pw:span=2` | (Collage v2) Span this image over more than one cell in free-form templates. |
+| `pw:span=2` | Reserved for Collage v2 (spanning more than one cell in free-form templates); ignored today, like any unknown `pw:` setting. |
 
 The caption always shows in the lightbox. Galleries and collages can also show it in the note, on or under the pictures (5.9). Without the plugin, the text after the pipe becomes alt text or a caption. That is harmless.
 

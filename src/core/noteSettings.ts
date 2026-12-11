@@ -8,7 +8,7 @@
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
 // these are ordinary properties. Pure; no DOM, no Obsidian.
 import { frontmatterLines } from "./frontmatter.ts";
-import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
+import { clampToStep, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, pickChoice, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
 
 /** The note property that turns Patchwork off for a note. */
 export const NOTE_OFF_KEY = "patchwork";
@@ -57,6 +57,9 @@ export interface NoteGalleryOverrides {
   galleryCaptions?: GalleryCaptions;
 }
 
+/** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
+export const NOTE_OFF_CLASS = "patchwork-off";
+
 export type NoteGalleryKey = keyof NoteGalleryOverrides;
 
 /** The property name for each setting. */
@@ -69,19 +72,13 @@ export const NOTE_KEYS: Record<NoteGalleryKey, string> = {
   rowHeight: "patchwork-row-height",
 };
 
-const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
-  roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
-
 const number = (v: unknown, range: readonly [number, number, number]): number | undefined => {
   if (typeof v === "string" && v.trim() === "") return undefined;
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
-  return Number.isFinite(n) ? clampTo(n, range) : undefined;
+  return Number.isFinite(n) ? clampToStep(n, range) : undefined;
 };
 
-const choice = <T extends string>(list: readonly T[], v: unknown): T | undefined => {
-  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
-  return (list as readonly string[]).includes(s) ? (s as T) : undefined;
-};
+const choice = pickChoice;
 
 /** The gallery settings a note's properties set (Obsidian's parsed frontmatter). Bad values are ignored. */
 export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides {

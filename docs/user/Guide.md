@@ -156,6 +156,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Take out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it.
+- **Move to start of gallery** or **end of gallery**: makes this picture the first or last of its gallery. The others keep their order.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
 - **Float left**, **Centre**, **Float right**, **Width** (a picture on its own): see [The Patchwork button](#the-patchwork-button).
@@ -334,11 +335,12 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Stop floating or centring the picture at the cursor | Removes both |
 | Split the gallery or collage before the picture at the cursor | As Split in the picture menu |
 | Take the picture at the cursor out of its gallery | As Take out in the picture menu |
+| Move the picture at the cursor to the start / end of its gallery | As Move to start / end of gallery in the picture menu |
 | Join the picture or gallery at the cursor with the pictures above / below | As Join in the picture menu |
 | Move the picture at the cursor up / down | As Move in the picture menu; the cursor follows the picture |
 | Turn on or off in this note | Adds or removes `patchwork: false` |
 
-The float, centre, split, take out, join and move commands appear only when they would change the note.
+The float, centre, split, take out, join and move commands (including move to start or end) appear only when they would change the note.
 
 In the editor, the lightbox and the settings popover, Tab and Shift+Tab stay inside. In the editor, the image list is a single Tab stop: the arrow keys, Home and End move through it, and Enter adds or replaces.
 

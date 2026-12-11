@@ -25,6 +25,8 @@ declare module "obsidian" {
 const ICONS: Record<PictureAction, string> = {
   split: "scissors",
   takeOut: "square-arrow-out-down-right",
+  moveToStart: "arrow-left-to-line",
+  moveToEnd: "arrow-right-to-line",
   joinAbove: "merge",
   joinBelow: "merge",
   moveUp: "arrow-up",
@@ -35,6 +37,8 @@ function label(action: PictureAction, kind: "collage" | "gallery" | "single"): s
   switch (action) {
     case "split": return kind === "collage" ? "Split collage before this picture" : "Split gallery before this picture";
     case "takeOut": return "Take out of gallery";
+    case "moveToStart": return "Move to start of gallery";
+    case "moveToEnd": return "Move to end of gallery";
     case "joinAbove": return kind === "gallery" ? "Join gallery with the pictures above" : "Join with the pictures above";
     case "joinBelow": return kind === "gallery" ? "Join gallery with the pictures below" : "Join with the pictures below";
     case "moveUp": return "Move picture up";

@@ -9,7 +9,7 @@ import { fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, type Image
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
 
-export const PICTURE_ACTIONS = ["split", "takeOut", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const;
+export const PICTURE_ACTIONS = ["split", "takeOut", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const;
 export type PictureAction = (typeof PICTURE_ACTIONS)[number];
 
 /** Auto-gallery detection as set (`null` when galleries are off: then nothing can be split or joined). */
@@ -100,6 +100,16 @@ function takeOut(lines: string[], at: PictureRef, g: Galleries): string[] | null
   if (i === run.embeds.length - 1 || run.embeds.length === 2) {
     return replaceLines(lines, run.startLine, run.endLine, cutRun(lines, run, [Math.max(i, 1)]));
   }
+  const { gallery, picture } = cutOut(lines, run, at);
+  const tail = blankAfter(lines[run.endLine + 1]) ? [""] : [];
+  return replaceLines(lines, run.startLine, run.endLine, [...gallery, "", picture, ...tail]);
+}
+
+/**
+ * The gallery's lines without the picture `at`, and the picture's embed. A picture sharing a line is
+ * cut out of it, the pictures either side joined by a space; a line left empty goes.
+ */
+function cutOut(lines: readonly string[], run: ImageRun, at: PictureRef): { gallery: string[]; picture: string } {
   const text = lines[at.line];
   const span = findEmbedSpans(text)[at.index];
   const left = text.slice(0, span.from).trimEnd();
@@ -107,9 +117,20 @@ function takeOut(lines: string[], at: PictureRef, g: Galleries): string[] | null
   const rest = left && right ? `${left} ${right}` : left || right;
   const gallery = lines.slice(run.startLine, run.endLine + 1);
   gallery.splice(at.line - run.startLine, 1, ...(rest.trim() ? [rest] : []));
-  const picture = text.slice(span.from, span.to);
-  const tail = blankAfter(lines[run.endLine + 1]) ? [""] : [];
-  return replaceLines(lines, run.startLine, run.endLine, [...gallery, "", picture, ...tail]);
+  return { gallery, picture: text.slice(span.from, span.to) };
+}
+
+/**
+ * Move a gallery picture to the start or end of its gallery, on a line of its own; the others keep
+ * their order. Null when it is already there.
+ */
+function moveInGallery(lines: string[], at: PictureRef, g: Galleries, to: "start" | "end"): string[] | null {
+  const run = runAt(lines, at.line, g);
+  if (!run) return null;
+  const i = indexInBlock(lines, run.startLine, at);
+  if (to === "start" ? i === 0 : i === run.embeds.length - 1) return null;
+  const { gallery, picture } = cutOut(lines, run, at);
+  return replaceLines(lines, run.startLine, run.endLine, to === "start" ? [picture, ...gallery] : [...gallery, picture]);
 }
 
 /** The picture's own block for joining and moving: its gallery, or its line when the line holds only pictures. */
@@ -218,6 +239,8 @@ export function applyPictureAction(lines: readonly string[], at: PictureRef, act
   switch (action) {
     case "split": return split(copy, at, galleries);
     case "takeOut": return takeOut(copy, at, galleries);
+    case "moveToStart": return moveInGallery(copy, at, galleries, "start");
+    case "moveToEnd": return moveInGallery(copy, at, galleries, "end");
     case "joinAbove": return join(copy, at, galleries, -1);
     case "joinBelow": return join(copy, at, galleries, 1);
     case "moveUp": return move(copy, at, galleries, -1)?.lines ?? null;
@@ -233,7 +256,7 @@ export function pictureActions(lines: readonly string[], at: PictureRef, galleri
   const out: { action: PictureAction; lines: string[] }[] = [];
   const seen = new Set<string>();
   // Take out before Split, so the duplicate dropped is the Split.
-  for (const action of ["takeOut", "split", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const) {
+  for (const action of ["takeOut", "split", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const) {
     const result = applyPictureAction(lines, at, action, galleries);
     if (!result) continue;
     const key = result.join("\n");

@@ -364,5 +364,17 @@
     "op": "?? → ||",
     "text": "return MIME_EXT[mime.toLowerCase()] ?? null;",
     "reason": "every MIME_EXT value is a non-empty extension, so a found value is truthy"
+  },
+  {
+    "file": "float.ts",
+    "op": "?? → ||",
+    "text": "return { ratio: `${c.w} / ${c.h}`, aspect: c.w / c.h, focus: params.focus ?? { x: 50, y: 50 } };",
+    "reason": "a parsed focus is an object, always truthy"
+  },
+  {
+    "file": "float.ts",
+    "op": "> → >=",
+    "text": "const p = imageAspect > 0 ? focusToPosition(crop.focus, imageAspect, crop.aspect) : { x: 50, y: 50 };",
+    "reason": "focusToPosition gives the centre for a shape of 0 as well (visibleFraction treats it as unknown)"
   }
 ]

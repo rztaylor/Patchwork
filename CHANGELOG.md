@@ -5,6 +5,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- A single picture can be cropped to a shape with `pw:crop`, such as `pw:crop=1:1` for a square, with `pw:focus` choosing the point kept in view, as gallery pictures already could. It works with floated and centred pictures and the height limit. The lightbox, and Obsidian without Patchwork, show the whole picture.
 - **Remove from gallery** and **Remove from collage** in a picture's Patchwork menu take the picture out of the note without opening the editor. The image file stays in your vault, and undo brings the picture back.
 - In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on), so every result is clear.
 - Right-click a picture in Live Preview to split a gallery or collage before it, move it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are in a **Patchwork** submenu under Obsidian's own items, and are also commands for the picture at the cursor.

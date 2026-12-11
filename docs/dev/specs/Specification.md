@@ -95,7 +95,7 @@ Parameters go after a pipe in the embed, never altering the link. Unknown plain 
 | Param | Meaning |
 |---|---|
 | `pw:focus=x,y` | Focal point: the point of the image (percentages, 0 to 100) that should stay in view when a cell crops it. For each cell the renderer works out the crop position that centres that point as far as the crop allows (from the image and cell shapes), so the subject stays framed when the template, the image count or the window changes. Default 50,50. Only visible where the cell crops (collages, or `pw:crop`). Set by dragging the image in the editor, which stores the point at the centre of the frame. |
-| `pw:crop=16:9` | Give this image's cell a fixed shape (width:height) in auto-gallery rows. The image covers the cell, framed by its focal point, and the row is laid out with that shape. Ignored in collages, where the template sets each cell's shape. The editor's Shape menu sets it; any other ratio can be written by hand. The lightbox still shows the whole picture. |
+| `pw:crop=16:9` | Give this image a fixed shape (width:height). In auto-gallery rows its cell takes that shape: the image covers the cell, framed by its focal point, and the row is laid out with that shape. On a single picture the picture itself is shown at that shape, framed the same way (5.10). Ignored in collages, where the template sets each cell's shape. The editor's Shape menu sets it; any other ratio can be written by hand. The lightbox still shows the whole picture. |
 | `pw:caption=2024` | A caption that is only a number, which would otherwise be read as a width. The editor writes it. |
 | `pw:solo` | Image is never part of an auto-gallery. Rendered normally. |
 | `pw:float=left,40` | Float this single picture to the left or right (`left`, `right`); the text after it wraps beside it (5.6). The optional number after the comma is its width in percent of the column, clamped to 20 to 60; without it the plugin's default float width applies (6.5), and a width that is not a number is ignored. Like `pw:solo`, the picture is never part of an auto-gallery. Ignored inside collages, lists, tables and callouts, and on pictures wrapped in a link. Any side other than `left` or `right` is ignored, with its width. A bare number (Obsidian's pixel width) is ignored on a floated picture. |
@@ -187,7 +187,7 @@ and of the paragraphs after it, wraps to the left of the picture.
 ```
 
 - **Which pictures.** A single image embed in a top-level paragraph of the note (in Live Preview, a top-level line). The picture may share its paragraph with text: the text after it wraps. Not inside collages, other callouts, lists or tables, and not when wrapped in a link: there `pw:float` is ignored. A floated picture is never part of an auto-gallery, as with `pw:solo`.
-- **Width.** The number after the comma (`pw:float=right,40`), in percent of the column (20 to 60), else the default float width setting (40%). A percentage, not pixels, so the picture keeps its share of the column when the window or the page changes. Height follows the picture's own shape; nothing is cropped.
+- **Width.** The number after the comma (`pw:float=right,40`), in percent of the column (20 to 60), else the default float width setting (40%). A percentage, not pixels, so the picture keeps its share of the column when the window or the page changes. Height follows the picture's own shape, or its crop's (`pw:crop`, 5.10).
 - **Side and spacing.** Only the side the author wrote; there is no automatic or alternating side. A gap of about one line separates the picture from the text beside it and below it. Theme-friendly rounded corners use the gallery corner radius.
 - **Where the wrap ends.** Text wraps until the next heading, gallery, collage, picture that is not floated, table, code or maths block, quote or callout, or horizontal rule; that block starts below the picture. A second floated picture also starts below the first, so floated pictures never sit side by side.
 - **Readable line.** A picture floats only when at least 16em of text width is left beside it (column width minus picture width minus gap). Otherwise it is shown as an ordinary picture, exactly as without the plugin. One rule covers phones, narrow panes and paper sizes.
@@ -231,6 +231,22 @@ PAT-71, after spike PAT-75. A picture's caption (4.3) can show in the note as we
 - **Screen readers** hear each caption once: the caption drawn in the note is hidden from them, and the picture keeps it (Reading view: "Open <caption> in the image viewer"; Live Preview gallery pictures have it as alt text).
 - The editor dialog's preview (6.3) shows the chosen caption style.
 - Without the plugin, the property and the header value are ordinary text and change nothing.
+
+### 5.10 Cropped single pictures
+
+Opt-in, per picture (decided 2026-12-11, PAT-134; built in PAT-147). A tall portrait or a busy wide shot can be shown at a chosen shape, with its subject kept in view, as gallery pictures can.
+
+```markdown
+![[moon-gate.jpg|The moon gate|pw:crop=1:1|pw:focus=50,60]]
+```
+
+- **Which pictures.** The same single pictures as for `pw:float` (5.6). A picture with `pw:crop` in an auto-gallery is a gallery cell, shaped as in 4.3; `pw:crop` does not keep a picture out of a gallery.
+- **Shape.** The picture keeps the width it would have without the crop (the column, Obsidian's size `|300`, a float's width, or what the height limit leaves) and takes the crop's shape. It covers that shape, with `pw:focus` (default 50,50) as centred as the crop allows, as in gallery cells. A size written as width and height (`|300x200`) wins over the shape.
+- **With other parameters.** A floated picture keeps its float width; a centred picture stays centred; the height limit (5.7) applies to the cropped shape, so a cropped portrait is no taller than the limit.
+- **Everywhere.** Reading view, Live Preview and print, with CSS on Obsidian's own picture element (`aspect-ratio`, `object-fit: cover`, and `object-position` worked out from the focus and the image's shape once it has loaded). Nothing is written to the note.
+- **Lightbox.** Shows the whole picture.
+- **Without the plugin, or with the note off.** The whole picture shows, uncropped; `pw:crop` and `pw:focus` are alt text, which Obsidian does not show.
+- **Not offered.** A free crop rectangle (`pw:crop=x,y,w,h`): a shape plus a focus point keeps the subject framed when the shape changes.
 
 ## 6. Interactions
 

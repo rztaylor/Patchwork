@@ -1,5 +1,5 @@
 // Live Preview: a floated picture is shown at its width, against its side, with the text below it and a
-// hint in the space beside it. Text never wraps in the editor: a floated line has no height there, so
+// hint in the space beside it. A picture with pw:crop is shown at that shape. Text never wraps in the editor: a floated line has no height there, so
 // the lines after it would paint over the picture. Every picture that can float also gets a Patchwork
 // button in its hover bar, which opens the picture menu. Obsidian draws the picture itself; this finds it, matches it to its place
 // in the note and styles it.
@@ -8,7 +8,7 @@ import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { findFloatablePictures, floatableAt, galleriesWhenOn, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
-import { clearCenter, clearFloat, pruneFloats, releaseFloats, setCenter, setFloat } from "../float/apply";
+import { clearCenter, clearCrop, clearFloat, pruneFloats, releaseFloats, setCenter, setCrop, setFloat } from "../float/apply";
 import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
 import { openPictureMenu } from "../ui/pictureMenu";
 import { pictureAtCursor } from "../core/regroup";
@@ -68,6 +68,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         }
         const floated = new Set<HTMLElement>();
         const centred = new Set<HTMLElement>();
+        const cropped = new Set<HTMLElement>();
         const controlled = new Set<HTMLElement>();
         for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(PICTURES))) {
           if (el.tagName === "IMG" && el.parentElement?.closest(".internal-embed")) continue;
@@ -84,6 +85,10 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
             if (setCenter(el)) changed = true;
             centred.add(el);
           }
+          if (match.crop) {
+            if (setCrop(el, match.crop)) changed = true;
+            cropped.add(el);
+          }
           if (box && settings.pictureButton) {
             setPictureButton(box, (button) => this.openMenu(box, button));
             controlled.add(box);
@@ -95,6 +100,9 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         });
         view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach((el) => {
           if (!centred.has(el)) { clearCenter(el); changed = true; }
+        });
+        view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-crop").forEach((el) => {
+          if (!cropped.has(el)) { clearCrop(el); changed = true; }
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
           const box = button.closest<HTMLElement>(".image-embed");
@@ -134,6 +142,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       });
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());
       this.view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach(clearCenter);
+      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-crop").forEach(clearCrop);
       releaseFloats(this.view.contentDOM);
     }
   });

@@ -7,7 +7,8 @@
 // menu on its own, as does a single picture's Patchwork button.
 import { type App, type EventRef, Menu, type TAbstractFile } from "obsidian";
 import { EditorView } from "@codemirror/view";
-import { readBlockLines } from "../core/block";
+import { readBlockLines, type BlockKind } from "../core/block";
+import { kindInfo } from "./blockKinds";
 import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { TemplateCount } from "../core/arrange";
@@ -32,9 +33,9 @@ const ICONS: Record<MenuAction, string> = {
   joinBelow: "merge",
 };
 
-function label(action: MenuAction, kind: "collage" | "gallery" | "single"): string {
+function label(action: MenuAction, kind: BlockKind | "single"): string {
   switch (action) {
-    case "split": return kind === "collage" ? "Split collage before this picture" : "Split gallery before this picture";
+    case "split": return `Split ${kind === "single" ? "gallery" : kindInfo(kind).noun} before this picture`;
     case "joinAbove": return kind === "gallery" ? "Join gallery with the pictures above" : "Join with the pictures above";
     case "joinBelow": return kind === "gallery" ? "Join gallery with the pictures below" : "Join with the pictures below";
   }
@@ -102,10 +103,10 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
   }
   if (kind !== "single") {
     const pos = view.state.doc.line(at.line + 1).from;
-    entries.push({ title: kind === "collage" ? "Edit collage…" : "Edit gallery…", icon: "pencil", section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
+    entries.push({ title: `Edit ${kindInfo(kind).noun}…`, icon: "pencil", section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
     // Last, on its own: takes the picture out of the note (never the file), as one undo step.
     const removed = removeFromBlock(lines, at, galleries, countOf);
-    if (removed) entries.push({ title: kind === "collage" ? "Remove from collage" : "Remove from gallery", icon: "image-minus", section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
+    if (removed) entries.push({ title: `Remove from ${kindInfo(kind).noun}`, icon: "image-minus", section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
   }
   return entries;
 }

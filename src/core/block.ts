@@ -3,8 +3,12 @@ import { isQuoted, parseCollageHeader, quoteBlockAround, type CollageHeader } fr
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import { codeLines, findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
 
+/** The kinds of block Patchwork draws. A new kind is added here first (PAT-167). */
+export const BLOCK_KINDS = ["collage", "gallery"] as const;
+export type BlockKind = (typeof BLOCK_KINDS)[number];
+
 export interface BlockLines {
-  kind: "collage" | "gallery";
+  kind: BlockKind;
   /** Zero-based first and last line of the block (inclusive). */
   startLine: number;
   endLine: number;
@@ -41,7 +45,7 @@ export function readBlockLines(lines: string[], lineIndex: number, sameLine = fa
 
 /** What the editor dialog and the settings popover work from: a block's kind and text, and what its text says. */
 export interface BlockInfo {
-  kind: "collage" | "gallery";
+  kind: BlockKind;
   text: string;
   /** Collage template id, or null for auto (always null for a gallery). */
   templateId: string | null;

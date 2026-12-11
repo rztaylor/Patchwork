@@ -21,7 +21,8 @@ import { iconButton, type PanelContext } from "./panelContext";
 import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from "./panelSource";
 import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
-import { cellAspectFor, collageSchematic, gallerySchematic } from "./schematic";
+import { cellAspectFor } from "./schematic";
+import { kindInfo } from "./blockKinds";
 import { appendTypeIcon } from "./typeIcons";
 
 let panelCount = 0;
@@ -235,7 +236,7 @@ export class EditPanel {
 
   private remove(i: number): void {
     const b = this.read();
-    if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
+    if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${kindInfo(b?.kind ?? "gallery").noun} needs at least ${MIN_IMAGES} images.`); return; }
     this.edit((t) => removePicture(t, i, this.countOf)); // one undo step, header included
     this.selected = null;
   }
@@ -304,7 +305,7 @@ export class EditPanel {
     const note = this.note;
     if (!note) return;
     const { prev, next } = note.neighbours();
-    const into = b.kind === "collage" ? "gallery" : "collage";
+    const into = kindInfo(b.kind).convertsTo;
     const gallery = into === "gallery" ? collageToGallery(b.text) : null;
     if (into === "gallery" && !gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
     const { pre, post } = convertPadding(into, prev, next);
@@ -437,14 +438,14 @@ export class EditPanel {
     // the title needs no "New" or "Edit".
     const title = head.createDiv({ cls: "patchwork-panel-title" });
     appendTypeIcon(title.createSpan({ cls: `patchwork-panel-icon is-${b.kind}` }), b.kind);
-    title.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
+    title.createSpan({ text: kindInfo(b.kind).title });
     title.createSpan({ cls: "patchwork-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     iconButton(head, "undo-2", "Undo", () => this.history("undo"));
     iconButton(head, "redo-2", "Redo", () => this.history("redo"));
     iconButton(head, "x", "Close", () => this.requestClose());
 
     const slots = { selected: this.selected, tap: (i: number) => this.tap(i), remove: (i: number) => { this.remove(i); this.render(); } };
-    const schematic = (b.kind === "collage" ? collageSchematic : gallerySchematic)(this.ctx, b, slots);
+    const schematic = kindInfo(b.kind).schematic(this.ctx, b, slots);
     // Collage slots are dragged onto each other; gallery slots between each other. Tray images (wired
     // below) go onto a collage slot or between gallery slots the same way.
     this.cleanups.push(enableDrag({
@@ -470,9 +471,9 @@ export class EditPanel {
         remove: () => this.remove(i),
       });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${kindInfo(b.kind).noun}.` : `Add at least ${MIN_IMAGES} images to make a ${kindInfo(b.kind).noun}.` });
     } else {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: `Select an image to edit it. ${kindInfo(b.kind).dragHint}` });
     }
 
     const main = createDiv();
@@ -501,14 +502,12 @@ export class EditPanel {
     footer.append(actions);
     const block = footer.createDiv({ cls: "patchwork-footer-block" });
     if (!this.draft || this.draft.canConvert) {
-      const target = b.kind === "collage" ? "gallery" : "collage";
+      const target = kindInfo(b.kind).convertsTo;
       const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
       appendTypeIcon(conv, target);
       conv.createSpan({ text: `Convert to ${target}` });
       conv.disabled = this.saving;
-      conv.title = b.kind === "gallery"
-        ? "Turn this gallery into a collage with an automatic layout"
-        : this.draft ? "Make this a gallery instead" : "Turn this collage into an auto-gallery (the callout title, if any, is dropped)";
+      conv.title = this.draft ? kindInfo(b.kind).convertHint.draft : kindInfo(b.kind).convertHint.note;
       conv.addEventListener("click", () => this.convert(b));
     }
     if (this.draft) {

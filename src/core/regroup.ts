@@ -4,7 +4,7 @@
 import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { collageAt, readBlockLines } from "./block.ts";
+import { collageAt, readBlockLines, type BlockKind } from "./block.ts";
 import { isQuoted } from "./header.ts";
 import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, standsAlone, type ImageRun } from "./params.ts";
 
@@ -499,7 +499,7 @@ export type MenuAction = (typeof MENU_ACTIONS)[number];
 const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
 
 /** What kind of block the picture is in, for wording the actions. */
-export function pictureBlockKind(lines: readonly string[], at: PictureRef, galleries: Galleries): "collage" | "gallery" | "single" {
+export function pictureBlockKind(lines: readonly string[], at: PictureRef, galleries: Galleries): BlockKind | "single" {
   const copy = [...lines];
   const block = readBlockLines(copy, at.line, galleries?.sameLine ?? false);
   if (block?.kind === "collage") return "collage";

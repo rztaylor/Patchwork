@@ -3,6 +3,7 @@
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
 import { formatCollageMetadata, headerOverrides, setCollageChoice, setCollageOverride, setHeaderAspect, type ChoiceKey, type ChoiceValue, type OverrideKey } from "./overrides.ts";
 import { collageBody, collageHeaderLine, collageType, formatCollageHeader, isCollageHeader, isQuoted, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
+import type { BlockKind } from "./block.ts";
 import { addBeforeSize, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "./embedSegments.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
@@ -238,7 +239,7 @@ export function blankAfter(next: string | undefined): string {
  * which would otherwise take its images into the paragraph; a collage needs one after a quote above,
  * which would otherwise swallow its callout. Either needs one before text below.
  */
-export function convertPadding(into: "gallery" | "collage", prev: string | undefined, next: string | undefined): { pre: string; post: string } {
+export function convertPadding(into: BlockKind, prev: string | undefined, next: string | undefined): { pre: string; post: string } {
   const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : isQuoted(prev));
   return { pre: merges ? "\n" : "", post: blankAfter(next) };
 }

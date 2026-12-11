@@ -10,6 +10,8 @@
 // by the Plugin settings link. A block with nothing to save to (a collage not found in the editor, a
 // gallery with no note) only points there. What is shown and where it is saved comes from the block's
 // target (`popoverTarget.ts`); this file draws every field the same way.
+import type { BlockKind } from "../core/block";
+import { kindInfo } from "./blockKinds";
 import { setIcon, type TFile } from "obsidian";
 import { SETTING_RANGES } from "../core/settings";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
@@ -107,7 +109,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       btn.addEventListener("click", onClick);
     };
     const head = el.createDiv({ cls: "patchwork-popover-head" });
-    head.createDiv({ cls: "patchwork-popover-title", text: target?.title ?? (o.kind === "gallery" ? "Galleries" : "Collage") });
+    head.createDiv({ cls: "patchwork-popover-title", text: target?.title ?? kindInfo(o.kind).popoverTitle });
     const more = head.createEl("a", { cls: "patchwork-pop-more", text: "Plugin settings", href: "#" });
     more.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -139,9 +141,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       addReset("Reset to plugin defaults", !target.hasOwn(), () => { target.clear(); refresh(); });
     } else {
       // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
-      el.createDiv({ cls: "patchwork-pop-hint", text: o.kind === "gallery"
-        ? "Settings for every gallery are in Plugin settings."
-        : "Open the note in Live Preview to change this collage. Settings for every collage are in Plugin settings." });
+      el.createDiv({ cls: "patchwork-pop-hint", text: kindInfo(o.kind).popoverHint });
     }
 
     // The note switch is about the whole note, not this block's settings: its own footer, last.
@@ -208,7 +208,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
  * so the popover sits under the block's toolbar Settings button, as after a click, and previews changes
  * on the block. If it is not drawn, place it at the cursor.
  */
-export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, block: { kind: "collage" | "gallery"; from: number; to: number; file: TFile | null }): void {
+export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, block: { kind: BlockKind; from: number; to: number; file: TFile | null }): void {
   cm.contentDOM.blur();
   const open = () => {
     const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {

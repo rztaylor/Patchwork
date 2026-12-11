@@ -2,7 +2,7 @@
 // a keyboard user's cursor can reach a block's lines: most commands act on the picture, gallery or
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
-import { blockAt } from "../core/block";
+import { BLOCK_KINDS, blockAt, type BlockKind } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn, type Align } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
@@ -19,7 +19,7 @@ import { openSettingsAtCursor } from "./settingsPopover";
 
 interface CursorBlock {
   view: MarkdownView;
-  kind: "collage" | "gallery";
+  kind: BlockKind;
   /** Offset of the block's first character, and its text. */
   from: number;
   text: string;
@@ -113,7 +113,7 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
   regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");
   regroupCommand("move-down-at-cursor", "Move the picture at the cursor down", "moveDown");
 
-  for (const kind of ["collage", "gallery"] as const) {
+  for (const kind of BLOCK_KINDS) {
     plugin.addCommand({
       id: `insert-${kind}`,
       name: `Insert ${kind}`,

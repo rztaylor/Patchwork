@@ -1,5 +1,6 @@
 // A tiny meeting point so DOM code (gallery widget, collage renderer) can ask for the editor
 // panel without importing it, and so both can reveal a block's source.
+import type { BlockKind } from "../core/block";
 import { EditorView } from "@codemirror/view";
 import type { CollageDrop } from "./collageDropSource";
 
@@ -42,7 +43,7 @@ export function refFromCollage(callout: HTMLElement): BlockRef | null {
 
 export interface SettingsRequest {
   anchor: HTMLElement;
-  kind: "gallery" | "collage";
+  kind: BlockKind;
   view?: EditorView;
   /** Position of the block in the note (a collage's overrides are written to its header there). */
   pos?: number;

@@ -2,6 +2,7 @@
 // that are not in the vault yet. Pure, no DOM or Obsidian imports.
 import { buildCollageBlock, ensureEmbed } from "./collage.ts";
 import { collageToGallery, galleryToCollage, setEmbedParam } from "./edit.ts";
+import type { BlockKind } from "./block.ts";
 import { collageHeaderLine, isQuoted } from "./header.ts";
 import { mapSegments, segmentsOf } from "./embedSegments.ts";
 import { findEmbedSpans } from "./params.ts";
@@ -12,7 +13,7 @@ export const EMPTY_COLLAGE = collageHeaderLine(null);
 /** A gallery with no images. */
 export const EMPTY_GALLERY = "";
 
-export function draftKind(text: string): "collage" | "gallery" {
+export function draftKind(text: string): BlockKind {
   return isQuoted(text) ? "collage" : "gallery";
 }
 

@@ -6,7 +6,8 @@ import { appendEmbed, fitTemplateToCount, moveEmbed, moveToGap, pinLayout, remov
 /** The fewest images a gallery or collage in the note keeps. */
 export const MIN_IMAGES = 2;
 
-export type BlockKind = "collage" | "gallery";
+import type { BlockKind } from "./block.ts";
+export type { BlockKind };
 /** Which half of a target a drop between targets was over. */
 export type Side = "before" | "after";
 

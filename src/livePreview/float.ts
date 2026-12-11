@@ -11,7 +11,8 @@ import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, pruneFloats, releaseFloats, setCenter, setCrop, setFloat, setSingleCaption } from "../float/apply";
 import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
 import { openPictureMenu } from "../ui/pictureMenu";
-import { canDragPicture, pictureAtCursor } from "../core/regroup";
+import { canDragPicture } from "../core/drop";
+import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
 import { refreshGalleries } from "./gallery";
 

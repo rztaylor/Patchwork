@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
+import { applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureBlockKind, removeFromBlock, type PictureAction } from "../src/core/regroup.ts";
+import { pictureAtCursor, pictureInBlock } from "../src/core/noteLines.ts";
+import { textChange } from "../src/core/textChange.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");

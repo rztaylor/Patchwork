@@ -3,7 +3,8 @@
 // in block.test.ts and regroup.test.ts (PAT-158).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { embedForCollage, replaceKeepingLayout, setEmbedAlign, setEmbedCaption, setEmbedFloat, setEmbedFloatWidth, setEmbedParam, setTemplateId, withChoice, withOverride, withTemplateId } from "../src/core/edit.ts";
+import { embedForCollage, replaceKeepingLayout, setEmbedAlign, setEmbedCaption, setEmbedFloat, setEmbedFloatWidth, setEmbedParam } from "../src/core/embedEdit.ts";
+import { setTemplateId, withChoice, withOverride, withTemplateId } from "../src/core/layoutEdit.ts";
 import { applyPictureAction } from "../src/core/regroup.ts";
 
 const SETTERS: [string, (e: string) => string][] = [

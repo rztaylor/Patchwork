@@ -14,7 +14,7 @@
   - `src/noteOff.ts`: turning Patchwork off for one note (`patchwork: false`) and redrawing its Reading views when that changes.
   - `src/obsidian.ts`: the one place for Obsidian lookups beyond its public API (guarded) and shared ones (image link, note view for an editor).
 - Dependency direction: `core` imports nothing from the other folders. Per-unit rules are in the boundary documents.
-- Edits to notes go through pure helpers in `src/core/edit.ts` (and `src/core/regroup.ts` for splitting, joining and moving pictures), applied as one editor transaction (one undo step).
+- Edits to notes go through pure helpers in `src/core/`, applied as one editor transaction (one undo step): `edit.ts` (pictures within a block), `embedEdit.ts` (one picture's embed, through `embedSegments.ts`), `layoutEdit.ts` (a collage header), `convert.ts` (convert and split blocks), `regroup.ts` (split, join and move actions), `drop.ts` (dragging), with shared line helpers in `noteLines.ts` and `textChange.ts` for the editor change.
 - Boundary documents: required and committed, one per unit: `BOUNDARY.md` in each `src/` subfolder, `src/main.boundary.md` for the entry point, `src/obsidian.boundary.md` for the Obsidian adapter and `src/noteOff.boundary.md` for the note switch. Exempt: `scripts/`, `test/. Update them in the same change that moves a responsibility.
 - Generated assets: `main.js`, `docs/dev/specs/template-contact-sheet.html` and `docs/media/layouts-*.svg` (both from `scripts/contact-sheet.mjs`).
 - Storage: plugin settings in Obsidian's `data.json`; per-collage overrides in the callout header.

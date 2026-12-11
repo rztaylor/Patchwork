@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  appendEmbed, blankAfter, convertPadding, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat, setEmbedAlign,
-} from "../src/core/edit.ts";
+import { appendEmbed, insertEmbed, moveToGap, replaceEmbed, moveEmbed, removeEmbed, swapEmbeds } from "../src/core/edit.ts";
+import { blankAfter, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
+import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign } from "../src/core/embedEdit.ts";
+import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 

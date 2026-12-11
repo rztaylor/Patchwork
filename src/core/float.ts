@@ -1,7 +1,7 @@
 // Floated, centred and cropped single pictures (pw:float, pw:center, pw:crop): which pictures may be
 // aligned, how wide a float is, whether a column has room for text beside it, how a cropped picture is
 // framed, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
-import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
+import { setEmbedAlign, setEmbedFloatWidth } from "./embedEdit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { shownCaption } from "./caption.ts";

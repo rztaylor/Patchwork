@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/regroup.ts";
-import { embedForCollage } from "../src/core/edit.ts";
+import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
+import { embedForCollage } from "../src/core/embedEdit.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");

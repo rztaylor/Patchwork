@@ -1,7 +1,40 @@
 # core
 
-Pure logic: where a note's frontmatter ends (`frontmatter.ts`, the one place that decides it), embed and parameter parsing, the collage header line (`header.ts`, the only place that recognises or takes apart `> [!collage-…|…]`), row layout, template selection and a collage's geometry (template, overall shape and cell shapes, which the page and the editor preview both draw from `collageGeometry`) and the bands a collage prints in, which pictures can float and which float, the readable-line rule, the width of the Live Preview wrap hint, whether galleries are drawn alongside floats, and the edit that floats the picture at the cursor (`float.ts`), a single picture as the Picture dialog reads and changes it and where its crop frame sits (`picture.ts`), a single picture's caption in the note (`singleCaptionOf` in `float.ts`), focus and zoom maths (including pinch zoom, `zoom.ts`), settings validation, lightbox caption placement and styling variables, picture frame variables (`frame.ts`), the one list of page-wide style variables and classes set on every window's body (`pageStyle.ts`), a note's own gallery settings read from its properties, the edit the gallery popover makes to them, and whether it turns Patchwork off (`noteSettings.ts`, the one rule for both views), the text rewrites behind every edit (including where a dragged picture may drop, between blocks or in a gallery gap, and the move it makes, `dropTargets` and `dropPicture` in `regroup.ts`; which collages it may be added to and the move that adds it, `collageDropTargets` and `moveIntoCollage`, with the embed it takes there, `embedForCollage` in `edit.ts`), which gallery or collage a line is in, what a block's text says (template, pictures, header settings) and how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source (`block.ts`), the editor dialog's rearranging rules (`arrange.ts`: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers, which side of a picture a drop lands on and where its marker is drawn, removing, adding new images and when an Auto collage's layout is locked), a new block's draft history and image stand-ins, where the editor dialog writes a new block into the note and what it replaces (`insertPlan.ts`), which pictures the editor's image tray offers (`files.ts`), a collage's height-adjusted shape and the layout a picked template means (`templates.ts`), and keyboard helpers (grid arrow moves, Tab order, the picture under the cursor, which pictures the lightbox steps through from a block, a picture's accessible name).
+Pure logic: everything that reads or rewrites a note's text, lays pictures out or decides a rule, with no DOM, Obsidian or CodeMirror calls and no file access. Tested in `test/`.
 
 - Not here: DOM, Obsidian or CodeMirror calls, file access.
 - Depends on: nothing outside `core/`.
-- Tested in `test/`.
+
+Reading a note:
+- `frontmatter.ts`: where a note's frontmatter ends; the one place that decides it.
+- `header.ts`: the collage header line (`> [!collage-…|…]`), the only place that recognises or takes it apart; quote markers, a quote block's extent and a collage's body lines (`collageBody`).
+- `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
+- `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), code fences and which lines are code or properties (`codeLines`), and finding auto-gallery runs.
+- `block.ts`: block kinds (`BlockKind`), which collage (`collageAt`, the one place that finds a collage's extent) or gallery a line is in, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
+- `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
+- `overrides.ts`: a collage's own settings in its header.
+- `selection.ts`: what Insert collage may take from a selection, and where a new block may go without cutting something in two.
+
+Rewriting a note (each change is plain markdown, applied by the UI as one editor change):
+- `edit.ts`: a block's pictures: swap, move, remove, replace, add.
+- `embedEdit.ts`: one picture's embed: settings, alignment, float width, caption, the embed it takes into a collage (`embedForCollage`), Replace keeping its layout.
+- `layoutEdit.ts`: a collage header's layout, kept shape and own settings.
+- `convert.ts`: collage to gallery and back, splitting a collage, and the blank lines around a rewritten block.
+- `noteLines.ts`: where a picture is in the note's lines, and the line surgery regrouping, moving and dragging share.
+- `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove) and which the picture menu offers.
+- `drop.ts`: dragging a picture: where it may drop, between blocks or in a gallery gap (`dropTargets`, `dropPicture`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
+- `textChange.ts`: the smallest change between two versions of a note, for one undo step.
+- `collage.ts`: writing a new collage block.
+- `draft.ts`: a new block's draft, its undo history and the stand-ins for images not saved yet.
+- `insertPlan.ts`: where the editor dialog writes a new block and what it replaces.
+- `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, removing, adding new images, and when an Auto collage's layout is locked.
+- `float.ts`: which pictures can float or be centred and which do, the readable-line rule, the Live Preview wrap hint's width, whether galleries are drawn alongside floats, the alignment edits, and a single picture's caption in the note (`singleCaptionOf`).
+- `picture.ts`: a single picture as the Picture dialog reads and changes it, and where its crop frame sits.
+
+Layout and styling:
+- `rows.ts`: justified row layout. `galleryPlan.ts`: one gallery's plan at a width (rows, cells, captions, height).
+- `templates.ts`: collage templates, validation, scoring and selection, a collage's geometry (`collageGeometry`, which the page and the editor preview both draw from), its bands for print, its height-adjusted shape and the layout a picked template means.
+- `focus.ts`: focal-point maths, and the shared `clamp` and `Point`. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
+- `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.
+- `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`. `settingsCatalog.ts`: every option in the settings tab as data, with its text.
+- `files.ts`: naming new images and which pictures the editor's image tray offers. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

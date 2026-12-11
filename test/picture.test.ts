@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { changePicture, cropFrame, focusAt, pictureState, widthChoices } from "../src/core/picture.ts";
-import { replaceKeepingLayout } from "../src/core/edit.ts";
+import { replaceKeepingLayout } from "../src/core/embedEdit.ts";
 
 test("pictureState reads a plain picture", () => {
   assert.deepEqual(pictureState("![[moon-gate.jpg]]", 40), {

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   clearCollageOverrides, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride, setHeaderAspect,
 } from "../src/core/overrides.ts";
-import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery, pinLayout, splitCollage } from "../src/core/edit.ts";
+import { fitTemplateToCount, setTemplateId, withTemplateId, pinLayout } from "../src/core/layoutEdit.ts";
+import { collageToGallery, splitCollage } from "../src/core/convert.ts";
 import { readBlockLines } from "../src/core/block.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {

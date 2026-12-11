@@ -92,7 +92,7 @@ test("noteCaption: Obsidian's file-name alt text is not a caption", async () => 
 });
 
 test("withChoice sets and clears a collage's captions on its header line only", async () => {
-  const { withChoice } = await import("../src/core/edit.ts");
+  const { withChoice } = await import("../src/core/layoutEdit.ts");
   const text = "> [!collage-3d|pw:gap=2]\n> ![[a.jpg|pw:captions=overlay]]\n> ![[b.jpg]]";
   const set = withChoice(text, "captions", "overlay");
   assert.equal(set, "> [!collage-3d|pw:gap=2 pw:captions=overlay]\n> ![[a.jpg|pw:captions=overlay]]\n> ![[b.jpg]]");

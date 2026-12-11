@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
 import { cropPosition, singleCaptionOf, singleCropOf, floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
-import { setEmbedFloatWidth } from "../src/core/edit.ts";
+import { setEmbedFloatWidth } from "../src/core/embedEdit.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {

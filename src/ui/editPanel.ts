@@ -5,8 +5,10 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
-import { applyPictureAction, pictureInBlock } from "../core/regroup";
-import { blankAfter, collageToGallery, convertPadding, galleryToCollage, insertEmbed, removeStrayCollageHeaders, splitCollage } from "../core/edit";
+import { applyPictureAction } from "../core/regroup";
+import { pictureInBlock } from "../core/noteLines";
+import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
+import { insertEmbed } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addBeforeSize, FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "../src/core/embedSegments.ts";
-import { setEmbedCaption } from "../src/core/edit.ts";
+import { setEmbedCaption } from "../src/core/embedEdit.ts";
 import { parseParams } from "../src/core/params.ts";
 import { SETTING_RANGES } from "../src/core/settings.ts";
 

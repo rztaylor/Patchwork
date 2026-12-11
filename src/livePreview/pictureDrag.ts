@@ -5,11 +5,13 @@
 // outlined, and a drop opens the collage's editor on a draft with the picture added (PAT-156). A faded copy follows the pointer, the picture stays dimmed
 // in place, and the note scrolls near its top and bottom edges. Escape cancels. The drop is one undo
 // step of plain markdown: only the picture's embed moves (`dropTargets` and `dropPicture` in
-// src/core/regroup.ts). Pointer events cover mouse, pen and touch; the grip sets touch-action: none so
+// src/core/drop.ts). Pointer events cover mouse, pen and touch; the grip sets touch-action: none so
 // a touch drag is not taken as a scroll (touch is checked in PAT-152).
 import { setIcon } from "obsidian";
 import { EditorView } from "@codemirror/view";
-import { collageDropTargets, dropPicture, dropTargets, pictureInBlock, textChange, type CollageTarget, type DropTarget, type Galleries, type PictureRef } from "../core/regroup";
+import { collageDropTargets, dropPicture, dropTargets, type CollageTarget, type DropTarget } from "../core/drop";
+import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLines";
+import { textChange } from "../core/textChange";
 import { collageDrops } from "../ui/editBridge";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */

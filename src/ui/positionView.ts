@@ -3,7 +3,7 @@
 // picture point at the frame's centre), so it still works if the template, the image count or the
 // window changes. One drag is one undo step; a run of key presses is saved a moment after the last.
 import { dragPosition, focusToPosition, focusToWrite, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
-import { setParamOnEmbed } from "../core/edit";
+import { setParamOnEmbed } from "../core/embedEdit";
 import { iconButton, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 

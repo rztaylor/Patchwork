@@ -3,6 +3,7 @@
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
 import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
 import type { Align } from "../core/float";
+import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
 
 export interface PicturePanelOptions {
@@ -89,20 +90,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   // Caption: saved when you press Enter or leave the field; Escape puts back what was there.
   {
     const { s, labelId } = section("Caption", "caption");
-    const cap = s.createEl("input", { type: "text", cls: "patchwork-caption", placeholder: "Shown in the lightbox" });
-    cap.setAttribute("aria-labelledby", labelId);
-    cap.value = o.state.caption;
-    const save = () => {
-      const next = cap.value.trim();
-      if (next !== o.state.caption) o.change({ kind: "caption", value: next || null });
-    };
-    cap.addEventListener("change", save);
-    cap.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") return;
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); save(); }
-      if (e.key === "Escape") { e.preventDefault(); cap.value = o.state.caption; }
-    });
+    captionField(s, { value: o.state.caption, placeholder: "Shown in the lightbox", labelledBy: labelId, save: (next) => o.change({ kind: "caption", value: next }) });
   }
 
   // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.

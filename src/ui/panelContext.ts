@@ -4,6 +4,7 @@
 import { setIcon, type App } from "obsidian";
 import type { PatchworkSettings } from "../core/settings";
 import type { CollageGeometry, Template } from "../core/templates";
+import type { HeadOptions } from "./dialogShell";
 import type { Block, PanelSource } from "./panelSource";
 
 /** Fallback width for estimating gallery tile shapes when the editor has no measurable width. */
@@ -32,6 +33,8 @@ export interface PanelContext {
   addCleanup(fn: () => void): void;
   /** The collage's layout, worked out exactly as the page does. */
   geometry(b: Block): CollageGeometry;
+  /** A title row in the dialog's own style, with Undo, Redo and Close. */
+  head(o: HeadOptions): HTMLElement;
 }
 
 /** A small icon button for the dialog's head (undo, redo, close, back). */

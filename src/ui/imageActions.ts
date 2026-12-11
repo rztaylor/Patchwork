@@ -4,6 +4,7 @@ import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/embedEdit";
 import { canRemove, MIN_IMAGES } from "../core/arrange";
 import type { PanelContext } from "./panelContext";
+import { captionField } from "./captionField";
 import type { Block } from "./panelSource";
 
 export interface ImageActionOptions {
@@ -59,23 +60,12 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   end.createSpan({ cls: "patchwork-actions-divider" });
   textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note (the file stays in your vault)",
     o.remove, { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
-  // Caption: saved when you press Enter or leave the field.
   const capRow = actions.createDiv({ cls: "patchwork-actions-row" });
-  const cap = capRow.createEl("input", { type: "text", placeholder: `Caption for image ${i + 1} (shown in the lightbox)` });
-  cap.addClass("patchwork-caption");
-  cap.setAttribute("aria-label", `Caption for image ${i + 1}`);
-  cap.value = b.spans[i].embed.params.caption ?? "";
-  const saveCaption = () => {
-    const next = cap.value.trim();
-    if (next === (b.spans[i].embed.params.caption ?? "")) return;
-    ctx.edit((t) => setCaptionOnEmbed(t, i, next || null));
-  };
-  cap.addEventListener("change", saveCaption);
-  // Tab goes on to the panel, which keeps focus inside it; other keys stay in the field.
-  cap.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") e.stopPropagation();
-    if (e.key === "Enter") { e.preventDefault(); saveCaption(); }
-    if (e.key === "Escape") cap.value = b.spans[i].embed.params.caption ?? "";
+  captionField(capRow, {
+    value: b.spans[i].embed.params.caption ?? "",
+    placeholder: `Caption for image ${i + 1} (shown in the lightbox)`,
+    label: `Caption for image ${i + 1}`,
+    save: (next) => ctx.edit((t) => setCaptionOnEmbed(t, i, next)),
   });
 }
 

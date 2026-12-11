@@ -18,7 +18,7 @@ import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { choiceField } from "./choiceField";
 import type { SettingsRequest } from "./editBridge";
-import { moveTab, tabStops } from "./focusTrap";
+import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { collageTarget, fieldValue, noteTarget, type FieldValue, type PopoverField, type PopoverTarget } from "./popoverTarget";
 import { settingSlider } from "./settingSlider";
 import { openPluginSettings } from "../obsidian";
@@ -157,14 +157,15 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   /** Re-read the saved values and redraw (after a write). */
   const refresh = () => {
     target?.reload();
-    const active = (doc.activeElement as HTMLElement | null)?.dataset?.key;
-    build();
     // Keep keyboard focus on the control being used (the redraw replaced it). A reset arrow or button
     // that is gone or disabled after its click hands focus to its slider, or the first setting.
-    if (!active) return;
-    const find = (k: string) => el.querySelector<HTMLElement>(`[data-key="${k}"]:not(:disabled)`);
-    const setting = active.split(":")[0];
-    (find(active) ?? find(setting) ?? el.querySelector<HTMLElement>(`[data-key^="${setting}:"].is-active`) ?? el.querySelector<HTMLElement>("input"))?.focus();
+    redrawKeepingFocus(el, el, () => { build(); }, (was) => {
+      const active = was.dataset.key;
+      const find = (k: string) => el.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]:not(:disabled)`);
+      const setting = active?.split(":")[0];
+      return (active && setting ? find(active) ?? find(setting) ?? el.querySelector<HTMLElement>(`[data-key^="${setting}:"].is-active`) : null)
+        ?? el.querySelector<HTMLElement>("input");
+    });
   };
 
   build();

@@ -15,3 +15,35 @@ export function moveTab(e: KeyboardEvent, stops: HTMLElement[]): void {
   e.preventDefault();
   next.focus({ preventScroll: true });
 }
+
+/**
+ * Redraw part of a dialog or popover without losing keyboard focus, which Escape, Undo and the other
+ * shortcuts depend on (PAT-166). If focus was inside `area`, the control it was on is found again after
+ * `redraw` by `findAgain` (given the old control, it returns the new one, or null), else by the common marks:
+ * a `data-key`, an `aria-label` or the first class. A picked choice is redrawn under its new value, so a
+ * `data-key` of `group:value` falls back to the pressed button of its group. With nothing found, `fallback`
+ * takes the focus.
+ */
+export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, redraw: () => void, findAgain?: (was: HTMLElement) => HTMLElement | null): void {
+  const was = area.ownerDocument.activeElement as HTMLElement | null;
+  const inside = !!was && area.contains(was);
+  redraw();
+  if (!inside || !was) return;
+  const own = findAgain?.(was);
+  if (own) { own.focus({ preventScroll: true }); return; }
+  const selectors: string[] = [];
+  const key = was.dataset.key;
+  if (key) {
+    selectors.push(`[data-key="${CSS.escape(key)}"]`);
+    const group = /^([a-z-]+):/.exec(key)?.[1];
+    if (group) selectors.push(`[data-key^="${group}:"].is-active`);
+  }
+  const label = was.getAttribute("aria-label");
+  if (label) selectors.push(`[aria-label="${CSS.escape(label)}"]`);
+  if (was.classList.length) selectors.push(`.${CSS.escape(was.classList[0])}`);
+  for (const selector of selectors) {
+    const next = area.querySelector<HTMLElement>(selector);
+    if (next) { next.focus({ preventScroll: true }); return; }
+  }
+  fallback.focus({ preventScroll: true });
+}

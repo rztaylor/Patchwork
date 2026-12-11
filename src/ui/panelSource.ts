@@ -15,6 +15,11 @@ import { markdownViewFor, resolveImage } from "../obsidian";
 export type Block = BlockInfo;
 
 export interface PanelSource {
+  /**
+   * What is being edited: a block in the note (`NoteSource`), a new block (`DraftSource`), or a collage a
+   * picture was dropped onto (`CollageDropSource`). The last two are drafts (`DraftPanelSource`).
+   */
+  readonly kind: "note" | "new" | "drop";
   /** The note element the dialog covers, or null to cover the whole window. */
   readonly cover: HTMLElement | null;
   readonly doc: Document;
@@ -77,6 +82,7 @@ export function fileLink(app: App, file: TFile, sourcePath: string): string {
 
 /** A gallery or collage already in a note: every change is applied to the note at once. */
 export class NoteSource implements PanelSource {
+  readonly kind = "note";
   readonly cover: HTMLElement | null;
   readonly doc: Document;
   /** The note being edited. The same editor view is reused when its tab opens another note. */

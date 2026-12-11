@@ -105,9 +105,15 @@ test("pictureState reads where the caption shows", () => {
 });
 
 test("changePicture: where the caption shows, and Lightbox only removes the parameter", () => {
-  assert.equal(changePicture("![[a.jpg|Dawn|300]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|Dawn|300|pw:captions=under]]");
+  assert.equal(changePicture("![[a.jpg|Dawn|300]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|Dawn|pw:captions=under|300]]");
   assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "overlay" }, 40), "![[a.jpg|Dawn|pw:captions=overlay]]");
   assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "lightbox" }, 40), "![[a.jpg|Dawn]]");
   // Replace keeps where captions show: it is layout, not the old picture's text.
   assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "replace", embed: "![[b.jpg]]" }, 40), "![[b.jpg|pw:captions=under]]");
+});
+
+test("changePicture keeps a size last, where Obsidian reads it", () => {
+  assert.equal(changePicture("![[a.jpg|pw:center|400]]", { kind: "shape", value: "16:9" }, 40), "![[a.jpg|pw:center|pw:crop=16:9|400]]");
+  assert.equal(changePicture("![[a.jpg|pw:crop=1:1|300x200]]", { kind: "focus", value: { x: 20, y: 30 } }, 40), "![[a.jpg|pw:crop=1:1|pw:focus=20,30|300x200]]");
+  assert.equal(changePicture("![[a.jpg|pw:captions=overlay|400]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|pw:captions=under|400]]");
 });

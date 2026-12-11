@@ -77,8 +77,11 @@ export function setEmbedParam(embed: string, key: string, value: string | null):
   const isParam = (seg: string) => new RegExp(`^\\s*pw:${key}(=|\\s*$)`, "i").test(seg);
   const apply = (segments: string[]): string[] => {
     const kept = segments.filter((seg) => !isParam(seg));
-    if (value !== null) kept.push(value === "" ? `pw:${key}` : `pw:${key}=${value}`);
-    return kept;
+    if (value === null) return kept;
+    const param = value === "" ? `pw:${key}` : `pw:${key}=${value}`;
+    // Obsidian reads a size (`300`) only as the last segment, so a new parameter goes before it.
+    const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);
+    return sized ? [...kept.slice(0, -1), param, kept[kept.length - 1]] : [...kept, param];
   };
   return mapSegments(embed, apply);
 }
@@ -102,7 +105,10 @@ export function setEmbedFloat(embed: string, side: "left" | "right" | null, defa
     const [sideText = "", written = ""] = at < 0 ? [] : segments[at].split("=").slice(1).join("=").split(",");
     if (sideText.trim().toLowerCase() === side) return segments;
     const value = `pw:float=${side},${FLOAT_WIDTH_TEXT.test(written) ? written : defaultWidth}`;
-    return at < 0 ? [...rest, value] : rest.map((seg) => (FLOAT_SEGMENT.test(seg) ? value : seg));
+    if (at >= 0) return rest.map((seg) => (FLOAT_SEGMENT.test(seg) ? value : seg));
+    // A size must stay last for Obsidian to read it.
+    const sized = rest.length > 0 && SIZE_SEGMENT.test(rest[rest.length - 1]);
+    return sized ? [...rest.slice(0, -1), value, rest[rest.length - 1]] : [...rest, value];
   });
 }
 

@@ -489,3 +489,10 @@ test("setEmbedCaption: blank segments are dropped, and a parameter or width with
   assert.equal(setEmbedCaption("![[a.jpg| pw:focus=1,2]]", "New"), "![[a.jpg|New| pw:focus=1,2]]");
   assert.equal(setEmbedCaption("![[a.jpg| 300]]", "New"), "![[a.jpg|New| 300]]");
 });
+
+test("a new parameter or float goes before a size, which Obsidian reads only last", () => {
+  assert.equal(setEmbedParam("![[a.jpg|Dawn|300]]", "crop", "1:1"), "![[a.jpg|Dawn|pw:crop=1:1|300]]");
+  assert.equal(setEmbedParam("![[a.jpg|300x200]]", "focus", "10,20"), "![[a.jpg|pw:focus=10,20|300x200]]");
+  assert.equal(setEmbedFloat("![[a.jpg|Dawn|300]]", "left", 40), "![[a.jpg|Dawn|pw:float=left,40|300]]");
+  assert.equal(setEmbedParam("![[a.jpg|300|pw:crop=1:1]]", "crop", "16:9"), "![[a.jpg|pw:crop=16:9|300]]");
+});

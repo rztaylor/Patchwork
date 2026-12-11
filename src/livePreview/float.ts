@@ -15,10 +15,11 @@ import { canDragPicture } from "../core/drop";
 import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
 import { docLines } from "./docLines";
+import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
 import { refreshGalleries } from "./gallery";
 
 /** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
-const PICTURES = ".internal-embed.image-embed, img:not(.cm-widgetBuffer)";
+const PICTURES = `${IMAGE_EMBED}, img:not(.cm-widgetBuffer)`;
 const SKIP = ".patchwork-gallery, .patchwork-collage, .callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote";
 
 
@@ -76,12 +77,12 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const controlled = new Set<HTMLElement>();
         const dragged = new Set<HTMLElement>();
         for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(PICTURES))) {
-          if (el.tagName === "IMG" && el.parentElement?.closest(".internal-embed")) continue;
+          if (el.tagName === "IMG" && el.parentElement?.closest(EMBED)) continue;
           if (el.closest(SKIP)) continue;
           const match = this.pictureFor(el);
           if (!match) continue;
           // Obsidian's own picture element; a bare <img> (no box around it) can float but holds no buttons or hint.
-          const box = el.matches(".image-embed") ? el : null;
+          const box = el.matches(IMAGE_EMBED) ? el : null;
           if (match.side) {
             if (setFloat(el, { side: match.side, width: match.width, radius: settings.radius }, view.contentDOM)) changed = true;
             if (box) setFloatHint(box, match.side, match.width);
@@ -121,11 +122,11 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
           if (!captioned.has(el)) { clearSingleCaption(el); changed = true; }
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
-          const box = button.closest<HTMLElement>(".image-embed");
+          const box = button.closest<HTMLElement>(IMAGE_EMBED);
           if (box && !controlled.has(box)) removePictureButton(box);
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-drag-grip").forEach((grip) => {
-          const box = grip.closest<HTMLElement>(".image-embed");
+          const box = grip.closest<HTMLElement>(IMAGE_EMBED);
           if (box && !dragged.has(box)) removeDragGrip(box);
         });
         pruneFloats(view.contentDOM);
@@ -170,11 +171,11 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       if (this.frame) (this.view.dom.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.frame);
       this.mo.disconnect();
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
-        const box = button.closest<HTMLElement>(".image-embed");
+        const box = button.closest<HTMLElement>(IMAGE_EMBED);
         if (box) removePictureButton(box);
       });
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-drag-grip").forEach((grip) => {
-        const box = grip.closest<HTMLElement>(".image-embed");
+        const box = grip.closest<HTMLElement>(IMAGE_EMBED);
         if (box) removeDragGrip(box);
       });
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());

@@ -16,7 +16,7 @@ import { MENU_ACTIONS, pictureActions, pictureBlockKind, removeFromBlock, type M
 import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLines";
 import { textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
-import { notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/params";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
@@ -183,7 +183,7 @@ function galleryPicture(view: EditorView, wrap: HTMLElement, n: number, sameLine
 /** The picture an element Obsidian drew stands for: a collage cell's, by its note order, or a single picture's. */
 function drawnPicture(view: EditorView, el: HTMLElement, sameLine: boolean): PictureRef | null {
   const lines = view.state.doc.toString().split("\n");
-  const callout = el.closest<HTMLElement>('.callout[data-callout^="collage"]');
+  const callout = el.closest<HTMLElement>(COLLAGE_CALLOUT);
   if (callout) {
     const ref = refFromCollage(callout);
     const n = notePlace(el);
@@ -211,7 +211,7 @@ function pictureFor(target: HTMLElement, sameLine: boolean): { view: EditorView;
     return at ? { view, at } : null;
   }
   // A collage cell may hold only the <img>: its cell carries its place in note order.
-  const embed = target.closest<HTMLElement>('.callout[data-callout^="collage"] [data-patchwork-index]') ?? target.closest<HTMLElement>(".internal-embed.image-embed");
+  const embed = target.closest<HTMLElement>(`${COLLAGE_CALLOUT} [data-patchwork-index]`) ?? target.closest<HTMLElement>(IMAGE_EMBED);
   const at = embed ? drawnPicture(view, embed, sameLine) : null;
   return at ? { view, at } : null;
 }
@@ -242,7 +242,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     last = t?.instanceOf(HTMLElement) ? { el: t, at: Date.now() } : null;
     // A collage picture gets Obsidian's callout menu, which no plugin can add to: show the picture
     // menu instead (the collage's toolbar still edits it and shows its source).
-    if (!last || !last.el.closest('.cm-editor .callout[data-callout^="collage"] [data-patchwork-index]')) return;
+    if (!last || !last.el.closest(`.cm-editor ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;
     const s = settings();
     const found = pictureFor(last.el, s.sameLine);
     if (!found) return;

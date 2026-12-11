@@ -15,6 +15,7 @@ import { textChange } from "../core/textChange";
 import { gapMarks as gapPlaces } from "../core/arrange";
 import { startGesture } from "../ui/dragGesture";
 import { docLines } from "./docLines";
+import { COLLAGE_CALLOUT, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
@@ -102,7 +103,7 @@ export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number,
 /** Obsidian's element for a single picture, found again from its line; null while it is not drawn. */
 function drawnEmbed(view: EditorView, at: PictureRef): HTMLElement | null {
   const line = view.state.doc.line(at.line + 1);
-  for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(".internal-embed.image-embed"))) {
+  for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(IMAGE_EMBED))) {
     try {
       const pos = view.posAtDOM(el);
       if (pos >= line.from && pos <= line.to) return el;
@@ -180,7 +181,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   /** The collage under the pointer, if the picture can be added to it. */
   const collageAt = (): { target: CollageTarget; el: HTMLElement } | null => {
     if (!collages.length) return null;
-    for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]'))) {
+    for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(COLLAGE_CALLOUT))) {
       const r = el.getBoundingClientRect();
       if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
       let start: number;

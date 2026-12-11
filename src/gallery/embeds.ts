@@ -6,6 +6,18 @@ import { noteCaption } from "../core/caption";
 import { pictureName } from "../core/keyboard";
 import { isImageTarget, parseAlt } from "../core/params";
 
+/** Obsidian's element for a drawn image embed, in Reading view and Live Preview. */
+export const IMAGE_EMBED = ".internal-embed.image-embed";
+/** Any embed Obsidian draws (image, media, note). */
+export const EMBED = ".internal-embed";
+/** The embeds Obsidian draws in a rendered callout for pictures and other media, each holding an <img> once loaded. */
+export const MEDIA_EMBEDS = "span.internal-embed.image-embed, span.internal-embed.media-embed";
+/**
+ * A collage callout as Obsidian draws it (`> [!collage…]`), in either view. The stylesheet repeats it in
+ * its own rules (styles.css), and must change with it.
+ */
+export const COLLAGE_CALLOUT = '.callout[data-callout^="collage"]';
+
 /** The element Obsidian draws for an image embed: an `<img>`, or an embed marked as, holding or linking an image. */
 export function isImageEmbed(node: Element): boolean {
   if (node.tagName === "IMG") return true;
@@ -16,7 +28,7 @@ export function isImageEmbed(node: Element): boolean {
 
 /** The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone. */
 export function embedHost(img: HTMLImageElement): HTMLElement {
-  return img.closest<HTMLElement>("span.internal-embed") ?? img;
+  return img.closest<HTMLElement>(`span${EMBED}`) ?? img;
 }
 
 /** The <img> of a drawn picture, or null until Obsidian has added it. */

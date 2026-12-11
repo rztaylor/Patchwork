@@ -4,7 +4,7 @@
 import { cropAspect, planParagraph, sharesLine, standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
-import { embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
+import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
 
@@ -45,7 +45,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
   try {
     const s = ctx.settings;
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
-      if (p.closest('.callout[data-callout^="collage"], .patchwork-gallery, .patchwork-collage, table')) return;
+      if (p.closest(`${COLLAGE_CALLOUT}, .patchwork-gallery, .patchwork-collage, table`)) return;
       if (p.closest("a")) return;
       const units = paragraphUnits(p);
       if (!units || units.length < 2) return;

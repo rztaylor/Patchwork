@@ -1,4 +1,4 @@
-import { type MarkdownView, Plugin, type TFile } from "obsidian";
+import { Plugin, type TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
@@ -7,7 +7,8 @@ import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
-import { cleanupWith, markdownViewFor, strictLineBreaks } from "./obsidian";
+import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
+import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { pageClasses, pageVariables } from "./core/pageStyle";
 import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
@@ -63,7 +64,7 @@ export default class PatchworkPlugin extends Plugin {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
-    this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
+    rerenderReadingViews(this.app);
     refreshAllCollages(this.documents(), this.templates, () => this.settings);
   }
 
@@ -142,7 +143,7 @@ export default class PatchworkPlugin extends Plugin {
     // Live Preview's callout widgets, so these post-processors cover both views.
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
-      el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
+      el.querySelectorAll<HTMLElement>(COLLAGE_CALLOUT).forEach((callout) => {
         cleanupWith(ctx)(callout, attachCollage(callout, this.templates, () => this.settings));
       });
     });

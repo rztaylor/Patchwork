@@ -24,6 +24,7 @@
 
 /* Collage (Reading view and Live Preview). A note with patchwork: false (.patchwork-off on its editor or
    Reading view section) keeps Obsidian's own callout: border, icon and title. */
+/* The collage callout selector below is COLLAGE_CALLOUT in src/gallery/embeds.ts: change both together. */
 .callout[data-callout^="collage"]:not(.patchwork-off *) {
   background: none;
   border: 0;

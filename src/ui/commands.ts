@@ -104,6 +104,8 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
   });
   regroupCommand("split-at-cursor", "Split the gallery or collage before the picture at the cursor", "split");
   regroupCommand("take-out-at-cursor", "Take the picture at the cursor out of its gallery", "takeOut");
+  regroupCommand("move-to-start-at-cursor", "Move the picture at the cursor to the start of its gallery", "moveToStart");
+  regroupCommand("move-to-end-at-cursor", "Move the picture at the cursor to the end of its gallery", "moveToEnd");
   regroupCommand("join-above-at-cursor", "Join the picture or gallery at the cursor with the pictures above", "joinAbove");
   regroupCommand("join-below-at-cursor", "Join the picture or gallery at the cursor with the pictures below", "joinBelow");
   regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");

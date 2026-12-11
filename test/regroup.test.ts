@@ -47,6 +47,28 @@ test("take out: a picture sharing a line is cut out of it, and an emptied line g
   assert.equal(run("![[a.jpg|Lion|pw:focus=20,30]]\n![[b.jpg]] ![[c.jpg]]", 0, 0, "takeOut"), "![[b.jpg]] ![[c.jpg]]\n\n![[a.jpg|Lion|pw:focus=20,30]]");
 });
 
+test("move to start/end: the picture leads or closes its gallery, the rest keep their order", () => {
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]";
+  assert.equal(run(g, 2, 0, "moveToStart"), "![[c.jpg]]\n![[a.jpg]]\n![[b.jpg]]\n![[d.jpg]]");
+  assert.equal(run(g, 1, 0, "moveToEnd"), "![[a.jpg]]\n![[c.jpg]]\n![[d.jpg]]\n![[b.jpg]]");
+  // Already there: nothing to do.
+  assert.equal(run(g, 0, 0, "moveToStart"), null);
+  assert.equal(run(g, 3, 0, "moveToEnd"), null);
+  // The lines around the gallery are untouched.
+  assert.equal(run(`Top.\n\n${g}\n\nEnd.`, 3, 0, "moveToEnd"), "Top.\n\n![[a.jpg]]\n![[c.jpg]]\n![[d.jpg]]\n![[b.jpg]]\n\nEnd.");
+});
+
+test("move to start/end: a picture sharing a line is cut out of it onto its own line", () => {
+  assert.equal(run("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", 0, 1, "moveToStart"), "![[b.jpg]]\n![[a.jpg]] ![[c.jpg]]");
+  assert.equal(run("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]", 0, 0, "moveToEnd"), "![[b.jpg]]\n![[c.jpg]]\n![[a.jpg]]");
+});
+
+test("move to start/end: only in galleries", () => {
+  assert.equal(run("![[a.jpg]]\n\nText.", 0, 0, "moveToEnd"), null);
+  assert.equal(run("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, 0, "moveToEnd"), null);
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 0, 0, "moveToEnd", null), null);
+});
+
 test("take out: a gallery of two keeps its pictures in order", () => {
   assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 0, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]");
   assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 1, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]");
@@ -123,10 +145,10 @@ test("move: only single pictures on a line of their own, outside quotes and code
 
 test("the actions offered for a picture", () => {
   const g = "Intro.\n\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[d.jpg]]";
-  assert.deepEqual(offered(g, 2), ["takeOut", "joinBelow"]);
-  assert.deepEqual(offered(g, 3), ["takeOut", "split", "joinBelow"]);
+  assert.deepEqual(offered(g, 2), ["takeOut", "moveToEnd", "joinBelow"]);
+  assert.deepEqual(offered(g, 3), ["takeOut", "split", "moveToStart", "moveToEnd", "joinBelow"]);
   // Splitting before the last picture is taking it out: offered once.
-  assert.deepEqual(offered(g, 4), ["takeOut", "joinBelow"]);
+  assert.deepEqual(offered(g, 4), ["takeOut", "moveToStart", "joinBelow"]);
   assert.deepEqual(offered(g, 6), ["joinAbove", "moveUp"]);
 });
 

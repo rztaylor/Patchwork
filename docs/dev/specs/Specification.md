@@ -325,12 +325,13 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Actions, each offered only where it changes the note, each one undo step of plain markdown (pure rules in `src/core/regroup.ts`):
   - **Split gallery/collage before this picture**: a blank line before it (a collage is split as the editor splits it, 6.3). A line holding several pictures is broken at the split.
   - **Take out of gallery**: the other pictures stay one gallery in their order, and the picture goes on its own line just after it, with a blank line between (PAT-138). A picture sharing a line is cut out of it, and a line it leaves empty goes. In a gallery of two, the pictures keep their order: the gallery is only split. To break a gallery in two, use Split.
+  - **Move to start/end of gallery** (PAT-139): the picture becomes the first or last of its gallery, on a line of its own; the others keep their order and stay one gallery. A picture sharing a line is cut out of it as for Take out. Not offered where the picture already is, nor on collage or single pictures.
   - **Join with the pictures above/below**: removes the blank lines between this gallery or picture and the next run of picture lines, only when the result is one gallery.
   - **Move picture up/down**: a single picture alone on its line moves past the next paragraph, gallery, picture or code block, with blank lines on both sides. Lines left behind never form a new gallery by accident. Not in quotes, lists or code.
   - **Float left, Centre, Float right, Don't float or centre, Width** on a single picture (6.6).
   - **Edit gallery…/Edit collage…** opens the editor dialog (6.3).
 - Not offered in callouts other than collages, tables, lists or quotes, in a note with Patchwork off, or in Reading view.
-- Keyboard: the same actions are commands on the picture at the cursor ("Split the gallery or collage before the picture at the cursor", "Take the picture at the cursor out of its gallery", "Join … with the pictures above/below", "Move the picture at the cursor up/down"), each offered only when it would change the note. After a move the cursor follows the picture, so the command can be repeated.
+- Keyboard: the same actions are commands on the picture at the cursor ("Split the gallery or collage before the picture at the cursor", "Take the picture at the cursor out of its gallery", "Move the picture at the cursor to the start/end of its gallery", "Join … with the pictures above/below", "Move the picture at the cursor up/down"), each offered only when it would change the note. After a move the cursor follows the picture, so the command can be repeated.
 
 ## 7. Architecture
 

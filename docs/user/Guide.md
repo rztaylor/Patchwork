@@ -105,10 +105,18 @@ In Live Preview, hover a gallery or collage to show its toolbar in the top corne
 ![A gallery of canal photos with its toolbar showing in the top-left corner: three small buttons labelled Edit layout, Edit source and Settings](../media/guide/toolbar.jpg)
 
 - **Edit layout** (pencil) opens the editor.
-- **Edit source** (`</>`) puts the cursor in the block, so Live Preview shows its markdown for you to edit. A collage shows all its lines. A gallery shows its pictures one under another, as Live Preview shows any run of image lines. To see a gallery's lines as text, switch the note to Source mode, where galleries are not drawn.
+- **Edit source** (`</>`) puts the cursor in the block, so Live Preview shows its markdown for you to edit. A collage shows all its lines. A gallery shows its pictures one under another, as Live Preview shows any run of image lines, until the cursor leaves it. To see a gallery's lines as text, switch the note to Source mode, where galleries are not drawn.
 - **Settings** (gear) opens the block's settings popover, described under [Gaps, corners, frames and height](#gaps-corners-frames-and-height).
 
 With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**.
+
+A gallery stays drawn while you write around it. Up and Down stop on a gallery rather than jumping over it, and it shows an outline while the cursor is in it. Then:
+
+- **Enter** opens the editor.
+- Typing shows the gallery's lines, so you can see what you change. Nothing is typed into it.
+- Up or Down again moves on past it.
+
+To see a gallery's lines without the mouse, run **Show the lines of the gallery at the cursor**.
 
 ### The editor
 
@@ -329,6 +337,7 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Insert collage | Opens the editor on a new collage at the cursor |
 | Edit the gallery or collage at the cursor | Opens the editor for the block the cursor is in |
 | Show the settings of the gallery or collage at the cursor | Opens that block's settings popover |
+| Show the lines of the gallery at the cursor | Shows the gallery's markdown lines until the cursor leaves it |
 | Show the gallery or collage at the cursor in the image viewer | Opens the lightbox on the picture the cursor is on (while the lightbox is on) |
 | Float the picture at the cursor left / right | Writes `pw:float` into that picture |
 | Centre the picture at the cursor | Writes `pw:center` into that picture |

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dropSide, markerX, sameRow, type Box } from "../src/core/arrange.ts";
-import { showsSource } from "../src/core/block.ts";
+import { stepOntoBlock, touches } from "../src/core/block.ts";
 import { shownCaption } from "../src/core/caption.ts";
 import { folderOf, trayPictures, type TrayFilter } from "../src/core/files.ts";
 import { floatHintWidth, galleriesWhenOn } from "../src/core/float.ts";
@@ -102,17 +102,30 @@ test("a note gallery change writes its properties and the popover's copy alike",
   assert.deepEqual(noteGalleryOverrides(fm), { radius: 8, frame: "thick" });
 });
 
-test("Live Preview shows a gallery's source while the cursor or selection touches it", () => {
+test("A cursor or selection is in a gallery only within its own range", () => {
   const from = 10, to = 30;
-  assert.equal(showsSource([{ from: 20, to: 20 }], from, to), true);
-  assert.equal(showsSource([{ from: 9, to: 9 }], from, to), true); // end of the line above
-  assert.equal(showsSource([{ from: 31, to: 31 }], from, to), true); // start of the line below
-  assert.equal(showsSource([{ from: 8, to: 8 }], from, to), false);
-  assert.equal(showsSource([{ from: 32, to: 32 }], from, to), false);
-  assert.equal(showsSource([{ from: 0, to: 40 }], from, to), true); // a selection across it
-  assert.equal(showsSource([{ from: 0, to: 8 }, { from: 33, to: 40 }], from, to), false);
-  assert.equal(showsSource([{ from: 0, to: 8 }, { from: 25, to: 26 }], from, to), true);
-  assert.equal(showsSource([], from, to), false);
+  assert.equal(touches([{ from: 20, to: 20 }], from, to), true);
+  assert.equal(touches([{ from: 10, to: 10 }], from, to), true); // its first line's start
+  assert.equal(touches([{ from: 30, to: 30 }], from, to), true); // its last line's end
+  assert.equal(touches([{ from: 9, to: 9 }], from, to), false); // end of the line above
+  assert.equal(touches([{ from: 31, to: 31 }], from, to), false); // start of the line below
+  assert.equal(touches([{ from: 8, to: 8 }], from, to), false);
+  assert.equal(touches([{ from: 32, to: 32 }], from, to), false);
+  assert.equal(touches([{ from: 0, to: 40 }], from, to), true); // a selection across it
+  assert.equal(touches([{ from: 0, to: 8 }, { from: 33, to: 40 }], from, to), false);
+  assert.equal(touches([{ from: 0, to: 8 }, { from: 25, to: 26 }], from, to), true);
+  assert.equal(touches([], from, to), false);
+});
+
+test("Up and Down stop on a drawn gallery instead of jumping over it", () => {
+  const blocks = [{ startLine: 4, endLine: 6, from: 40, to: 70 }];
+  assert.equal(stepOntoBlock(3, 7, blocks), 40); // down from the line above: its start
+  assert.equal(stepOntoBlock(7, 3, blocks), 70); // up from the line below: its end
+  assert.equal(stepOntoBlock(2, 3, blocks), null); // an ordinary move
+  assert.equal(stepOntoBlock(3, 4, blocks), null); // already landed in it
+  assert.equal(stepOntoBlock(4, 7, blocks), null); // leaving it moves on
+  assert.equal(stepOntoBlock(1, 9, blocks), null); // Page Down and the like pass by
+  assert.equal(stepOntoBlock(3, 7, []), null);
 });
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height, right: left + width });

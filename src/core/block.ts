@@ -113,9 +113,26 @@ export function followBlock(before: string, pos: number, after: string, mapped: 
 }
 
 /**
- * Whether Live Preview shows a gallery's source instead of the gallery: a cursor or selection inside it,
- * or right at either end (the line break before or after it).
+ * Whether a cursor or selection is in a gallery, its ends included. The lines next to it do not count
+ * (PAT-135). In Live Preview a gallery with the cursor in it stays drawn and is outlined; its lines show
+ * only when asked for (PAT-142).
  */
-export function showsSource(ranges: readonly { from: number; to: number }[], from: number, to: number): boolean {
-  return ranges.some((r) => r.from <= to + 1 && r.to >= from - 1);
+export function touches(ranges: readonly { from: number; to: number }[], from: number, to: number): boolean {
+  return ranges.some((r) => r.from <= to && r.to >= from);
+}
+
+/** A drawn block as lines (0-based, inclusive) and positions in the note. */
+export interface DrawnBlock { startLine: number; endLine: number; from: number; to: number }
+
+/**
+ * Where a cursor moved by Up or Down should stop instead: a drawn block is one widget, which the editor
+ * moves over, so a move from the line just before (or after) a block to the line just past it lands on
+ * the block's near end. Null when the move did not jump over a block (PAT-142).
+ */
+export function stepOntoBlock(fromLine: number, toLine: number, blocks: readonly DrawnBlock[]): number | null {
+  for (const b of blocks) {
+    if (fromLine === b.startLine - 1 && toLine === b.endLine + 1) return b.from;
+    if (fromLine === b.endLine + 1 && toLine === b.startLine - 1) return b.to;
+  }
+  return null;
 }

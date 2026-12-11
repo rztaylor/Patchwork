@@ -117,7 +117,7 @@ export function findFloatLines(lines: string[], defaultWidth: number): FloatLine
  * Every picture that may float, whether it does or not (see findFloatLines for where). With
  * `galleries` (auto-gallery on), pictures that form an auto-gallery are left out: they are not single.
  */
-export function findFloatablePictures(lines: string[], defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
+export function findFloatablePictures(lines: readonly string[], defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
   const inGallery = new Set<number>();
   if (galleries) {
     for (const run of findImageRuns(lines, galleries.sameLine)) {

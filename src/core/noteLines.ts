@@ -39,7 +39,7 @@ export function indexInBlock(lines: readonly string[], start: number, at: Pictur
 }
 
 export const runAt = (lines: readonly string[], line: number, g: Galleries): ImageRun | undefined =>
-  g ? findImageRuns([...lines], g.sameLine).find((r) => r.startLine <= line && line <= r.endLine) : undefined;
+  g ? findImageRuns(lines, g.sameLine).find((r) => r.startLine <= line && line <= r.endLine) : undefined;
 
 /**
  * The lines of a gallery with a break before each picture numbered in `cuts` (counted within the run):
@@ -84,7 +84,7 @@ export function cutOut(lines: readonly string[], run: ImageRun, at: PictureRef):
 }
 
 /** The picture's own block for joining and moving: its gallery, or its line when the line holds only pictures. */
-export function ownBlock(lines: string[], at: PictureRef, g: Galleries): { start: number; end: number; single: boolean } | null {
+export function ownBlock(lines: readonly string[], at: PictureRef, g: Galleries): { start: number; end: number; single: boolean } | null {
   const run = runAt(lines, at.line, g);
   if (run) return { start: run.startLine, end: run.endLine, single: false };
   if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? "", true)) return null;

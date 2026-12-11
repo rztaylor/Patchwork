@@ -44,7 +44,7 @@ export function candidates(lines: readonly string[], at: PictureRef, g: Gallerie
   // A picture that stands alone (floated, centred, pw:solo) would not join a gallery.
   const own = parseImageLine(lines[at.line], true)?.[0];
   if (g && !(src.kind === "single" && own && standsAlone(own.params))) {
-    for (const run of findImageRuns([...lines], g.sameLine)) {
+    for (const run of findImageRuns(lines, g.sameLine)) {
       for (let gap = 0; gap <= run.embeds.length; gap++) out.push({ kind: "gap", line: run.startLine, gap });
     }
   }
@@ -62,7 +62,7 @@ export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src
     const { rest, map } = cutPicture(lines, at, src.run);
     out = setDown(rest, target.line > at.line ? map(target.line) : target.line, embed);
   } else {
-    const run = g ? findImageRuns([...lines], g.sameLine).find((r) => r.startLine === target.line) : undefined;
+    const run = g ? findImageRuns(lines, g.sameLine).find((r) => r.startLine === target.line) : undefined;
     if (!run || target.gap < 0 || target.gap > run.embeds.length) return null;
     // Put the picture in first, then take it out of where it was, found again in the changed note.
     const before = target.gap < run.embeds.length ? pictureInBlock(lines, run.startLine, run.endLine, target.gap) : null;
@@ -109,7 +109,17 @@ export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src
 export function dropTargets(lines: readonly string[], at: PictureRef, g: Galleries): DropTarget[] {
   const src = dragSource(lines, at, g);
   if (!src) return [];
-  return candidates(lines, at, g, src).filter((t) => drop(lines, at, g, src, t) !== null);
+  // Worked out without trying every drop in full (PAT-168): taking the picture out is the same for every
+  // line target, so it is done once; and joining another gallery always changes the note, as that gallery
+  // gains a picture. Only gaps of the picture's own gallery are tried as a drop.
+  const lifted = src.kind === "single" ? liftLine(lines, at, g) : cutPicture(lines, at, src.run);
+  const span = findEmbedSpans(lines[at.line])[at.index];
+  const text = src.kind === "single" ? lines[at.line] : lines[at.line].slice(span.from, span.to);
+  return candidates(lines, at, g, src).filter((t) => {
+    if (t.kind === "line") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);
+    if (src.kind === "gallery" && t.line === src.run.startLine) return drop(lines, at, g, src, t) !== null;
+    return true;
+  });
 }
 
 /**

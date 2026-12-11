@@ -29,7 +29,7 @@ export function isOffProperties(fm: Record<string, unknown> | null | undefined):
 }
 
 /** The simple `key: value` properties in a note's text, as written (quotes around a value removed). */
-export function propertiesFromLines(lines: string[]): Record<string, string> {
+export function propertiesFromLines(lines: readonly string[]): Record<string, string> {
   const fm: Record<string, string> = {};
   for (const line of frontmatterLines(lines)) {
     const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(line);
@@ -42,7 +42,7 @@ export function propertiesFromLines(lines: string[]): Record<string, string> {
  * Whether a note's text turns Patchwork off (Live Preview reads the lines, not the parsed properties,
  * and must follow edits at once). The same rule as `isOffProperties`.
  */
-export function isDisabledByFrontmatter(lines: string[]): boolean {
+export function isDisabledByFrontmatter(lines: readonly string[]): boolean {
   return isOffProperties(propertiesFromLines(lines));
 }
 
@@ -104,7 +104,7 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
  * The same, read from the note's text (Live Preview has the lines, not the parsed frontmatter, and
  * must follow edits at once). Only simple `key: value` lines between the opening and closing `---`.
  */
-export function noteGalleryOverridesFromLines(lines: string[]): NoteGalleryOverrides {
+export function noteGalleryOverridesFromLines(lines: readonly string[]): NoteGalleryOverrides {
   return noteGalleryOverrides(propertiesFromLines(lines));
 }
 

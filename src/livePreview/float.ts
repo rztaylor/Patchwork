@@ -14,6 +14,7 @@ import { openPictureMenu } from "../ui/pictureMenu";
 import { canDragPicture } from "../core/drop";
 import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
+import { docLines } from "./docLines";
 import { refreshGalleries } from "./gallery";
 
 /** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
@@ -28,7 +29,6 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
     private key = "";
     private mo: MutationObserver;
     private frame = 0;
-    private split: { doc: Text | null; lines: string[] } = { doc: null, lines: [] };
 
     constructor(private view: EditorView) {
       const win = view.dom.ownerDocument.defaultView ?? window;
@@ -64,7 +64,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const settings = getSettings();
         const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings), settings.singleCaptions]);
         if (doc !== this.doc || key !== this.key) {
-          const lines = doc.toString().split("\n");
+          const lines = docLines(doc);
           this.pictures = isDisabledByFrontmatter(lines) ? [] : findFloatablePictures(lines, settings.floatWidth, galleriesWhenOn(settings));
           this.doc = doc;
           this.key = key;
@@ -149,18 +149,11 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       let pos: number;
       try { pos = view.posAtDOM(box); } catch { return null; }
       const line = view.state.doc.lineAt(pos);
-      const lines = this.lines();
+      const lines = docLines(view.state.doc);
       if (isDisabledByFrontmatter(lines)) return null;
       const at = pictureAtCursor(lines, line.number - 1, pos - line.from);
       const galleries = galleriesWhenOn(getSettings());
       return at && canDragPicture(lines, at, galleries) ? { view, at, galleries } : null;
-    }
-
-    /** The note's lines, split once per version of the note. */
-    private lines(): string[] {
-      const doc = this.view.state.doc;
-      if (doc !== this.split.doc) this.split = { doc, lines: doc.toString().split("\n") };
-      return this.split.lines;
     }
 
     /** The Patchwork button was pressed: open the picture menu for this picture under it. */
@@ -169,7 +162,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       let pos: number;
       try { pos = view.posAtDOM(box); } catch { return; }
       const line = view.state.doc.lineAt(pos);
-      const at = pictureAtCursor(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from);
+      const at = pictureAtCursor(docLines(view.state.doc), line.number - 1, pos - line.from);
       if (at) openPictureMenu(button, view, at, getSettings());
     }
 

@@ -14,6 +14,7 @@ import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLin
 import { textChange } from "../core/textChange";
 import { gapMarks as gapPlaces } from "../core/arrange";
 import { startGesture } from "../ui/dragGesture";
+import { docLines } from "./docLines";
 import { collageDrops } from "../ui/editBridge";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
@@ -91,7 +92,7 @@ export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number,
   makeGrip(cell, "patchwork-cell-grip", (e, grip) => {
     let pos: number;
     try { pos = view.posAtDOM(wrap); } catch { return; }
-    const lines = view.state.doc.toString().split("\n");
+    const lines = docLines(view.state.doc);
     const start = view.state.doc.lineAt(pos).number - 1;
     const at = pictureInBlock(lines, start, lines.length - 1, index);
     if (at) press(e, grip, { view, at, galleries, shown: cell });
@@ -118,7 +119,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   e.preventDefault();
   e.stopPropagation();
   const { view, at, galleries } = d;
-  const lines = view.state.doc.toString().split("\n");
+  const lines = docLines(view.state.doc);
   const before = view.state.doc;
   const targets = dropTargets(lines, at, galleries);
   const drops = collageDrops();

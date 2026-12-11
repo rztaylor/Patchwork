@@ -246,7 +246,7 @@ export function codeLines(lines: readonly string[]): boolean[] {
  * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
  * Reading view leaves it.
  */
-export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
+export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
   const fence = fenceTracker();
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];

@@ -6,8 +6,10 @@ import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
+import { BoundedCache } from "../core/boundedCache";
 
-const aspectCache = new Map<string, number>(); // image src -> aspect ratio
+// Image src -> aspect ratio, kept for the pictures most recently seen.
+const aspectCache = new BoundedCache<string, number>(2000);
 
 interface Unit { host: HTMLElement; params: ReturnType<typeof parseAlt>; /** Line breaks before it in the paragraph. */ line: number }
 

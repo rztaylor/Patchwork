@@ -1,7 +1,7 @@
 import { type MarkdownView, Plugin, type TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
-import { setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
+import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
 import { PictureDialogController } from "./ui/pictureDialog";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
@@ -177,8 +177,9 @@ export default class PatchworkPlugin extends Plugin {
     const pictures = new PictureDialogController(this.app, () => this.settings);
     setEditHandler((ref) => { pictures.close(); panel.open(ref.view, ref.pos); });
     setPictureEditHandler((ref) => { panel.close(); pictures.open(ref.view, ref.pos); });
+    setCollageDropHandler({ maxCount: () => panel.maxCollageCount(), open: (drop) => { pictures.close(); panel.openCollageDrop(drop); } });
     this.registerEditorExtension(EditorView.updateListener.of((u) => { panel.onUpdate(u); pictures.onUpdate(u); }));
-    this.register(() => { setEditHandler(null); setPictureEditHandler(null); panel.close(); pictures.close(); });
+    this.register(() => { setEditHandler(null); setPictureEditHandler(null); setCollageDropHandler(null); panel.close(); pictures.close(); });
     const closeIfLeft = () => { panel.closeIfLeft(); pictures.closeIfLeft(); };
     this.registerEvent(this.app.workspace.on("file-open", closeIfLeft));
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));

@@ -180,6 +180,7 @@ In Live Preview, drag a picture by its four-way arrow to move it. On a picture o
 
 - While you drag, a line shows where the picture will land: across the note between paragraphs and blocks, or before a heading. Near the top or bottom of the note, the note scrolls.
 - Over a gallery, the line stands upright in the gap where the picture will join. Drop a picture on its own there to add it to the gallery. Drag a gallery picture to another gap to reorder, into another gallery, or out between paragraphs to make it a picture on its own.
+- Over a collage, the whole collage is outlined. Drop the picture there and the collage's editor opens with it added at the end: move it, pick a layout, then choose **Add to collage**. The picture moves into the collage only then; **Cancel** leaves everything as it was. A floated or centred picture loses its float and width in the collage, and keeps its caption and crop. A collage that already holds nine pictures can't take another.
 - Escape cancels. Only the picture's line moves, as plain markdown, and one undo puts it back.
 - Pictures in lists, quotes, tables and collages, and pictures sharing a line with text, have no arrow. A floated, centred or `pw:solo` picture can move, but never joins a gallery.
 

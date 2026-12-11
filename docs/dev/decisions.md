@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: A picture dropped on a collage opens the editor; nothing moves until Add (PAT-156)
+
+- Decision: a collage is a drop target only as a whole. Dropping a picture on it opens the collage's editor on a draft with the picture added last; **Add to collage** moves the picture in, as one undo step, and Cancel, Escape or a click outside leave the note unchanged. A collage already at the largest layout's count (9) is not a target.
+- Why: a collage's layout depends on how many pictures it holds, so a drop cannot show where the picture will land, as a gallery gap can. In the editor the user sees the new layout and can rearrange it before anything is written. Moving the picture only on Add means a cancelled drop needs no undo.
+- Rules out, for now: choosing a cell while dragging, and dragging a picture out of a collage.
+
 ## 2026-12-11: Moving a picture is a drag, not a menu item (PAT-157)
 
 - Decision: the picture menus (right-click, and the Patchwork button) no longer offer Move picture up/down, Move to start/end of gallery or Move out of gallery. Dragging the picture by its grip does each of these (PAT-150, PAT-151). They stay as commands, for the keyboard. The menu keeps Float, Centre, Width, Split, Join, Edit and Remove.

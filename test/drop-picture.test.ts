@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDragPicture, dropPicture, dropTargets, type DropTarget } from "../src/core/regroup.ts";
+import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/regroup.ts";
+import { embedForCollage } from "../src/core/edit.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -147,4 +148,99 @@ test("drop: a target that is not offered changes nothing", () => {
   assert.equal(into(G3, [6, 0], 2, 4), null);
   assert.equal(into(G3, [6, 0], 3, 0), null); // not a gallery's first line
   assert.equal(into("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n\n![[x.jpg]]", [4, 0], 1, 1), null);
+});
+
+// --- PAT-156: dropping onto a collage ---------------------------------------------------------
+
+const C = [
+  "Intro.",
+  "",
+  "![[x.jpg|Lion|pw:float=left,40]]",
+  "",
+  "> [!collage]",
+  "> ![[a.jpg]]",
+  "> ![[b.jpg]]",
+  "",
+  "![[g1.jpg]]",
+  "![[g2.jpg]]",
+  "![[g3.jpg]]",
+  "",
+  "End.",
+].join("\n");
+const COLLAGE = { startLine: 4, endLine: 6 };
+
+test("collage targets: every collage with room for one more, none for pictures that cannot be dragged", () => {
+  const lines = C.split("\n");
+  assert.deepEqual(collageDropTargets(lines, { line: 2, index: 0 }, ON, 9), [COLLAGE]);
+  assert.deepEqual(collageDropTargets(lines, { line: 9, index: 0 }, ON, 9), [COLLAGE]);
+  // A full collage takes no more.
+  assert.deepEqual(collageDropTargets(lines, { line: 2, index: 0 }, ON, 2), []);
+  // A collage picture is not dragged.
+  assert.deepEqual(collageDropTargets(lines, { line: 5, index: 0 }, ON, 9), []);
+  // A collage header inside a code block is not a collage.
+  const fenced = ["![[x.jpg]]", "", "```", "> [!collage]", "> ![[a.jpg]]", "```"].join("\n").split("\n");
+  assert.deepEqual(collageDropTargets(fenced, { line: 0, index: 0 }, ON, 9), []);
+});
+
+test("embedForCollage drops float, centre and size, and keeps caption, crop and focus", () => {
+  assert.equal(embedForCollage("![[x.jpg|Lion|pw:float=left,40]]"), "![[x.jpg|Lion]]");
+  assert.equal(embedForCollage("![[x.jpg|Lion|pw:center|300]]"), "![[x.jpg|Lion]]");
+  assert.equal(embedForCollage("![[x.jpg|pw:crop=1:1|pw:focus=0.2,0.3|400x300]]"), "![[x.jpg|pw:crop=1:1|pw:focus=0.2,0.3]]");
+  assert.equal(embedForCollage("![[x.jpg]]"), "![[x.jpg]]");
+  assert.equal(embedForCollage("![Lion|pw:float=right|200](x.jpg)"), "![Lion](x.jpg)");
+});
+
+test("moveIntoCollage: a single picture above moves in, with the collage as the draft says", () => {
+  const lines = C.split("\n");
+  const draft = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[x.jpg|Lion]]";
+  assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, COLLAGE, draft, "![[x.jpg|Lion]]")?.join("\n"), [
+    "Intro.",
+    "",
+    "> [!collage]",
+    "> ![[a.jpg]]",
+    "> ![[b.jpg]]",
+    "> ![[x.jpg|Lion]]",
+    "",
+    "![[g1.jpg]]",
+    "![[g2.jpg]]",
+    "![[g3.jpg]]",
+    "",
+    "End.",
+  ].join("\n"));
+});
+
+test("moveIntoCollage: a gallery picture below is cut out of its gallery", () => {
+  const lines = C.split("\n");
+  const draft = "> [!collage]\n> ![[g2.jpg]]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  assert.equal(moveIntoCollage(lines, { line: 9, index: 0 }, ON, COLLAGE, draft, "![[g2.jpg]]")?.join("\n"), [
+    "Intro.",
+    "",
+    "![[x.jpg|Lion|pw:float=left,40]]",
+    "",
+    "> [!collage]",
+    "> ![[g2.jpg]]",
+    "> ![[a.jpg]]",
+    "> ![[b.jpg]]",
+    "",
+    "![[g1.jpg]]",
+    "![[g3.jpg]]",
+    "",
+    "End.",
+  ].join("\n"));
+});
+
+test("moveIntoCollage: a picture taken back out of the draft stays where it was", () => {
+  const lines = C.split("\n");
+  const draft = "> [!collage-2a]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const out = moveIntoCollage(lines, { line: 2, index: 0 }, ON, COLLAGE, draft, "![[x.jpg|Lion]]");
+  assert.equal(out?.[2], "![[x.jpg|Lion|pw:float=left,40]]");
+  assert.equal(out?.[4], "> [!collage-2a]");
+  // A draft that changes nothing changes nothing.
+  assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, COLLAGE, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", "![[x.jpg|Lion]]"), null);
+});
+
+test("moveIntoCollage: nothing when the collage is no longer where it was", () => {
+  const lines = C.split("\n");
+  assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, { startLine: 4, endLine: 5 }, "> [!collage]\n> ![[x.jpg]]", "![[x.jpg]]"), null);
+  assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, { startLine: 8, endLine: 10 }, "> [!collage]\n> ![[x.jpg]]", "![[x.jpg]]"), null);
 });

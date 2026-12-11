@@ -1,14 +1,16 @@
 // Live Preview: drag a picture by its grip to another place in the note (PAT-150, PAT-151). A single
 // picture's grip is the first button in its hover bar; a gallery picture's sits in its top-right corner.
 // While dragging, a line shows where the picture will land: across the note between blocks, or upright
-// in a gap of a gallery under the pointer. A faded copy follows the pointer, the picture stays dimmed
+// in a gap of a gallery under the pointer. Over a collage with room for one more, the whole collage is
+// outlined, and a drop opens the collage's editor on a draft with the picture added (PAT-156). A faded copy follows the pointer, the picture stays dimmed
 // in place, and the note scrolls near its top and bottom edges. Escape cancels. The drop is one undo
 // step of plain markdown: only the picture's embed moves (`dropTargets` and `dropPicture` in
 // src/core/regroup.ts). Pointer events cover mouse, pen and touch; the grip sets touch-action: none so
 // a touch drag is not taken as a scroll (touch is checked in PAT-152).
 import { setIcon } from "obsidian";
 import { EditorView } from "@codemirror/view";
-import { dropPicture, dropTargets, pictureInBlock, textChange, type DropTarget, type Galleries, type PictureRef } from "../core/regroup";
+import { collageDropTargets, dropPicture, dropTargets, pictureInBlock, textChange, type CollageTarget, type DropTarget, type Galleries, type PictureRef } from "../core/regroup";
+import { collageDrops } from "../ui/editBridge";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
 const EDGE = 56;
@@ -18,6 +20,8 @@ const THRESHOLD = 4;
 /** How far outside a gallery the pointer may be and still aim at its gaps. */
 const GALLERY_REACH = 8;
 const LABEL = "Drag to move";
+/** Shown on a collage the picture would be added to. */
+const COLLAGE_LABEL = "Drop to add to the collage";
 
 /** What a drag needs to know about the picture, read when the drag starts. */
 interface Dragged {
@@ -111,7 +115,9 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   const lines = view.state.doc.toString().split("\n");
   const before = view.state.doc;
   const targets = dropTargets(lines, at, galleries);
-  if (!targets.length) return;
+  const drops = collageDrops();
+  const collages = drops ? collageDropTargets(lines, at, galleries, drops.maxCount()) : [];
+  if (!targets.length && !collages.length) return;
   const lineTargets = targets.filter((t) => t.kind === "line");
   const gapTargets = targets.filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap");
   const doc = view.dom.ownerDocument;
@@ -123,6 +129,8 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   grip.setPointerCapture(e.pointerId);
 
   let x = e.clientX, y = e.clientY, raf = 0, target: DropTarget | null = null, dropY = y;
+  /** The collage under the pointer that the picture would be added to, and its element. */
+  let collage: { target: CollageTarget; el: HTMLElement } | null = null;
   let ghost: HTMLElement | null = null, line: HTMLElement | null = null;
   let shown = d.shown;
   const dragging = () => ghost !== null;
@@ -172,13 +180,46 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     return [];
   };
 
-  /** The target nearest the pointer: a gallery gap when over a gallery, else the nearest line between blocks. */
+  /** The collage under the pointer, if the picture can be added to it. */
+  const collageAt = (): { target: CollageTarget; el: HTMLElement } | null => {
+    if (!collages.length) return null;
+    for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]'))) {
+      const r = el.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      let start: number;
+      try { start = view.state.doc.lineAt(view.posAtDOM(el)).number - 1; } catch { continue; }
+      const t = collages.find((c) => c.startLine === start);
+      return t ? { target: t, el } : null;
+    }
+    return null;
+  };
+
+  const outline = (next: { target: CollageTarget; el: HTMLElement } | null) => {
+    if (collage?.el === next?.el) return;
+    collage?.el.removeClass("patchwork-drop-collage");
+    collage?.el.removeAttribute("data-patchwork-drop-label");
+    collage = next;
+    if (!collage) return;
+    collage.el.addClass("patchwork-drop-collage");
+    collage.el.setAttribute("data-patchwork-drop-label", COLLAGE_LABEL);
+  };
+
+  /**
+   * The target nearest the pointer: the collage under it, if the picture can be added to it; a gallery
+   * gap when over a gallery; else the nearest line between blocks.
+   */
   const place = () => {
     if (!ghost || !line) return;
     // The note changed under the drag (a sync, another pane): its places no longer match. Cancel.
     if (view.state.doc !== before) { finish(false); return; }
     ghost.setCssProps({ "--patchwork-drag-x": `${x + 12}px`, "--patchwork-drag-y": `${y + 12}px` });
     dim();
+    outline(collageAt());
+    if (collage) {
+      target = null;
+      line.removeClass("is-shown");
+      return;
+    }
     let best: Mark | null = null;
     let bestDistance = Infinity;
     for (const m of gapMarks()) {
@@ -239,6 +280,8 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     doc.removeEventListener("keydown", esc, true);
     if (raf) win.cancelAnimationFrame(raf);
     const was = dragging();
+    const onto = collage?.target ?? null;
+    outline(null);
     ghost?.remove(); line?.remove();
     ghost = null; line = null;
     d.shown.removeClass("patchwork-dragging");
@@ -246,7 +289,9 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     grip.removeClass("is-dragging");
     grip.setAttribute("aria-label", LABEL);
     // Only if the note is as it was when the drag started; otherwise the change could land elsewhere.
-    if (!drop || !was || target === null || view.state.doc !== before) return;
+    if (!drop || !was || view.state.doc !== before) return;
+    if (onto) { drops?.open({ view, at, galleries, collage: onto }); return; }
+    if (target === null) return;
     const moved = dropPicture(lines, at, galleries, target);
     const change = moved && textChange(lines.join("\n"), moved.lines.join("\n"));
     if (!moved || !change) return;

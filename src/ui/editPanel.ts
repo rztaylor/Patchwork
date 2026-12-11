@@ -18,7 +18,8 @@ import { imageActions } from "./imageActions";
 import { buildTray, newTrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
 import { iconButton, type PanelContext } from "./panelContext";
-import { NoteSource, type Block, type PanelSource } from "./panelSource";
+import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from "./panelSource";
+import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
 import { cellAspectFor, collageSchematic, gallerySchematic } from "./schematic";
 import { appendTypeIcon } from "./typeIcons";
@@ -29,9 +30,10 @@ export class EditPanel {
   private overlay: HTMLElement;
   private el: HTMLElement;
   private body: HTMLElement;
-  /** Set when editing a block in the note; null for a new one. */
+  /** Set when editing a block in the note; null for a draft. */
   private note: NoteSource | null;
-  private draft: DraftSource | null;
+  /** A new block, or a collage a picture was dropped onto: written into the note only on commit. */
+  private draft: DraftPanelSource | null;
   /** Keeps Obsidian's hotkeys away from the note while a new block is open. */
   private scope: Scope | null = null;
   private confirm: Modal | null = null;
@@ -60,7 +62,8 @@ export class EditPanel {
     private onClosed: () => void,
   ) {
     this.note = source instanceof NoteSource ? source : null;
-    this.draft = source instanceof DraftSource ? source : null;
+    this.draft = "commit" in source ? (source as DraftPanelSource) : null;
+    this.selected = this.draft?.initialSelected ?? null;
     const isSaving = (): boolean => this.saving;
     this.ctx = {
       app, source, templates, getSettings,
@@ -127,15 +130,19 @@ export class EditPanel {
   /** Close if the note being edited is no longer the one on screen. */
   closeIfLeft(): void {
     if (this.closed || this.source.stillShown()) return;
-    if (this.draft && !this.saving && this.draft.read().spans.length) new Notice(`The new ${this.draft.read().kind} was discarded: its note was closed.`);
+    const notice = this.draft && !this.saving ? this.draft.discardedNotice() : null;
+    if (notice) new Notice(notice);
     this.close();
   }
 
-  /** Close at the user's request: a new block with images in it asks before it is thrown away. */
+  /**
+   * Close at the user's request: a new block with images in it asks before it is thrown away. A collage
+   * a picture was dropped onto just closes, leaving the note as it was.
+   */
   private requestClose(): void {
     if (!this.draft) { this.close(); return; }
     if (this.saving || this.confirm) return;
-    if (!this.draft.read().spans.length) { this.close(); return; }
+    if (!this.draft.askBeforeDiscard || !this.draft.read().spans.length) { this.close(); return; }
     const modal = new Modal(this.app);
     this.confirm = modal;
     modal.titleEl.setText(`Discard this ${this.draft.read().kind}?`);
@@ -172,7 +179,7 @@ export class EditPanel {
     if (!draft || this.saving || draft.read().spans.length < MIN_IMAGES) return;
     this.saving = true;
     this.render();
-    const done = await draft.insert(() => { this.closeIfLeft(); return !this.closed; });
+    const done = await draft.commit(() => { this.closeIfLeft(); return !this.closed; });
     this.saving = false;
     if (done) this.close();
     else this.render();
@@ -286,6 +293,7 @@ export class EditPanel {
    * would otherwise merge with a neighbouring quote or paragraph.
    */
   private convert(b: Block): void {
+    if (this.draft && !this.draft.canConvert) return;
     // A gallery would not display as one, so a draft is not turned into it (a block in the note still is).
     if (this.draft && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
     if (this.draft) {
@@ -422,7 +430,7 @@ export class EditPanel {
 
     const head = createDiv();
     head.className = "patchwork-panel-head";
-    const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
+    const name = `${this.draft instanceof DraftSource ? "New" : "Edit"} ${b.kind}`;
     this.nameEl.textContent = this.draft ? name : "Edit images";
     // Titled like the Picture dialog: the type's icon in its own colour, then its name. The icon and word carry
     // the type; the colour only supports them. A new block is told apart by its Insert and Cancel buttons, so
@@ -471,6 +479,8 @@ export class EditPanel {
     main.className = "patchwork-panel-main has-side";
     const left = main.createDiv({ cls: "patchwork-col" });
     left.append(schematic);
+    // Shown whatever is selected: what Add and Cancel do with the dropped picture (PAT-156).
+    if (this.draft?.hint) left.createDiv({ cls: "patchwork-panel-hint patchwork-drop-hint", text: this.draft.hint });
     const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
 
     const side = main.createDiv({ cls: "patchwork-col" });
@@ -490,20 +500,22 @@ export class EditPanel {
     footer.className = "patchwork-panel-footer";
     footer.append(actions);
     const block = footer.createDiv({ cls: "patchwork-footer-block" });
-    const target = b.kind === "collage" ? "gallery" : "collage";
-    const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
-    appendTypeIcon(conv, target);
-    conv.createSpan({ text: `Convert to ${target}` });
-    conv.disabled = this.saving;
-    conv.title = b.kind === "gallery"
-      ? "Turn this gallery into a collage with an automatic layout"
-      : this.draft ? "Make this a gallery instead" : "Turn this collage into an auto-gallery (the callout title, if any, is dropped)";
-    conv.addEventListener("click", () => this.convert(b));
+    if (!this.draft || this.draft.canConvert) {
+      const target = b.kind === "collage" ? "gallery" : "collage";
+      const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
+      appendTypeIcon(conv, target);
+      conv.createSpan({ text: `Convert to ${target}` });
+      conv.disabled = this.saving;
+      conv.title = b.kind === "gallery"
+        ? "Turn this gallery into a collage with an automatic layout"
+        : this.draft ? "Make this a gallery instead" : "Turn this collage into an auto-gallery (the callout title, if any, is dropped)";
+      conv.addEventListener("click", () => this.convert(b));
+    }
     if (this.draft) {
       const cancel = block.createEl("button", { text: "Cancel" });
       cancel.disabled = this.saving;
       cancel.addEventListener("click", () => this.requestClose());
-      const insert = block.createEl("button", { text: this.saving ? "Saving…" : "Insert", cls: "mod-cta patchwork-insert" });
+      const insert = block.createEl("button", { text: this.saving ? "Saving…" : this.draft.commitLabel, cls: "mod-cta patchwork-insert" });
       insert.disabled = this.saving || b.spans.length < MIN_IMAGES;
       insert.addEventListener("click", () => void this.insert());
     } else {
@@ -571,6 +583,15 @@ export class EditPanelController {
     this.panel = null;
     this.show(new NoteSource(this.app, view, pos, this.getSettings));
   }
+
+  /** The editor on a draft of the collage a picture was dropped onto, with the picture added (PAT-156). */
+  openCollageDrop(drop: CollageDrop): void {
+    this.panel?.close();
+    this.show(new CollageDropSource(this.app, drop, (id) => this.getTemplates().find((t) => t.id === id)?.count));
+  }
+
+  /** The most pictures any collage layout holds. */
+  maxCollageCount(): number { return Math.max(0, ...this.getTemplates().map((t) => t.count)); }
 
   /** A new collage or gallery at the cursor (or in place of the selected images). */
   openDraft(editor: Editor, view: MarkdownView, kind: Block["kind"]): void {

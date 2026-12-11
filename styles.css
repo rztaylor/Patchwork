@@ -33,6 +33,10 @@
   overflow: visible;
 }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-title { display: none; }
+/* Live Preview outlines a callout's block on hover, padding and all; a collage, like a gallery, shows only its toolbar. */
+.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *):hover { box-shadow: none; }
+/* Obsidian's own "Edit this block" button repeats the toolbar's Edit source. */
+.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *) .edit-block-button { display: none; }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
 /* A collage is a column of bands, split wherever no picture spans the line. Each band is a grid of
    its rows; its flex share makes the bands add up to the one grid of the template. */
@@ -251,6 +255,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   position: absolute; top: 6px; left: 6px; z-index: 3; display: none; gap: 4px; padding: 2px;
   border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: var(--shadow-s); opacity: 0; transition: opacity .12s;
 }
+/* A gallery's pictures start below its top padding; inset the toolbar from the pictures, as on a collage. */
+.patchwork-gallery > .patchwork-toolbar { top: calc(var(--patchwork-block-margin, 14px) + 6px); }
 .cm-editor .patchwork-toolbar { display: flex; }
 .patchwork-gallery:hover > .patchwork-toolbar, .patchwork-collage:hover > .patchwork-toolbar, .patchwork-toolbar:focus-within { opacity: .95; }
 @media (hover: none) { .patchwork-toolbar { opacity: .8; } }

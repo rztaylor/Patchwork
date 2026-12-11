@@ -35,7 +35,7 @@ Text beside the picture in Reading view. Right-click the picture or use its Patc
 
 ## A collage to split
 
-> [!collage]
-> ![[china-canal-arch.jpg]]
+> [!collage-3f|pw:aspect=0.809]
 > ![[china-canal-bridge.jpg]]
+> ![[china-canal-arch.jpg]]
 > ![[china-canal-square.jpg]]

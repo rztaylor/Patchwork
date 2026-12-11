@@ -132,8 +132,8 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
 - **Replace**: swap in a picture from your device, or paste one with Cmd/Ctrl+V.
 - **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block.
-- **Take out** (galleries): take this picture out of the gallery and put it on its own just below it. The other pictures stay one gallery. After a gallery split or take-out the editor closes, since the gallery has changed.
-- **Remove**: take the picture out of the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
+- **Move out** (galleries): moves this picture out of the gallery, onto its own just below it. The other pictures stay one gallery. After a gallery split or move-out the editor closes, since the gallery has changed.
+- **Remove**: removes the picture from the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
 ![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
 
@@ -163,7 +163,7 @@ To join two collages, delete the blank line between them and the second one's `>
 Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items:
 
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
-- **Take out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it.
+- **Move out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it. Nothing is deleted.
 - **Move to start of gallery** or **end of gallery**: makes this picture the first or last of its gallery. The others keep their order.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
@@ -173,7 +173,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
-![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Take out of gallery, Join gallery with the pictures below and Edit gallery…](../media/guide/picture-menu.jpg)
+![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Move out of gallery, Join gallery with the pictures below and Edit gallery…](../media/guide/picture-menu.jpg)
 
 ## Single pictures
 
@@ -297,7 +297,7 @@ Add `patchwork: false` to a note's properties (`no` or `off` work too), run **Pa
 
 ## Settings
 
-Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1.13 or later you can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: Frame colour once a frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
+Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1.13 or later you can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
 
 <img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images on, Also images on one line off, sliders for most images per row, row height, gap and corner radius, the frame choice and the captions menu">
 
@@ -307,13 +307,13 @@ Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1
 | | Also images on one line | On |
 | | Most images per row | 2 to 8, default 4 |
 | | Row height | 120 to 480 px, default 240 |
-| | Gap between images; Corner radius | 0 to 24 px, default 8 |
-| | Frame; Frame colour | None; Auto |
-| | Captions | Lightbox only |
-| Collages | Gap between images; Corner radius | 0 to 24 px, default 8 |
+| | Gallery gap; Gallery corner radius | 0 to 24 px, default 8 |
+| | Gallery frame; Gallery frame colour | None; Auto |
+| | Gallery captions | Lightbox only |
+| Collages | Collage gap; Collage corner radius | 0 to 24 px, default 8 |
 | | Collage height | 0.5 to 1.5, default 1 |
-| | Frame; Frame colour | None; Auto |
-| | Captions | Lightbox only |
+| | Collage frame; Collage frame colour | None; Auto |
+| | Collage captions | Lightbox only |
 | Single pictures | Default float width | 20% to 60%, default 40% |
 | | Patchwork button | On |
 | | Limit the height of single pictures | Off |
@@ -344,13 +344,13 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Centre the picture at the cursor | Writes `pw:center` into that picture |
 | Stop floating or centring the picture at the cursor | Removes both |
 | Split the gallery or collage before the picture at the cursor | As Split in the picture menu |
-| Take the picture at the cursor out of its gallery | As Take out in the picture menu |
+| Move the picture at the cursor out of its gallery | As Move out of gallery in the picture menu |
 | Move the picture at the cursor to the start / end of its gallery | As Move to start / end of gallery in the picture menu |
 | Join the picture or gallery at the cursor with the pictures above / below | As Join in the picture menu |
 | Move the picture at the cursor up / down | As Move in the picture menu; the cursor follows the picture |
 | Turn on or off in this note | Adds or removes `patchwork: false` |
 
-The float, centre, split, take out, join and move commands (including move to start or end) appear only when they would change the note.
+The float, centre, split, move out, join and move commands (including move to start or end) appear only when they would change the note.
 
 In the editor, the lightbox and the settings popover, Tab and Shift+Tab stay inside. In the editor, the image list is a single Tab stop: the arrow keys, Home and End move through it, and Enter adds or replaces.
 

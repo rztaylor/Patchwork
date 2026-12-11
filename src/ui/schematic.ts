@@ -90,7 +90,7 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
   const rm = s.createEl("button", { cls: "patchwork-slot-x" });
   rm.type = "button";
   rm.setAttribute("aria-label", `Remove image ${i + 1}`);
-  rm.title = ctx.isDraft ? `Take out of this ${b.kind}` : "Remove from this note";
+  rm.title = ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note";
   setIcon(rm, "x");
   rm.addEventListener("click", (e) => { e.stopPropagation(); o.remove(i); });
   return s;

@@ -30,3 +30,8 @@ test("Rows that depend on another setting are shown by default only when that se
   assert.equal(settingRows().find((r) => r.key === "captionBgColor")!.shownWhen!({ ...DEFAULT_SETTINGS, captionBackground: "pill" }), true);
   assert.ok(SETTING_SECTIONS.every((s) => s.heading && s.rows.length));
 });
+
+test("Every setting's name is unique, so a search result names one setting", () => {
+  const names = settingRows().map((r) => r.name);
+  assert.equal(new Set(names).size, names.length);
+});

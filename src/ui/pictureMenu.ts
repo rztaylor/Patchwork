@@ -37,7 +37,7 @@ const ICONS: Record<PictureAction, string> = {
 function label(action: PictureAction, kind: "collage" | "gallery" | "single"): string {
   switch (action) {
     case "split": return kind === "collage" ? "Split collage before this picture" : "Split gallery before this picture";
-    case "takeOut": return "Take out of gallery";
+    case "takeOut": return "Move out of gallery";
     case "moveToStart": return "Move to start of gallery";
     case "moveToEnd": return "Move to end of gallery";
     case "joinAbove": return kind === "gallery" ? "Join gallery with the pictures above" : "Join with the pictures above";

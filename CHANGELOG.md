@@ -6,9 +6,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Added
 - **Remove from gallery** and **Remove from collage** in a picture's Patchwork menu take the picture out of the note without opening the editor. The image file stays in your vault, and undo brings the picture back.
-- In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption".
-- Right-click a picture in Live Preview to split a gallery or collage before it, take it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are in a **Patchwork** submenu under Obsidian's own items, and are also commands for the picture at the cursor.
-- The editor offers **Split here** and **Take out** for gallery pictures. Take out, here and in the picture menu, leaves the rest of the gallery whole and puts the picture on its own just below it.
+- In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on), so every result is clear.
+- Right-click a picture in Live Preview to split a gallery or collage before it, move it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are in a **Patchwork** submenu under Obsidian's own items, and are also commands for the picture at the cursor.
+- The editor offers **Split here** and **Move out** for gallery pictures. Move out, here and in the picture menu, leaves the rest of the gallery whole and puts the picture on its own just below it.
 - **Move to start of gallery** and **Move to end of gallery**, in a gallery picture's Patchwork menu and as commands, make a picture lead or close its gallery without opening the editor.
 - A floated picture's width can be picked from its menu (25%, 33%, 40% or 50%), so it no longer has to be typed.
 

@@ -142,10 +142,12 @@ export function enableDrag(o: DragOptions): () => void {
     if (!dragging) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < THRESHOLD) return;
       dragging = true;
-      src.classList.add("is-dragging");
       const r = src.getBoundingClientRect();
+      // Copied before the item is dimmed, so the preview is not dimmed with it.
       ghost = src.cloneNode(true) as HTMLElement;
-      ghost.classList.add("patchwork-drag-ghost");
+      ghost.classList.remove("is-selected", "is-drop-target");
+      ghost.classList.add("patchwork-slot-ghost");
+      src.classList.add("is-dragging");
       ghost.style.width = `${r.width}px`;
       ghost.style.height = `${r.height}px`;
       src.ownerDocument.body.appendChild(ghost);

@@ -1,5 +1,5 @@
 // The editor dialog's actions for the selected image: its shape (a gallery picture), Position, Replace,
-// Split here and Take out (a block in the note; Take out for a gallery), Remove, and its caption.
+// Split here and Move out (a block in the note; Move out for a gallery), Remove, and its caption.
 import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/edit";
 import { canRemove, MIN_IMAGES } from "../core/arrange";
@@ -16,7 +16,7 @@ export interface ImageActionOptions {
   replaceInput: HTMLInputElement;
   /** Split the block before it. */
   split: () => void;
-  /** Take it out of its gallery. */
+  /** Move it out of its gallery. */
   takeOut: () => void;
   remove: () => void;
 }
@@ -42,6 +42,10 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
     () => o.replaceInput.click());
   row.append(o.replaceInput);
+  // From the smallest change to the largest, then Remove: Move out (one picture) before Split here.
+  if (b.kind === "gallery" && !ctx.isDraft) {
+    textBtn("Move out", "Move this image out of the gallery, onto its own line just below it", o.takeOut);
+  }
   // A new block is inserted as one block, so it is not split.
   if (!ctx.isDraft) {
     textBtn("Split here", i < 1
@@ -49,14 +53,11 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
       : `Move this image and the ones after it into a new ${b.kind} below this one`,
       o.split, { disabled: i < 1 });
   }
-  if (b.kind === "gallery" && !ctx.isDraft) {
-    textBtn("Take out", "Take this image out of the gallery and put it on its own just below it", o.takeOut);
-  }
   const tooFew = !canRemove(b.spans.length, ctx.isDraft);
   // The divider and Remove wrap together on narrow screens.
   const end = row.createSpan({ cls: "patchwork-actions-end" });
   end.createSpan({ cls: "patchwork-actions-divider" });
-  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Take out of this ${b.kind}` : "Remove from this note (the file stays in your vault)",
+  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note (the file stays in your vault)",
     o.remove, { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
   // Caption: saved when you press Enter or leave the field.
   const capRow = actions.createDiv({ cls: "patchwork-actions-row" });

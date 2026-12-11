@@ -1,6 +1,7 @@
 // Pure: change which pictures belong together, and where a single picture sits in the note. Every
 // action only adds or removes blank lines, breaks a line between two pictures, or moves a whole line,
 // so the note stays plain markdown. No DOM, no Obsidian imports.
+import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { readBlockLines } from "./block.ts";
@@ -229,6 +230,29 @@ function move(lines: string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lin
 }
 
 /**
+ * The note's lines with the picture `at` removed from its gallery or collage; null for a single picture.
+ * Only the embed goes, never the file. A gallery left with one picture is that picture alone. A collage
+ * whose layout no longer fits switches to Auto, as the editor's Remove does, and a collage left with
+ * one picture becomes that picture, out of the callout (PAT-141).
+ */
+export function removeFromBlock(lines: readonly string[], at: PictureRef, galleries: Galleries, countOf: TemplateCount): string[] | null {
+  const copy = [...lines];
+  if (at.line < editorBodyStart(copy) || at.line >= copy.length) return null;
+  if (at.index < 0 || at.index >= findEmbedSpans(copy[at.line]).length) return null;
+  const block = readBlockLines(copy, at.line, galleries?.sameLine ?? false);
+  if (block?.kind === "collage") {
+    const text = copy.slice(block.startLine, block.endLine + 1).join("\n");
+    const after = removePicture(text, indexInBlock(copy, block.startLine, at), countOf);
+    const left = findEmbedSpans(after);
+    const by = left.length === 1 ? [after.slice(left[0].from, left[0].to)] : after.split("\n");
+    return replaceLines(copy, block.startLine, block.endLine, by);
+  }
+  const run = runAt(copy, at.line, galleries);
+  if (!run) return null;
+  return replaceLines(copy, run.startLine, run.endLine, cutOut(copy, run, at).gallery);
+}
+
+/**
  * The note's lines after `action` on the picture `at`, or null when the action does not apply there
  * (so it is not offered). The lines passed in are never changed.
  */
@@ -255,7 +279,7 @@ export function applyPictureAction(lines: readonly string[], at: PictureRef, act
 export function pictureActions(lines: readonly string[], at: PictureRef, galleries: Galleries): { action: PictureAction; lines: string[] }[] {
   const out: { action: PictureAction; lines: string[] }[] = [];
   const seen = new Set<string>();
-  // Take out before Split, so the duplicate dropped is the Split.
+  // Move out is tried before Split, so where they give the same note the one dropped is the Split.
   for (const action of ["takeOut", "split", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const) {
     const result = applyPictureAction(lines, at, action, galleries);
     if (!result) continue;
@@ -264,7 +288,16 @@ export function pictureActions(lines: readonly string[], at: PictureRef, galleri
     seen.add(key);
     out.push({ action, lines: result });
   }
-  return out;
+  // Shown from the smallest change to the largest: moves within the block, then the ones that change
+  // which pictures make up a block (Move out, Split, Join). Edit and Remove follow, in the menu.
+  return out.sort((a, b) => MENU_ORDER.indexOf(a.action) - MENU_ORDER.indexOf(b.action));
+}
+
+const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
+
+/** Whether an action only moves a picture (its block stays the same pictures), for grouping the menu. */
+export function isMoveAction(action: PictureAction): boolean {
+  return action === "moveToStart" || action === "moveToEnd" || action === "moveUp" || action === "moveDown";
 }
 
 /** What kind of block the picture is in, for wording the actions. */

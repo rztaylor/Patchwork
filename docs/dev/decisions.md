@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: Menus run from the smallest change to the largest, destructive last (PAT-141)
+
+- Decision: every Patchwork menu and row of actions is ordered from small, related changes to larger ones, then opening the editor, and destructive actions last in their own section. The picture menu is: align and width (single pictures), move to start/end or up/down, Move out, Split, Join, Edit, Remove. The editor's picture row is: Shape, Position, Replace, Move out, Split here, then Remove behind a divider.
+- Why: the user's rule. The likeliest, safest choices are nearest the pointer, and the one that removes something is the hardest to hit by accident.
+- Also: "Take out of gallery" became "Move out of gallery" so it is not read as deleting.
+
 ## 2026-12-11: A gallery stays drawn in Live Preview; its lines show only on request (PAT-135, PAT-142)
 
 - Decision: the cursor on the line next to a gallery, or in it, no longer shows its lines. A gallery with the cursor in it stays drawn and outlined; its lines show from the toolbar's Source button, a command, or a keystroke that would change it (which then changes nothing). Up and Down stop on a gallery.

@@ -62,10 +62,10 @@ export class PictureDialog {
     this.frame = this.picture.createDiv({ cls: "patchwork-picture-frame" });
     for (const corner of ["tl", "tr", "bl", "br"]) this.frame.createDiv({ cls: `patchwork-picture-corner is-${corner}` });
     this.dot = this.picture.createDiv({ cls: "patchwork-picture-dot" });
-    this.hint = this.stage.createDiv({ cls: "patchwork-panel-hint patchwork-picture-hint" });
     this.panelHost = main.createDiv({ cls: "patchwork-picture-side" });
     const footer = this.el.createDiv({ cls: "patchwork-panel-footer" });
-    footer.createDiv({ cls: "patchwork-picture-footer-space" });
+    // What to do with the picture, and where the focus point is: in the footer, so the picture gets the room.
+    this.hint = footer.createDiv({ cls: "patchwork-panel-hint patchwork-picture-hint" });
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
 

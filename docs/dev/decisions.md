@@ -4,7 +4,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 
 ## 2026-12-11: Single pictures are aligned and sized from the picture menu, opened by one Patchwork button (PAT-137)
 
-- Decision: Float left, Centre, Float right and Don't float or centre, with the current choice ticked, and a Width submenu (25, 33, 40, 50% and any width written by hand) are in the picture menu. A single picture's hover bar has one Patchwork button that opens the same menu, instead of four alignment buttons. The "Alignment buttons" setting became "Patchwork button", with no migration. Where actions live is written into spec section 6: the menu for one-click actions on what was clicked, the editor for what needs a preview, hover controls as a visible way in, the popover for how a block looks. This partly reverses PAT-65.
+- Decision: Float left, Centre, Float right and Don't float or centre, with the current choice ticked, and a Width submenu (25, 33, 40, 50% and any width written by hand) are in the picture menu. A single picture's hover bar has one Patchwork button that opens the same menu, instead of four alignment buttons. The "Alignment buttons" setting became "Patchwork button", with no migration. Where actions live is written into spec section 6: the menu for one-click actions on what was clicked, the editor for what needs a preview, hover controls as a visible way in, the popover for how a block looks. In Obsidian's right-click menu, Patchwork's items always sit in a Patchwork submenu, on gallery pictures too, for consistency and so it is clear they act on a Patchwork block (the user's call); Patchwork's own menus stay flat. This partly reverses PAT-65.
 - Why: the four icons needed drawing to be understood, appeared on every picture, and had no width control, so widths were typed by hand. The menu names each choice, has room for widths, and uses public API apart from the one button. A visible button still shows that the menu exists, which right-click alone does not, and works on touch. Patchwork had about 55 downloads, so the setting was replaced outright.
 - Rules out: keeping the four buttons beside the menu; a free width slider (the presets and hand-written widths cover it).
 
@@ -13,7 +13,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 - Decision: when Patchwork's items in a right-click menu outgrow a few flat items, they may go in a "Patchwork" submenu, made with `MenuItem.setSubmenu()`. That method is in Obsidian (its own "Paragraph" and "Copy path" submenus use it) but not in `obsidian.d.ts`, so it is declared by module augmentation, never with an `any` cast.
 - Why: a spike branch with the picture menu in a submenu was run through the community directory's Review branch on 2026-12-11. The scanner raised nothing about the submenu, only the findings main already has. On macOS it is drawn as a native submenu.
 - Risk: it is not public API, so a future Obsidian could change it without notice, and the scanner's rules could change. Before using it, check that it exists at run time and fall back to flat items in our own section.
-- Rules out: nothing. Whether a menu is flat or a submenu is a design choice for PAT-134; flat items stay the default while there are only a few.
+- Rules out: nothing. Whether a menu is flat or a submenu is a design choice for PAT-134. (Settled in PAT-137: always a submenu in Obsidian's menu.)
 
 ## 2026-12-11: A picture menu splits, joins and moves pictures; the editor gets Split here and Take out for galleries (PAT-133)
 

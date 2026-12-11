@@ -4,6 +4,8 @@
 .patchwork-gallery { position: relative; width: 100%; margin: 0; padding: var(--patchwork-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
 /* Hidden for the moment before the first layout, so the pictures do not flash at their own size. */
 .patchwork-gallery.patchwork-laying-out { visibility: hidden; }
+/* The cursor is in the gallery: it stays drawn and is outlined (PAT-142). */
+.patchwork-gallery.is-patchwork-selected { outline: 2px solid var(--interactive-accent); outline-offset: 4px; border-radius: 4px; }
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
 /* Sizes the layout computes (src/gallery/layout.ts), set as variables so print styles can override them. */
 .patchwork-gallery, .patchwork-gallery-inner { height: var(--patchwork-gallery-h, auto); }

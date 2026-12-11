@@ -6,6 +6,7 @@ import { blockAt } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignEditAt, galleriesWhenOn, type Align } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
+import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/params";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { applyPictureAction, movePicture, pictureAtCursor, textChange, type PictureAction } from "../core/regroup";
@@ -130,6 +131,17 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
       const b = cm ? blockAtCursor(plugin, editor, view) : null;
       if (!b || !cm) return false;
       if (!checking) panel.open(cm, b.from);
+      return true;
+    },
+  });
+  plugin.addCommand({
+    id: "lines-at-cursor",
+    name: "Show the lines of the gallery at the cursor",
+    editorCheckCallback: (checking, editor, view) => {
+      const cm = editorView(editor);
+      const b = cm ? blockAtCursor(plugin, editor, view) : null;
+      if (!b || !cm || b.kind !== "gallery") return false;
+      if (!checking) showGalleryLines(cm, b.from);
       return true;
     },
   });

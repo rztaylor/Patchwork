@@ -11,6 +11,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - A floated picture's width can be picked from its menu (25%, 33%, 40% or 50%), so it no longer has to be typed.
 
 ### Changed
+- A gallery in Live Preview stays drawn while you write next to it or move the cursor into it; it no longer turns into a column of full-size pictures. With the cursor in it, it is outlined: **Enter** opens the editor, and typing or the toolbar's **Edit source** button shows its lines. Up and Down stop on a gallery instead of jumping over it. New command: **Show the lines of the gallery at the cursor**.
 - A single picture's four alignment buttons are replaced by one **Patchwork button** in its hover bar. It opens the picture's menu, with Float left, Centre, Float right, Don't float or centre, Width and Move. The same items are under **Patchwork** when you right-click the picture. The **Alignment buttons** setting is now **Patchwork button**; if you had turned it off, turn the new one off again. Notes need no change.
 - Pictures on the same line now form a gallery by default, with or without spaces between them, so pictures dropped in side by side are laid out without changing a setting. If you had the setting off, it is switched on once after the update; turn it off again in Settings and it stays off.
 - With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.

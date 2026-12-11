@@ -1,7 +1,6 @@
 // The picture panel: one picture's settings as labelled sections, one under another: Caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { CROP_PRESETS } from "../core/params";
 import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
 import type { Align } from "../core/float";
 import { choiceButtons, type Choice } from "./choiceField";
@@ -21,6 +20,9 @@ const ALIGN_CHOICES: Choice<string>[] = [
   { value: "center", label: "Centre", title: "Centred in the column" },
   { value: "right", label: "Right", title: "Float right: the text wraps on its left" },
 ];
+
+/** The shapes offered, as two rows (Original goes first in the top one). Every one is a crop preset. */
+const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
 
 let panelIds = 0;
 
@@ -82,15 +84,20 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
 
   {
     const { s, labelId } = section("Shape", "shape");
-    const shapes: Choice<string>[] = [
-      { value: "", label: "Original", title: "The picture's own shape" },
-      ...CROP_PRESETS.map((p) => ({ value: p.value, label: p.value, title: `Crop to ${p.value}. The lightbox still shows all of it.` })),
+    // Two rows: the picture's own shape, square and wide on top; the other common shapes below.
+    const title = (v: string) => `Crop to ${v}. The lightbox still shows all of it.`;
+    const rows: Choice<string>[][] = [
+      [{ value: "", label: "Original", title: "The picture's own shape" }, ...SHAPE_ROWS[0].map((v) => ({ value: v, label: v, title: title(v) }))],
+      SHAPE_ROWS[1].map((v) => ({ value: v, label: v, title: title(v) })),
     ];
-    if (o.state.customShape) shapes.push({ value: o.state.shape, label: o.state.shape, title: "A shape written by hand" });
-    choiceButtons(s, {
-      label: "Shape", labelledBy: labelId, key: "shape", choices: shapes, value: o.state.shape,
-      onPick: (v) => o.change({ kind: "shape", value: v || null }),
-    }).addClass("patchwork-segmented");
+    if (o.state.customShape) rows[1].push({ value: o.state.shape, label: o.state.shape, title: "A shape written by hand" });
+    const stack = s.createDiv({ cls: "patchwork-picture-shapes" });
+    for (const choices of rows) {
+      choiceButtons(stack, {
+        label: "Shape", labelledBy: labelId, key: "shape", choices, value: o.state.shape,
+        onPick: (v) => o.change({ kind: "shape", value: v || null }),
+      }).addClass("patchwork-segmented");
+    }
   }
 
   {

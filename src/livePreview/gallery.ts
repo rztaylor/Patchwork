@@ -14,6 +14,8 @@ import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings } from "../ui/editBridge";
 import { resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
+import { galleriesWhenOn } from "../core/float";
+import { addCellGrip } from "./pictureDrag";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
 export const refreshGalleries = StateEffect.define<null>();
@@ -102,6 +104,8 @@ class GalleryWidget extends WidgetType {
         }
       });
       cell.appendChild(img);
+      // Drag the picture out, into another gallery or to another gap of this one (PAT-151).
+      addCellGrip(cell, wrap, i, view, galleriesWhenOn(this.settings));
       return cell;
     });
 

@@ -5,7 +5,7 @@ import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { readBlockLines } from "./block.ts";
-import { fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, type ImageRun } from "./params.ts";
+import { fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, standsAlone, type ImageRun } from "./params.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
@@ -43,8 +43,8 @@ function indexInBlock(lines: readonly string[], start: number, at: PictureRef): 
   return n;
 }
 
-const runAt = (lines: string[], line: number, g: Galleries): ImageRun | undefined =>
-  g ? findImageRuns(lines, g.sameLine).find((r) => r.startLine <= line && line <= r.endLine) : undefined;
+const runAt = (lines: readonly string[], line: number, g: Galleries): ImageRun | undefined =>
+  g ? findImageRuns([...lines], g.sameLine).find((r) => r.startLine <= line && line <= r.endLine) : undefined;
 
 /**
  * The lines of a gallery with a break before each picture numbered in `cuts` (counted within the run):
@@ -214,13 +214,11 @@ function movable(lines: readonly string[], at: PictureRef, g: Galleries): boolea
 }
 
 /**
- * The picture's line moved to just before line `to` of the note as it is now (`to` may be the line
- * count: the end). It lands with a blank line on each side, so it joins nothing, and where it was the
- * lines left behind are kept apart if they would otherwise become one gallery. Null when nothing changes.
+ * The note without a single picture's line. Blank lines on both sides become one (none at the start or
+ * end of the body); lines above and below that would now form one gallery keep a blank line between
+ * them. `map` gives where a line after the picture's (in the note as it was) is now.
  */
-function moveLine(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
-  // Take the picture out. Blank lines on both sides become one (none at the start or end of the body);
-  // lines above and below that would now form one gallery keep a blank line between them.
+function liftLine(lines: readonly string[], at: PictureRef, g: Galleries): { rest: string[]; map: (i: number) => number } {
   const rest = [...lines.slice(0, at.line), ...lines.slice(at.line + 1)];
   let shift = 0; // lines removed (positive) or added (negative) at the old place, after the picture's own
   const above = at.line - 1 >= editorBodyStart(lines) ? rest[at.line - 1] : undefined;
@@ -232,31 +230,55 @@ function moveLine(lines: readonly string[], at: PictureRef, g: Galleries, to: nu
     const after = runAt(rest, at.line - 1, g);
     if (after && after.endLine >= at.line) { rest.splice(at.line, 0, ""); shift = -1; }
   }
+  return { rest, map: (i) => (i > at.line ? i - 1 - shift : i) };
+}
 
-  // Where it goes in `rest`: lines after the old place moved up by the picture's line and `shift`.
-  let insertAt = to > at.line ? to - 1 - shift : to;
-  insertAt = Math.max(0, Math.min(rest.length, insertAt));
-  const piece = [lines[at.line]];
+/** `text` set down as a line of its own before line `at` of `rest`, with a blank line on each side. */
+function setDown(rest: readonly string[], at: number, text: string): { lines: string[]; line: number } {
+  const insertAt = Math.max(0, Math.min(rest.length, at));
+  const piece = [text];
   if (insertAt > 0 && !blank(rest[insertAt - 1])) piece.unshift("");
   if (insertAt < rest.length && !blank(rest[insertAt])) piece.push("");
-  const out = [...rest.slice(0, insertAt), ...piece, ...rest.slice(insertAt)];
-  if (out.length === lines.length && out.every((l, i) => l === lines[i])) return null;
-  return { lines: out, line: insertAt + (piece[0] === "" ? 1 : 0) };
+  return { lines: [...rest.slice(0, insertAt), ...piece, ...rest.slice(insertAt)], line: insertAt + (piece[0] === "" ? 1 : 0) };
 }
 
-/** Whether the picture can be dragged to another place in the note (the same pictures as Move up/down). */
-export function canDragPicture(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
-  return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end);
-}
+const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((l, i) => l === b[i]);
 
 /**
- * The places a dragged single picture can be dropped: each as the line it goes before (the line count
- * for the end of the note). Between two blocks (paragraphs, galleries, pictures, lists, quotes, whole
- * code blocks) and before a heading, but not where a drop would change nothing, such as just above or
- * below the picture itself. Empty when the picture cannot be dragged.
+ * The picture's line moved to just before line `to` of the note as it is now (`to` may be the line
+ * count: the end). It lands with a blank line on each side, so it joins nothing, and where it was the
+ * lines left behind are kept apart if they would otherwise become one gallery. Null when nothing changes.
  */
-export function dropSlots(lines: readonly string[], at: PictureRef, g: Galleries): number[] {
-  if (!canDragPicture(lines, at, g)) return [];
+function moveLine(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
+  const { rest, map } = liftLine(lines, at, g);
+  const out = setDown(rest, to > at.line ? map(to) : to, lines[at.line]);
+  return same(out.lines, lines) ? null : out;
+}
+
+/** Where a dragged picture can land: before a line of the note, or in a gap of a gallery. */
+export type DropTarget =
+  | { kind: "line"; line: number }
+  /** `line` is the gallery's first line; `gap` is the number of its pictures before the gap (0 to all). */
+  | { kind: "gap"; line: number; gap: number };
+
+type DragSource = { kind: "single" } | { kind: "gallery"; run: ImageRun };
+
+/** What is dragged: a single picture Move up/down can move, or a picture of a gallery. Null otherwise. */
+function dragSource(lines: readonly string[], at: PictureRef, g: Galleries): DragSource | null {
+  if (at.line < editorBodyStart(lines) || at.line >= lines.length) return null;
+  if (at.index < 0 || at.index >= findEmbedSpans(lines[at.line]).length) return null;
+  const run = runAt([...lines], at.line, g);
+  if (run) return { kind: "gallery", run };
+  return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end) ? { kind: "single" } : null;
+}
+
+/** Whether the picture can be dragged to another place: a single picture, as Move up/down, or a gallery picture. */
+export function canDragPicture(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
+  return dragSource(lines, at, g) !== null;
+}
+
+/** Every place to try: before each block and heading, after the last block, and each gap of each gallery. */
+function candidates(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource): DropTarget[] {
   const starts = new Set<number>();
   const fence = fenceTracker();
   const all = chunks(lines);
@@ -268,16 +290,94 @@ export function dropSlots(lines: readonly string[], at: PictureRef, g: Galleries
   }
   // The end: just after the last block, so blank lines at the very end stay there.
   if (all.length) starts.add(all[all.length - 1].end + 1);
-  return [...starts].sort((a, b) => a - b).filter((to) => moveLine(lines, at, g, to) !== null);
+  const out: DropTarget[] = [...starts].sort((a, b) => a - b).map((line) => ({ kind: "line", line }));
+  // A picture that stands alone (floated, centred, pw:solo) would not join a gallery.
+  const own = parseImageLine(lines[at.line], true)?.[0];
+  if (g && !(src.kind === "single" && own && standsAlone(own.params))) {
+    for (const run of findImageRuns([...lines], g.sameLine)) {
+      for (let gap = 0; gap <= run.embeds.length; gap++) out.push({ kind: "gap", line: run.startLine, gap });
+    }
+  }
+  return out;
+}
+
+/** The note after dropping the picture at `target`, with the line it is on; null when nothing changes. */
+function drop(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource, target: DropTarget): { lines: string[]; line: number } | null {
+  const text = lines[at.line];
+  const span = findEmbedSpans(text)[at.index];
+  const embed = text.slice(span.from, span.to);
+  let out: { lines: string[]; line: number };
+  if (target.kind === "line") {
+    if (src.kind === "single") return moveLine(lines, at, g, target.line);
+    const { rest, map } = cutPicture(lines, at, src.run);
+    out = setDown(rest, target.line > at.line ? map(target.line) : target.line, embed);
+  } else {
+    const run = g ? findImageRuns([...lines], g.sameLine).find((r) => r.startLine === target.line) : undefined;
+    if (!run || target.gap < 0 || target.gap > run.embeds.length) return null;
+    // Put the picture in first, then take it out of where it was, found again in the changed note.
+    const before = target.gap < run.embeds.length ? pictureInBlock(lines, run.startLine, run.endLine, target.gap) : null;
+    const after = target.gap > 0 ? pictureInBlock(lines, run.startLine, run.endLine, target.gap - 1) : null;
+    const added = [...lines];
+    let from = at;
+    let line: number;
+    if (after && before && after.line === before.line) {
+      // Between two pictures sharing a line: on that line, between them.
+      const end = findEmbedSpans(added[after.line])[after.index].to;
+      added[after.line] = `${added[after.line].slice(0, end)} ${embed}${added[after.line].slice(end)}`;
+      line = after.line;
+      if (at.line === after.line && at.index > after.index) from = { line: at.line, index: at.index + 1 };
+    } else {
+      // Otherwise on a line of its own, after the line of the picture before it (or before the first).
+      line = after ? after.line + 1 : before!.line;
+      added.splice(line, 0, embed);
+      if (at.line >= line) from = { line: at.line + 1, index: at.index };
+    }
+    if (src.kind === "single") {
+      const { rest, map } = liftLine(added, from, g);
+      out = { lines: rest, line: line > from.line ? map(line) : line };
+    } else {
+      const own = runAt(added, from.line, g);
+      if (!own) return null;
+      const { rest, map } = cutPicture(added, from, own);
+      out = { lines: rest, line: line > from.line ? map(line) : line };
+    }
+  }
+  return same(out.lines, lines) ? null : out;
+}
+
+/** The note with a gallery picture cut out of its gallery; `map` gives where a later line is now. */
+function cutPicture(lines: readonly string[], at: PictureRef, run: ImageRun): { rest: string[]; map: (i: number) => number } {
+  const { gallery } = cutOut(lines, run, at);
+  const removed = run.endLine - run.startLine + 1 - gallery.length;
+  return { rest: replaceLines(lines, run.startLine, run.endLine, gallery), map: (i) => (i > at.line ? i - removed : i) };
 }
 
 /**
- * Drop a dragged single picture before line `to` (a slot from `dropSlots`), with the line it is on
- * afterwards. Null when it cannot be dragged or the drop would change nothing.
+ * The places the dragged picture can be dropped, leaving out any where the drop would change nothing
+ * (just above or below a single picture, or either side of a gallery picture in its own gallery):
+ * - before a line: between two blocks (paragraphs, galleries, pictures, lists, quotes, whole code
+ *   blocks), before a heading, or after the last block. The picture lands on its own line with a blank
+ *   line on each side.
+ * - in a gap of a gallery: it joins the gallery there as one more embed. Not for a single picture that
+ *   stands alone (floated, centred or pw:solo), which would not join it.
+ * Empty when the picture cannot be dragged (a collage, list, quote or code picture, or one sharing its
+ * line with text).
  */
-export function dropPicture(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
-  if (!dropSlots(lines, at, g).includes(to)) return null;
-  return moveLine(lines, at, g, to);
+export function dropTargets(lines: readonly string[], at: PictureRef, g: Galleries): DropTarget[] {
+  const src = dragSource(lines, at, g);
+  if (!src) return [];
+  return candidates(lines, at, g, src).filter((t) => drop(lines, at, g, src, t) !== null);
+}
+
+/**
+ * Drop the dragged picture at `target` (one of `dropTargets`), with the line it is on afterwards.
+ * Only that picture's embed moves. Null when it cannot be dragged there or nothing would change.
+ */
+export function dropPicture(lines: readonly string[], at: PictureRef, g: Galleries, target: DropTarget): { lines: string[]; line: number } | null {
+  const src = dragSource(lines, at, g);
+  if (!src) return null;
+  const known = candidates(lines, at, g, src).some((t) => t.kind === target.kind && t.line === target.line && (t.kind === "line" || (target.kind === "gap" && t.gap === target.gap)));
+  return known ? drop(lines, at, g, src, target) : null;
 }
 
 /**

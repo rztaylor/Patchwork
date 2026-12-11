@@ -14,6 +14,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - Pictures on the same line now form a gallery by default, with or without spaces between them, so pictures dropped in side by side are laid out without changing a setting. If you had the setting off, it is switched on once after the update; turn it off again in Settings and it stays off.
 - With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.
 
+### Fixed
+- Right-clicking a picture in a gallery or collage in Live Preview no longer shows it, and often the picture after it, as selected.
+
 ## [1.0.2] - 2026-12-07
 
 Nothing changes in how notes look. This release cleans up what the community directory's automated review flags, to raise Patchwork's review score.

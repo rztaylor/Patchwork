@@ -135,6 +135,11 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 
 .patchwork-gallery img, .patchwork-collage-callout img { cursor: zoom-in; }
+/* A drawn gallery or collage in the editor stands for its source lines, so its pictures are not page
+   text to select: without this, a right-click on macOS selects the "word" under the pointer, and the
+   picture and the one after it show as selected though the menu acts on one (PAT-140). Reading view
+   keeps them selectable, for copying across them. */
+.cm-editor :is(.patchwork-gallery, .patchwork-collage) { -webkit-user-select: none; user-select: none; }
 
 /* Lightbox */
 .patchwork-lightbox {

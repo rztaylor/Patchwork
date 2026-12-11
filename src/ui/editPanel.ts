@@ -5,6 +5,7 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
+import { applyPictureAction, pictureInBlock } from "../core/regroup";
 import { blankAfter, collageToGallery, convertPadding, galleryToCollage, insertEmbed, removeStrayCollageHeaders, splitCollage } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
@@ -316,6 +317,20 @@ export class EditPanel {
     new Notice(`Split into ${sizes.length} collages`);
   }
 
+  /**
+   * Split this gallery before picture i, or take picture i out of it, in one edit. The gallery may now be
+   * a single picture or two blocks, so the dialog closes, saying what happened.
+   */
+  private regroupGallery(b: Block, i: number, action: "split" | "takeOut"): void {
+    const lines = b.text.split("\n");
+    const at = pictureInBlock(lines, 0, lines.length - 1, i);
+    const after = at ? applyPictureAction(lines, at, action, { sameLine: this.getSettings().sameLine }) : null;
+    if (!after) return;
+    this.edit(() => after.join("\n"));
+    this.close();
+    new Notice(action === "split" ? "Split into two galleries" : "Taken out of the gallery");
+  }
+
   /** Back from the Position view with nothing selected, so the next tap selects instead of swapping. */
   private leavePosition(): void {
     this.flush?.();
@@ -444,7 +459,8 @@ export class EditPanel {
         block: b, index: i,
         position: () => { this.mode = { index: i }; this.render(); },
         replaceInput: this.fileInput(false, (files) => void this.addNewFiles(files, i)),
-        split: () => this.split(b, [i, b.spans.length - i]),
+        split: () => (b.kind === "collage" ? this.split(b, [i, b.spans.length - i]) : this.regroupGallery(b, i, "split")),
+        takeOut: () => this.regroupGallery(b, i, "takeOut"),
         remove: () => this.remove(i),
       });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {

@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: A picture menu splits, joins and moves pictures; the editor gets Split here and Take out for galleries (PAT-133)
+
+- Decision: right-clicking a picture in Live Preview adds Split, Take out, Join, Move up/down and Edit to Obsidian's own menu (Patchwork's own menu on a collage picture, whose menu is Obsidian's callout menu), with matching commands. The editor dialog offers Split here and Take out on gallery pictures, and closes after either. This revisits PAT-42.
+- Why: grouping was controlled only by blank lines, which are invisible once pictures are drawn, and Live Preview has no way to move a picture. PAT-42's worry, a picture vanishing from the dialog, is met by closing the dialog with a notice instead of keeping it open on a block that changed shape. Adding to Obsidian's menus keeps its items, so nothing users already rely on is lost.
+- Rules out: drag-and-drop of pictures in the note for now (concept design first, PAT-134); a Patchwork menu that replaces Obsidian's.
+
 ## 2026-12-10: Pictures on one line form a gallery by default, and existing users are switched over once (PAT-132)
 
 - Decision: "Also images on one line" is on by default. Pictures with no space between them (`![[a.jpg]]![[b.jpg]]`) count as separate pictures. With the setting off, a line of several pictures stays as Obsidian draws it and splits the gallery around it, like a `pw:solo` picture, instead of stopping the whole paragraph from forming galleries. Settings saved before this change (no `settingsVersion`) are switched on once; the saved settings then carry version 2, so turning it off again sticks.
@@ -84,4 +90,4 @@ Product and design decisions, newest first. Each records what was decided, why, 
 
 - Decision: not built, and removed from the spec.
 - Why: keeping an image out of a gallery is already simple by hand: a blank line, or `pw:solo` on the embed, both in the README. In the editor the button would make the selected image vanish from the dialog and split or dissolve the gallery being edited, from an already busy action row.
-- Later, if people ask: a gallery "Split here", like the collage one.
+- Later, if people ask: a gallery "Split here", like the collage one. (Superseded 2026-12-11 by PAT-133, which adds Split here and Take out.)

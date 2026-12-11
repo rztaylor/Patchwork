@@ -1,0 +1,151 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { applyPictureAction, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
+
+const ON = { sameLine: true };
+const note = (text: string) => text.split("\n");
+const run = (text: string, line: number, index: number, action: PictureAction, g: { sameLine: boolean } | null = ON) =>
+  applyPictureAction(note(text), { line, index }, action, g)?.join("\n") ?? null;
+const offered = (text: string, line: number, index = 0, g: { sameLine: boolean } | null = ON) =>
+  pictureActions(note(text), { line, index }, g).map((a) => a.action);
+
+test("split: a gallery is split before the picture, with a blank line", () => {
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+  assert.equal(run(g, 1, 0, "split"), "![[a.jpg]]\n\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(run(g, 2, 0, "split"), "![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]");
+  // Nothing before the first picture to split from.
+  assert.equal(run(g, 0, 0, "split"), null);
+});
+
+test("split: pictures sharing a line are broken onto two lines", () => {
+  assert.equal(run("![[a.jpg]] ![[b.jpg]]![[c.jpg]]", 0, 1, "split"), "![[a.jpg]]\n\n![[b.jpg]]![[c.jpg]]");
+  assert.equal(run("![[a.jpg]] ![[b.jpg]]![[c.jpg]]", 0, 2, "split"), "![[a.jpg]] ![[b.jpg]]\n\n![[c.jpg]]");
+});
+
+test("split: a collage becomes two collages", () => {
+  const c = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(run(c, 3, 0, "split"), "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n\n> [!collage]\n> ![[c.jpg]]");
+  assert.equal(run(c, 1, 0, "split"), null);
+});
+
+test("take out: the picture stands alone where it was, the rest stay in order", () => {
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]";
+  assert.equal(run(g, 1, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]\n\n![[c.jpg]]\n![[d.jpg]]");
+  assert.equal(run(g, 0, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]");
+  assert.equal(run(g, 3, 0, "takeOut"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[d.jpg]]");
+  // Not in a gallery: nothing to take out of.
+  assert.equal(run("![[a.jpg]]", 0, 0, "takeOut"), null);
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 0, 0, "takeOut", null), null);
+});
+
+test("join: two galleries, or a gallery and a picture, separated by blank lines", () => {
+  const two = "![[a.jpg]]\n![[b.jpg]]\n\n\n![[c.jpg]]\n![[d.jpg]]";
+  const joined = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]";
+  assert.equal(run(two, 0, 0, "joinBelow"), joined);
+  assert.equal(run(two, 5, 0, "joinAbove"), joined);
+  assert.equal(run(two, 0, 0, "joinAbove"), null);
+  assert.equal(run("![[a.jpg]]\n\n![[b.jpg]]", 2, 0, "joinAbove"), "![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("join: only where the result is one gallery", () => {
+  // Text below, not a picture.
+  assert.equal(run("![[a.jpg]]\n\nSome text", 0, 0, "joinBelow"), null);
+  // A picture that stands alone would not join the gallery.
+  assert.equal(run("![[a.jpg]]\n\n![[b.jpg|pw:solo]]", 0, 0, "joinBelow"), null);
+  // Next to each other already (no blank line): nothing to join.
+  assert.equal(run("![[a.jpg|pw:solo]]\n![[b.jpg]]", 1, 0, "joinAbove"), null);
+  // A collage is not a gallery.
+  assert.equal(run("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n\n![[c.jpg]]", 4, 0, "joinAbove"), null);
+  // Galleries off.
+  assert.equal(run("![[a.jpg]]\n\n![[b.jpg]]", 0, 0, "joinBelow", null), null);
+  // Not past the frontmatter.
+  assert.equal(run("---\na: 1\n---\n\n![[a.jpg]]", 4, 0, "joinAbove"), null);
+});
+
+test("move: a single picture moves past the whole paragraph below or above", () => {
+  const t = "Intro.\n\n![[a.jpg]]\n\nFirst line.\nSecond line.\n\nEnd.";
+  assert.equal(run(t, 2, 0, "moveDown"), "Intro.\n\nFirst line.\nSecond line.\n\n![[a.jpg]]\n\nEnd.");
+  assert.equal(run(t, 2, 0, "moveUp"), "![[a.jpg]]\n\nIntro.\n\nFirst line.\nSecond line.\n\nEnd.");
+});
+
+test("move: passes a whole gallery, and never joins it", () => {
+  const t = "![[x.jpg]]\n\n![[a.jpg]]\n![[b.jpg]]\n\nText.";
+  assert.equal(run(t, 0, 0, "moveDown"), "![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]\n\nText.");
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]", 3, 0, "moveUp"), "![[x.jpg]]\n\n![[a.jpg]]\n![[b.jpg]]");
+});
+
+test("move: passes a code block whole, even with blank lines inside", () => {
+  const t = "![[x.jpg]]\n\n```\ncode\n\nmore\n```\n\nEnd.";
+  assert.equal(run(t, 0, 0, "moveDown"), "```\ncode\n\nmore\n```\n\n![[x.jpg]]\n\nEnd.");
+});
+
+test("move: at the ends of the note, or under the frontmatter, there is nothing to pass", () => {
+  assert.equal(run("Text.\n\n![[x.jpg]]", 2, 0, "moveDown"), null);
+  assert.equal(run("![[x.jpg]]\n\nText.", 0, 0, "moveUp"), null);
+  assert.equal(run("---\na: 1\n---\n![[x.jpg]]\n\nText.", 3, 0, "moveUp"), null);
+  // Moving to the end leaves no blank line behind at the old place.
+  assert.equal(run("Text.\n\n![[x.jpg]]\n\nMore.", 2, 0, "moveDown"), "Text.\n\nMore.\n\n![[x.jpg]]");
+});
+
+test("move: a picture inside a paragraph first passes the rest of its paragraph", () => {
+  // A picture that stands alone, stacked above a gallery in one paragraph.
+  const t = "![[x.jpg|pw:solo]]\n![[a.jpg]]\n![[b.jpg]]\n\nEnd.";
+  assert.equal(run(t, 0, 0, "moveDown"), "![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg|pw:solo]]\n\nEnd.");
+});
+
+test("move: the pictures left behind are not joined into a gallery", () => {
+  // x stands alone between a and b; without it they would become a gallery.
+  const t = "Top.\n\n![[a.jpg]]\n![[x.jpg|pw:solo]]\n![[b.jpg]]";
+  assert.equal(run(t, 3, 0, "moveUp"), "Top.\n\n![[x.jpg|pw:solo]]\n\n![[a.jpg]]\n\n![[b.jpg]]");
+});
+
+test("move: only single pictures on a line of their own, outside quotes and code", () => {
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]\n\nText.", 0, 0, "moveDown"), null); // in a gallery
+  assert.equal(run("> ![[a.jpg]]\n\nText.", 0, 0, "moveDown"), null); // in a quote
+  assert.equal(run("```\n![[a.jpg]]\n```\n\nText.", 1, 0, "moveDown"), null); // in code
+  assert.equal(run("Look: ![[a.jpg]]\n\nText.", 0, 0, "moveDown"), null); // beside text
+});
+
+test("the actions offered for a picture", () => {
+  const g = "Intro.\n\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[d.jpg]]";
+  assert.deepEqual(offered(g, 2), ["takeOut", "joinBelow"]);
+  assert.deepEqual(offered(g, 3), ["takeOut", "split", "joinBelow"]);
+  // Splitting before the last picture is taking it out: offered once.
+  assert.deepEqual(offered(g, 4), ["takeOut", "joinBelow"]);
+  assert.deepEqual(offered(g, 6), ["joinAbove", "moveUp"]);
+});
+
+test("finding a picture in a block and at the cursor", () => {
+  const lines = note("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
+  assert.deepEqual(pictureInBlock(lines, 0, 1, 1), { line: 0, index: 1 });
+  assert.deepEqual(pictureInBlock(lines, 0, 1, 2), { line: 1, index: 0 });
+  assert.equal(pictureInBlock(lines, 0, 1, 3), null);
+  assert.deepEqual(pictureAtCursor(lines, 0, 13), { line: 0, index: 1 });
+  assert.deepEqual(pictureAtCursor(lines, 1, 0), { line: 1, index: 0 });
+  assert.equal(pictureAtCursor(note("Text"), 0, 0), null);
+});
+
+test("the kind of block a picture is in", () => {
+  assert.equal(pictureBlockKind(note("![[a.jpg]]\n![[b.jpg]]"), { line: 0, index: 0 }, ON), "gallery");
+  assert.equal(pictureBlockKind(note("![[a.jpg]]"), { line: 0, index: 0 }, ON), "single");
+  assert.equal(pictureBlockKind(note("> [!collage]\n> ![[a.jpg]]"), { line: 1, index: 0 }, ON), "collage");
+});
+
+test("textChange is the smallest single replacement", () => {
+  assert.deepEqual(textChange("abc", "abc"), null);
+  assert.deepEqual(textChange("a\nb", "a\n\nb"), { from: 2, to: 2, insert: "\n" });
+  // Either blank line may go; what matters is that applying the change gives the new text.
+  const before = "x\n\n\ny", after = "x\ny";
+  const c = textChange(before, after)!;
+  assert.equal(before.slice(0, c.from) + c.insert + before.slice(c.to), after);
+  assert.equal(c.to - c.from, 2);
+});
+
+test("movePicture says where the picture went, for the cursor", () => {
+  const r = movePicture(note("![[x.jpg]]\n\nText.\n\nEnd."), { line: 0, index: 0 }, ON, 1)!;
+  assert.equal(r.lines[r.line], "![[x.jpg]]");
+  assert.equal(r.line, 2);
+  const up = movePicture(note("Text.\n\n![[x.jpg]]"), { line: 2, index: 0 }, ON, -1)!;
+  assert.equal(up.lines[up.line], "![[x.jpg]]");
+  assert.equal(up.line, 0);
+});

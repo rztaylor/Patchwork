@@ -1,7 +1,7 @@
 // Floated and centred pictures (pw:float, pw:center): which pictures may be aligned, how wide a float
 // is, whether a column has room for text beside it, and which picture the alignment commands act on.
 // Pure; no DOM, no Obsidian imports.
-import { setEmbedAlign } from "./edit.ts";
+import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
@@ -45,7 +45,7 @@ const CONTAINER_START = /^\s{0,3}([-*+]\s|\d+[.)]\s|>)/;
 /** How a single picture is aligned: floated to a side, or centred. */
 export type Align = "left" | "right" | "center";
 
-/** A picture that may float or be centred, aligned or not: what the alignment buttons and commands act on. */
+/** A picture that may float or be centred, aligned or not: what the picture menu and commands align. */
 export interface FloatablePicture extends Omit<FloatLine, "side"> {
   side: "left" | "right" | undefined;
   /** `pw:center` is written. A float wins over it on screen. */
@@ -118,6 +118,44 @@ export function alignEditAt(
   const old = lines[line].slice(picture.from, picture.to);
   const insert = setEmbedAlign(old, align, defaultWidth);
   return insert === old ? null : { line, from: picture.from, to: picture.to, insert };
+}
+
+/** Widths offered for a floated picture, in percent. Any width in FLOAT_WIDTH_RANGE may be typed by hand. */
+export const FLOAT_WIDTH_PRESETS = [25, 33, 40, 50] as const;
+
+/** One alignment or width choice for a picture: whether it is the current one, and the edit it makes (null: none). */
+export interface AlignChoice<T> { value: T; current: boolean; edit: LineEdit | null }
+
+/** What the picture menu offers to align a picture and size its float. */
+export interface AlignChoices {
+  align: AlignChoice<Align | null>[];
+  /** Only for a floated picture: the presets, plus its own width when it is not one of them. */
+  width: AlignChoice<number>[];
+}
+
+/**
+ * The alignment and width choices for the picture `index` (counted among the embeds on its line) on
+ * `line`, or null when that picture cannot be aligned (in a gallery, list, quote, table or link).
+ */
+export function alignChoicesAt(
+  lines: string[], line: number, index: number, defaultWidth: number, galleries: { sameLine: boolean } | null,
+): AlignChoices | null {
+  const span = findEmbedSpans(lines[line] ?? "")[index];
+  if (!span) return null;
+  const picture = findFloatablePictures(lines, defaultWidth, galleries).find((p) => p.line === line && p.from === span.from);
+  if (!picture) return null;
+  const now = alignOf(picture) ?? null;
+  const old = lines[line].slice(picture.from, picture.to);
+  const lineEdit = (insert: string): LineEdit | null => (insert === old ? null : { line, from: picture.from, to: picture.to, insert });
+  const align = (["left", "center", "right", null] as const).map((value) => ({
+    value, current: value === now, edit: lineEdit(setEmbedAlign(old, value, defaultWidth)),
+  }));
+  const widths: number[] = [...FLOAT_WIDTH_PRESETS];
+  if (picture.side && !widths.includes(picture.width)) widths.push(picture.width);
+  const width = picture.side
+    ? widths.sort((a, b) => a - b).map((value) => ({ value, current: value === picture.width, edit: value === picture.width ? null : lineEdit(setEmbedFloatWidth(old, value)) }))
+    : [];
+  return { align, width };
 }
 
 /**

@@ -6,7 +6,7 @@ import { choiceButtons, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, type Choice } 
 
 type Key = keyof PatchworkSettings;
 type NumberKey = keyof typeof SETTING_RANGES;
-type BooleanKey = "enabled" | "sameLine" | "lightbox" | "floatControl" | "limitHeight";
+type BooleanKey = "enabled" | "sameLine" | "lightbox" | "pictureButton" | "limitHeight";
 type ColourKey = "captionColor" | "captionBgColor";
 type ChoiceKey = "frame" | "frameColor" | "collageFrame" | "collageFrameColor";
 
@@ -132,7 +132,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
     heading("Single pictures");
     slider("Default float width", "In percent of the column, for a picture floated with pw:float=left or pw:float=right that has no width of its own (pw:float=right,30). Text wraps beside it in Reading view and in print.", "floatWidth");
-    toggle("Alignment buttons", "In Live Preview, show Left, Centre, Right and None buttons on a single picture, to write or remove pw:float and pw:center. Off hides them; pw:float and pw:center typed by hand still work.", "floatControl");
+    toggle("Patchwork button", "In Live Preview, show a Patchwork button in a single picture's hover bar. It opens the picture's menu: float or centre it, set its width, move it. Off hides the button; the same menu still opens on a right-click.", "pictureButton");
     toggle("Limit the height of single pictures", "A single picture with no size of its own is shown no taller than the maximum height, keeping its shape, so a portrait is not a tall tower. Nothing is written to the note. A size you give a picture (![[photo.jpg|300]]) always wins; galleries, collages and floated pictures are not affected.", "limitHeight");
     const maxHeight = slider("Maximum height", "In pixels.", "maxHeight");
 

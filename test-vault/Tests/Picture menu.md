@@ -1,4 +1,4 @@
-*Checks for PAT-133. Right-click a picture in Live Preview. Undo afterwards, or restore this note.*
+*Checks for PAT-133 and PAT-137. Right-click a picture in Live Preview, or use a single picture's Patchwork button. Undo afterwards, or restore this note.*
 
 ## A gallery to split or take a picture out of
 
@@ -26,6 +26,12 @@ so the move passes both.
 
 ![[china-lion-dance.jpg]]
 ![[china-pagoda.jpg]]
+
+## A floated picture with its own width
+
+![[china-lion-dance.jpg|pw:float=left,37]]
+
+Text beside the picture in Reading view. Right-click the picture or use its Patchwork button: Width should show 37% ticked between 33% and 40%.
 
 ## A collage to split
 

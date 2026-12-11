@@ -13,6 +13,7 @@ import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { registerCommands } from "./ui/commands";
+import { registerIcons } from "./ui/icons";
 import { registerPictureMenu } from "./ui/pictureMenu";
 import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
@@ -81,6 +82,7 @@ export default class PatchworkPlugin extends Plugin {
 
   async onload() {
     this.settings = sanitizeSettings(await this.loadData());
+    registerIcons();
     this.addSettingTab(new PatchworkSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(() => this.applySettings());
     configureLightbox(() => this.settings.lightbox);

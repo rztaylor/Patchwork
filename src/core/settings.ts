@@ -40,8 +40,8 @@ export interface PatchworkSettings {
   captionBgOpacity: number;
   /** Default width of a floated picture (`pw:float`) without a width of its own, percent of the column. */
   floatWidth: number;
-  /** Show Left, Centre, Right and None buttons on pictures that can float or be centred, in Live Preview. */
-  floatControl: boolean;
+  /** Show a Patchwork button, which opens the picture menu, on pictures that can float or be centred, in Live Preview. */
+  pictureButton: boolean;
   /** Cap the height of single pictures that have no size of their own, at display time. */
   limitHeight: boolean;
   /** That cap, in pixels. */
@@ -100,7 +100,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   captionBgColor: "#000000",
   captionBgOpacity: 55,
   floatWidth: 40,
-  floatControl: true,
+  pictureButton: true,
   limitHeight: false,
   maxHeight: 500,
   galleryCaptions: "lightbox",
@@ -129,7 +129,7 @@ export const roundTo = (v: number) => Math.round(v * 1000) / 1000;
 
 type NumericKey = keyof typeof SETTING_RANGES;
 
-const BOOLEANS = ["enabled", "sameLine", "lightbox", "floatControl", "limitHeight"] as const;
+const BOOLEANS = ["enabled", "sameLine", "lightbox", "pictureButton", "limitHeight"] as const;
 const COLOURS = ["captionColor", "captionBgColor"] as const;
 
 /** Longest custom font name kept. */

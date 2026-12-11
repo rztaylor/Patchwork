@@ -28,7 +28,7 @@ test("every setting's default value", () => {
     captionBgColor: "#000000",
     captionBgOpacity: 55,
     floatWidth: 40,
-    floatControl: true,
+    pictureButton: true,
     limitHeight: false,
     maxHeight: 500,
     galleryCaptions: "lightbox",

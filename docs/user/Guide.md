@@ -152,12 +152,13 @@ To join two collages, delete the blank line between them and the second one's `>
 
 ### Right-click a picture
 
-Right-click a picture in Live Preview for Patchwork's actions, under Obsidian's own:
+Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions under Obsidian's own. When there are more than five they sit in a **Patchwork** submenu:
 
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Take out of gallery**: leaves the picture where it is, on its own.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
+- **Float left**, **Centre**, **Float right**, **Width** (a picture on its own): see [The Patchwork button](#the-patchwork-button).
 - **Edit gallery…** or **Edit collage…**: opens the editor.
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
@@ -196,17 +197,23 @@ Many themes put a picture that is narrower than the page against the left edge. 
 
 ![A portrait photo of a resting lioness, centred on the page below a heading, with a line of text under it](../media/guide/centred.jpg)
 
-- The picture keeps its size. Put `pw:center` before a size such as `|300`, because Obsidian only reads the size when it comes last. The alignment buttons do this for you.
+- The picture keeps its size. Put `pw:center` before a size such as `|300`, because Obsidian only reads the size when it comes last. The Patchwork button does this for you.
 - Text after the picture starts on the line below it.
 - It works in Reading view, Live Preview and print. A picture with `pw:float` as well floats instead.
 
-### Alignment buttons
+### The Patchwork button
 
-In Live Preview, hover a single picture to show four buttons before Obsidian's own: **Float picture left**, **Centre picture**, **Float picture right**, and **Don't float or centre picture**, which puts it back as an ordinary picture. The button for the picture's current choice is highlighted.
+In Live Preview, hover a single picture and a Patchwork button (a small patchwork of squares) appears before Obsidian's own buttons. On a touch screen it is always shown. Click it for the picture's menu:
 
-<img src="../media/guide/alignment-buttons.jpg" width="560" alt="The moon gate photo with its hover bar showing: the four alignment buttons, labelled Float left, Centre, Float right and Neither, then Obsidian's own zoom and source buttons. Float right is highlighted">
+- **Float left**, **Centre**, **Float right**, or **Don't float or centre**, which puts it back as an ordinary picture. The current choice is ticked.
+- **Width** (a floated picture): 25%, 33%, 40% or 50% of the column. A width you typed yourself, such as 37%, is listed and ticked too, and kept until you pick another.
+- **Move picture up** or **down**.
 
- On a touch screen they are always shown. Turn off **Alignment buttons** in Settings to hide them; `pw:float` and `pw:center` typed by hand still work.
+Right-clicking the picture, or tap-and-hold on a touch screen, shows the same items under **Patchwork** in Obsidian's menu. Each change writes `pw:float` or `pw:center` into the picture's link and is one undo step.
+
+<img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the Patchwork button, then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Move picture up and Move picture down">
+
+Turn off **Patchwork button** in Settings to hide the button; the menu is still there on right-click, and `pw:float` and `pw:center` typed by hand still work.
 
 ### Tall pictures
 
@@ -272,7 +279,7 @@ Printing and **Export to PDF** never cut a picture in half at a page edge.
 - The heading or line just above a gallery or collage stays with it.
 - Gallery rows are fitted to the page width.
 - A floated picture is checked again against the page width: if there isn't room for text beside it, it prints as an ordinary picture. One that doesn't fit at the foot of a page moves to the next page rather than being cut.
-- The toolbar, alignment buttons and badges don't print.
+- The toolbar, the Patchwork button and badges don't print.
 
 ## Turning Patchwork off in one note
 
@@ -298,7 +305,7 @@ Everything is in Settings, Patchwork, grouped by where it applies. Changes apply
 | | Frame; Frame colour | None; Auto |
 | | Captions | Lightbox only |
 | Single pictures | Default float width | 20% to 60%, default 40% |
-| | Alignment buttons | On |
+| | Patchwork button | On |
 | | Limit the height of single pictures | Off |
 | | Maximum height | 200 to 1600 px, default 500 |
 | Lightbox | Open images in the lightbox | On |

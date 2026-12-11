@@ -7,6 +7,8 @@ import { shownCaption } from "../core/caption";
 import { alignEditAt, galleriesWhenOn, type Align } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { findEmbedSpans } from "../core/params";
+import { isDisabledByFrontmatter } from "../core/noteSettings";
+import { applyPictureAction, movePicture, pictureAtCursor, textChange, type PictureAction } from "../core/regroup";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
 import { editorView, resolveImage } from "../obsidian";
@@ -75,6 +77,37 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
   floatCommand("float-right-at-cursor", "Float the picture at the cursor right", "right");
   floatCommand("center-at-cursor", "Centre the picture at the cursor", "center");
   floatCommand("float-none-at-cursor", "Stop floating or centring the picture at the cursor", null);
+
+  // Keyboard route to the picture menu: each acts on the picture at the cursor, and is offered only
+  // where it would change the note. Moving keeps the cursor on the picture, so it can be moved again.
+  const regroupCommand = (id: string, name: string, action: PictureAction) => plugin.addCommand({
+    id, name,
+    editorCheckCallback: (checking, editor, view) => {
+      if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
+      const lines = editor.getValue().split("\n");
+      if (isDisabledByFrontmatter(lines)) return false;
+      const cursor = editor.getCursor();
+      const at = pictureAtCursor(lines, cursor.line, cursor.ch);
+      if (!at) return false;
+      const galleries = galleriesWhenOn(plugin.settings);
+      const moved = action === "moveUp" || action === "moveDown" ? movePicture(lines, at, galleries, action === "moveUp" ? -1 : 1) : null;
+      const after = moved ? moved.lines : applyPictureAction(lines, at, action, galleries);
+      if (!after) return false;
+      if (checking) return true;
+      const before = editor.getValue();
+      const change = textChange(before, after.join("\n"));
+      if (!change) return true;
+      editor.replaceRange(change.insert, editor.offsetToPos(change.from), editor.offsetToPos(change.to));
+      if (moved) editor.setCursor({ line: moved.line, ch: 0 });
+      return true;
+    },
+  });
+  regroupCommand("split-at-cursor", "Split the gallery or collage before the picture at the cursor", "split");
+  regroupCommand("take-out-at-cursor", "Take the picture at the cursor out of its gallery", "takeOut");
+  regroupCommand("join-above-at-cursor", "Join the picture or gallery at the cursor with the pictures above", "joinAbove");
+  regroupCommand("join-below-at-cursor", "Join the picture or gallery at the cursor with the pictures below", "joinBelow");
+  regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");
+  regroupCommand("move-down-at-cursor", "Move the picture at the cursor down", "moveDown");
 
   for (const kind of ["collage", "gallery"] as const) {
     plugin.addCommand({

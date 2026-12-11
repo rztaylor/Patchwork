@@ -123,7 +123,8 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Shape** (galleries): Original, Square, 4:3, 3:2, 16:9, 3:4 or 2:3. It is saved as `pw:crop`.
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
 - **Replace**: swap in a picture from your device, or paste one with Cmd/Ctrl+V.
-- **Split here** (collages): move this picture and the ones after it into a new collage below. It isn't offered on the first picture or in a new collage.
+- **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block.
+- **Take out** (galleries): leave this picture where it is, on its own, outside the gallery. After a gallery split or take-out the editor closes, since the gallery has changed.
 - **Remove**: take the picture out of the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
 ![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
@@ -148,6 +149,20 @@ The text field below them is the picture's caption. Enter saves it and Escape pu
 **Undo and Redo** in the editor's header step through your changes.
 
 To join two collages, delete the blank line between them and the second one's `> [!collage]` line.
+
+### Right-click a picture
+
+Right-click a picture in Live Preview for Patchwork's actions, under Obsidian's own:
+
+- **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
+- **Take out of gallery**: leaves the picture where it is, on its own.
+- **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
+- **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
+- **Edit gallery…** or **Edit collage…**: opens the editor.
+
+Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
+
+![Obsidian's menu on a gallery picture, with Take out of gallery, Split gallery before this picture and Edit gallery… at the bottom](../media/guide/picture-menu.jpg)
 
 ## Single pictures
 
@@ -310,9 +325,13 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Float the picture at the cursor left / right | Writes `pw:float` into that picture |
 | Centre the picture at the cursor | Writes `pw:center` into that picture |
 | Stop floating or centring the picture at the cursor | Removes both |
+| Split the gallery or collage before the picture at the cursor | As Split in the picture menu |
+| Take the picture at the cursor out of its gallery | As Take out in the picture menu |
+| Join the picture or gallery at the cursor with the pictures above / below | As Join in the picture menu |
+| Move the picture at the cursor up / down | As Move in the picture menu; the cursor follows the picture |
 | Turn on or off in this note | Adds or removes `patchwork: false` |
 
-The float and centre commands appear only when they would change the picture at the cursor.
+The float, centre, split, take out, join and move commands appear only when they would change the note.
 
 In the editor, the lightbox and the settings popover, Tab and Shift+Tab stay inside. In the editor, the image list is a single Tab stop: the arrow keys, Home and End move through it, and Enter adds or replaces.
 

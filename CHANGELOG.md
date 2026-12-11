@@ -4,6 +4,10 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- Right-click a picture in Live Preview to split a gallery or collage before it, take it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are added under Obsidian's own, and are also commands for the picture at the cursor.
+- The editor offers **Split here** and **Take out** for gallery pictures.
+
 ### Changed
 - Pictures on the same line now form a gallery by default, with or without spaces between them, so pictures dropped in side by side are laid out without changing a setting. If you had the setting off, it is switched on once after the update; turn it off again in Settings and it stays off.
 - With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.

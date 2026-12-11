@@ -173,7 +173,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
-![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Move out of gallery, Join gallery with the pictures below and Edit gallery…](../media/guide/picture-menu.jpg)
+![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Move to start of gallery, then Move out of gallery and Join gallery with the pictures below, then Edit gallery…, and Remove from gallery last](../media/guide/picture-menu.jpg)
 
 ## Single pictures
 
@@ -299,7 +299,7 @@ Add `patchwork: false` to a note's properties (`no` or `off` work too), run **Pa
 
 Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1.13 or later you can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
 
-<img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images on, Also images on one line off, sliders for most images per row, row height, gap and corner radius, the frame choice and the captions menu">
+<img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images and Also images on one line on, sliders for most images per row, row height, gallery gap and gallery corner radius, the gallery frame choice and the gallery captions menu">
 
 | Group | Setting | Range and default |
 | --- | --- | --- |

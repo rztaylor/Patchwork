@@ -163,7 +163,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
-![Obsidian's menu on a gallery picture, with Take out of gallery, Split gallery before this picture and Edit gallery… at the bottom](../media/guide/picture-menu.jpg)
+![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Take out of gallery, Join gallery with the pictures below and Edit gallery…](../media/guide/picture-menu.jpg)
 
 ## Single pictures
 

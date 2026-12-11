@@ -6,7 +6,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Added
 - Right-click a picture in Live Preview to split a gallery or collage before it, take it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are added under Obsidian's own, and are also commands for the picture at the cursor.
-- The editor offers **Split here** and **Take out** for gallery pictures.
+- The editor offers **Split here** and **Take out** for gallery pictures. Take out, here and in the picture menu, leaves the rest of the gallery whole and puts the picture on its own just below it.
 - A floated picture's width can be picked from its menu (25%, 33%, 40% or 50%), so it no longer has to be typed.
 
 ### Changed

@@ -88,12 +88,28 @@ function split(lines: string[], at: PictureRef, g: Galleries): string[] | null {
   return i > 0 ? replaceLines(lines, run.startLine, run.endLine, cutRun(lines, run, [i])) : null;
 }
 
-/** Take a picture out of its gallery, where it stands: the pictures before and after it stay behind. */
+/**
+ * Take a picture out of its gallery: the other pictures stay one gallery, in their order, and the
+ * picture is set down on its own line just after it. A gallery of two is only split, so its two
+ * pictures keep their order.
+ */
 function takeOut(lines: string[], at: PictureRef, g: Galleries): string[] | null {
   const run = runAt(lines, at.line, g);
   if (!run) return null;
   const i = indexInBlock(lines, run.startLine, at);
-  return replaceLines(lines, run.startLine, run.endLine, cutRun(lines, run, [i, i + 1].filter((c) => c < run.embeds.length)));
+  if (i === run.embeds.length - 1 || run.embeds.length === 2) {
+    return replaceLines(lines, run.startLine, run.endLine, cutRun(lines, run, [Math.max(i, 1)]));
+  }
+  const text = lines[at.line];
+  const span = findEmbedSpans(text)[at.index];
+  const left = text.slice(0, span.from).trimEnd();
+  const right = text.slice(span.to).trimStart();
+  const rest = left && right ? `${left} ${right}` : left || right;
+  const gallery = lines.slice(run.startLine, run.endLine + 1);
+  gallery.splice(at.line - run.startLine, 1, ...(rest.trim() ? [rest] : []));
+  const picture = text.slice(span.from, span.to);
+  const tail = blankAfter(lines[run.endLine + 1]) ? [""] : [];
+  return replaceLines(lines, run.startLine, run.endLine, [...gallery, "", picture, ...tail]);
 }
 
 /** The picture's own block for joining and moving: its gallery, or its line when the line holds only pictures. */

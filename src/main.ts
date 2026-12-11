@@ -3,6 +3,7 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
 import { PictureDialogController } from "./ui/pictureDialog";
+import { Dialogs } from "./ui/dialogs";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
@@ -187,20 +188,22 @@ export default class PatchworkPlugin extends Plugin {
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
 
-    // Visual editor: the toolbar asks the bridge for the panel; the update listener keeps an open panel
-    // pinned to its block as the note changes.
-    const panel = new EditPanelController(this.app, () => this.templates, () => this.settings);
-    // The Picture dialog edits one single picture; only one of the two dialogs is open at a time.
-    const pictures = new PictureDialogController(this.app, () => this.settings);
-    setEditHandler((ref) => { pictures.close(); panel.open(ref.view, ref.pos); });
-    setPictureEditHandler((ref) => { panel.close(); pictures.open(ref.view, ref.pos); });
-    setCollageDropHandler({ maxCount: () => panel.maxCollageCount(), open: (drop) => { pictures.close(); panel.openCollageDrop(drop); } });
-    this.registerEditorExtension(EditorView.updateListener.of((u) => { panel.onUpdate(u); pictures.onUpdate(u); }));
-    this.register(() => { setEditHandler(null); setPictureEditHandler(null); setCollageDropHandler(null); panel.close(); pictures.close(); });
-    const closeIfLeft = () => { panel.closeIfLeft(); pictures.closeIfLeft(); };
+    // The editor dialog and the Picture dialog: the toolbar, picture menu and drops ask the bridge, the
+    // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update
+    // listener keeps an open dialog pinned to its block as the note changes.
+    const dialogs = new Dialogs(
+      new EditPanelController(this.app, () => this.templates, () => this.settings),
+      new PictureDialogController(this.app, () => this.settings),
+    );
+    setEditHandler((ref) => dialogs.editBlock(ref.view, ref.pos));
+    setPictureEditHandler((ref) => dialogs.editPicture(ref.view, ref.pos));
+    setCollageDropHandler({ maxCount: () => dialogs.maxCollageCount(), open: (drop) => dialogs.collageDrop(drop) });
+    this.registerEditorExtension(EditorView.updateListener.of((u) => dialogs.onUpdate(u)));
+    this.register(() => { setEditHandler(null); setPictureEditHandler(null); setCollageDropHandler(null); dialogs.close(); });
+    const closeIfLeft = () => dialogs.closeIfLeft();
     this.registerEvent(this.app.workspace.on("file-open", closeIfLeft));
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
     this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
-    registerCommands(this, panel, pictures);
+    registerCommands(this, dialogs);
   }
 }

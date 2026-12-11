@@ -1,0 +1,36 @@
+// The plugin's two dialogs, the editor dialog (galleries and collages) and the Picture dialog (one single
+// picture), of which only one is open at a time (PAT-160). Every way of opening one (toolbar, picture
+// menu, a drop onto a collage, commands) goes through here, which closes the other first.
+import type { Editor, MarkdownView } from "obsidian";
+import type { EditorView, ViewUpdate } from "@codemirror/view";
+import type { Block } from "./panelSource";
+import type { CollageDrop } from "./collageDropSource";
+import type { EditPanelController } from "./editPanel";
+import type { PictureDialogController } from "./pictureDialog";
+
+export class Dialogs {
+  constructor(private panel: EditPanelController, private pictures: PictureDialogController) {}
+
+  /** Edit the gallery or collage at `pos`. */
+  editBlock(view: EditorView, pos: number): void { this.pictures.close(); this.panel.open(view, pos); }
+
+  /** Edit the single picture at `pos`. */
+  editPicture(view: EditorView, pos: number): void { this.panel.close(); this.pictures.open(view, pos); }
+
+  /** Start a new gallery or collage in the editor dialog. */
+  newBlock(editor: Editor, view: MarkdownView, kind: Block["kind"]): void { this.pictures.close(); this.panel.openDraft(editor, view, kind); }
+
+  /** Open the editor dialog on a collage a picture was dropped onto. */
+  collageDrop(drop: CollageDrop): void { this.pictures.close(); this.panel.openCollageDrop(drop); }
+
+  /** The most pictures a collage layout holds. */
+  maxCollageCount(): number { return this.panel.maxCollageCount(); }
+
+  /** Keep an open dialog pinned to its block as the note changes. */
+  onUpdate(u: ViewUpdate): void { this.panel.onUpdate(u); this.pictures.onUpdate(u); }
+
+  /** Close an open dialog whose note is no longer shown. */
+  closeIfLeft(): void { this.panel.closeIfLeft(); this.pictures.closeIfLeft(); }
+
+  close(): void { this.panel.close(); this.pictures.close(); }
+}

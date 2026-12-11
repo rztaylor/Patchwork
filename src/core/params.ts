@@ -201,6 +201,46 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
   };
 }
 
+/** A line's indentation in columns, a tab reaching the next multiple of four. */
+function indentOf(text: string): number {
+  let col = 0;
+  for (const ch of text) {
+    if (ch === " ") col++;
+    else if (ch === "\t") col += 4 - (col % 4);
+    else break;
+  }
+  return col;
+}
+
+const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s/;
+
+/**
+ * Which lines are not the note's own text but code or properties: the frontmatter (as the editor reads
+ * it, `editorBodyStart`), fenced code with its fence lines, and indented code (four columns or more after
+ * a blank line, outside a list). Patchwork never treats such lines as one of its blocks (PAT-158).
+ */
+export function codeLines(lines: readonly string[]): boolean[] {
+  const out = lines.map(() => false);
+  const body = Math.min(editorBodyStart(lines), lines.length);
+  for (let i = 0; i < body; i++) out[i] = true;
+  const fence = fenceTracker();
+  let prevBlank = true;
+  let indented = false;
+  let inList = false;
+  for (let i = body; i < lines.length; i++) {
+    const text = lines[i];
+    const blank = text.trim() === "";
+    if (fence.open) { fence.line(text); out[i] = true; continue; }
+    if (!blank && indentOf(text) >= 4 && (indented || (prevBlank && !inList))) { out[i] = true; indented = true; prevBlank = false; continue; }
+    if (fence.line(text)) { out[i] = true; indented = false; inList = false; prevBlank = false; continue; }
+    if (blank) { prevBlank = true; continue; }
+    indented = false;
+    inList = LIST_ITEM.test(text) || (inList && indentOf(text) > 0);
+    prevBlank = false;
+  }
+  return out;
+}
+
 /**
  * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.

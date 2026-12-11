@@ -2,7 +2,7 @@
 import { locateQuoteBlock } from "./edit.ts";
 import { parseCollageHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
-import { findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
+import { codeLines, findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
 
 export interface BlockLines {
   kind: "collage" | "gallery";
@@ -20,6 +20,8 @@ export interface BlockLines {
 export function readBlockLines(lines: string[], lineIndex: number, sameLine = false): BlockLines | null {
   if (lineIndex < 0 || lineIndex >= lines.length) return null;
   if (/^\s*>/.test(lines[lineIndex])) {
+    // A collage shown as an example in code or written in the frontmatter is not one (PAT-158).
+    if (codeLines(lines)[lineIndex]) return null;
     let start = lineIndex;
     while (start > 0 && /^\s*>/.test(lines[start - 1])) start--;
     const header = parseCollageHeader(lines[start]);

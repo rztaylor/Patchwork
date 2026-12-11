@@ -228,3 +228,17 @@ test("menu actions: no moves, and Split stays where it gives the same note as Mo
   // The full list still has the moves, for the commands.
   assert.ok(offered(s, 2).includes("moveUp"));
 });
+
+test("actions leave a collage shown in code unchanged (PAT-158)", () => {
+  const fenced = "```md\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]\n```";
+  for (const action of ["split", "joinAbove", "joinBelow", "takeOut", "moveUp", "moveDown", "moveToStart", "moveToEnd"] as const) {
+    assert.equal(run(fenced, 3, 0, action), null, action);
+  }
+  assert.deepEqual(offered(fenced, 3), []);
+  assert.equal(removeFromBlock(note(fenced), { line: 3, index: 0 }, ON, () => undefined), null);
+  assert.equal(pictureBlockKind(note(fenced), { line: 3, index: 0 }, ON), "single");
+  const indented = "Text\n\n    > [!collage]\n    > ![[a.jpg]]\n    > ![[b.jpg]]";
+  assert.equal(run(indented, 4, 0, "split"), null);
+  const props = "---\nx: >\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n---";
+  assert.equal(run(props, 4, 0, "split"), null);
+});

@@ -83,3 +83,30 @@ test("describeBlock reads a draft the same way, including an empty one", () => {
   assert.deepEqual(d.overrides, { radius: 4 });
   assert.deepEqual(blockAt(collage.split("\n"), 0), { ...d, startLine: 0, endLine: 1 });
 });
+
+test("a collage shown in code or written in the frontmatter is not a block (PAT-158)", () => {
+  const fenced = ["Text", "", "```md", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "```"];
+  for (const line of [3, 4, 5]) assert.equal(readBlockLines(fenced, line), null);
+  assert.equal(blockAt(fenced, 4), null);
+  const tilde = ["~~~~", "> [!collage-3b]", "> ![[a.jpg]]", "~~~", "> ![[b.jpg]]", "~~~~"];
+  for (const line of [1, 2, 4]) assert.equal(readBlockLines(tilde, line), null);
+  const indented = ["Text", "", "    > [!collage]", "    > ![[a.jpg]]", "    > ![[b.jpg]]"];
+  for (const line of [2, 3, 4]) assert.equal(readBlockLines(indented, line), null);
+  const tab = ["", "\t> [!collage]", "\t> ![[a.jpg]]"];
+  assert.equal(readBlockLines(tab, 2), null);
+  const props = ["---", "quote: >", "> [!collage]", "> ![[a.jpg]]", "---", "Body"];
+  for (const line of [2, 3]) assert.equal(readBlockLines(props, line), null);
+  // A first line of `---` never closed: the editor shows the whole note as properties.
+  assert.equal(readBlockLines(["---", "> [!collage]", "> ![[a.jpg]]"], 2), null);
+});
+
+test("a real collage next to code is still found (PAT-158)", () => {
+  const lines = ["```", "> [!collage]", "```", "> [!collage-2a]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
+  assert.deepEqual(readBlockLines(lines, 4), { kind: "collage", startLine: 3, endLine: 5, templateId: "2a" });
+  // In a list item, four-column indentation is the item's content, not code.
+  const list = ["- Pictures", "", "    > [!collage]", "    > ![[a.jpg]]"];
+  assert.equal(readBlockLines(list, 3)?.kind, "collage");
+  // Indented text continuing a paragraph is not code either.
+  const para = ["Text", "    > [!collage]", "    > ![[a.jpg]]"];
+  assert.equal(readBlockLines(para, 2)?.kind, "collage");
+});

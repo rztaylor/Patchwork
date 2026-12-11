@@ -49,7 +49,7 @@ let shellCount = 0;
 
 /** Whether `el` is a field the user types text into, which keeps Escape and Undo for itself. */
 const isTextField = (el: EventTarget | null): boolean =>
-  !!el && (el as Element).instanceOf?.(HTMLElement) === true && (el as HTMLElement).matches("input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true]");
+  typeof (el as Element | null)?.matches === "function" && (el as Element).matches("input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true]");
 
 export class DialogShell {
   readonly overlay: HTMLElement;

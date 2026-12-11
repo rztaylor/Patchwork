@@ -25,7 +25,7 @@ export function docLines(doc: Text): readonly string[] {
 /** The note's galleries (with pictures sharing a line counted as one, as `sameLine` says), found once per version. */
 export function docRuns(doc: Text, sameLine: boolean): DocRuns {
   let byMode = runsOf.get(doc);
-  if (!byMode) runsOf.set(doc, (byMode = new Map()));
+  if (!byMode) runsOf.set(doc, (byMode = new Map<boolean, DocRuns>()));
   let found = byMode.get(sameLine);
   if (!found) {
     const stacked: number[] = [];

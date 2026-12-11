@@ -19,13 +19,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Tag must match manifest version
-        run: |
-          v=$(node -p "require('./manifest.json').version")
-          if [ "$v" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match manifest version $v" >&2
-            exit 1
-          fi
+      - name: Tag must match manifest.json, package.json and versions.json
+        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
       - name: Release notes from the changelog
         run: |
           awk -v head="## [$GITHUB_REF_NAME]" '/^## /{on = index($0, head) == 1; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
@@ -36,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Obsidian lint
+        run: node scripts/obsidian-lint.mjs
       # A signed record that these files were built by this workflow from this commit.
       # The community directory checks it; verify with `gh attestation verify <file> --repo rztaylor/Patchwork`.
       - name: Attest release files

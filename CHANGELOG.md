@@ -5,6 +5,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- Drag a single picture to another place in the note by the four-way arrow, the first button in its hover bar. A line shows where it will land, between paragraphs or before a heading, and the note scrolls when you near its top or bottom. Escape cancels; undo puts it back. Only the picture's line moves.
 - **Edit picture…** in a single picture's menu, and the command **Edit the picture at the cursor**, open a Picture dialog: the picture with a crop frame you drag to choose what stays in view, beside its caption, alignment, width, shape and Replace. Every change is plain markdown in the note.
 - A single picture's caption can show in the note, under the picture or over it, as gallery and collage captions can (**Show caption** in the Picture dialog, or `pw:captions`). The new **Single picture captions** setting chooses underneath or overlaid.
 - A single picture can be cropped to a shape with `pw:crop`, such as `pw:crop=1:1` for a square, with `pw:focus` choosing the point kept in view, as gallery pictures already could. It works with floated and centred pictures and the height limit. The lightbox, and Obsidian without Patchwork, show the whole picture.

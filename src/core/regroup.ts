@@ -189,21 +189,36 @@ export function movePicture(lines: readonly string[], at: PictureRef, g: Galleri
 }
 
 function move(lines: string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lines: string[]; line: number } | null {
-  const own = ownBlock(lines, at, g);
-  if (!own?.single || findEmbedSpans(lines[at.line]).length !== 1) return null;
+  if (!movable(lines, at, g)) return null;
   const all = chunks(lines);
-  if (!all.some((c) => c.start <= at.line && at.line <= c.end)) return null; // in the properties, or a code block
-  const fence = fenceTracker();
-  for (let i = 0; i < at.line; i++) fence.line(lines[i]);
-  if (fence.open) return null;
-
   let near = at.line + dir;
   while (blank(lines[near])) near += dir;
   const target = all.find((c) => c.start <= near && near <= c.end);
   if (!target) return null;
-  // The line the picture goes after (moving down) or before (moving up), in the note as it is now.
-  const edge = dir > 0 ? target.end : target.start;
+  // Moving down, the picture goes before the line after the block it passes; moving up, before that block.
+  return moveLine(lines, at, g, dir > 0 ? target.end + 1 : target.start);
+}
 
+/**
+ * Whether the picture can be moved on its own (Move up/down, or dragged): a line holding only that
+ * picture, in no gallery, quote, list, code block or the properties.
+ */
+function movable(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
+  if (at.line < editorBodyStart(lines) || at.line >= lines.length) return false;
+  const own = ownBlock([...lines], at, g);
+  if (!own?.single || findEmbedSpans(lines[at.line]).length !== 1 || at.index !== 0) return false;
+  if (/^\s*([-*+]|\d+[.)])\s/.test(lines[at.line])) return false;
+  const fence = fenceTracker();
+  for (let i = 0; i < at.line; i++) fence.line(lines[i]);
+  return !fence.open;
+}
+
+/**
+ * The picture's line moved to just before line `to` of the note as it is now (`to` may be the line
+ * count: the end). It lands with a blank line on each side, so it joins nothing, and where it was the
+ * lines left behind are kept apart if they would otherwise become one gallery. Null when nothing changes.
+ */
+function moveLine(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
   // Take the picture out. Blank lines on both sides become one (none at the start or end of the body);
   // lines above and below that would now form one gallery keep a blank line between them.
   const rest = [...lines.slice(0, at.line), ...lines.slice(at.line + 1)];
@@ -218,15 +233,51 @@ function move(lines: string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lin
     if (after && after.endLine >= at.line) { rest.splice(at.line, 0, ""); shift = -1; }
   }
 
-  // Where it goes in `rest`: after `edge` (down: the old place is above, so indexes shift) or before it.
-  let insertAt = dir > 0 ? edge - 1 - shift + 1 : edge;
+  // Where it goes in `rest`: lines after the old place moved up by the picture's line and `shift`.
+  let insertAt = to > at.line ? to - 1 - shift : to;
   insertAt = Math.max(0, Math.min(rest.length, insertAt));
   const piece = [lines[at.line]];
   if (insertAt > 0 && !blank(rest[insertAt - 1])) piece.unshift("");
   if (insertAt < rest.length && !blank(rest[insertAt])) piece.push("");
   const out = [...rest.slice(0, insertAt), ...piece, ...rest.slice(insertAt)];
-  if (out.join("\n") === lines.join("\n")) return null;
+  if (out.length === lines.length && out.every((l, i) => l === lines[i])) return null;
   return { lines: out, line: insertAt + (piece[0] === "" ? 1 : 0) };
+}
+
+/** Whether the picture can be dragged to another place in the note (the same pictures as Move up/down). */
+export function canDragPicture(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
+  return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end);
+}
+
+/**
+ * The places a dragged single picture can be dropped: each as the line it goes before (the line count
+ * for the end of the note). Between two blocks (paragraphs, galleries, pictures, lists, quotes, whole
+ * code blocks) and before a heading, but not where a drop would change nothing, such as just above or
+ * below the picture itself. Empty when the picture cannot be dragged.
+ */
+export function dropSlots(lines: readonly string[], at: PictureRef, g: Galleries): number[] {
+  if (!canDragPicture(lines, at, g)) return [];
+  const starts = new Set<number>();
+  const fence = fenceTracker();
+  const all = chunks(lines);
+  for (const c of all) starts.add(c.start);
+  for (let i = 0; i < lines.length; i++) {
+    const wasOpen = fence.open;
+    fence.line(lines[i]);
+    if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\s/.test(lines[i])) starts.add(i);
+  }
+  // The end: just after the last block, so blank lines at the very end stay there.
+  if (all.length) starts.add(all[all.length - 1].end + 1);
+  return [...starts].sort((a, b) => a - b).filter((to) => moveLine(lines, at, g, to) !== null);
+}
+
+/**
+ * Drop a dragged single picture before line `to` (a slot from `dropSlots`), with the line it is on
+ * afterwards. Null when it cannot be dragged or the drop would change nothing.
+ */
+export function dropPicture(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
+  if (!dropSlots(lines, at, g).includes(to)) return null;
+  return moveLine(lines, at, g, to);
 }
 
 /**

@@ -255,7 +255,7 @@ Opt-in, per picture (decided 2026-12-11, PAT-134; built in PAT-147). A tall port
 Where each action lives (PAT-137):
 - **The picture menu** (6.7, right-click or tap-and-hold, and a single picture's Patchwork button): one-click actions on the picture clicked, such as split, join, move out, move, align and width, each offered only where it applies.
 - **The editor dialog** (6.3): anything that needs a preview or the whole block in view, such as reordering by drag, focus point, layout, height and captions. Actions on the selected picture that the menu also has (Split here, Move out, Shape, Replace, Remove) may appear in both.
-- **Hover controls** (the block toolbar, a single picture's Patchwork button): a visible way in, kept to one or two buttons, since right-click is not visible.
+- **Hover controls** (the block toolbar, a single picture's Patchwork button and drag grip): a visible way in, kept to one or two buttons, since right-click is not visible.
 - **The settings popover** (6.5): how a block looks, with sliders and live feedback.
 - **Commands**: the keyboard route to the same actions.
 
@@ -363,6 +363,14 @@ Mechanism (proved in a spike, 2026-11-29): a rendered collage is mapped back to 
 - Each change rewrites only the picture's embed, at once, as one undo step in the note, keeping the link and every other parameter (`changePicture`); Undo and Redo in the dialog are the note's own. Done, Close, Escape or a click outside leave the note as it is.
 - Replace… saves a picture from the device into the vault, as the editor does, and swaps the link. Alignment, float width, shape and size stay; the caption and focus point describe the old picture and are dropped.
 - Keyboard: Tab and Shift+Tab go round the dialog; the picture is a Tab stop for the arrow keys; Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (or Ctrl+Y) undo and redo, except in the caption field.
+
+### 6.9 Dragging a single picture (PAT-150)
+- In Live Preview a single picture that Move up/down can move (6.7: alone on its line, not in a gallery, collage, list, quote, table or code block) shows a **drag grip** (Lucide `move`, the four-way arrow, named "Drag to move") as the first, left-most button in Obsidian's hover bar, before the Patchwork button, so it appears and hides with it. It is the same size as the bar's other buttons, with a hit target a little larger than the button. It goes with the Patchwork button: hidden with the "Patchwork button" setting, and not shown in a note with `patchwork: false` or on a picture sharing its line with text.
+- Pressing the grip and moving the pointer a few pixels starts a drag; a press without moving does nothing. While dragging, a line in the accent colour with a dot at its start shows where the picture will land, a small faded copy of the picture follows the pointer, and the picture stays dimmed with a dashed outline in its place. No Obsidian tooltip stays up during the drag.
+- Drop places are the gaps between blocks (paragraphs, galleries, pictures, lists, quotes, whole code blocks), before a heading, and after the last block. A place where the drop would change nothing, such as just above or below the picture, is not offered. The line goes to the place nearest the pointer, found from the editor's line heights, so it works for places off screen.
+- Near the top or bottom edge of the note, the note scrolls, faster the nearer the edge. Escape cancels the drag and leaves the note as it was.
+- Dropping moves only the picture's line, whole (caption and parameters included), with a blank line on each side, as one undo step; where it was, blank lines either side become one, and lines that would otherwise become one gallery stay apart (`dropSlots` and `dropPicture` in `src/core/regroup.ts`, the same rule as Move up/down). The cursor goes to the start of the picture's line, as after Move up/down, and the editor has focus, so Cmd/Ctrl+Z undoes the drop at once. The view stays in its mode. Nothing happens if the note changed during the drag.
+- Pointer events, so a mouse, a pen or a finger can drag; the grip sets `touch-action: none` so a touch drag does not scroll. Once dragging, the pointer is captured by the editor's own element, because scrolling the picture out of view lets CodeMirror remove the picture's element, grip included. Touch on a phone is checked in PAT-152. A still 0.8-second hold on iOS becomes a right-click, so a touch drag must move before then.
 
 ## 7. Architecture
 

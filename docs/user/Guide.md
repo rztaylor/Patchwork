@@ -203,7 +203,7 @@ Many themes put a picture that is narrower than the page against the left edge. 
 
 ### The Patchwork button
 
-In Live Preview, hover a single picture and a Patchwork button (a small patchwork of squares) appears before Obsidian's own buttons. On a touch screen it is always shown. Click it for the picture's menu:
+In Live Preview, hover a single picture and a Patchwork button (Patchwork's icon: one tall picture beside two small ones) appears before Obsidian's own buttons. On a touch screen it is always shown. Click it for the picture's menu:
 
 - **Float left**, **Centre**, **Float right**, or **Don't float or centre**, which puts it back as an ordinary picture. The current choice is ticked.
 - **Width** (a floated picture): 25%, 33%, 40% or 50% of the column. A width you typed yourself, such as 37%, is listed and ticked too, and kept until you pick another.
@@ -211,7 +211,7 @@ In Live Preview, hover a single picture and a Patchwork button (a small patchwor
 
 Right-clicking the picture, or tap-and-hold on a touch screen, shows the same items under **Patchwork** in Obsidian's menu. Each change writes `pw:float` or `pw:center` into the picture's link and is one undo step.
 
-<img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the Patchwork button, then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Move picture up and Move picture down">
+<img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the Patchwork button (one tall panel beside two small ones), then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Move picture up and Move picture down">
 
 Turn off **Patchwork button** in Settings to hide the button; the menu is still there on right-click, and `pw:float` and `pw:center` typed by hand still work.
 

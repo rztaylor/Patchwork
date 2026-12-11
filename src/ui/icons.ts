@@ -3,12 +3,13 @@
 // Obsidian gives a registered icon a 100-unit box, so each is scaled up to fill it.
 import { addIcon } from "obsidian";
 
+/** Patchwork's own icon: Lucide's layout-panel-left, built into Obsidian, as on the directory listing (PAT-89). */
+export const PATCHWORK_ICON = "layout-panel-left";
+
 /** A picture (the box) and lines of text. No built-in icon shows a picture with text beside it. */
 type Shape = { rect: [x: number, y: number, w: number, h: number]; lines: string };
 
 const SHAPES: Record<string, Shape> = {
-  // Uneven patches, as in a collage: Patchwork itself.
-  "patchwork": { rect: [3, 3, 18, 18], lines: "M3 11h10M13 3v18M13 15h8" },
   "patchwork-float-left": { rect: [3, 4, 8, 8], lines: "M15 5h6M15 8.5h6M15 12h6M3 16h18M3 20h18" },
   "patchwork-center": { rect: [7, 3, 10, 9], lines: "M3 16h18M3 20h18" },
   "patchwork-float-right": { rect: [13, 4, 8, 8], lines: "M3 5h6M3 8.5h6M3 12h6M3 16h18M3 20h18" },

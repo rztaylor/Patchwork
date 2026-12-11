@@ -11,6 +11,7 @@ import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
+import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit } from "./editBridge";
 
 // Not in obsidian.d.ts: Obsidian's own menus use it ("Paragraph", "Copy path"). Checked before use, so
@@ -145,7 +146,7 @@ export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, se
   const entries = pictureEntries(view, at, settings);
   if (!entries.length) return false;
   if (!own && entries.length > MOST_FLAT_ITEMS) {
-    addEntries(menu, [{ title: "Patchwork", icon: "patchwork", section: "patchwork", children: entries }]);
+    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
   } else {
     addEntries(menu, entries, own ? undefined : "patchwork");
   }

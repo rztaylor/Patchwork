@@ -49,9 +49,6 @@ const ALIGN_ITEMS: Record<Align | "none", { title: string; icon: string }> = {
   none: { title: "Don't float or centre", icon: "patchwork-no-align" },
 };
 
-/** Obsidian's menus stay short: past this many items, Patchwork's go in a submenu of their own. */
-const MOST_FLAT_ITEMS = 5;
-
 /** One menu item: an action, or a group (Width) shown as a submenu where Obsidian has them. */
 interface Entry {
   title: string;
@@ -139,16 +136,17 @@ function addEntries(menu: Menu, entries: Entry[], section?: string): void {
 
 /**
  * Add the items that apply to the picture at `at` to `menu`. In Obsidian's own menu (`own` false),
- * they go in a Patchwork submenu when there are more than a few, so its menu stays short. Returns
+ * they always go in a Patchwork submenu, so it is clear they act on Patchwork's block; in a menu of
+ * Patchwork's own they are flat. Returns
  * whether anything was added. Each action is one change to the note, so one undo step.
  */
 export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, settings: PatchworkSettings, own = false): boolean {
   const entries = pictureEntries(view, at, settings);
   if (!entries.length) return false;
-  if (!own && entries.length > MOST_FLAT_ITEMS) {
+  if (!own) {
     addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
   } else {
-    addEntries(menu, entries, own ? undefined : "patchwork");
+    addEntries(menu, entries);
   }
   return true;
 }

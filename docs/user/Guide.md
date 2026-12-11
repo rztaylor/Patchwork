@@ -152,7 +152,7 @@ To join two collages, delete the blank line between them and the second one's `>
 
 ### Right-click a picture
 
-Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions under Obsidian's own. When there are more than five they sit in a **Patchwork** submenu:
+Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items:
 
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Take out of gallery**: leaves the picture where it is, on its own.

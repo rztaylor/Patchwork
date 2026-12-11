@@ -2,6 +2,13 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: Moving a picture is a drag, not a menu item (PAT-157)
+
+- Decision: the picture menus (right-click, and the Patchwork button) no longer offer Move picture up/down, Move to start/end of gallery or Move out of gallery. Dragging the picture by its grip does each of these (PAT-150, PAT-151). They stay as commands, for the keyboard. The menu keeps Float, Centre, Width, Split, Join, Edit and Remove.
+- Why: the user asked which menu items the drag and the Picture dialog had made pointless. A drag moves a picture anywhere in one go and shows where it lands, while the menu moves moved one block or one place per click. Join stays because a drag cannot make two single pictures into a new gallery, and Split because a drag cannot cut a gallery in two. The quick float choices stay though the Picture dialog has them, because they are one click.
+- Rules out, for now: the Patchwork button opening the Picture dialog directly. Its menu still holds the one-click choices.
+- Risk: on a phone, dragging is not yet checked (PAT-152); there the commands, or the editor, are the other way to move a picture.
+
 ## 2026-12-11: Single pictures are edited in the editor dialog and moved by dragging a grip (PAT-134)
 
 - Decision: a single picture gets **Edit picture…** in its picture menu, which opens the editor dialog on that one picture. The dialog shows the picture large, with its focus point set by dragging, and a picture panel with Caption, Alignment, Width (when floated), Shape and Replace. The same panel edits the selected picture in the gallery and collage editor (PAT-148, PAT-149). Single pictures take `pw:crop` and `pw:focus` as gallery pictures do (PAT-147). A picture is moved by a grip in its hover bar: a drop line between blocks follows the pointer and the note auto-scrolls near its edges (PAT-150). Gallery gaps and collage cells become drop targets later (PAT-151). The menu keeps its quick choices; the dialog is for anything that needs a preview.

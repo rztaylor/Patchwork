@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPictureAction, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
+import { applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -212,4 +212,19 @@ test("remove: a single picture, or no picture, is not offered", () => {
   assert.equal(remove("Text", 0), null);
   // With galleries off, image lines are not a gallery.
   assert.equal(remove("![[a.jpg]]\n![[b.jpg]]", 0, 0, null), null);
+});
+
+test("menu actions: no moves, and Split stays where it gives the same note as Move out (PAT-157)", () => {
+  const menu = (text: string, line: number, index = 0) =>
+    pictureActions(note(text), { line, index }, ON, MENU_ACTIONS).map((a) => a.action);
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+  // Before the last picture, Split gives what Move out gave; with Move out left out, Split is kept.
+  assert.deepEqual(menu(g, 2), ["split"]);
+  assert.deepEqual(menu(g, 1), ["split"]);
+  assert.deepEqual(menu(g, 0), []);
+  // A single picture that could move up or down is offered only Join.
+  const s = "Text.\n\n![[x.jpg]]\n\n![[a.jpg]]\n![[b.jpg]]\n\nEnd.";
+  assert.deepEqual(menu(s, 2), ["joinBelow"]);
+  // The full list still has the moves, for the commands.
+  assert.ok(offered(s, 2).includes("moveUp"));
 });

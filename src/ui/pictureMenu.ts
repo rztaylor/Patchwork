@@ -1,6 +1,7 @@
 // The picture menu: Patchwork's actions for one picture in Live Preview, from the smallest change to
-// the largest and then the destructive one: align and size a single picture, move a picture, move it out
-// of its gallery, split or join blocks, edit the picture or its block, remove it from its block. They are added to
+// the largest and then the destructive one: align and size a single picture, split or join blocks, edit
+// the picture or its block, remove it from its block. Moving a picture is done by dragging its grip
+// (and by commands), so the menu has no move items (PAT-157). They are added to
 // the menu Obsidian already shows on a right-click or tap-and-hold, so its own items (Copy image, Open,
 // Rename and the rest) stay. A collage picture, whose menu is Obsidian's callout menu, gets the picture
 // menu on its own, as does a single picture's Patchwork button.
@@ -10,7 +11,7 @@ import { readBlockLines } from "../core/block";
 import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { TemplateCount } from "../core/arrange";
-import { isMoveAction, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
+import { MENU_ACTIONS, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/params";
@@ -99,11 +100,11 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
       });
     }
   }
-  for (const { action, lines: after } of pictureActions(lines, at, galleries)) {
-    entries.push({ title: label(action, kind), icon: ICONS[action], section: isMoveAction(action) ? "patchwork-move" : "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
+  for (const { action, lines: after } of pictureActions(lines, at, galleries, MENU_ACTIONS)) {
+    entries.push({ title: label(action, kind), icon: ICONS[action], section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
   }
   if (choices) {
-    // After the quick choices and moves, as Edit sits in a gallery's menu.
+    // After the quick choices and Join, as Edit sits in a gallery's menu.
     const span = findEmbedSpans(lines[at.line])[at.index];
     const pos = view.state.doc.line(at.line + 1).from + span.from;
     entries.push({ title: "Edit picture…", icon: "pencil", section: "patchwork-edit", run: () => requestPictureEdit({ view, pos }) });

@@ -163,9 +163,6 @@ To join two collages, delete the blank line between them and the second one's `>
 Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items. They run from the smallest change to the largest, then Edit, and Remove comes last:
 
 - **Float left**, **Centre**, **Float right**, **Width** (a picture on its own): see [The Patchwork button](#the-patchwork-button).
-- **Move to start of gallery** or **end of gallery**: makes this picture the first or last of its gallery. The others keep their order.
-- **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
-- **Move out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it. Nothing is deleted.
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Edit gallery…** or **Edit collage…**: opens the editor.
@@ -173,7 +170,18 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
-![Obsidian's menu on a gallery picture, with the Patchwork submenu open at the bottom: Move to start of gallery, then Move out of gallery and Join gallery with the pictures below, then Edit gallery…, and Remove from gallery last](../media/guide/picture-menu.jpg)
+To move a picture, drag it by its four-way arrow (see [Moving a picture](#moving-a-picture)). Moving up or down, to the start or end of a gallery, or out of a gallery are also commands, for the keyboard.
+
+![Obsidian's menu on the last picture of a gallery, with the Patchwork submenu open at the bottom: Split gallery before this picture and Join gallery with the pictures above, then Edit gallery…, and Remove from gallery last](../media/guide/picture-menu.jpg)
+
+### Moving a picture
+
+In Live Preview, drag a picture by its four-way arrow to move it. On a picture on its own, the arrow is the first button in the bar that shows when you hover it. On a gallery picture, it sits in the picture's top-right corner.
+
+- While you drag, a line shows where the picture will land: across the note between paragraphs and blocks, or before a heading. Near the top or bottom of the note, the note scrolls.
+- Over a gallery, the line stands upright in the gap where the picture will join. Drop a picture on its own there to add it to the gallery. Drag a gallery picture to another gap to reorder, into another gallery, or out between paragraphs to make it a picture on its own.
+- Escape cancels. Only the picture's line moves, as plain markdown, and one undo puts it back.
+- Pictures in lists, quotes, tables and collages, and pictures sharing a line with text, have no arrow. A floated, centred or `pw:solo` picture can move, but never joins a gallery.
 
 ## Single pictures
 
@@ -213,16 +221,16 @@ Many themes put a picture that is narrower than the page against the left edge. 
 
 ### The Patchwork button
 
-In Live Preview, hover a single picture and a Patchwork button (Patchwork's icon: one tall picture beside two small ones) appears before Obsidian's own buttons. On a touch screen it is always shown. Click it for the picture's menu:
+In Live Preview, hover a single picture and a Patchwork button (Patchwork's icon: one tall picture beside two small ones) appears after the four-way arrow, before Obsidian's own buttons. On a touch screen it is always shown. Click it for the picture's menu:
 
 - **Float left**, **Centre**, **Float right**, or **Don't float or centre**, which puts it back as an ordinary picture. The current choice is ticked.
 - **Width** (a floated picture): 25%, 33%, 40% or 50% of the column. A width you typed yourself, such as 37%, is listed and ticked too, and kept until you pick another.
-- **Move picture up** or **down**.
+- **Join with the pictures above** or **below**, where pictures sit next to it: makes them one gallery.
 - **Edit picture…**: opens the Picture dialog (below).
 
 Right-clicking the picture, or tap-and-hold on a touch screen, shows the same items under **Patchwork** in Obsidian's menu. Each change writes `pw:float` or `pw:center` into the picture's link and is one undo step.
 
-<img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the Patchwork button (one tall panel beside two small ones), then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Move picture up and Move picture down">
+<img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the four-way arrow, the Patchwork button (one tall panel beside two small ones), then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Edit picture…">
 
 Turn off **Patchwork button** in Settings to hide the button; the menu is still there on right-click, and `pw:float` and `pw:center` typed by hand still work.
 
@@ -373,10 +381,10 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Centre the picture at the cursor | Writes `pw:center` into that picture |
 | Stop floating or centring the picture at the cursor | Removes both |
 | Split the gallery or collage before the picture at the cursor | As Split in the picture menu |
-| Move the picture at the cursor out of its gallery | As Move out of gallery in the picture menu |
-| Move the picture at the cursor to the start / end of its gallery | As Move to start / end of gallery in the picture menu |
+| Move the picture at the cursor out of its gallery | The other pictures stay one gallery, and this one goes on its own just below it |
+| Move the picture at the cursor to the start / end of its gallery | Makes it the first or last picture of its gallery; the others keep their order |
 | Join the picture or gallery at the cursor with the pictures above / below | As Join in the picture menu |
-| Move the picture at the cursor up / down | As Move in the picture menu; the cursor follows the picture |
+| Move the picture at the cursor up / down | Moves a picture on its own past the next paragraph or block; the cursor follows the picture |
 | Turn on or off in this note | Adds or removes `patchwork: false` |
 
 The float, centre, split, move out, join and move commands (including move to start or end) appear only when they would change the note.

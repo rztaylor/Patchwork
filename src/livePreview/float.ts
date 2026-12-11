@@ -5,7 +5,7 @@
 // in the note and styles it.
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { findFloatablePictures, floatableAt, galleriesWhenOn, type FloatablePicture } from "../core/float";
+import { findFloatablePictures, floatableAt, galleriesWhenOn, noFloatSelector, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, pruneFloats, releaseFloats, setCenter, setCrop, setFloat, setSingleCaption } from "../float/apply";
@@ -18,10 +18,18 @@ import { docLines } from "./docLines";
 import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
 import { refreshGalleries } from "./gallery";
 
-/** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
+/** Pictures drawn by Obsidian in the editor. */
 const PICTURES = `${IMAGE_EMBED}, img:not(.cm-widgetBuffer)`;
-const SKIP = ".patchwork-gallery, .patchwork-collage, .callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote";
-
+/** Live Preview's elements for each place core says a picture may not float (`NO_FLOAT_PLACES`). */
+const SKIP = noFloatSelector({
+  list: ".HyperMD-list-line",
+  quote: ".HyperMD-quote",
+  callout: ".callout",
+  table: ".cm-table-widget",
+  link: "a",
+  gallery: ".patchwork-gallery",
+  collage: ".patchwork-collage",
+});
 
 export function floatPlugin(getSettings: () => PatchworkSettings) {
   return ViewPlugin.fromClass(class {

@@ -157,7 +157,9 @@ export default class PatchworkPlugin extends Plugin {
         addCleanup: cleanupWith(ctx),
       });
     });
-    // Floated pictures (pw:float): opt-in per picture, so not tied to the auto-gallery switch.
+    // Floated pictures (pw:float): opt-in per picture, so not tied to the auto-gallery switch. Registered
+    // after the galleries on purpose: Obsidian runs post-processors in the order they are registered, and
+    // a picture the gallery post-processor has wrapped into a gallery is then skipped here.
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
       processFloats(el, { settings: this.settings, addCleanup: cleanupWith(ctx) });

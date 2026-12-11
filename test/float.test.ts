@@ -328,3 +328,9 @@ test("findFloatablePictures carries a shown caption; findFloatLines leaves it ou
   assert.equal(findFloatablePictures(lines, 40, null)[0].caption, "Dawn");
   assert.equal("caption" in findFloatLines(lines, 40)[0], false);
 });
+
+test("noFloatSelector: one selector naming every place a picture may not float, in core's order (PAT-169)", async () => {
+  const { NO_FLOAT_PLACES, noFloatSelector } = await import("../src/core/float.ts");
+  assert.deepEqual([...NO_FLOAT_PLACES], ["list", "quote", "callout", "table", "link", "gallery", "collage"]);
+  assert.equal(noFloatSelector({ list: "li", quote: "blockquote", callout: ".callout", table: "table", link: "a", gallery: ".g", collage: ".c" }), "li, blockquote, .callout, table, a, .g, .c");
+});

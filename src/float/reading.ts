@@ -1,7 +1,7 @@
 // Reading view (and print): float the pictures marked pw:float, centre those marked pw:center, crop
 // those marked pw:crop and show the captions of those marked pw:captions, where they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
 import { embedParams, isImageEmbed } from "../gallery/embeds";
-import { floatWidth, singleCaptionOf, singleCropOf } from "../core/float";
+import { floatWidth, noFloatSelector, singleCaptionOf, singleCropOf } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, setCenter, setCrop, setFloat, setSingleCaption } from "./apply";
 
@@ -11,8 +11,20 @@ export interface FloatContext {
   addCleanup: (host: HTMLElement, fn: () => void) => void;
 }
 
-/** Pictures may float, be centred or be cropped only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
-const NOT_HERE = "li, blockquote, .callout, table, a, .patchwork-gallery, .patchwork-collage";
+/**
+ * Pictures may float, be centred or be cropped only in a top-level paragraph: Reading view's elements for
+ * each place core says they may not (`NO_FLOAT_PLACES`). Galleries are found by their wrapper, so the
+ * gallery post-processor must run before this one (main.ts registers it first).
+ */
+const NOT_HERE = noFloatSelector({
+  list: "li",
+  quote: "blockquote",
+  callout: ".callout",
+  table: "table",
+  link: "a",
+  gallery: ".patchwork-gallery",
+  collage: ".patchwork-collage",
+});
 
 /** Process one rendered section. Never throws; on any problem the default rendering stays. */
 export function processFloats(el: HTMLElement, ctx: FloatContext): void {

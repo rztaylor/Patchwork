@@ -99,6 +99,22 @@ export function cropPosition(crop: SingleCrop, imageAspect: number): string {
   return `${r(p.x)}% ${r(p.y)}%`;
 }
 
+/**
+ * The places a single picture may not float, be centred or be cropped (PAT-169): in a list, quote, callout,
+ * table or link, or in a gallery or collage. `findFloatablePictures` keeps to them in the note's text;
+ * each view maps every place to the elements it draws for it (`NoFloatSelectors`), so both views agree.
+ */
+export const NO_FLOAT_PLACES = ["list", "quote", "callout", "table", "link", "gallery", "collage"] as const;
+export type NoFloatPlace = (typeof NO_FLOAT_PLACES)[number];
+
+/** A view's elements for each place a picture may not float; the type makes a view name them all. */
+export type NoFloatSelectors = Record<NoFloatPlace, string>;
+
+/** One selector matching every place in `selectors`, for `closest`. */
+export function noFloatSelector(selectors: NoFloatSelectors): string {
+  return NO_FLOAT_PLACES.map((p) => selectors[p]).join(", ");
+}
+
 /** The alignment a picture shows: its float, else centred, else none. */
 export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? "center" : undefined);
 

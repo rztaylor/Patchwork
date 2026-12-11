@@ -331,7 +331,7 @@ export class EditPanel {
     new Notice(action === "split" ? "Split into two galleries" : "Taken out of the gallery");
   }
 
-  /** Back from the Position view with nothing selected, so the next tap selects instead of swapping. */
+  /** Back from the Position view with nothing selected. */
   private leavePosition(): void {
     this.flush?.();
     this.mode = null;
@@ -340,9 +340,7 @@ export class EditPanel {
   }
 
   private tap(i: number): void {
-    const next = tapSlot(this.selected, i);
-    this.selected = next.selected;
-    if (next.swap) this.rearrange({ op: "swap", a: next.swap[0], b: next.swap[1] });
+    this.selected = tapSlot(this.selected, i);
     this.render();
   }
 

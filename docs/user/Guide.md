@@ -124,7 +124,7 @@ The editor shows the block's pictures on one side and its options on the other. 
 
 ![The editor open on a two-picture collage with the second picture selected. On the right are the layouts, the height slider, Fit to pictures, the caption choice and the image list. Along the bottom are the image actions and the selected picture's caption](../media/guide/editor-collage.jpg)
 
-**Moving pictures.** In a collage, drag one picture onto another to swap them; the cell under the pointer is outlined. In a gallery, drag a picture between two others, and a bar shows where it will land. You can also tap one picture and then another to swap them, or select a picture and press Alt with the left or right arrow.
+**Moving pictures.** In a collage, drag one picture onto another to swap them; the cell under the pointer is outlined. In a gallery, drag a picture between two others, and a bar shows where it will land. Clicking a picture only selects it, so you can pick another without moving anything. With the keyboard, select a picture and press Alt with the left or right arrow.
 
 **Image actions.** Click a picture (or press Enter or Space on it) to select it. Its actions then appear along the bottom of the editor:
 

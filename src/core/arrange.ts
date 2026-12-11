@@ -47,11 +47,12 @@ export function trayDrop(kind: BlockKind, slot: number, side: Side | undefined):
   return kind === "collage" ? { op: "replace", index: slot } : { op: "insert", gap: gapOf(slot, side) };
 }
 
-/** A tap on picture i: selects it, clears the selection when it is already selected, or swaps it with the selected one. */
-export function tapSlot(selected: number | null, i: number): { selected: number | null; swap?: [number, number] } {
-  if (selected === null) return { selected: i };
-  if (selected === i) return { selected: null };
-  return { selected: null, swap: [selected, i] };
+/**
+ * A tap on picture i: selects it, or clears the selection when it is already selected. A tap never
+ * rearranges: pictures are swapped or moved only by dragging, or Alt+arrow (PAT-146).
+ */
+export function tapSlot(selected: number | null, i: number): number | null {
+  return selected === i ? null : i;
 }
 
 /**

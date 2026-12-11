@@ -88,11 +88,11 @@ test("a tray image dropped on a collage cell replaces it; on a gallery it goes i
   assert.deepEqual(trayDrop("gallery", 2, "after"), { op: "insert", gap: 3 });
 });
 
-test("tap selects, tap again deselects, tap another swaps and clears the selection", () => {
-  assert.deepEqual(tapSlot(null, 0), { selected: 0 });
-  assert.deepEqual(tapSlot(0, 0), { selected: null });
-  assert.deepEqual(tapSlot(0, 3), { selected: null, swap: [0, 3] });
-  assert.deepEqual(tapSlot(3, 0), { selected: null, swap: [3, 0] });
+test("tap selects, tap again deselects, tap another selects it and never swaps", () => {
+  assert.equal(tapSlot(null, 0), 0);
+  assert.equal(tapSlot(0, 0), null);
+  assert.equal(tapSlot(0, 3), 3);
+  assert.equal(tapSlot(3, 0), 0);
 });
 
 test("Alt+Arrow swaps in a collage, moves in a gallery, and the selection follows the picture", () => {

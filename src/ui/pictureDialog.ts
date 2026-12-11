@@ -29,6 +29,7 @@ export class PictureDialog {
   private hint: HTMLElement;
   private fileInput: HTMLInputElement;
   private nameEl: HTMLElement;
+  private fileEl: HTMLElement;
   private shownSrc: string | null = null;
   private state: PictureState | null = null;
   /** The focus point shown while dragging or nudging, before it is written. */
@@ -50,7 +51,15 @@ export class PictureDialog {
     this.nameEl.id = `patchwork-picture-dialog-${++dialogCount}`;
     this.el.setAttribute("aria-labelledby", this.nameEl.id);
 
+    // Built once: a redraw that replaced it would take the focus from Undo or Redo just pressed.
     this.head = this.el.createDiv({ cls: "patchwork-panel-head" });
+    const title = this.head.createDiv({ cls: "patchwork-panel-title" });
+    setIcon(title.createSpan({ cls: "patchwork-picture-icon" }), "image");
+    title.createSpan({ text: "Picture" });
+    this.fileEl = title.createSpan({ cls: "patchwork-panel-count" });
+    iconButton(this.head, "undo-2", "Undo", () => this.history("undo"));
+    iconButton(this.head, "redo-2", "Redo", () => this.history("redo"));
+    iconButton(this.head, "x", "Close", () => this.close());
     const main = this.el.createDiv({ cls: "patchwork-panel-main patchwork-picture-main" });
     this.stage = main.createDiv({ cls: "patchwork-picture-stage" });
     this.picture = this.stage.createDiv({ cls: "patchwork-picture-view" });
@@ -125,7 +134,15 @@ export class PictureDialog {
 
   private history(kind: "undo" | "redo"): void {
     this.flush();
+    const doc = this.el.ownerDocument;
+    const back = doc.activeElement as HTMLElement | null;
+    const key = this.focusKey();
     this.source.history(kind);
+    // Obsidian's undo focuses the note's editor: keep the keyboard in the dialog, where it was.
+    if (this.el.contains(doc.activeElement)) return;
+    if (back && back.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
+    else if (key) this.restoreFocus(key);
+    else this.el.focus({ preventScroll: true });
   }
 
   /** Write a focus point still waiting after a drag or a run of key presses. */
@@ -155,15 +172,7 @@ export class PictureDialog {
     this.nameEl.setText(`Picture ${name}`);
 
     const restore = this.focusKey();
-    this.head.empty();
-    const title = this.head.createDiv({ cls: "patchwork-panel-title" });
-    const icon = title.createSpan({ cls: "patchwork-picture-icon" });
-    setIcon(icon, "image");
-    title.createSpan({ text: "Picture" });
-    title.createSpan({ cls: "patchwork-panel-count", text: name });
-    iconButton(this.head, "undo-2", "Undo", () => this.history("undo"));
-    iconButton(this.head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(this.head, "x", "Close", () => this.close());
+    this.fileEl.setText(name);
 
     const src = this.source.imageSrc(at.span);
     if (src !== this.shownSrc) {

@@ -28,6 +28,9 @@ test("caption settings: valid values kept, bad ones fall back; collages have no 
   const bad = sanitizeSettings({ galleryCaptions: "sideways", collageCaptions: "under", noteCaptionSize: 9 });
   assert.equal(bad.galleryCaptions, "lightbox");
   assert.equal(bad.collageCaptions, "lightbox");
+  assert.equal(DEFAULT_SETTINGS.singleCaptions, "under");
+  assert.equal(sanitizeSettings({ singleCaptions: "overlay" }).singleCaptions, "overlay");
+  assert.equal(sanitizeSettings({ singleCaptions: "lightbox" }).singleCaptions, "under");
   assert.equal(bad.noteCaptionSize, 1.2);
 });
 

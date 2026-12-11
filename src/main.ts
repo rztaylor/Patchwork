@@ -1,7 +1,8 @@
 import { type MarkdownView, Plugin, type TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
-import { setEditHandler, setSettingsHandler } from "./ui/editBridge";
+import { setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
+import { PictureDialogController } from "./ui/pictureDialog";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
@@ -172,12 +173,16 @@ export default class PatchworkPlugin extends Plugin {
     // Visual editor: the toolbar asks the bridge for the panel; the update listener keeps an open panel
     // pinned to its block as the note changes.
     const panel = new EditPanelController(this.app, () => this.templates, () => this.settings);
-    setEditHandler((ref) => panel.open(ref.view, ref.pos));
-    this.registerEditorExtension(EditorView.updateListener.of((u) => panel.onUpdate(u)));
-    this.register(() => { setEditHandler(null); panel.close(); });
-    this.registerEvent(this.app.workspace.on("file-open", () => panel.closeIfLeft()));
-    this.registerEvent(this.app.workspace.on("layout-change", () => panel.closeIfLeft()));
-    this.registerEvent(this.app.workspace.on("active-leaf-change", () => panel.closeIfLeft()));
-    registerCommands(this, panel);
+    // The Picture dialog edits one single picture; only one of the two dialogs is open at a time.
+    const pictures = new PictureDialogController(this.app, () => this.settings);
+    setEditHandler((ref) => { pictures.close(); panel.open(ref.view, ref.pos); });
+    setPictureEditHandler((ref) => { panel.close(); pictures.open(ref.view, ref.pos); });
+    this.registerEditorExtension(EditorView.updateListener.of((u) => { panel.onUpdate(u); pictures.onUpdate(u); }));
+    this.register(() => { setEditHandler(null); setPictureEditHandler(null); panel.close(); pictures.close(); });
+    const closeIfLeft = () => { panel.closeIfLeft(); pictures.closeIfLeft(); };
+    this.registerEvent(this.app.workspace.on("file-open", closeIfLeft));
+    this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
+    this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
+    registerCommands(this, panel, pictures);
   }
 }

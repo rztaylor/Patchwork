@@ -673,3 +673,79 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
   div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
 }
+
+/* Picture dialog (src/ui/pictureDialog.ts): the whole picture on the left, its panel on the right. */
+/* A fixed size, whatever the picture's shape: the picture fits inside a fixed box on the left, as tall as
+   the settings beside it, and the dialog is as tall as those (the footer just below Replace…). */
+.patchwork-picture-dialog { width: min(900px, 100%); height: auto; max-height: 100%; }
+.patchwork-picture-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); gap: 24px; align-items: start; padding-top: 8px; padding-bottom: 16px; }
+@container patchwork-panel (max-width: 640px) {
+  .patchwork-picture-main { display: block; }
+  .patchwork-picture-side { margin-top: 16px; }
+  .patchwork-picture-stage { height: min(340px, 42vh); }
+  .patchwork-picture-view img { max-height: calc(min(340px, 42vh) - 8px); }
+}
+.patchwork-picture-icon { display: inline-flex; color: var(--interactive-accent); }
+.patchwork-picture-icon .svg-icon { width: 20px; height: 20px; }
+.patchwork-picture-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: min(440px, 56vh); }
+.patchwork-picture-view {
+  position: relative; display: inline-block; flex: 0 0 auto; max-width: 100%; overflow: hidden; line-height: 0;
+  border-radius: var(--radius-s); outline-offset: 3px; touch-action: none;
+}
+.patchwork-picture-view img { display: block; max-width: 100%; max-height: calc(min(440px, 56vh) - 8px); user-select: none; pointer-events: none; }
+.patchwork-picture-view.is-missing { min-width: 240px; min-height: 160px; background: var(--background-modifier-border); }
+.patchwork-picture-view.is-cropped { cursor: crosshair; }
+.patchwork-picture-frame, .patchwork-picture-dot { display: none; position: absolute; pointer-events: none; }
+.patchwork-picture-view.is-cropped .patchwork-picture-frame, .patchwork-picture-view.is-cropped .patchwork-picture-dot { display: block; }
+/* The frame dims what the shape leaves out, and carries a rule-of-thirds grid and corner marks. */
+.patchwork-picture-frame {
+  box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5);
+  background-image:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% + .5px), transparent calc(66.66% + .5px));
+}
+.patchwork-picture-corner { position: absolute; width: 10px; height: 10px; background: #fff; border-radius: 2px; }
+.patchwork-picture-corner.is-tl { left: -6px; top: -6px; }
+.patchwork-picture-corner.is-tr { right: -6px; top: -6px; }
+.patchwork-picture-corner.is-bl { left: -6px; bottom: -6px; }
+.patchwork-picture-corner.is-br { right: -6px; bottom: -6px; }
+.patchwork-picture-dot {
+  width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: var(--interactive-accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+.patchwork-picture-hint { flex: 1; min-width: 0; margin: 0; text-align: left; line-height: 1.4; }
+.patchwork-picture-panel { display: flex; flex-direction: column; gap: 18px; }
+.patchwork-picture-label { margin-bottom: 8px; font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
+.patchwork-picture-panel .patchwork-caption { width: 100%; }
+/* A segmented row: the choices joined into one control, wrapping on narrow screens. */
+.patchwork-choices.patchwork-segmented { gap: 0; }
+.patchwork-choices.patchwork-segmented > .patchwork-choice {
+  flex: 1 0 auto; justify-content: center; padding: 5px 10px; border-radius: 0; margin: 0 -1px -1px 0;
+  font-size: var(--font-ui-small);
+}
+.patchwork-choices.patchwork-segmented > .patchwork-choice:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+.patchwork-choices.patchwork-segmented > .patchwork-choice:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; margin-right: 0; }
+.patchwork-choices.patchwork-segmented > .patchwork-choice.is-active { position: relative; z-index: 1; }
+.patchwork-choices.patchwork-segmented > .patchwork-choice:focus-visible { position: relative; z-index: 2; outline-offset: 0; }
+.patchwork-picture-dialog .patchwork-panel-footer { justify-content: flex-end; }
+/* Width while the picture doesn't float: shown, so nothing moves, but dimmed and off. */
+.patchwork-picture-section.is-disabled { opacity: .45; }
+.patchwork-picture-section.is-disabled .patchwork-choice { cursor: default; }
+/* Replace changes the picture itself: a little more room above it than between the settings. */
+.patchwork-picture-replace-row { margin-top: 10px; }
+.patchwork-picture-shapes { display: flex; flex-direction: column; gap: 6px; }
+
+/* A single picture's caption in the note (pw:captions, src/float/apply.ts). The picture's element holds it,
+   so it moves with a float, centring or crop. Overlaid looks like a gallery cell's caption (above); underneath
+   is muted text under the picture, as in galleries. Neither changes the picture's width: a long caption wraps. */
+.patchwork-captioned { position: relative; }
+.patchwork-captioned:not(.patchwork-float, .patchwork-center) { display: inline-block; vertical-align: top; }
+.patchwork-captioned img { display: block; }
+.patchwork-single-caption { pointer-events: none; }
+.patchwork-single-caption.patchwork-cell-caption { border-radius: 0 0 var(--patchwork-float-radius, 4px) var(--patchwork-float-radius, 4px); }
+.patchwork-single-caption.is-under {
+  width: 0; min-width: 100%; box-sizing: border-box; padding: 4px 2px 2px;
+  font-family: var(--patchwork-caption-font, var(--font-interface));
+  font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+  line-height: 1.35; text-align: center; color: var(--text-muted); overflow-wrap: break-word;
+}

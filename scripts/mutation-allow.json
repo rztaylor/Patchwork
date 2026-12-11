@@ -376,5 +376,23 @@
     "op": "> → >=",
     "text": "const p = imageAspect > 0 ? focusToPosition(crop.focus, imageAspect, crop.aspect) : { x: 50, y: 50 };",
     "reason": "focusToPosition gives the centre for a shape of 0 as well (visibleFraction treats it as unknown)"
+  },
+  {
+    "file": "picture.ts",
+    "op": "?? → ||",
+    "text": "caption: p.caption ?? \"\",",
+    "reason": "an empty caption is never stored (the parser leaves it undefined), and both give \"\""
+  },
+  {
+    "file": "picture.ts",
+    "op": "?? → ||",
+    "text": "align: p.float ?? (p.center ? \"center\" : null),",
+    "reason": "p.float is \"left\", \"right\" or undefined, never a falsy string"
+  },
+  {
+    "file": "picture.ts",
+    "op": "?? → ||",
+    "text": "focus: p.focus ?? { x: 50, y: 50 },",
+    "reason": "a stored focus is an object, always truthy"
   }
 ]

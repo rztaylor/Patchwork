@@ -1,9 +1,9 @@
-// Reading view (and print): float the pictures marked pw:float, centre those marked pw:center and crop
-// those marked pw:crop, where they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
+// Reading view (and print): float the pictures marked pw:float, centre those marked pw:center, crop
+// those marked pw:crop and show the captions of those marked pw:captions, where they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
 import { embedParams, isImageEmbed } from "../gallery/embeds";
-import { floatWidth, singleCropOf } from "../core/float";
+import { floatWidth, singleCaptionOf, singleCropOf } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
-import { clearCenter, clearCrop, clearFloat, setCenter, setCrop, setFloat } from "./apply";
+import { clearCenter, clearCrop, clearFloat, clearSingleCaption, setCenter, setCrop, setFloat, setSingleCaption } from "./apply";
 
 export interface FloatContext {
   settings: PatchworkSettings;
@@ -33,6 +33,15 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
         if (crop) {
           setCrop(node, crop);
           ctx.addCleanup(node, () => clearCrop(node));
+        }
+        const text = singleCaptionOf(params);
+        if (text) {
+          const caption = { mode: ctx.settings.singleCaptions, text };
+          setSingleCaption(node, caption);
+          // Obsidian fills the embed with its <img> after rendering, which drops the caption: put it back.
+          const mo = new MutationObserver(() => setSingleCaption(node, caption));
+          mo.observe(node, { childList: true });
+          ctx.addCleanup(node, () => { mo.disconnect(); clearSingleCaption(node); });
         }
       }
     });

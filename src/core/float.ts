@@ -4,6 +4,8 @@
 import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
 import { editorBodyStart } from "./frontmatter.ts";
+import { shownCaption } from "./caption.ts";
+import type { SingleCaptions } from "./settings.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
@@ -53,6 +55,17 @@ export interface FloatablePicture extends Omit<FloatLine, "side"> {
   center: boolean;
   /** `pw:crop` is written: the picture is shown at that shape (only set when it is). */
   crop?: SingleCrop;
+  /** The caption to show in the note: only set when `pw:captions` is written and there is a caption. */
+  caption?: string;
+}
+
+/** A single picture's caption as the note shows it: underneath or over the picture (`pw:captions`). */
+export interface SingleCaption { mode: SingleCaptions; text: string }
+
+/** The caption a single picture shows in the note, or undefined when it shows none (only the lightbox has it). */
+export function singleCaptionOf(params: EmbedParams): string | undefined {
+  const text = shownCaption(params.caption);
+  return params.captions && text ? text : undefined;
 }
 
 /**
@@ -96,7 +109,7 @@ export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.
 export function findFloatLines(lines: string[], defaultWidth: number): FloatLine[] {
   return findFloatablePictures(lines, defaultWidth, null)
     .filter((p): p is FloatablePicture & FloatLine => p.side !== undefined)
-    .map(({ center: _center, crop: _crop, ...line }) => line);
+    .map(({ center: _center, crop: _crop, caption: _caption, ...line }) => line);
 }
 
 /**
@@ -124,7 +137,8 @@ export function findFloatablePictures(lines: string[], defaultWidth: number, gal
       if (text[span.from - 1] === "[" && text.startsWith("](", span.to)) continue;
       const { params } = span.embed;
       const crop = singleCropOf(params);
-      out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth), ...(crop ? { crop } : {}) });
+      const caption = singleCaptionOf(params);
+      out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth), ...(crop ? { crop } : {}), ...(caption ? { caption } : {}) });
     }
   }
   return out;

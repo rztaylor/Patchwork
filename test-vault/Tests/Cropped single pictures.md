@@ -4,7 +4,7 @@ Single pictures with `pw:crop` are shown at that shape, covering it, with `pw:fo
 
 ## Portrait cropped square, focus on the gate
 
-![[china-moon-gate.jpg|The moon gate|pw:crop=1:1|pw:focus=50,60]]
+![[china-moon-gate.jpg|The moon gate|pw:crop=3:4|pw:focus=89,50|pw:center]]
 
 ## Panorama cropped 3:2, focus at the left
 
@@ -32,3 +32,13 @@ We climbed the pagoda in the late afternoon. The text of this paragraph wraps be
 ![[china-lanterns.jpg|pw:crop=1:1]]
 ![[china-lion-dance.jpg]]
 ![[china-acrobats.jpg]]
+
+## Captions in the note
+
+On a floated picture: the text still flows beside the picture and its caption. Settings, Single picture captions, chooses underneath or overlaid. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+
+![[china-lanterns.jpg|Lanterns over the garden path, hung for the autumn festival|pw:float=left,33|pw:captions]]
+
+On a centred, cropped picture:
+
+![[china-pagoda.jpg|The pagoda at dusk|pw:center|pw:crop=16:9|pw:captions|400]]

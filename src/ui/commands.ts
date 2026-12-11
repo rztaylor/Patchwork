@@ -4,7 +4,7 @@
 import { type Editor, MarkdownView, Notice } from "obsidian";
 import { blockAt } from "../core/block";
 import { shownCaption } from "../core/caption";
-import { alignEditAt, galleriesWhenOn, type Align } from "../core/float";
+import { alignChoicesAt, alignEditAt, galleriesWhenOn, type Align } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/params";
@@ -14,6 +14,7 @@ import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
 import { editorView, resolveImage } from "../obsidian";
 import type { EditPanelController } from "./editPanel";
+import type { PictureDialogController } from "./pictureDialog";
 import { openSettingsAtCursor } from "./settingsPopover";
 
 interface CursorBlock {
@@ -48,7 +49,7 @@ function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): voi
   openLightbox(b.view.containerEl.ownerDocument, entries, start);
 }
 
-export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelController): void {
+export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelController, pictures: PictureDialogController): void {
   plugin.addCommand({
     id: "toggle-note",
     name: "Turn on or off in this note",
@@ -121,6 +122,23 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
       },
     });
   }
+
+  plugin.addCommand({
+    id: "edit-picture-at-cursor",
+    name: "Edit the picture at the cursor",
+    editorCheckCallback: (checking, editor, view) => {
+      if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
+      const cm = editorView(editor);
+      const lines = editor.getValue().split("\n");
+      if (!cm || isDisabledByFrontmatter(lines)) return false;
+      const cursor = editor.getCursor();
+      const at = pictureAtCursor(lines, cursor.line, cursor.ch);
+      // Only a single picture: one that can be aligned (not in a gallery, list, quote or table).
+      if (!at || !alignChoicesAt(lines, at.line, at.index, plugin.settings.floatWidth, galleriesWhenOn(plugin.settings))) return false;
+      if (!checking) pictures.open(cm, editor.posToOffset({ line: at.line, ch: findEmbedSpans(lines[at.line])[at.index].from }));
+      return true;
+    },
+  });
 
   plugin.addCommand({
     id: "edit-at-cursor",

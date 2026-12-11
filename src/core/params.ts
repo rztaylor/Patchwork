@@ -18,6 +18,11 @@ export interface EmbedParams {
   floatWidth?: number;
   /** Centre this single picture in the column (`pw:center`). Ignored on a picture that floats. */
   center?: true;
+  /**
+   * Show this single picture's caption in the note as well as the lightbox (`pw:captions`), styled as the
+   * note's gallery captions. Ignored on pictures in a gallery or collage, whose block decides.
+   */
+  captions?: true;
 }
 
 /** A picture that never joins an auto-gallery: marked solo, floated or centred. */
@@ -90,6 +95,7 @@ export function parseParams(segments: string[]): EmbedParams {
       const val = (m[2] ?? "").trim();
       if (key === "solo") out.solo = true;
       else if (key === "center") out.center = true;
+      else if (key === "captions") out.captions = true;
       else if (key === "caption") { if (val) out.caption = val; }
       else if (key === "focus") {
         const f = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(val);

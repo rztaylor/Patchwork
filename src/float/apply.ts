@@ -1,7 +1,7 @@
-// Floating, centring or cropping a picture on screen and on paper. A floated picture is styled only while its column leaves a
+// Floating, centring, cropping or captioning a picture on screen and on paper. A floated picture is styled only while its column leaves a
 // readable line beside it (core/float.ts); otherwise it is left exactly as Obsidian draws it. One
 // ResizeObserver per window re-decides as columns change width (window resize, phone rotation, print).
-import { cropPosition, floatFits, type SingleCrop } from "../core/float";
+import { cropPosition, floatFits, type SingleCaption, type SingleCrop } from "../core/float";
 import { naturalAspect } from "../gallery/embeds";
 
 export interface FloatSpec {
@@ -176,4 +176,31 @@ export function clearCrop(el: HTMLElement): void {
   el.removeClass("patchwork-crop");
   el.style.removeProperty("--patchwork-crop-ratio");
   el.style.removeProperty("--patchwork-crop-position");
+}
+
+/**
+ * Show a single picture's caption in the note (`pw:captions`): under the picture or over its bottom edge,
+ * as galleries and collages do. Only on Obsidian's picture element, which can hold it; a bare `<img>`
+ * keeps its caption for the lightbox. Calling it again updates the caption. Returns true when it changed.
+ */
+export function setSingleCaption(el: HTMLElement, caption: SingleCaption): boolean {
+  if (el.tagName === "IMG") return false;
+  const shown = el.querySelector<HTMLElement>(":scope > .patchwork-single-caption");
+  if (shown && shown.dataset.mode === caption.mode && shown.textContent === caption.text) return false;
+  shown?.remove();
+  const cap = createDiv();
+  // Overlaid: the same look as a gallery cell's caption. Underneath: muted text under the picture.
+  cap.className = caption.mode === "overlay" ? "patchwork-single-caption patchwork-cell-caption" : "patchwork-single-caption is-under";
+  cap.dataset.mode = caption.mode;
+  cap.setAttribute("aria-hidden", "true");
+  cap.createSpan({ text: caption.text });
+  el.append(cap);
+  el.addClass("patchwork-captioned");
+  return true;
+}
+
+/** Take a single picture's caption out of the note again. */
+export function clearSingleCaption(el: HTMLElement): void {
+  el.querySelector(":scope > .patchwork-single-caption")?.remove();
+  el.removeClass("patchwork-captioned");
 }

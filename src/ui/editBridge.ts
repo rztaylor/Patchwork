@@ -8,6 +8,11 @@ let handler: ((ref: BlockRef) => void) | null = null;
 export function setEditHandler(fn: ((ref: BlockRef) => void) | null): void { handler = fn; }
 export function requestEdit(ref: BlockRef): void { handler?.(ref); }
 
+let pictureHandler: ((ref: BlockRef) => void) | null = null;
+export function setPictureEditHandler(fn: ((ref: BlockRef) => void) | null): void { pictureHandler = fn; }
+/** Open the Picture dialog on the single picture whose embed starts at `ref.pos`. */
+export function requestPictureEdit(ref: BlockRef): void { pictureHandler?.(ref); }
+
 /** Put the cursor at the block so Live Preview shows its plain markdown. */
 export function revealSource(ref: BlockRef): void {
   ref.view.dispatch({ selection: { anchor: ref.pos } });

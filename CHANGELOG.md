@@ -5,6 +5,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- **Edit picture…** in a single picture's menu, and the command **Edit the picture at the cursor**, open a Picture dialog: the picture with a crop frame you drag to choose what stays in view, beside its caption, alignment, width, shape and Replace. Every change is plain markdown in the note.
 - A single picture can be cropped to a shape with `pw:crop`, such as `pw:crop=1:1` for a square, with `pw:focus` choosing the point kept in view, as gallery pictures already could. It works with floated and centred pictures and the height limit. The lightbox, and Obsidian without Patchwork, show the whole picture.
 - **Remove from gallery** and **Remove from collage** in a picture's Patchwork menu take the picture out of the note without opening the editor. The image file stays in your vault, and undo brings the picture back.
 - In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on), so every result is clear.

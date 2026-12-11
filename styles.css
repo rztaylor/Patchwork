@@ -728,3 +728,6 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-choices.patchwork-segmented > .patchwork-choice:focus-visible { position: relative; z-index: 2; outline-offset: 0; }
 .patchwork-picture-dialog .patchwork-panel-footer { justify-content: flex-end; }
 .patchwork-picture-footer-space { flex: 1; }
+/* Width while the picture doesn't float: shown, so nothing moves, but dimmed and off. */
+.patchwork-picture-section.is-disabled { opacity: .45; }
+.patchwork-picture-section.is-disabled .patchwork-choice { cursor: default; }

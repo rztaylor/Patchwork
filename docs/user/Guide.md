@@ -218,6 +218,7 @@ In Live Preview, hover a single picture and a Patchwork button (Patchwork's icon
 - **Float left**, **Centre**, **Float right**, or **Don't float or centre**, which puts it back as an ordinary picture. The current choice is ticked.
 - **Width** (a floated picture): 25%, 33%, 40% or 50% of the column. A width you typed yourself, such as 37%, is listed and ticked too, and kept until you pick another.
 - **Move picture up** or **down**.
+- **Edit picture…**: opens the Picture dialog (below).
 
 Right-clicking the picture, or tap-and-hold on a touch screen, shows the same items under **Patchwork** in Obsidian's menu. Each change writes `pw:float` or `pw:center` into the picture's link and is one undo step.
 
@@ -235,6 +236,18 @@ Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.
 
 - It works with a float, centring and the height limit: a floated picture keeps its width, and a cropped portrait is still no taller than the limit.
 - The lightbox shows the whole picture. Without Patchwork, or in a note with `patchwork: false`, the whole picture shows too.
+
+### Editing a picture
+
+Choose **Edit picture…** from a single picture's menu, or run **Edit the picture at the cursor**, to edit it in one place. The picture is shown on the left and its settings on the right:
+
+- **Caption**: shown in the lightbox. Enter saves it, Escape puts back what was there.
+- **Alignment**: None, Left, Centre or Right.
+- **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
+- **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
+- **Replace…**: pick another picture from your device. It keeps the alignment, width and shape.
+
+Every change is made in the note at once, so Undo and Redo work as usual; **Done** closes the dialog.
 
 ### Tall pictures
 
@@ -348,6 +361,7 @@ Run these from the command palette, where they start with "Patchwork:". None has
 | Insert gallery | Opens the editor on a new gallery at the cursor |
 | Insert collage | Opens the editor on a new collage at the cursor |
 | Edit the gallery or collage at the cursor | Opens the editor for the block the cursor is in |
+| Edit the picture at the cursor | Opens the Picture dialog for the single picture the cursor is on |
 | Show the settings of the gallery or collage at the cursor | Opens that block's settings popover |
 | Show the lines of the gallery at the cursor | Shows the gallery's markdown lines until the cursor leaves it |
 | Show the gallery or collage at the cursor in the image viewer | Opens the lightbox on the picture the cursor is on (while the lightbox is on) |

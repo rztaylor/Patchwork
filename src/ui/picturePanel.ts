@@ -62,16 +62,22 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     }).addClass("patchwork-segmented");
   }
 
-  // Width belongs to a float; a centred or plain picture keeps Obsidian's own size (`|300`).
-  if (o.state.width !== null) {
+  // Width belongs to a float. It is always shown, so the panel keeps its place, but only a floated picture
+  // can use it: a centred or plain picture keeps Obsidian's own size (`|300`).
+  {
+    const floated = o.state.width !== null;
     const { s, labelId } = section("Width", "width");
-    choiceButtons(s, {
-      label: "Width", labelledBy: labelId, key: "width", value: String(o.state.width),
+    s.toggleClass("is-disabled", !floated);
+    const row = choiceButtons(s, {
+      label: "Width", labelledBy: labelId, key: "width", value: floated ? String(o.state.width) : "",
       choices: widthChoices(o.state.width).map((w) => ({
-        value: String(w), label: `${w}%`, title: `${w}% of the column${w === o.defaultWidth ? " (the default)" : ""}`,
+        value: String(w), label: `${w}%`,
+        title: floated ? `${w}% of the column${w === o.defaultWidth ? " (the default)" : ""}` : "Float the picture left or right to set its width",
       })),
       onPick: (v) => o.change({ kind: "width", value: Number(v) }),
-    }).addClass("patchwork-segmented");
+    });
+    row.addClass("patchwork-segmented");
+    if (!floated) row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
   }
 
   {

@@ -28,7 +28,7 @@ export function setPictureButton(embed: HTMLElement, onOpen: (button: HTMLElemen
   if (!embed.querySelector(":scope > .embed-actions > .patchwork-picture-button")) {
     const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions") ?? embed.createDiv({ cls: "embed-actions patchwork-own-actions" });
     // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
-    const b = bar.createDiv({ cls: "embed-action patchwork-picture-button", attr: { role: "button", tabindex: "0", "aria-label": "Patchwork: align, size or move", "aria-haspopup": "menu" } });
+    const b = bar.createDiv({ cls: "embed-action patchwork-picture-button", attr: { role: "button", tabindex: "0", "aria-label": "Patchwork: align, size or edit", "aria-haspopup": "menu" } });
     setIcon(b, PATCHWORK_ICON);
     const open = (e: Event) => { e.preventDefault(); e.stopPropagation(); handlers.get(embed)?.(b); };
     // mousedown, not click: stop the editor moving its cursor or selecting the picture.

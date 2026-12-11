@@ -427,11 +427,13 @@ export function applyPictureAction(lines: readonly string[], at: PictureRef, act
  * The actions that apply to the picture, each with the note's lines after it. An action whose result is
  * the same as an earlier one's is left out (splitting before a gallery's last picture is taking it out).
  */
-export function pictureActions(lines: readonly string[], at: PictureRef, galleries: Galleries): { action: PictureAction; lines: string[] }[] {
+export function pictureActions(lines: readonly string[], at: PictureRef, galleries: Galleries, only: readonly PictureAction[] = ALL_ACTIONS): { action: PictureAction; lines: string[] }[] {
   const out: { action: PictureAction; lines: string[] }[] = [];
   const seen = new Set<string>();
   // Move out is tried before Split, so where they give the same note the one dropped is the Split.
-  for (const action of ["takeOut", "split", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const) {
+  // `only` is applied first, so an action left out never hides one that is kept.
+  for (const action of ALL_ACTIONS) {
+    if (!only.includes(action)) continue;
     const result = applyPictureAction(lines, at, action, galleries);
     if (!result) continue;
     const key = result.join("\n");
@@ -444,12 +446,16 @@ export function pictureActions(lines: readonly string[], at: PictureRef, galleri
   return out.sort((a, b) => MENU_ORDER.indexOf(a.action) - MENU_ORDER.indexOf(b.action));
 }
 
-const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
+const ALL_ACTIONS: readonly PictureAction[] = ["takeOut", "split", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"];
 
-/** Whether an action only moves a picture (its block stays the same pictures), for grouping the menu. */
-export function isMoveAction(action: PictureAction): boolean {
-  return action === "moveToStart" || action === "moveToEnd" || action === "moveUp" || action === "moveDown";
-}
+/**
+ * The actions the picture menu offers (PAT-157): those that change which pictures make up a block.
+ * Moves (up, down, to the start or end of a gallery, out of it) are left to dragging the picture by its
+ * grip, and to their commands.
+ */
+export const MENU_ACTIONS: readonly PictureAction[] = ["split", "joinAbove", "joinBelow"];
+
+const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
 
 /** What kind of block the picture is in, for wording the actions. */
 export function pictureBlockKind(lines: readonly string[], at: PictureRef, galleries: Galleries): "collage" | "gallery" | "single" {

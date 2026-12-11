@@ -131,8 +131,8 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Shape** (galleries): Original, Square, 4:3, 3:2, 16:9, 3:4 or 2:3. It is saved as `pw:crop`.
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
 - **Replace**: swap in a picture from your device, or paste one with Cmd/Ctrl+V.
-- **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block.
-- **Move out** (galleries): moves this picture out of the gallery, onto its own just below it. The other pictures stay one gallery. After a gallery split or move-out the editor closes, since the gallery has changed.
+- **Move out** (galleries): moves this picture out of the gallery, onto its own just below it. The other pictures stay one gallery.
+- **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block. After a gallery split or move-out the editor closes, since the gallery has changed.
 - **Remove**: removes the picture from the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
 ![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
@@ -160,14 +160,14 @@ To join two collages, delete the blank line between them and the second one's `>
 
 ### Right-click a picture
 
-Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items:
+Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items. They run from the smallest change to the largest, then Edit, and Remove comes last:
 
-- **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
-- **Move out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it. Nothing is deleted.
-- **Move to start of gallery** or **end of gallery**: makes this picture the first or last of its gallery. The others keep their order.
-- **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
-- **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
 - **Float left**, **Centre**, **Float right**, **Width** (a picture on its own): see [The Patchwork button](#the-patchwork-button).
+- **Move to start of gallery** or **end of gallery**: makes this picture the first or last of its gallery. The others keep their order.
+- **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
+- **Move out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it. Nothing is deleted.
+- **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
+- **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Edit gallery…** or **Edit collage…**: opens the editor.
 - **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own.
 

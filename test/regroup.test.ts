@@ -145,11 +145,11 @@ test("move: only single pictures on a line of their own, outside quotes and code
 
 test("the actions offered for a picture", () => {
   const g = "Intro.\n\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[d.jpg]]";
-  assert.deepEqual(offered(g, 2), ["takeOut", "moveToEnd", "joinBelow"]);
-  assert.deepEqual(offered(g, 3), ["takeOut", "split", "moveToStart", "moveToEnd", "joinBelow"]);
+  assert.deepEqual(offered(g, 2), ["moveToEnd", "takeOut", "joinBelow"]);
+  assert.deepEqual(offered(g, 3), ["moveToStart", "moveToEnd", "takeOut", "split", "joinBelow"]);
   // Splitting before the last picture is taking it out: offered once.
-  assert.deepEqual(offered(g, 4), ["takeOut", "moveToStart", "joinBelow"]);
-  assert.deepEqual(offered(g, 6), ["joinAbove", "moveUp"]);
+  assert.deepEqual(offered(g, 4), ["moveToStart", "takeOut", "joinBelow"]);
+  assert.deepEqual(offered(g, 6), ["moveUp", "joinAbove"]);
 });
 
 test("finding a picture in a block and at the cursor", () => {

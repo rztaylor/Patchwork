@@ -1,5 +1,6 @@
-// The picture menu: Patchwork's actions for one picture in Live Preview (align and size a single
-// picture, split or join galleries, take a picture out, move a single picture, edit its block), added to
+// The picture menu: Patchwork's actions for one picture in Live Preview, from the smallest change to
+// the largest and then the destructive one: align and size a single picture, move a picture, move it out
+// of its gallery, split or join blocks, edit its block, remove it from its block. They are added to
 // the menu Obsidian already shows on a right-click or tap-and-hold, so its own items (Copy image, Open,
 // Rename and the rest) stay. A collage picture, whose menu is Obsidian's callout menu, gets the picture
 // menu on its own, as does a single picture's Patchwork button.
@@ -9,7 +10,7 @@ import { readBlockLines } from "../core/block";
 import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { TemplateCount } from "../core/arrange";
-import { pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
+import { isMoveAction, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
 import { PATCHWORK_ICON } from "./icons";
@@ -98,7 +99,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     }
   }
   for (const { action, lines: after } of pictureActions(lines, at, galleries)) {
-    entries.push({ title: label(action, kind), icon: ICONS[action], section: "patchwork-move", run: write(textChange(before, after.join("\n"))) });
+    entries.push({ title: label(action, kind), icon: ICONS[action], section: isMoveAction(action) ? "patchwork-move" : "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
   }
   if (kind !== "single") {
     const pos = view.state.doc.line(at.line + 1).from;

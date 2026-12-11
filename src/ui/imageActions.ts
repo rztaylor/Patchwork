@@ -42,15 +42,16 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
     () => o.replaceInput.click());
   row.append(o.replaceInput);
+  // From the smallest change to the largest, then Remove: Move out (one picture) before Split here.
+  if (b.kind === "gallery" && !ctx.isDraft) {
+    textBtn("Move out", "Move this image out of the gallery, onto its own line just below it", o.takeOut);
+  }
   // A new block is inserted as one block, so it is not split.
   if (!ctx.isDraft) {
     textBtn("Split here", i < 1
       ? "This is the first image, so there is nothing before it to split from"
       : `Move this image and the ones after it into a new ${b.kind} below this one`,
       o.split, { disabled: i < 1 });
-  }
-  if (b.kind === "gallery" && !ctx.isDraft) {
-    textBtn("Move out", "Move this image out of the gallery, onto its own line just below it", o.takeOut);
   }
   const tooFew = !canRemove(b.spans.length, ctx.isDraft);
   // The divider and Remove wrap together on narrow screens.

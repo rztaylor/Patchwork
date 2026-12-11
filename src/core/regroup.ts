@@ -279,7 +279,7 @@ export function applyPictureAction(lines: readonly string[], at: PictureRef, act
 export function pictureActions(lines: readonly string[], at: PictureRef, galleries: Galleries): { action: PictureAction; lines: string[] }[] {
   const out: { action: PictureAction; lines: string[] }[] = [];
   const seen = new Set<string>();
-  // Take out before Split, so the duplicate dropped is the Split.
+  // Move out is tried before Split, so where they give the same note the one dropped is the Split.
   for (const action of ["takeOut", "split", "moveToStart", "moveToEnd", "joinAbove", "joinBelow", "moveUp", "moveDown"] as const) {
     const result = applyPictureAction(lines, at, action, galleries);
     if (!result) continue;
@@ -288,7 +288,16 @@ export function pictureActions(lines: readonly string[], at: PictureRef, galleri
     seen.add(key);
     out.push({ action, lines: result });
   }
-  return out;
+  // Shown from the smallest change to the largest: moves within the block, then the ones that change
+  // which pictures make up a block (Move out, Split, Join). Edit and Remove follow, in the menu.
+  return out.sort((a, b) => MENU_ORDER.indexOf(a.action) - MENU_ORDER.indexOf(b.action));
+}
+
+const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
+
+/** Whether an action only moves a picture (its block stays the same pictures), for grouping the menu. */
+export function isMoveAction(action: PictureAction): boolean {
+  return action === "moveToStart" || action === "moveToEnd" || action === "moveUp" || action === "moveDown";
 }
 
 /** What kind of block the picture is in, for wording the actions. */

@@ -2,6 +2,13 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: Plugin menus may use a Patchwork submenu (PAT-136)
+
+- Decision: when Patchwork's items in a right-click menu outgrow a few flat items, they may go in a "Patchwork" submenu, made with `MenuItem.setSubmenu()`. That method is in Obsidian (its own "Paragraph" and "Copy path" submenus use it) but not in `obsidian.d.ts`, so it is declared by module augmentation, never with an `any` cast.
+- Why: a spike branch with the picture menu in a submenu was run through the community directory's Review branch on 2026-12-11. The scanner raised nothing about the submenu, only the findings main already has. On macOS it is drawn as a native submenu.
+- Risk: it is not public API, so a future Obsidian could change it without notice, and the scanner's rules could change. Before using it, check that it exists at run time and fall back to flat items in our own section.
+- Rules out: nothing. Whether a menu is flat or a submenu is a design choice for PAT-134; flat items stay the default while there are only a few.
+
 ## 2026-12-11: A picture menu splits, joins and moves pictures; the editor gets Split here and Take out for galleries (PAT-133)
 
 - Decision: right-clicking a picture in Live Preview adds Split, Take out, Join, Move up/down and Edit to Obsidian's own menu (Patchwork's own menu on a collage picture, whose menu is Obsidian's callout menu), with matching commands. The editor dialog offers Split here and Take out on gallery pictures, and closes after either. This revisits PAT-42.

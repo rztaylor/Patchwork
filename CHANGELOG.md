@@ -27,7 +27,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - Opening the editor dialog or the Picture dialog by command now closes the other one first, as the toolbar already did.
-- In the lightbox, a double-tap zooms in and out on touch screens, and pressing the right mouse button no longer pans a zoomed picture.
+- In the lightbox, a click on the picture no longer closes it, so a double-click zooms in and out again; a double-tap zooms on touch screens; and pressing the right mouse button no longer pans a zoomed picture.
 - In the editor dialog, the picture being dragged shows above the dialog, centred on the pointer and at full strength, instead of behind or beside it.
 - Dragging a picture onto a collage that already shows the same picture, then removing the added copy in the editor, no longer takes the picture out of its old place.
 - If the note changes while a collage's new images are being saved, those images are deleted again instead of being left in the vault.

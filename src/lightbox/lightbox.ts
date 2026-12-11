@@ -166,6 +166,7 @@ class Lightbox {
     this.root.append(label, this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
 
     this.root.addEventListener("wheel", this.onWheel, { passive: false });
+    this.root.addEventListener("pointerdown", (e) => { this.pressedImage = e.target === this.img; });
     this.root.addEventListener("click", this.onBackgroundClick);
     this.root.addEventListener("dblclick", this.onDoubleClick);
     this.stage.addEventListener("pointerdown", this.onPointerDown);
@@ -290,14 +291,20 @@ class Lightbox {
     this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(x, y));
   }
 
-  /** A mouse double-click. Touch and pen zoom by a double-tap instead (onPointerUp), as their double-click is unreliable. */
+  /**
+   * A mouse double-click on the picture. Touch and pen zoom by a double-tap instead (onPointerUp), as their
+   * double-click is unreliable. The stage captures the pointer, so a click's target is the stage, not the
+   * picture: where the press began says whether it was on the picture.
+   */
   private onDoubleClick = (e: MouseEvent) => {
-    if ((e.target as Element).tagName !== "IMG" || this.touchTapped) return;
+    if (!this.pressedImage || this.touchTapped) return;
     this.toggleZoom(e.clientX, e.clientY);
   };
 
   /** Whether the last tap came from touch or pen, whose own double-click would toggle the zoom a second time. */
   private touchTapped = false;
+  /** Whether the last press began on the picture. */
+  private pressedImage = false;
 
   // --- pointer gestures (mouse, touch and pen) -------------------------------------------
 
@@ -370,6 +377,7 @@ class Lightbox {
 
   private onBackgroundClick = (e: MouseEvent) => {
     if (this.moved) { this.moved = false; return; } // end of a drag, not a tap
+    if (this.pressedImage) return; // a click on the picture, sent to the stage by its pointer capture
     if (e.target === this.root || e.target === this.stage) this.close();
   };
 

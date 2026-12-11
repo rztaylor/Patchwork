@@ -1,5 +1,5 @@
 // The editor dialog's actions for the selected image: its shape (a gallery picture), Position, Replace,
-// Split here (a collage in the note), Remove, and its caption.
+// Split here and Take out (a block in the note; Take out for a gallery), Remove, and its caption.
 import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/edit";
 import { canRemove, MIN_IMAGES } from "../core/arrange";
@@ -14,8 +14,10 @@ export interface ImageActionOptions {
   position: () => void;
   /** The hidden file input behind Replace. */
   replaceInput: HTMLInputElement;
-  /** Split the collage before it. */
+  /** Split the block before it. */
   split: () => void;
+  /** Take it out of its gallery. */
+  takeOut: () => void;
   remove: () => void;
 }
 
@@ -40,12 +42,15 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   textBtn("Replace…", "Pick an image from your computer or phone to replace this one. You can also paste an image.",
     () => o.replaceInput.click());
   row.append(o.replaceInput);
-  // A new collage is inserted as one block, so it is not split.
-  if (b.kind === "collage" && !ctx.isDraft) {
+  // A new block is inserted as one block, so it is not split.
+  if (!ctx.isDraft) {
     textBtn("Split here", i < 1
       ? "This is the first image, so there is nothing before it to split from"
-      : "Move this image and the ones after it into a new collage below this one",
+      : `Move this image and the ones after it into a new ${b.kind} below this one`,
       o.split, { disabled: i < 1 });
+  }
+  if (b.kind === "gallery" && !ctx.isDraft) {
+    textBtn("Take out", "Leave this image in the note on its own, where it is, outside the gallery", o.takeOut);
   }
   const tooFew = !canRemove(b.spans.length, ctx.isDraft);
   // The divider and Remove wrap together on narrow screens.

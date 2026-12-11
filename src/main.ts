@@ -13,6 +13,7 @@ import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
 import { registerCommands } from "./ui/commands";
+import { registerPictureMenu } from "./ui/pictureMenu";
 import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
@@ -146,10 +147,14 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEditorExtension(floatPlugin(() => this.settings));
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
     // Popout windows have their own document: wire up each one, now and as they open.
+    // Picture menu: Patchwork's items in Obsidian's own menu on a picture in the editor. The window
+    // listener, which runs before Obsidian's, remembers which picture was right-clicked.
+    const onPictureContext = registerPictureMenu(this.app, (ref) => this.registerEvent(ref), () => this.settings);
     const watched = new Set<Document>();
     const watch = (doc: Document) => {
       if (watched.has(doc)) return;
       watched.add(doc);
+      if (doc.defaultView) this.registerDomEvent(doc.defaultView, "contextmenu", onPictureContext, true);
       this.registerDomEvent(doc, "click", handleImageClick, true);
       this.registerDomEvent(doc, "keydown", handleImageKey);
       this.applyVariables(doc);

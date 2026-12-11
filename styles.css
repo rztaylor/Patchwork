@@ -750,3 +750,16 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
   line-height: 1.35; text-align: center; color: var(--text-muted); overflow-wrap: break-word;
 }
+
+/* Dragging a single picture to another place in the note (src/livePreview/pictureDrag.ts, PAT-150).
+   The grip has a larger hit target than its icon; touch-action: none keeps a touch drag from scrolling. */
+.embed-actions .patchwork-drag-grip { cursor: grab; touch-action: none; min-width: 28px; min-height: 28px; display: flex; align-items: center; justify-content: center; }
+.embed-actions .patchwork-drag-grip:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
+.embed-actions .patchwork-drag-grip.is-dragging { cursor: grabbing; }
+.cm-content .image-embed.patchwork-dragging { opacity: 0.35; outline: 2px dashed var(--interactive-accent); outline-offset: 2px; }
+.patchwork-drag-ghost { position: fixed; left: 0; top: 0; transform: translate(var(--patchwork-drag-x, 0), var(--patchwork-drag-y, 0)); z-index: var(--layer-dragged-item, 80); pointer-events: none; opacity: 0.8; }
+.patchwork-drag-ghost img { display: block; width: 96px; border-radius: var(--radius-s); box-shadow: var(--shadow-l); }
+.patchwork-drop-line { position: fixed; top: var(--patchwork-drop-top, 0); left: var(--patchwork-drop-left, 0); width: var(--patchwork-drop-width, 0); height: 3px; z-index: var(--layer-dragged-item, 80); pointer-events: none; background: var(--interactive-accent); border-radius: 2px; display: none; }
+.patchwork-drop-line.is-shown { display: block; }
+.patchwork-drop-line::before { content: ""; position: absolute; left: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--interactive-accent); }
+@media print { .patchwork-drag-grip { display: none; } }

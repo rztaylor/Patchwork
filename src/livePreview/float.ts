@@ -1,15 +1,17 @@
 // Live Preview: a floated picture is shown at its width, against its side, with the text below it and a
 // hint in the space beside it. Text never wraps in the editor: a floated line has no height there, so
-// the lines after it would paint over the picture. Every picture that can float also gets the Left,
-// None and Right buttons. Obsidian draws the picture itself; this finds it, matches it to its place
+// the lines after it would paint over the picture. Every picture that can float also gets a Patchwork
+// button in its hover bar, which opens the picture menu. Obsidian draws the picture itself; this finds it, matches it to its place
 // in the note and styles it.
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { alignEditAt, alignOf, findFloatablePictures, floatableAt, galleriesWhenOn, type Align, type FloatablePicture } from "../core/float";
+import { findFloatablePictures, floatableAt, galleriesWhenOn, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearFloat, pruneFloats, releaseFloats, setCenter, setFloat } from "../float/apply";
-import { removeAlignButtons, removeFloatHint, setAlignButtons, setFloatHint } from "../ui/floatControls";
+import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
+import { openPictureMenu } from "../ui/pictureMenu";
+import { pictureAtCursor } from "../core/regroup";
 import { refreshGalleries } from "./gallery";
 
 /** Pictures drawn by Obsidian in the editor. Our own galleries, collages and other callouts are skipped. */
@@ -82,8 +84,8 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
             if (setCenter(el)) changed = true;
             centred.add(el);
           }
-          if (box && settings.floatControl) {
-            setAlignButtons(box, alignOf(match), (align) => this.pick(box, align));
+          if (box && settings.pictureButton) {
+            setPictureButton(box, (button) => this.openMenu(box, button));
             controlled.add(box);
           }
         }
@@ -94,9 +96,9 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach((el) => {
           if (!centred.has(el)) { clearCenter(el); changed = true; }
         });
-        view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-align").forEach((group) => {
-          const box = group.closest<HTMLElement>(".image-embed");
-          if (box && !controlled.has(box)) removeAlignButtons(box);
+        view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
+          const box = button.closest<HTMLElement>(".image-embed");
+          if (box && !controlled.has(box)) removePictureButton(box);
         });
         pruneFloats(view.contentDOM);
       } catch (e) {
@@ -113,24 +115,22 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       return floatableAt(this.pictures, line.number - 1, pos - line.from);
     }
 
-    /** A button was clicked: write or remove pw:float or pw:center on that picture, as one undo step. */
-    private pick(box: HTMLElement, align: Align | null) {
+    /** The Patchwork button was pressed: open the picture menu for this picture under it. */
+    private openMenu(box: HTMLElement, button: HTMLElement) {
       const { view } = this;
       let pos: number;
       try { pos = view.posAtDOM(box); } catch { return; }
       const line = view.state.doc.lineAt(pos);
-      const s = getSettings();
-      const edit = alignEditAt(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from, align, s.floatWidth, galleriesWhenOn(s));
-      if (!edit) return;
-      view.dispatch({ changes: { from: line.from + edit.from, to: line.from + edit.to, insert: edit.insert }, userEvent: "input" });
+      const at = pictureAtCursor(view.state.doc.toString().split("\n"), line.number - 1, pos - line.from);
+      if (at) openPictureMenu(button, view, at, getSettings());
     }
 
     destroy() {
       if (this.frame) (this.view.dom.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.frame);
       this.mo.disconnect();
-      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-align").forEach((group) => {
-        const box = group.closest<HTMLElement>(".image-embed");
-        if (box) removeAlignButtons(box);
+      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
+        const box = button.closest<HTMLElement>(".image-embed");
+        if (box) removePictureButton(box);
       });
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());
       this.view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach(clearCenter);

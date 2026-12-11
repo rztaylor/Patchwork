@@ -612,24 +612,22 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
 .markdown-source-view [data-patchwork-float] .image-resize-corner { display: none; }
-/* Left, Centre, Right and None, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
-.patchwork-align { display: flex; gap: inherit; }
-.patchwork-align:not(:last-child) { padding-inline-end: var(--size-2-2, 4px); border-inline-end: 1px solid var(--background-modifier-border); }
-.embed-actions .embed-action.patchwork-align-btn.is-active { color: var(--text-accent); background-color: var(--background-modifier-active-hover); }
+/* The Patchwork button, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
+.embed-actions .patchwork-picture-button:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
 /* Obsidian decides to hide its bar on a small picture once, sometimes before the picture has a width;
    Patchwork measures again and marks pictures wide enough for the bar. */
 @media (hover: hover) {
   .cm-content .image-embed.no-hover-actions.patchwork-bar-room:hover .embed-actions { opacity: 1; pointer-events: auto; }
 }
-/* On touch there is no hover: the buttons are always shown, like the gallery toolbar. */
+/* On touch there is no hover: the button is always shown, like the gallery toolbar. */
 @media (hover: none) {
-  .cm-content .image-embed.patchwork-bar-room .embed-actions:has(> .patchwork-align) { opacity: 1; pointer-events: auto; }
+  .cm-content .image-embed.patchwork-bar-room .embed-actions:has(> .patchwork-picture-button) { opacity: 1; pointer-events: auto; }
 }
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
    bands of a collage, never through a picture, and the lines introducing a block stay with it. */
 @media print {
-  .patchwork-toolbar, .cm-editor .patchwork-toolbar, .patchwork-badge, .patchwork-align, .patchwork-float-hint { display: none; }
+  .patchwork-toolbar, .cm-editor .patchwork-toolbar, .patchwork-badge, .patchwork-picture-button, .patchwork-float-hint { display: none; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
   .patchwork-gallery { height: auto; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row

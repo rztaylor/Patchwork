@@ -106,6 +106,18 @@ export function setEmbedFloat(embed: string, side: "left" | "right" | null, defa
   });
 }
 
+/**
+ * Set the width of a floated embed (`pw:float=right,33`), keeping its side and everything else. An
+ * embed that is not floated is returned unchanged.
+ */
+export function setEmbedFloatWidth(embed: string, width: number): string {
+  return mapSegments(embed, (segments) => segments.map((seg) => {
+    if (!FLOAT_SEGMENT.test(seg)) return seg;
+    const side = seg.split("=").slice(1).join("=").split(",")[0] ?? "";
+    return side.trim() ? `pw:float=${side.trim()},${width}` : seg;
+  }));
+}
+
 /** Obsidian's own size (`300` or `300x200`). Obsidian reads it only as the last segment. */
 const SIZE_SEGMENT = /^\s*\d+(x\d+)?\s*$/;
 

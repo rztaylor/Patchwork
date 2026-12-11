@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
-import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
+import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
+import { setEmbedFloatWidth } from "../src/core/edit.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {
@@ -173,10 +174,10 @@ test("alignEditAt: the replacement for the picture at a spot, or null where noth
   assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
 });
 
-test("settings: the alignment buttons are on by default and keep a saved choice", () => {
-  assert.equal(DEFAULT_SETTINGS.floatControl, true);
-  assert.equal(sanitizeSettings({ floatControl: false }).floatControl, false);
-  assert.equal(sanitizeSettings({ floatControl: "no" }).floatControl, true);
+test("settings: the Patchwork button is on by default and keep a saved choice", () => {
+  assert.equal(DEFAULT_SETTINGS.pictureButton, true);
+  assert.equal(sanitizeSettings({ pictureButton: false }).pictureButton, false);
+  assert.equal(sanitizeSettings({ pictureButton: "no" }).pictureButton, true);
 });
 
 test("pw:center: parsed as a flag, keeps a picture out of galleries", () => {
@@ -240,4 +241,45 @@ test("findFloatablePictures: only a picture both opened by [ and closed by ]( is
   assert.deepEqual(at("[![[a.jpg]] text"), [1]); // a [ before, no ]( after
   assert.deepEqual(at("![[a.jpg]]](https://example.com)"), [0]); // a ]( after, no [ before
   assert.deepEqual(at("x ![[a.jpg]]](https://example.com)"), [2]);
+});
+
+test("setEmbedFloatWidth changes only the width of a float, and leaves other embeds alone", () => {
+  assert.equal(setEmbedFloatWidth("![[a.jpg|Cap|pw:float=right,40|300]]", 25), "![[a.jpg|Cap|pw:float=right,25|300]]");
+  assert.equal(setEmbedFloatWidth("![[a.jpg|pw:float=left]]", 50), "![[a.jpg|pw:float=left,50]]");
+  assert.equal(setEmbedFloatWidth("![Cap|pw:float=left,30](a.jpg)", 33), "![Cap|pw:float=left,33](a.jpg)");
+  assert.equal(setEmbedFloatWidth("![[a.jpg|pw:center]]", 33), "![[a.jpg|pw:center]]");
+});
+
+test("alignChoicesAt: the current alignment is marked, and choosing it changes nothing", () => {
+  const lines = ["Text.", "", "![[a.jpg|pw:center]]", "", "More."];
+  const c = alignChoicesAt(lines, 2, 0, 40, { sameLine: true })!;
+  assert.deepEqual(c.align.map((a) => [a.value, a.current]), [["left", false], ["center", true], ["right", false], [null, false]]);
+  assert.equal(c.align[1].edit, null);
+  assert.equal(c.align[0].edit!.insert, "![[a.jpg|pw:float=left,40]]");
+  assert.equal(c.align[3].edit!.insert, "![[a.jpg]]");
+  assert.deepEqual(c.width, [], "no width for a picture that is not floated");
+});
+
+test("alignChoicesAt: a floated picture gets the width presets, its own width ticked", () => {
+  const c = alignChoicesAt(["![[a.jpg|pw:float=right]]"], 0, 0, 40, null)!;
+  assert.deepEqual(c.width.map((w) => w.value), [...FLOAT_WIDTH_PRESETS]);
+  assert.deepEqual(c.width.filter((w) => w.current).map((w) => w.value), [40], "the default width counts as current");
+  assert.equal(c.width.find((w) => w.value === 33)!.edit!.insert, "![[a.jpg|pw:float=right,33]]");
+});
+
+test("alignChoicesAt: a width typed by hand is listed in order and ticked, and kept", () => {
+  const c = alignChoicesAt(["![[a.jpg|pw:float=left,37]]"], 0, 0, 40, null)!;
+  assert.deepEqual(c.width.map((w) => w.value), [25, 33, 37, 40, 50]);
+  const own = c.width.find((w) => w.value === 37)!;
+  assert.equal(own.current, true);
+  assert.equal(own.edit, null);
+});
+
+test("alignChoicesAt: the right picture on a shared line, and none for pictures that cannot float", () => {
+  const two = ["![[a.jpg]] ![[b.jpg|pw:float=left,30]]"];
+  assert.equal(alignChoicesAt(two, 0, 1, 40, null)!.align[0].current, true);
+  assert.equal(alignChoicesAt(two, 0, 0, 40, null)!.align[3].current, true);
+  assert.equal(alignChoicesAt(["![[a.jpg]]", "![[b.jpg]]"], 0, 0, 40, { sameLine: true }), null, "in a gallery");
+  assert.equal(alignChoicesAt(["- ![[a.jpg]]"], 0, 0, 40, null), null, "in a list");
+  assert.equal(alignChoicesAt(["Text"], 0, 0, 40, null), null);
 });

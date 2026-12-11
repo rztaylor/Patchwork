@@ -1,16 +1,26 @@
-// The picture menu: Patchwork's actions for one picture in Live Preview (split or join galleries, take
-// a picture out, move a single picture, edit its block), added to the menu Obsidian already shows on a
-// right-click, so its own items (Copy image, Open, Rename and the rest) stay. A collage picture, whose
-// menu is Obsidian's callout menu, gets the picture menu on its own.
+// The picture menu: Patchwork's actions for one picture in Live Preview (align and size a single
+// picture, split or join galleries, take a picture out, move a single picture, edit its block), added to
+// the menu Obsidian already shows on a right-click or tap-and-hold, so its own items (Copy image, Open,
+// Rename and the rest) stay. A collage picture, whose menu is Obsidian's callout menu, gets the picture
+// menu on its own, as does a single picture's Patchwork button.
 import { type App, type EventRef, Menu, type TAbstractFile } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
-import { galleriesWhenOn } from "../core/float";
+import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
+import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit } from "./editBridge";
+
+// Not in obsidian.d.ts: Obsidian's own menus use it ("Paragraph", "Copy path"). Checked before use, so
+// a future Obsidian without it gets flat items instead (PAT-136).
+declare module "obsidian" {
+  interface MenuItem {
+    setSubmenu?(): Menu;
+  }
+}
 
 const ICONS: Record<PictureAction, string> = {
   split: "scissors",
@@ -32,31 +42,123 @@ function label(action: PictureAction, kind: "collage" | "gallery" | "single"): s
   }
 }
 
-/**
- * Add the actions that apply to the picture at `at` to `menu`, in a section of their own. Returns
- * whether anything was added. Each action is one change to the note, so one undo step.
- */
-export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, settings: PatchworkSettings): boolean {
+const ALIGN_ITEMS: Record<Align | "none", { title: string; icon: string }> = {
+  left: { title: "Float left", icon: "patchwork-float-left" },
+  center: { title: "Centre", icon: "patchwork-center" },
+  right: { title: "Float right", icon: "patchwork-float-right" },
+  none: { title: "Don't float or centre", icon: "patchwork-no-align" },
+};
+
+/** Obsidian's menus stay short: past this many items, Patchwork's go in a submenu of their own. */
+const MOST_FLAT_ITEMS = 5;
+
+/** One menu item: an action, or a group (Width) shown as a submenu where Obsidian has them. */
+interface Entry {
+  title: string;
+  icon?: string;
+  section: string;
+  checked?: boolean;
+  run?: () => void;
+  children?: Entry[];
+}
+
+/** Every item Patchwork offers for the picture at `at`; empty when there is none. */
+function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSettings): Entry[] {
   const lines = view.state.doc.toString().split("\n");
-  if (isDisabledByFrontmatter(lines)) return false;
+  if (isDisabledByFrontmatter(lines)) return [];
+  const before = lines.join("\n");
   const galleries = galleriesWhenOn(settings);
   const kind = pictureBlockKind(lines, at, galleries);
-  const actions = pictureActions(lines, at, galleries);
-  for (const { action, lines: after } of actions) {
-    menu.addItem((item) => item.setSection("patchwork").setTitle(label(action, kind)).setIcon(ICONS[action]).onClick(() => {
-      // Only if the note is as it was when the menu opened; otherwise the change could land elsewhere.
-      const now = view.state.doc.toString();
-      if (now !== lines.join("\n")) return;
-      const change = textChange(now, after.join("\n"));
-      if (change) view.dispatch({ changes: change, userEvent: "input" });
-    }));
+  // Only if the note is as it was when the menu opened; otherwise the change could land elsewhere.
+  const write = (change: { from: number; to: number; insert: string } | null) => () => {
+    if (!change || view.state.doc.toString() !== before) return;
+    view.dispatch({ changes: change, userEvent: "input" });
+  };
+  const lineChange = (edit: LineEdit | null) => {
+    if (!edit) return null;
+    const from = view.state.doc.line(edit.line + 1).from;
+    return { from: from + edit.from, to: from + edit.to, insert: edit.insert };
+  };
+  const entries: Entry[] = [];
+  const choices = kind === "single" ? alignChoicesAt(lines, at.line, at.index, settings.floatWidth, galleries) : null;
+  if (choices) {
+    for (const c of choices.align) {
+      const { title, icon } = ALIGN_ITEMS[c.value ?? "none"];
+      entries.push({ title, icon, section: "patchwork-align", checked: c.current, run: write(lineChange(c.edit)) });
+    }
+    if (choices.width.length) {
+      entries.push({
+        title: "Width", icon: "move-horizontal", section: "patchwork-align",
+        children: choices.width.map((w) => ({
+          title: `${w.value}%${w.value === settings.floatWidth ? " (default)" : ""}`, section: "patchwork-width", checked: w.current, run: write(lineChange(w.edit)),
+        })),
+      });
+    }
+  }
+  for (const { action, lines: after } of pictureActions(lines, at, galleries)) {
+    entries.push({ title: label(action, kind), icon: ICONS[action], section: "patchwork-move", run: write(textChange(before, after.join("\n"))) });
   }
   if (kind !== "single") {
     const pos = view.state.doc.line(at.line + 1).from;
-    menu.addItem((item) => item.setSection("patchwork").setTitle(kind === "collage" ? "Edit collage…" : "Edit gallery…").setIcon("pencil")
-      .onClick(() => requestEdit({ view, pos })));
+    entries.push({ title: kind === "collage" ? "Edit collage…" : "Edit gallery…", icon: "pencil", section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
   }
-  return actions.length > 0 || kind !== "single";
+  return entries;
+}
+
+/** Whether this Obsidian has submenus, asked of an item in a menu that is never shown. */
+let submenus: boolean | undefined;
+function hasSubmenus(): boolean {
+  if (submenus === undefined) new Menu().addItem((item) => { submenus = typeof item.setSubmenu === "function"; });
+  return submenus === true;
+}
+
+/** Add `entries` to `menu`, a group as a submenu where Obsidian has them, else as its items flat. */
+function addEntries(menu: Menu, entries: Entry[], section?: string): void {
+  for (const e of entries) {
+    if (e.children) {
+      if (!hasSubmenus()) {
+        addEntries(menu, e.children.map((c) => ({ ...c, title: e.title === "Patchwork" ? c.title : `${e.title} ${c.title}` })), section ?? e.section);
+        continue;
+      }
+      menu.addItem((item) => {
+        item.setSection(section ?? e.section).setTitle(e.title);
+        if (e.icon) item.setIcon(e.icon);
+        const sub = item.setSubmenu?.();
+        if (sub) addEntries(sub, e.children ?? []);
+      });
+      continue;
+    }
+    menu.addItem((item) => {
+      item.setSection(section ?? e.section).setTitle(e.title);
+      if (e.icon) item.setIcon(e.icon);
+      if (e.checked !== undefined) item.setChecked(e.checked);
+      if (e.run) item.onClick(e.run);
+    });
+  }
+}
+
+/**
+ * Add the items that apply to the picture at `at` to `menu`. In Obsidian's own menu (`own` false),
+ * they go in a Patchwork submenu when there are more than a few, so its menu stays short. Returns
+ * whether anything was added. Each action is one change to the note, so one undo step.
+ */
+export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, settings: PatchworkSettings, own = false): boolean {
+  const entries = pictureEntries(view, at, settings);
+  if (!entries.length) return false;
+  if (!own && entries.length > MOST_FLAT_ITEMS) {
+    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
+  } else {
+    addEntries(menu, entries, own ? undefined : "patchwork");
+  }
+  return true;
+}
+
+/** Open the picture menu for the picture at `at` on its own, under `anchor` (the picture's Patchwork button). */
+export function openPictureMenu(anchor: HTMLElement, view: EditorView, at: PictureRef, settings: PatchworkSettings): void {
+  const menu = new Menu();
+  if (!addPictureItems(menu, view, at, settings, true)) return;
+  const r = anchor.getBoundingClientRect();
+  menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, anchor.ownerDocument);
 }
 
 /** The picture a gallery cell shows: picture `n` of the gallery drawn in `wrap`. */
@@ -136,7 +238,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     const found = pictureFor(last.el, s.sameLine);
     if (!found) return;
     const menu = new Menu();
-    if (!addPictureItems(menu, found.view, found.at, s)) return;
+    if (!addPictureItems(menu, found.view, found.at, s, true)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     menu.showAtMouseEvent(e);

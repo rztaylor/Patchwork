@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-11: Single pictures are aligned and sized from the picture menu, opened by one Patchwork button (PAT-137)
+
+- Decision: Float left, Centre, Float right and Don't float or centre, with the current choice ticked, and a Width submenu (25, 33, 40, 50% and any width written by hand) are in the picture menu. A single picture's hover bar has one Patchwork button that opens the same menu, instead of four alignment buttons. The "Alignment buttons" setting became "Patchwork button", with no migration. Where actions live is written into spec section 6: the menu for one-click actions on what was clicked, the editor for what needs a preview, hover controls as a visible way in, the popover for how a block looks. This partly reverses PAT-65.
+- Why: the four icons needed drawing to be understood, appeared on every picture, and had no width control, so widths were typed by hand. The menu names each choice, has room for widths, and uses public API apart from the one button. A visible button still shows that the menu exists, which right-click alone does not, and works on touch. Patchwork had about 55 downloads, so the setting was replaced outright.
+- Rules out: keeping the four buttons beside the menu; a free width slider (the presets and hand-written widths cover it).
+
 ## 2026-12-11: Plugin menus may use a Patchwork submenu (PAT-136)
 
 - Decision: when Patchwork's items in a right-click menu outgrow a few flat items, they may go in a "Patchwork" submenu, made with `MenuItem.setSubmenu()`. That method is in Obsidian (its own "Paragraph" and "Copy path" submenus use it) but not in `obsidian.d.ts`, so it is declared by module augmentation, never with an `any` cast.
@@ -55,7 +61,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 
 - Decision: Left, None and Right sit first in Obsidian's hover bar on a Live Preview picture (with Zoom and Edit), not in a bar of Patchwork's own. Where that bar is missing, Patchwork makes one with the same classes in the same corner. A floated picture in Live Preview shows a dashed hint in the space beside it, and Obsidian's resize corner is hidden on a picture with `pw:float`. The buttons use icons drawn for Patchwork, a small picture beside lines of text, and the hint ends in a dimmed up arrow.
 - Why: one bar in one corner, which appears and hides as Obsidian's does, is easier to find than two bars competing for the corner. The bar is not plugin API, so the fallback keeps the buttons working if Obsidian changes it. In Live Preview the space beside a floated picture is empty, so without the hint it is not clear what floating will do. The resize corner writes a pixel width that a floated picture ignores, so dragging it seemed to do nothing. No built-in icon shows a picture with text beside it; the alignment icons first tried read as aligning text. The arrow shows that the text below moves up into the empty space.
-- Rules out: a separate Patchwork toolbar on single pictures; resizing a floated picture by dragging (a width control can follow, spec 6.6).
+- Rules out: a separate Patchwork toolbar on single pictures; resizing a floated picture by dragging (a width control can follow, spec 6.6). (The four buttons were replaced by one Patchwork button and the picture menu on 2026-12-11, PAT-137.)
 
 ## 2026-12-05: A floated picture's width goes in the same parameter as its side (PAT-64)
 

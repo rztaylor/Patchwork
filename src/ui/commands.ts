@@ -1,4 +1,4 @@
-// The plugin's commands. The toolbar, the alignment buttons and a click on a picture need a mouse, but
+// The plugin's commands. The toolbar, the picture menu and a click on a picture need a mouse, but
 // a keyboard user's cursor can reach a block's lines: most commands act on the picture, gallery or
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
@@ -59,7 +59,7 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
     },
   });
 
-  // Keyboard route to the alignment buttons: Live Preview pictures are not Tab stops, but the cursor
+  // Keyboard route to aligning a picture (the picture menu): Live Preview pictures are not Tab stops, but the cursor
   // can reach a picture's line. Each command is offered only when it would change that picture.
   const floatCommand = (id: string, name: string, align: Align | null) => plugin.addCommand({
     id, name,

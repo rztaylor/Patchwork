@@ -19,18 +19,23 @@ type Source = () => { view: EditorView; at: PictureRef; galleries: Galleries } |
 const sources = new WeakMap<HTMLElement, Source>();
 
 /**
- * Show the drag grip in `embed`'s hover bar, after the Patchwork button. `source` says, when a drag
+ * Show the drag grip in `embed`'s hover bar, as its first button. `source` says, when a drag
  * starts, which picture it is and where; it returns null when the picture can no longer be dragged.
  */
 export function setDragGrip(embed: HTMLElement, source: Source): void {
   sources.set(embed, source);
   const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions");
-  if (!bar || bar.querySelector(":scope > .patchwork-drag-grip")) return;
+  if (!bar) return;
+  const had = bar.querySelector<HTMLElement>(":scope > .patchwork-drag-grip");
+  if (had) {
+    // Always the first button, even if another was put in front of it since.
+    if (bar.firstElementChild !== had) bar.prepend(had);
+    return;
+  }
   // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
   const grip = bar.createDiv({ cls: "embed-action patchwork-drag-grip", attr: { "aria-label": LABEL } });
-  setIcon(grip, "grip-vertical");
-  const button = bar.querySelector(":scope > .patchwork-picture-button");
-  if (button) button.after(grip); else bar.prepend(grip);
+  setIcon(grip, "move");
+  bar.prepend(grip);
   // mousedown, not only pointerdown: stop the editor moving its cursor or selecting the picture.
   grip.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); });
   grip.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });

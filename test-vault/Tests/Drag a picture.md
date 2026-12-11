@@ -1,4 +1,4 @@
-*Checks for PAT-150. Hover a single picture and drag it by the grip next to its Patchwork button. A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
+*Checks for PAT-150. Hover a single picture and drag it by the grip (the four-way arrow, first in its hover bar). A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
 
 ## Start
 

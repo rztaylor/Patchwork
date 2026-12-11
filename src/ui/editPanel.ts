@@ -424,12 +424,12 @@ export class EditPanel {
     head.className = "patchwork-panel-head";
     const name = `${this.draft ? "New" : "Edit"} ${b.kind}`;
     this.nameEl.textContent = this.draft ? name : "Edit images";
-    // The badge's icon and word carry the type; its tint only supports them. A new block is told apart by its
-    // Insert and Cancel buttons, so the title needs no "New" or "Edit".
+    // Titled like the Picture dialog: the type's icon in its own colour, then its name. The icon and word carry
+    // the type; the colour only supports them. A new block is told apart by its Insert and Cancel buttons, so
+    // the title needs no "New" or "Edit".
     const title = head.createDiv({ cls: "patchwork-panel-title" });
-    const badge = title.createSpan({ cls: `patchwork-type-badge is-${b.kind}` });
-    appendTypeIcon(badge, b.kind);
-    badge.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
+    appendTypeIcon(title.createSpan({ cls: `patchwork-panel-icon is-${b.kind}` }), b.kind);
+    title.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
     title.createSpan({ cls: "patchwork-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
     iconButton(head, "undo-2", "Undo", () => this.history("undo"));
     iconButton(head, "redo-2", "Redo", () => this.history("redo"));

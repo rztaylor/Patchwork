@@ -1,7 +1,8 @@
-// Floated and centred pictures (pw:float, pw:center): which pictures may be aligned, how wide a float
-// is, whether a column has room for text beside it, and which picture the alignment commands act on.
-// Pure; no DOM, no Obsidian imports.
+// Floated, centred and cropped single pictures (pw:float, pw:center, pw:crop): which pictures may be
+// aligned, how wide a float is, whether a column has room for text beside it, how a cropped picture is
+// framed, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
 import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
+import { focusToPosition, type Point } from "./focus.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
@@ -50,6 +51,38 @@ export interface FloatablePicture extends Omit<FloatLine, "side"> {
   side: "left" | "right" | undefined;
   /** `pw:center` is written. A float wins over it on screen. */
   center: boolean;
+  /** `pw:crop` is written: the picture is shown at that shape (only set when it is). */
+  crop?: SingleCrop;
+}
+
+/**
+ * A single picture's crop (`pw:crop=W:H`): the shape it is shown at, covering it, and the point kept in
+ * view (`pw:focus`, default the centre). A picture without `pw:crop` keeps its own shape.
+ */
+export interface SingleCrop {
+  /** The shape as a CSS `aspect-ratio` value (`3 / 2`). */
+  ratio: string;
+  /** Width over height. */
+  aspect: number;
+  focus: Point;
+}
+
+/** The crop a single picture is shown with, or undefined when it has none. */
+export function singleCropOf(params: EmbedParams): SingleCrop | undefined {
+  const c = params.crop;
+  if (!c || !(c.w > 0) || !(c.h > 0)) return undefined;
+  return { ratio: `${c.w} / ${c.h}`, aspect: c.w / c.h, focus: params.focus ?? { x: 50, y: 50 } };
+}
+
+/**
+ * The CSS `object-position` that keeps a cropped picture's focus point as centred as the crop allows,
+ * for an image of shape `imageAspect` (width / height). Until the image is loaded (no shape yet) the
+ * centre is used.
+ */
+export function cropPosition(crop: SingleCrop, imageAspect: number): string {
+  const p = imageAspect > 0 ? focusToPosition(crop.focus, imageAspect, crop.aspect) : { x: 50, y: 50 };
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return `${r(p.x)}% ${r(p.y)}%`;
 }
 
 /** The alignment a picture shows: its float, else centred, else none. */
@@ -63,7 +96,7 @@ export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.
 export function findFloatLines(lines: string[], defaultWidth: number): FloatLine[] {
   return findFloatablePictures(lines, defaultWidth, null)
     .filter((p): p is FloatablePicture & FloatLine => p.side !== undefined)
-    .map(({ center: _center, ...line }) => line);
+    .map(({ center: _center, crop: _crop, ...line }) => line);
 }
 
 /**
@@ -90,7 +123,8 @@ export function findFloatablePictures(lines: string[], defaultWidth: number, gal
     for (const span of findEmbedSpans(text)) {
       if (text[span.from - 1] === "[" && text.startsWith("](", span.to)) continue;
       const { params } = span.embed;
-      out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth) });
+      const crop = singleCropOf(params);
+      out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth), ...(crop ? { crop } : {}) });
     }
   }
   return out;

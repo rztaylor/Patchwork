@@ -1,7 +1,8 @@
-// Floating or centring a picture on screen and on paper. A floated picture is styled only while its column leaves a
+// Floating, centring or cropping a picture on screen and on paper. A floated picture is styled only while its column leaves a
 // readable line beside it (core/float.ts); otherwise it is left exactly as Obsidian draws it. One
 // ResizeObserver per window re-decides as columns change width (window resize, phone rotation, print).
-import { floatFits } from "../core/float";
+import { cropPosition, floatFits, type SingleCrop } from "../core/float";
+import { naturalAspect } from "../gallery/embeds";
 
 export interface FloatSpec {
   side: "left" | "right";
@@ -132,4 +133,47 @@ export function setCenter(el: HTMLElement): boolean {
 export function clearCenter(el: HTMLElement): void {
   el.removeClass("patchwork-center");
   delete el.dataset.patchworkCenter;
+}
+
+const crops = new WeakMap<HTMLElement, { crop: SingleCrop; img: HTMLImageElement | null; onLoad: () => void }>();
+
+/** The `<img>` of a picture element: the element itself or the image inside Obsidian's embed. */
+const imageOf = (el: HTMLElement): HTMLImageElement | null => (el.tagName === "IMG" ? (el as HTMLImageElement) : el.querySelector("img"));
+
+/** Re-aim a cropped picture at its focus point, once its image's shape is known. */
+function aim(el: HTMLElement): void {
+  const entry = crops.get(el);
+  if (!entry) return;
+  el.style.setProperty("--patchwork-crop-position", cropPosition(entry.crop, naturalAspect(imageOf(el))));
+}
+
+/**
+ * Show a single picture at its crop's shape (`pw:crop`), covering it, framed by its focus point: CSS only
+ * (styles.css), on screen and on paper. Calling it again updates the picture. Returns true when the
+ * picture changed.
+ */
+export function setCrop(el: HTMLElement, crop: SingleCrop): boolean {
+  const prev = crops.get(el);
+  const img = imageOf(el);
+  const same = prev && prev.img === img && prev.crop.ratio === crop.ratio && prev.crop.focus.x === crop.focus.x && prev.crop.focus.y === crop.focus.y;
+  if (same) return false;
+  if (prev?.img) prev.img.removeEventListener("load", prev.onLoad);
+  const onLoad = () => aim(el);
+  crops.set(el, { crop, img, onLoad });
+  // Obsidian may swap or reload the image (a changed file, a resize): aim again each time it loads.
+  img?.addEventListener("load", onLoad);
+  el.addClass("patchwork-crop");
+  el.style.setProperty("--patchwork-crop-ratio", crop.ratio);
+  aim(el);
+  return true;
+}
+
+/** Show a cropped picture whole again, as Obsidian draws it. */
+export function clearCrop(el: HTMLElement): void {
+  const entry = crops.get(el);
+  if (entry?.img) entry.img.removeEventListener("load", entry.onLoad);
+  crops.delete(el);
+  el.removeClass("patchwork-crop");
+  el.style.removeProperty("--patchwork-crop-ratio");
+  el.style.removeProperty("--patchwork-crop-position");
 }

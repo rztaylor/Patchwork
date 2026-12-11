@@ -608,6 +608,15 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-center img { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center + br { display: none; }
 
+/* Cropped single pictures (pw:crop): the picture keeps its width and takes the crop's shape, covering it,
+   with its focus point kept in view (src/float/apply.ts sets both variables). On screen and on paper; a
+   picture floated, centred or held by the height limit is cropped the same way. A size written as width
+   and height (|300x200) wins over the shape. */
+.patchwork-crop img, img.patchwork-crop {
+  aspect-ratio: var(--patchwork-crop-ratio); height: auto;
+  object-fit: cover; object-position: var(--patchwork-crop-position, 50% 50%);
+}
+
 /* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
    picture's element, so it is placed from the picture's edge and sized as a share of its width. */
 .patchwork-float-hint { display: none; }

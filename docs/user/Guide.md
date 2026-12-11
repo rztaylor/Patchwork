@@ -177,7 +177,7 @@ Each action is offered only where it would change something, writes plain markdo
 
 ## Single pictures
 
-A picture that isn't part of a gallery or collage can float beside your text, sit centred at its own size, or be kept from growing too tall. Floating and centring work for a picture in a top-level paragraph of the note. They don't apply in lists, tables, callouts or collages, or to a picture wrapped in a link.
+A picture that isn't part of a gallery or collage can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from growing too tall. Floating, centring and cropping work for a picture in a top-level paragraph of the note. They don't apply in lists, tables, callouts or collages, or to a picture wrapped in a link.
 
 ### Text beside a picture
 
@@ -224,6 +224,17 @@ Right-clicking the picture, or tap-and-hold on a touch screen, shows the same it
 <img src="../media/guide/picture-button.jpg" width="560" alt="A photo with its hover bar showing the Patchwork button (one tall panel beside two small ones), then Obsidian's zoom and source buttons. The menu from the Patchwork button lists Float left, Centre, Float right and a ticked Don't float or centre, then Move picture up and Move picture down">
 
 Turn off **Patchwork button** in Settings to hide the button; the menu is still there on right-click, and `pw:float` and `pw:center` typed by hand still work.
+
+### Cropped pictures
+
+Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.jpg|pw:crop=1:1]]` for a square. The picture keeps its width and fills the shape, and `pw:focus=x,y` picks the point to keep in view, from 0 to 100 percent across and down:
+
+```markdown
+![[moon-gate.jpg|The moon gate|pw:crop=1:1|pw:focus=50,60]]
+```
+
+- It works with a float, centring and the height limit: a floated picture keeps its width, and a cropped portrait is still no taller than the limit.
+- The lightbox shows the whole picture. Without Patchwork, or in a note with `patchwork: false`, the whole picture shows too.
 
 ### Tall pictures
 
@@ -361,7 +372,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 | Parameter | Meaning |
 | --- | --- |
 | `pw:focus=x,y` | The point of the picture to keep in view when it is cropped, from 0 to 100 percent across and down |
-| `pw:crop=16:9` | Give a gallery picture a fixed shape; any ratio can be written by hand, as `16:9` or `16/9` |
+| `pw:crop=16:9` | Give a picture a fixed shape, in a gallery or on its own; any ratio can be written by hand, as `16:9` or `16/9` |
 | `pw:solo` | Never include this picture in a gallery |
 | `pw:float=right,40` | Float this picture `left` or `right` and wrap the text beside it; the optional number is its width, 20 to 60 percent of the column |
 | `pw:center` | Centre this picture in the column at its own size |

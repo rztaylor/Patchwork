@@ -1,9 +1,9 @@
-// Reading view (and print): float the pictures marked pw:float, and centre those marked pw:center, where
-// they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
+// Reading view (and print): float the pictures marked pw:float, centre those marked pw:center and crop
+// those marked pw:crop, where they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
 import { embedParams, isImageEmbed } from "../gallery/embeds";
-import { floatWidth } from "../core/float";
+import { floatWidth, singleCropOf } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
-import { clearCenter, clearFloat, setCenter, setFloat } from "./apply";
+import { clearCenter, clearCrop, clearFloat, setCenter, setCrop, setFloat } from "./apply";
 
 export interface FloatContext {
   settings: PatchworkSettings;
@@ -11,7 +11,7 @@ export interface FloatContext {
   addCleanup: (host: HTMLElement, fn: () => void) => void;
 }
 
-/** Pictures may float or be centred only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
+/** Pictures may float, be centred or be cropped only in a top-level paragraph: not in lists, quotes, callouts, tables or links. */
 const NOT_HERE = "li, blockquote, .callout, table, a, .patchwork-gallery, .patchwork-collage";
 
 /** Process one rendered section. Never throws; on any problem the default rendering stays. */
@@ -28,6 +28,11 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
         } else if (params.center) {
           setCenter(node);
           ctx.addCleanup(node, () => clearCenter(node));
+        }
+        const crop = singleCropOf(params);
+        if (crop) {
+          setCrop(node, crop);
+          ctx.addCleanup(node, () => clearCrop(node));
         }
       }
     });

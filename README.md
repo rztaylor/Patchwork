@@ -127,7 +127,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 | `> [!collage-3b]` | Choose layout `3b` |
 | Text after the pipe in an embed | Add a caption |
 | `pw:focus=30,20` | Keep that point in view when the picture is cropped |
-| `pw:crop=16:9` | Give a gallery picture a fixed shape |
+| `pw:crop=16:9` | Give a picture a fixed shape |
 | `pw:solo` | Keep a picture out of a gallery |
 | `pw:float=right,40` | Float a picture left or right, at a width of 20 to 60 percent |
 | `pw:center` | Centre a picture at its own size |

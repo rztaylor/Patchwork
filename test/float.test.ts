@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
-import { floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
+import { cropPosition, singleCropOf, floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
 import { setEmbedFloatWidth } from "../src/core/edit.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
@@ -282,4 +282,35 @@ test("alignChoicesAt: the right picture on a shared line, and none for pictures 
   assert.equal(alignChoicesAt(["![[a.jpg]]", "![[b.jpg]]"], 0, 0, 40, { sameLine: true }), null, "in a gallery");
   assert.equal(alignChoicesAt(["- ![[a.jpg]]"], 0, 0, 40, null), null, "in a list");
   assert.equal(alignChoicesAt(["Text"], 0, 0, 40, null), null);
+});
+
+test("singleCropOf: a picture's pw:crop gives its shape and focus; none without pw:crop", () => {
+  assert.equal(singleCropOf(parseParams(["Caption"])), undefined);
+  assert.deepEqual(singleCropOf(parseParams(["pw:crop=3:2"])), { ratio: "3 / 2", aspect: 1.5, focus: { x: 50, y: 50 } });
+  assert.deepEqual(singleCropOf(parseParams(["pw:crop=1:1", "pw:focus=20,80"])), { ratio: "1 / 1", aspect: 1, focus: { x: 20, y: 80 } });
+  assert.equal(singleCropOf({ solo: false, crop: { w: 0, h: 2 } }), undefined);
+  assert.equal(singleCropOf({ solo: false, crop: { w: 2, h: 0 } }), undefined);
+});
+
+test("cropPosition: the focus point is kept as centred as the crop allows", () => {
+  const square = singleCropOf(parseParams(["pw:crop=1:1", "pw:focus=0,50"]))!;
+  // A 2:1 picture cropped square shows half its width: focus at the left edge pins it left.
+  assert.equal(cropPosition(square, 2), "0% 50%");
+  const right = singleCropOf(parseParams(["pw:crop=1:1", "pw:focus=75,50"]))!;
+  assert.equal(cropPosition(right, 2), "100% 50%");
+  const mid = singleCropOf(parseParams(["pw:crop=1:1", "pw:focus=60,50"]))!;
+  assert.equal(cropPosition(mid, 2), "70% 50%");
+  // A tall picture cropped wide moves along its height only.
+  const wide = singleCropOf(parseParams(["pw:crop=16:9", "pw:focus=10,30"]))!;
+  assert.match(cropPosition(wide, 0.75), /^50% \d+(\.\d+)?%$/);
+  // Before the image has a shape, the centre.
+  assert.equal(cropPosition(square, NaN), "50% 50%");
+});
+
+test("findFloatablePictures: a single picture carries its crop when it has pw:crop", () => {
+  const found = findFloatablePictures(["![[a.jpg|pw:crop=4:3|pw:focus=30,40]]", "", "![[b.jpg]]"], 40, { sameLine: false });
+  assert.deepEqual(found[0].crop, { ratio: "4 / 3", aspect: 4 / 3, focus: { x: 30, y: 40 } });
+  assert.equal("crop" in found[1], false);
+  // Floated lines leave the crop out.
+  assert.equal("crop" in findFloatLines(["![[a.jpg|pw:float=left|pw:crop=1:1]]"], 40)[0], false);
 });

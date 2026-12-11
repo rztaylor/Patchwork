@@ -3,6 +3,7 @@
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
 import { formatCollageMetadata, headerOverrides, setCollageChoice, setCollageOverride, setHeaderAspect, type ChoiceKey, type ChoiceValue, type OverrideKey } from "./overrides.ts";
 import { collageBody, collageHeaderLine, collageType, formatCollageHeader, isCollageHeader, isQuoted, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
+import { addBeforeSize, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "./embedSegments.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
 
 /** Swap the text of the a-th and b-th image embeds in a block of text. */
@@ -66,41 +67,35 @@ export function setTemplateId(headerLine: string, id: string | null): string {
  * value null removes it; "" writes a bare flag (`pw:solo`); anything else writes `pw:key=value`.
  */
 export function setEmbedParam(embed: string, key: string, value: string | null): string {
-  const isParam = (seg: string) => new RegExp(`^\\s*pw:${key}(=|\\s*$)`, "i").test(seg);
-  const apply = (segments: string[]): string[] => {
-    const kept = segments.filter((seg) => !isParam(seg));
+  const k = key.toLowerCase();
+  return mapSegments(embed, (segments) => {
+    const kept = segments.filter((seg) => !isParam(seg, k));
     if (value === null) return kept;
-    const param = value === "" ? `pw:${key}` : `pw:${key}=${value}`;
-    // Obsidian reads a size (`300`) only as the last segment, so a new parameter goes before it.
-    const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);
-    return sized ? [...kept.slice(0, -1), param, kept[kept.length - 1]] : [...kept, param];
-  };
-  return mapSegments(embed, apply);
+    return addBeforeSize(kept, value === "" ? `pw:${key}` : `pw:${key}=${value}`);
+  });
 }
 
-const FLOAT_SEGMENT = /^\s*pw:float(=|\s*$)/i;
-const CENTER_SEGMENT = /^\s*pw:center\s*(=.*)?$/i;
-const FLOAT_WIDTH_TEXT = /^\s*\d+(?:\.\d+)?\s*%?\s*$/;
+const isFloat = (seg: string) => isParam(seg, "float");
+const isCenter = (seg: string) => isParam(seg, "center");
+const floatOf = (seg: string) => floatParts(readParamValue(seg));
+const readParamValue = (seg: string) => { const s = readSegment(seg); return s.kind === "param" ? s.value ?? "" : ""; };
 
 /**
  * Float an embed left or right, or stop floating it (null). A new float gets the default width
- * (`pw:float=right,40`); a float that has a width keeps it as written and only changes side; the
- * side it already has changes nothing. The parameter stays where it was among the others; the link
- * and the rest are untouched.
+ * (`pw:float=right,40`); a float that has a width keeps it and only changes side; the side it already
+ * has changes nothing. The parameter stays where it was among the others; the link and the rest are
+ * untouched.
  */
 export function setEmbedFloat(embed: string, side: "left" | "right" | null, defaultWidth: number): string {
   return mapSegments(embed, (segments) => {
-    const at = segments.findIndex((seg) => FLOAT_SEGMENT.test(seg));
-    const rest = segments.filter((seg, k) => k === at || !FLOAT_SEGMENT.test(seg));
-    if (side === null) return rest.filter((seg) => !FLOAT_SEGMENT.test(seg));
-    // Side and width as the parser reads them: the text before the first comma, and after it up to any second one.
-    const [sideText = "", written = ""] = at < 0 ? [] : segments[at].split("=").slice(1).join("=").split(",");
-    if (sideText.trim().toLowerCase() === side) return segments;
-    const value = `pw:float=${side},${FLOAT_WIDTH_TEXT.test(written) ? written : defaultWidth}`;
-    if (at >= 0) return rest.map((seg) => (FLOAT_SEGMENT.test(seg) ? value : seg));
-    // A size must stay last for Obsidian to read it.
-    const sized = rest.length > 0 && SIZE_SEGMENT.test(rest[rest.length - 1]);
-    return sized ? [...rest.slice(0, -1), value, rest[rest.length - 1]] : [...rest, value];
+    const at = segments.findIndex(isFloat);
+    const rest = segments.filter((seg, k) => k === at || !isFloat(seg));
+    if (side === null) return rest.filter((seg) => !isFloat(seg));
+    const was = at < 0 ? { side: "", width: "" } : floatOf(segments[at]);
+    if (was.side.toLowerCase() === side) return segments;
+    const value = `pw:float=${side},${floatWidthOf(was.width) !== null ? was.width : defaultWidth}`;
+    if (at >= 0) return rest.map((seg) => (isFloat(seg) ? value : seg));
+    return addBeforeSize(rest, value);
   });
 }
 
@@ -110,14 +105,11 @@ export function setEmbedFloat(embed: string, side: "left" | "right" | null, defa
  */
 export function setEmbedFloatWidth(embed: string, width: number): string {
   return mapSegments(embed, (segments) => segments.map((seg) => {
-    if (!FLOAT_SEGMENT.test(seg)) return seg;
-    const side = seg.split("=").slice(1).join("=").split(",")[0] ?? "";
-    return side.trim() ? `pw:float=${side.trim()},${width}` : seg;
+    if (!isFloat(seg)) return seg;
+    const { side } = floatOf(seg);
+    return side ? `pw:float=${side},${width}` : seg;
   }));
 }
-
-/** Obsidian's own size (`300` or `300x200`). Obsidian reads it only as the last segment. */
-const SIZE_SEGMENT = /^\s*\d+(x\d+)?\s*$/;
 
 /**
  * Give an embed one alignment: float it left or right (setEmbedFloat), centre it (`pw:center`), or
@@ -128,13 +120,11 @@ const SIZE_SEGMENT = /^\s*\d+(x\d+)?\s*$/;
 export function setEmbedAlign(embed: string, align: "left" | "right" | "center" | null, defaultWidth: number): string {
   if (align === "center") {
     return mapSegments(embed, (segments) => {
-      const kept = segments.filter((seg) => !FLOAT_SEGMENT.test(seg));
-      if (kept.some((seg) => CENTER_SEGMENT.test(seg))) return kept;
-      const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);
-      return sized ? [...kept.slice(0, -1), "pw:center", kept[kept.length - 1]] : [...kept, "pw:center"];
+      const kept = segments.filter((seg) => !isFloat(seg));
+      return kept.some(isCenter) ? kept : addBeforeSize(kept, "pw:center");
     });
   }
-  return setEmbedFloat(mapSegments(embed, (segments) => segments.filter((seg) => !CENTER_SEGMENT.test(seg))), align, defaultWidth);
+  return setEmbedFloat(mapSegments(embed, (segments) => segments.filter((seg) => !isCenter(seg))), align, defaultWidth);
 }
 
 /**
@@ -143,21 +133,9 @@ export function setEmbedAlign(embed: string, align: "left" | "right" | "center" 
  */
 export function embedForCollage(embed: string): string {
   return mapSegments(embed, (segments) => {
-    const kept = segments.filter((seg) => !FLOAT_SEGMENT.test(seg) && !CENTER_SEGMENT.test(seg));
-    return kept.length && SIZE_SEGMENT.test(kept[kept.length - 1]) ? kept.slice(0, -1) : kept;
+    const kept = segments.filter((seg) => !isFloat(seg) && !isCenter(seg));
+    return kept.length && isSize(kept[kept.length - 1]) ? kept.slice(0, -1) : kept;
   });
-}
-
-/** Rewrite the `|`-separated segments after an embed's link (wikilink) or in its alt text (markdown). */
-function mapSegments(embed: string, apply: (segments: string[]) => string[]): string {
-  const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);
-  if (wiki) {
-    const next = apply(wiki[2] ? wiki[2].slice(1).split("|") : []);
-    return `![[${wiki[1]}${next.length ? "|" + next.join("|") : ""}]]`;
-  }
-  const md = /^!\[([^\]]*)\]\(([\s\S]*)\)$/.exec(embed);
-  if (md) return `![${apply(md[1] ? md[1].split("|") : []).join("|")}](${md[2]})`;
-  return embed;
 }
 
 /** Apply setEmbedParam to the i-th image embed of a block of text. */
@@ -281,14 +259,9 @@ export function replaceEmbed(text: string, i: number, newEmbed: string): string 
  * describe the old picture, so they are dropped, as replaceEmbed does in a gallery.
  */
 export function replaceKeepingLayout(oldEmbed: string, newEmbed: string): string {
-  let kept: string[] = [];
-  mapSegments(oldEmbed, (segments) => {
-    kept = segments.filter((seg) => {
-      const t = seg.trim();
-      if (t === "" || /^pw:(caption|focus)(=|$)/i.test(t)) return false;
-      return NOT_CAPTION.test(t);
-    });
-    return segments;
+  const kept = segmentsOf(oldEmbed).filter((seg) => {
+    const s = readSegment(seg);
+    return s.kind === "size" || (s.kind === "param" && s.key !== "caption" && s.key !== "focus");
   });
   return mapSegments(newEmbed, () => kept);
 }
@@ -331,19 +304,17 @@ export function cleanCaption(caption: string): string {
   return caption.replace(/[\r\n|[\]]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-const NOT_CAPTION = /^(pw:|\d+(x\d+)?$)/i;
-
 /**
  * Set, change or clear (null or empty) an embed's caption: the first text segment that is neither a
  * `pw:` parameter nor a width. The link itself is never touched.
  */
 export function setEmbedCaption(embed: string, caption: string | null): string {
   const text = caption === null ? "" : cleanCaption(caption);
-  // A bare number would be read as a width (by Obsidian too), so it is written as a parameter.
-  const written = /^\d+(x\d+)?$/.test(text) ? `pw:caption=${text}` : text;
+  // A bare number would be read as a width (by Obsidian too), and `pw:…` as a setting, so either is written as a parameter.
+  const written = text && !isText(text) ? `pw:caption=${text}` : text;
   const apply = (all: string[]): string[] => {
-    const segments = all.filter((seg) => !/^\s*pw:caption=/i.test(seg));
-    const i = segments.findIndex((seg) => seg.trim() !== "" && !NOT_CAPTION.test(seg.trim()));
+    const segments = all.filter((seg) => !isParam(seg, "caption"));
+    const i = segments.findIndex(isText);
     const rest = i === -1 ? segments.filter((seg) => seg.trim() !== "") : segments.filter((_, k) => k !== i && segments[k].trim() !== "");
     return written ? [written, ...rest] : rest;
   };

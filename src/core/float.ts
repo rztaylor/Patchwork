@@ -9,7 +9,8 @@ import type { SingleCaptions } from "./settings.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
-export const FLOAT_WIDTH_RANGE = [20, 60] as const;
+export { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
+import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
 /** Text width, in em, that must be left beside a floated picture; less and it is not floated. */
 export const READABLE_LINE_EM = 16;
 /** Gap between a floated picture and the text beside it, in em (styles.css uses the same). */

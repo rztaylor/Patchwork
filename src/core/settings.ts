@@ -1,4 +1,5 @@
 // The plugin's settings: shape, defaults, ranges and validation. Pure; no DOM, no Obsidian.
+import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
 
 export interface PatchworkSettings {
   /** Which version of these settings was saved, so a changed default can reach settings saved before it. */
@@ -124,7 +125,7 @@ export const SETTING_RANGES = {
   collageHeight: [0.5, 1.5, 0.1],
   captionSize: [0.75, 1.5, 0.05],
   captionBgOpacity: [0, 100, 5],
-  floatWidth: [20, 60, 5],
+  floatWidth: [...FLOAT_WIDTH_RANGE, 5],
   maxHeight: [200, 1600, 20],
   noteCaptionSize: [0.7, 1.2, 0.05],
 } as const;

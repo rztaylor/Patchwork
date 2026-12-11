@@ -34,8 +34,15 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
           setCrop(node, crop);
           ctx.addCleanup(node, () => clearCrop(node));
         }
-        const caption = singleCaptionOf(params);
-        if (caption && setSingleCaption(node, { mode: ctx.settings.singleCaptions, text: caption })) ctx.addCleanup(node, () => clearSingleCaption(node));
+        const text = singleCaptionOf(params);
+        if (text) {
+          const caption = { mode: ctx.settings.singleCaptions, text };
+          setSingleCaption(node, caption);
+          // Obsidian fills the embed with its <img> after rendering, which drops the caption: put it back.
+          const mo = new MutationObserver(() => setSingleCaption(node, caption));
+          mo.observe(node, { childList: true });
+          ctx.addCleanup(node, () => { mo.disconnect(); clearSingleCaption(node); });
+        }
       }
     });
   } catch (e) {

@@ -35,7 +35,7 @@ We climbed the pagoda in the late afternoon. The text of this paragraph wraps be
 
 ## Captions in the note
 
-On a floated picture: underneath, the caption wraps under it and the text still flows beside it. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+On a floated picture: the text still flows beside the picture and its caption. Settings, Single picture captions, chooses underneath or overlaid. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
 
 ![[china-lanterns.jpg|Lanterns over the garden path, hung for the autumn festival|pw:float=left,33|pw:captions]]
 

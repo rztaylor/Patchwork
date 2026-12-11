@@ -4,9 +4,9 @@
 import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { readBlockLines } from "./block.ts";
-import { isCollageHeader } from "./header.ts";
-import { fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, standsAlone, type ImageRun } from "./params.ts";
+import { collageAt, readBlockLines } from "./block.ts";
+import { isQuoted } from "./header.ts";
+import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, standsAlone, type ImageRun } from "./params.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
@@ -139,7 +139,7 @@ function moveInGallery(lines: string[], at: PictureRef, g: Galleries, to: "start
 function ownBlock(lines: string[], at: PictureRef, g: Galleries): { start: number; end: number; single: boolean } | null {
   const run = runAt(lines, at.line, g);
   if (run) return { start: run.startLine, end: run.endLine, single: false };
-  if (/^\s*>/.test(lines[at.line] ?? "") || !parseImageLine(lines[at.line] ?? "", true)) return null;
+  if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? "", true)) return null;
   return { start: at.line, end: at.line, single: true };
 }
 
@@ -391,16 +391,12 @@ export interface CollageTarget { startLine: number; endLine: number }
 export function collageDropTargets(lines: readonly string[], at: PictureRef, g: Galleries, maxCount: number): CollageTarget[] {
   if (!dragSource(lines, at, g)) return [];
   const out: CollageTarget[] = [];
-  const copy = [...lines];
-  const fence = fenceTracker();
+  const code = codeLines(lines);
   for (let i = 0; i < lines.length; i++) {
-    const wasOpen = fence.open;
-    fence.line(lines[i]);
-    if (wasOpen || fence.open || i < editorBodyStart(lines) || !isCollageHeader(lines[i])) continue;
-    const b = readBlockLines(copy, i, g?.sameLine ?? false);
-    if (b?.kind !== "collage" || b.startLine !== i) continue;
-    if (findEmbedSpans(lines.slice(b.startLine, b.endLine + 1).join("\n")).length < maxCount) out.push({ startLine: b.startLine, endLine: b.endLine });
-    i = b.endLine;
+    const c = collageAt(lines, i, code);
+    if (!c) continue;
+    if (findEmbedSpans(lines.slice(c.start, c.end + 1).join("\n")).length < maxCount) out.push({ startLine: c.start, endLine: c.end });
+    i = c.end;
   }
   return out;
 }

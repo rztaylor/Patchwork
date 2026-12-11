@@ -1,6 +1,5 @@
 // Pure: work out which collage or gallery a line of the note belongs to. No DOM, no Obsidian imports.
-import { locateQuoteBlock } from "./edit.ts";
-import { parseCollageHeader } from "./header.ts";
+import { isQuoted, parseCollageHeader, quoteBlockAround, type CollageHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import { codeLines, findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
 
@@ -14,20 +13,27 @@ export interface BlockLines {
 }
 
 /**
+ * The collage callout whose quote block holds line `at`: its first and last line (0-based, inclusive) and
+ * its header. Null when the line is not quoted, the quote block is not a collage, or the line is code or
+ * frontmatter, where a collage written as an example is not one (PAT-158). The one place that finds a
+ * collage's extent in a note (PAT-162).
+ */
+export function collageAt(lines: readonly string[], at: number, code?: readonly boolean[]): { start: number; end: number; header: CollageHeader } | null {
+  const q = quoteBlockAround(lines, at);
+  if (!q || (code ?? codeLines(lines))[at]) return null;
+  const header = parseCollageHeader(lines[q.start]);
+  return header && { start: q.start, end: q.end, header };
+}
+
+/**
  * The block containing `lineIndex`: a collage callout (the line is in its quote block, whose first
  * line is a collage header) or an auto-gallery run. Null if the line is in neither.
  */
 export function readBlockLines(lines: string[], lineIndex: number, sameLine = false): BlockLines | null {
   if (lineIndex < 0 || lineIndex >= lines.length) return null;
-  if (/^\s*>/.test(lines[lineIndex])) {
-    // A collage shown as an example in code or written in the frontmatter is not one (PAT-158).
-    if (codeLines(lines)[lineIndex]) return null;
-    let start = lineIndex;
-    while (start > 0 && /^\s*>/.test(lines[start - 1])) start--;
-    const header = parseCollageHeader(lines[start]);
-    const block = locateQuoteBlock(lines, start);
-    if (header && block) return { kind: "collage", startLine: block.start, endLine: block.end, templateId: header.templateId };
-    return null;
+  if (isQuoted(lines[lineIndex])) {
+    const c = collageAt(lines, lineIndex);
+    return c && { kind: "collage", startLine: c.start, endLine: c.end, templateId: c.header.templateId };
   }
   const run = findImageRuns(lines, sameLine).find((r) => r.startLine <= lineIndex && lineIndex <= r.endLine);
   return run ? { kind: "gallery", startLine: run.startLine, endLine: run.endLine, templateId: null } : null;

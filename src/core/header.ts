@@ -2,6 +2,51 @@
 // takes it apart. The syntax is Patchwork's public interface, so every feature reads it through here.
 // Pure, no DOM or Obsidian imports.
 
+/** A quote marker at the start of a line, with the one space after it that belongs to it. */
+const QUOTE_MARKER = /^\s*>\s?/;
+
+/** True if the line starts with a quote marker (`>`), as every line of a callout does. */
+export function isQuoted(line: string | undefined): boolean {
+  return line !== undefined && /^\s*>/.test(line);
+}
+
+/** The line's quote marker as written (with its space), or "" when it has none. */
+export function quoteMarker(line: string): string {
+  return QUOTE_MARKER.exec(line)?.[0] ?? "";
+}
+
+/** The line without its quote marker. */
+export function unquote(line: string): string {
+  return line.replace(QUOTE_MARKER, "");
+}
+
+/** The quote block (consecutive quoted lines, 0-based and inclusive) around line `at`, or null when it is not quoted. */
+export function quoteBlockAround(lines: readonly string[], at: number): { start: number; end: number } | null {
+  if (!isQuoted(lines[at])) return null;
+  let start = at;
+  let end = at;
+  while (start > 0 && isQuoted(lines[start - 1])) start--;
+  while (end + 1 < lines.length && isQuoted(lines[end + 1])) end++;
+  return { start, end };
+}
+
+/**
+ * A collage block's lines after its header, as `raw` (written) and `line` (without the quote marker).
+ * Blank lines and collage headers left inside by joining two collages are skipped. Null when the first
+ * line is not a collage header. The one walk over a collage's body (PAT-162).
+ */
+export function collageBody(text: string): { raw: string; line: string }[] | null {
+  const lines = text.split("\n");
+  if (!isCollageHeader(lines[0])) return null;
+  const out: { raw: string; line: string }[] = [];
+  for (const raw of lines.slice(1)) {
+    if (isCollageHeader(raw)) continue;
+    const line = unquote(raw);
+    if (line.trim() !== "") out.push({ raw, line });
+  }
+  return out;
+}
+
 /** A callout header line: quote marker and `[!`, type, optional `|metadata`, then `]`, fold marker and title. */
 const CALLOUT_HEADER = /^(\s*>\s*\[!)([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?(\][+-]?[^\n]*)$/;
 

@@ -2,16 +2,8 @@
 // remove images, set a focus point. Every action is a rewrite of the source, so these are what
 // the UI calls; the UI only decides which text range to replace. No DOM, no Obsidian imports.
 import { formatCollageMetadata, headerOverrides, setCollageChoice, setCollageOverride, setHeaderAspect, type ChoiceKey, type ChoiceValue, type OverrideKey } from "./overrides.ts";
-import { collageHeaderLine, collageType, formatCollageHeader, isCollageHeader, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
+import { collageBody, collageHeaderLine, collageType, formatCollageHeader, isCollageHeader, isQuoted, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
 import { findEmbedSpans, parseImageLine, type EmbedSpan } from "./params.ts";
-
-/** Lines [start, end] (inclusive, zero-based) of the quote block that starts at headerLine, or null. */
-export function locateQuoteBlock(lines: string[], headerLine: number): { start: number; end: number } | null {
-  if (headerLine < 0 || headerLine >= lines.length || !/^\s*>/.test(lines[headerLine])) return null;
-  let end = headerLine;
-  while (end + 1 < lines.length && /^\s*>/.test(lines[end + 1])) end++;
-  return { start: headerLine, end };
-}
 
 /** Swap the text of the a-th and b-th image embeds in a block of text. */
 export function swapEmbeds(text: string, a: number, b: number): string {
@@ -244,17 +236,9 @@ export function useLayoutShape(text: string): string {
  * inside the gallery's paragraph and stop it being a gallery), so no content is ever dropped.
  */
 export function collageToGallery(text: string): string | null {
-  const lines = text.split("\n");
-  if (!isCollageHeader(lines[0])) return null;
-  const out: string[] = [];
-  for (const raw of lines.slice(1)) {
-    if (isCollageHeader(raw)) continue; // a header left inside by joining two collages
-    const line = raw.replace(/^\s*>\s?/, "");
-    if (line.trim() === "") continue;
-    if (!parseImageLine(line, true)) return null;
-    out.push(line);
-  }
-  return out.length ? out.join("\n") : null;
+  const body = collageBody(text);
+  if (!body || body.some(({ line }) => !parseImageLine(line, true))) return null;
+  return body.length ? body.map(({ line }) => line).join("\n") : null;
 }
 
 /** An auto-gallery's image lines as an Auto collage callout. */
@@ -277,7 +261,7 @@ export function blankAfter(next: string | undefined): string {
  * which would otherwise swallow its callout. Either needs one before text below.
  */
 export function convertPadding(into: "gallery" | "collage", prev: string | undefined, next: string | undefined): { pre: string; post: string } {
-  const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : /^\s*>/.test(prev));
+  const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : isQuoted(prev));
   return { pre: merges ? "\n" : "", post: blankAfter(next) };
 }
 
@@ -313,7 +297,7 @@ export function replaceKeepingLayout(oldEmbed: string, newEmbed: string): string
 export function appendEmbed(text: string, newEmbed: string): string {
   if (!text) return newEmbed; // an empty gallery draft
   const lastLine = text.slice(text.lastIndexOf("\n") + 1);
-  const prefix = /^\s*>/.test(lastLine) ? "> " : "";
+  const prefix = isQuoted(lastLine) ? "> " : "";
   return `${text}\n${prefix}${newEmbed}`;
 }
 
@@ -383,15 +367,9 @@ export function setCaptionOnEmbed(text: string, i: number, caption: string | nul
  */
 export function splitCollage(text: string, sizes: number[]): string | null {
   const lines = text.split("\n");
-  if (!isCollageHeader(lines[0])) return null;
-  const body: string[] = [];
-  for (const raw of lines.slice(1)) {
-    if (isCollageHeader(raw)) continue; // a header left inside by joining two collages
-    const line = raw.replace(/^\s*>\s?/, "");
-    if (line.trim() === "") continue;
-    if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;
-    body.push(raw);
-  }
+  const parsed = collageBody(text);
+  if (!parsed || parsed.some(({ line }) => !parseImageLine(line, true) || findEmbedSpans(line).length !== 1)) return null;
+  const body = parsed.map(({ raw }) => raw);
   if (sizes.length < 2 || sizes.some((s) => s < 1) || sizes.reduce((a, b) => a + b, 0) !== body.length) return null;
   const meta = formatCollageMetadata({ ...headerOverrides(lines[0]), aspect: undefined });
   const plainHeader = collageHeaderLine(null, meta);

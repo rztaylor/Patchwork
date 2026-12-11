@@ -1,11 +1,41 @@
 # ui
 
-User controls: the commands (`commands.ts`, most acting on the picture, gallery or collage at the cursor), toolbar, the Patchwork button and the hint on a picture that can float or be centred (`floatControls.ts`), the picture menu (`pictureMenu.ts`, on right-click and from that button), Patchwork's own icons (`icons.ts`), editor dialog (editing blocks and making new ones: `editPanel.ts`, with its parts in their own files: the shared `panelContext.ts`, the previews in `schematic.ts`, the image tray in `imageTray.ts`, the Position view in `positionView.ts`, the layout column in `layoutControls.ts` and the selected image's actions in `imageActions.ts`), the drag gesture both drags share (`dragGesture.ts`: press, start distance, preview, Escape, cleanup, and cancelling every drag on unload) with the editor dialog's drag in `dragSwap.ts`, the frame both dialogs are built in (`dialogShell.ts`: overlay, title row, file pickers, and the keys they share), the caption field both use (`captionField.ts`), the one-dialog-at-a-time rule for both dialogs (`dialogs.ts`, through which the bridge and the commands open either), the Picture dialog for one single picture (`pictureDialog.ts`, with the embed it follows in `pictureSource.ts` and its settings column in `picturePanel.ts`), settings popover and tab with their shared controls (a slider in `settingSlider.ts`, choice buttons and colour swatches in `choiceField.ts`, the label line both use in `fieldHeader.ts`), keeping Tab inside a dialog and keeping focus across a redraw (`focusTrap.ts`, used by both dialogs and the settings popover), and saving new images to the vault.
+User controls: commands, the toolbar and picture menu, the editor dialog and the Picture dialog, the settings popover and tab, dragging, and saving new images to the vault.
 
 - Not here: text rewriting rules (`core/`); the page rendering of blocks (`gallery/`, `collage/`).
+- Depends on: `core/`, `gallery/` (previews and drawn-picture selectors), `lightbox/` (the view-at-cursor command), `livePreview/gallery.ts` (showing a gallery's lines), `obsidian.ts` (Obsidian lookups), and the plugin type from `main.ts`.
+- Renderers reach the UI through `editBridge.ts` and `toolbar.ts` only.
 - Note edits are single editor transactions built from `core/` helpers.
-- The settings popover saves through a target (`popoverTarget.ts`): one collage's header overrides, or a note's own gallery properties. Each target lists its fields once; the popover draws and saves them all the same way.
-- The dialog's parts reach the dialog only through `PanelContext`; none keeps state of its own between redraws except what the dialog hands it (the tray's filter and search).
-- The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or a draft (`DraftPanelSource`): `draftSource.ts` (a new collage or gallery, which writes nothing until Insert) or `collageDropSource.ts` (a collage with a dropped picture added, which moves the picture in only on Add to collage). Both share `DraftBase` (`draftBase.ts`: the draft's undo history and images held in memory with `PendingImages`, in `pendingImages.ts`). Each source says which it is by `kind`.
-- Depends on: `core/`, `gallery/` (previews), `lightbox/` (the view-at-cursor command), `obsidian.ts` (Obsidian lookups), and the plugin type from `main.ts`.
-- Renderers reach the UI through `editBridge` and `toolbar` only.
+
+Entry points:
+- `commands.ts`: the plugin's commands, most acting on the picture, gallery or collage at the cursor.
+- `editBridge.ts`: where renderers ask for the editor dialog, the Picture dialog, the settings popover or a collage drop without importing them. `toolbar.ts`: the Edit, Source and Settings toolbar on each block.
+- `floatControls.ts`: the Patchwork button and hint on a picture that can float or be centred. `pictureMenu.ts`: the picture menu, on right-click and from that button.
+- `icons.ts`: Patchwork's own icons. `typeIcons.ts`: the collage and gallery icons in the dialog.
+
+Dialogs:
+- `dialogs.ts`: only one of the two dialogs is open at a time; the bridge and the commands open either through it.
+- `dialogShell.ts`: the frame both are built in: overlay, name, title row, file pickers, and the keys they share (Tab, Escape, Undo and Redo).
+- `focusTrap.ts`: keeping Tab inside a dialog, and keeping focus across a redraw (both dialogs and the settings popover).
+- `captionField.ts`: a picture's caption field, in both dialogs.
+- `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter and search):
+  - `schematic.ts`: the previews.
+  - `imageTray.ts`: the image tray.
+  - `positionView.ts`: the Position view, which also gets the dialog's save-on-leave hook (`setFlush`).
+  - `layoutControls.ts`: the layout column, with its template thumbnails from `templatePicker.ts`.
+  - `imageActions.ts`: the selected image's actions.
+  - `blockKinds.ts`: what the dialog shows per block kind.
+- The editor dialog reads and rewrites block text only through `PanelSource` (`panelSource.ts`), whose `kind` says which it is:
+  - a block in the note (`NoteSource`, `panelSource.ts`);
+  - a draft (`DraftPanelSource`): a new collage or gallery (`draftSource.ts`, which writes nothing until Insert), or a collage with a dropped picture added (`collageDropSource.ts`, which moves the picture in only on Add to collage). Both extend `DraftBase` (`draftBase.ts`: the draft's undo history), which holds images from the device in memory (`pendingImages.ts`).
+- `pictureDialog.ts`: the Picture dialog for one single picture, with the embed it follows in `pictureSource.ts` and its settings column in `picturePanel.ts`.
+- `attachments.ts`: saving new images into the vault, and deleting them again when a write is abandoned.
+
+Settings:
+- `settingsPopover.ts`: the settings popover, saving through a target (`popoverTarget.ts`): one collage's header overrides (read and written by `blockOverrides.ts`), or a note's own gallery properties. Each target lists its fields once; the popover draws and saves them all the same way.
+- `settingsTab.ts`: the settings tab.
+- Shared controls: a slider (`settingSlider.ts`), choice buttons and colour swatches (`choiceField.ts`), and the label line both use (`fieldHeader.ts`).
+
+Dragging:
+- `dragGesture.ts`: the gesture both drags share: press, start distance, preview, Escape, cleanup, and cancelling every drag on unload.
+- `dragSwap.ts`: the editor dialog's drag, onto a collage slot or between gallery slots.

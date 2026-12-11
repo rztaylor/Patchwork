@@ -140,3 +140,21 @@ export function markerX(side: Side, target: Box, neighbour: Box | null): number 
   if (side === "before") return neighbour ? (neighbour.right + target.left) / 2 : target.left;
   return neighbour ? (target.right + neighbour.left) / 2 : target.right;
 }
+
+/** A place to draw a gap marker: upright, at `x`, from `top` down `height`. */
+export interface GapMark { x: number; top: number; height: number }
+
+/**
+ * Where to draw gap `gap` (0 to the picture count) of a gallery whose pictures are laid out in `cells`, in
+ * order: one marker in the middle of the gap when the pictures either side share a row (`sameRow`), else
+ * one at the end of the row before and one at the start of the next, both meaning the same gap. An edge
+ * marker sits `outset` px outside its picture. The editor dialog and the note's drag both draw from this.
+ */
+export function gapMarks(cells: readonly Box[], gap: number, outset = 0): GapMark[] {
+  const left = cells[gap - 1], right = cells[gap];
+  if (left && right && sameRow(left, right)) return [{ x: markerX("after", left, right), top: left.top, height: left.height }];
+  const out: GapMark[] = [];
+  if (left) out.push({ x: markerX("after", left, null) + outset, top: left.top, height: left.height });
+  if (right) out.push({ x: markerX("before", right, null) - outset, top: right.top, height: right.height });
+  return out;
+}

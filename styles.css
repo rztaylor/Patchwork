@@ -356,7 +356,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 /* The editor dialog's drag preview, centred on the pointer above the dialog. The note's drag has its own (.patchwork-drag-ghost). */
 .patchwork-slot-ghost {
-  position: fixed; z-index: 10001; pointer-events: none; opacity: .85; transform: translate(-50%, -50%);
+  position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none; opacity: .85;
+  transform: translate(var(--patchwork-drag-x, 0), var(--patchwork-drag-y, 0)) translate(-50%, -50%);
   border-radius: var(--radius-s); overflow: hidden; box-shadow: var(--shadow-l);
 }
 .patchwork-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

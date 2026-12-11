@@ -12,6 +12,8 @@ import { EditorView } from "@codemirror/view";
 import { collageDropTargets, dropPicture, dropTargets, type CollageTarget, type DropTarget } from "../core/drop";
 import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLines";
 import { textChange } from "../core/textChange";
+import { gapMarks as gapPlaces } from "../core/arrange";
+import { startGesture } from "../ui/dragGesture";
 import { collageDrops } from "../ui/editBridge";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
@@ -19,6 +21,8 @@ const EDGE = 56;
 const MAX_SPEED = 20; // px per frame at the very edge
 /** The pointer must move this far before a press becomes a drag, so a click on the grip does nothing. */
 const THRESHOLD = 4;
+/** How far outside its picture a gap marker at the end or start of a row sits. */
+const GAP_OUTSET = 3;
 /** How far outside a gallery the pointer may be and still aim at its gaps. */
 const GALLERY_REACH = 8;
 const LABEL = "Drag to move";
@@ -124,18 +128,13 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   const gapTargets = targets.filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap");
   const doc = view.dom.ownerDocument;
   const win = doc.defaultView ?? window;
-  // Followed on the document. Once dragging, the pointer is captured by the editor's own element:
-  // scrolling the picture out of view lets CodeMirror remove the picture's element, grip included, and
-  // events captured by a removed element no longer arrive.
-  let captor: HTMLElement = grip;
-  grip.setPointerCapture(e.pointerId);
 
   let x = e.clientX, y = e.clientY, raf = 0, target: DropTarget | null = null, dropY = y;
   /** The collage under the pointer that the picture would be added to, and its element. */
   let collage: { target: CollageTarget; el: HTMLElement } | null = null;
-  let ghost: HTMLElement | null = null, line: HTMLElement | null = null;
+  let line: HTMLElement | null = null;
   let shown = d.shown;
-  const dragging = () => ghost !== null;
+  const dragging = () => line !== null;
 
   /** Dim the picture in place, again if CodeMirror has drawn it anew (scrolled out of view and back). */
   const dim = () => {
@@ -143,17 +142,21 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     shown.addClass("patchwork-dragging");
   };
 
-  const begin = () => {
+  const begin = (): HTMLElement => {
     // No tooltip during the drag: Obsidian shows one from aria-label, and it would stay up.
     grip.removeAttribute("aria-label");
     doc.body.querySelectorAll(".tooltip").forEach((t) => t.remove());
-    ghost = doc.body.createDiv({ cls: "patchwork-drag-ghost" });
+    const ghost = doc.body.createDiv({ cls: "patchwork-drag-ghost" });
     const img = d.shown.querySelector("img");
     if (img) ghost.createEl("img", { attr: { src: img.currentSrc || img.src, alt: "" } });
     line = doc.body.createDiv({ cls: "patchwork-drop-line" });
     dim();
-    try { view.dom.setPointerCapture(e.pointerId); captor = view.dom; } catch { /* the grip keeps it */ }
+    // Once dragging, the pointer is captured by the editor's own element: scrolling the picture out of
+    // view lets CodeMirror remove the picture's element, grip included, and events captured by a removed
+    // element no longer arrive.
+    gesture.capture(view.dom);
     grip.addClass("is-dragging");
+    return ghost;
   };
 
   /** The gallery gaps around the pointer, if it is over a drawn gallery that takes the picture. */
@@ -165,19 +168,10 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
       let start: number;
       try { start = view.state.doc.lineAt(view.posAtDOM(wrap)).number - 1; } catch { continue; }
       const cells = Array.from(wrap.querySelectorAll<HTMLElement>(".patchwork-cell")).map((c) => c.getBoundingClientRect());
-      const marks: Mark[] = [];
-      for (const t of gapTargets) {
-        if (t.line !== start) continue;
-        const left = cells[t.gap - 1], right = cells[t.gap];
-        if (left && right && Math.abs(left.top - right.top) < 2) {
-          marks.push({ target: t, x: (left.right + right.left) / 2, y: left.top, length: left.height, upright: true });
-          continue;
-        }
-        // At the end of a row and the start of the next: both places mean the same gap.
-        if (left) marks.push({ target: t, x: left.right + 3, y: left.top, length: left.height, upright: true });
-        if (right) marks.push({ target: t, x: right.left - 3, y: right.top, length: right.height, upright: true });
-      }
-      return marks;
+      // At the end of a row and the start of the next, both places mean the same gap.
+      return gapTargets
+        .filter((t) => t.line === start)
+        .flatMap((t) => gapPlaces(cells, t.gap, GAP_OUTSET).map((m) => ({ target: t, x: m.x, y: m.top, length: m.height, upright: true })));
     }
     return [];
   };
@@ -211,10 +205,9 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
    * gap when over a gallery; else the nearest line between blocks.
    */
   const place = () => {
-    if (!ghost || !line) return;
+    if (!line) return;
     // The note changed under the drag (a sync, another pane): its places no longer match. Cancel.
-    if (view.state.doc !== before) { finish(false); return; }
-    ghost.setCssProps({ "--patchwork-drag-x": `${x + 12}px`, "--patchwork-drag-y": `${y + 12}px` });
+    if (view.state.doc !== before) { gesture.cancel(); return; }
     dim();
     outline(collageAt());
     if (collage) {
@@ -264,28 +257,14 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     place();
   };
 
-  const move = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId) return;
-    x = ev.clientX; y = ev.clientY;
-    if (!dragging()) {
-      if (Math.hypot(x - e.clientX, y - e.clientY) < THRESHOLD) return;
-      begin();
-    }
-    if (!raf) raf = win.requestAnimationFrame(tick);
-  };
-
   const finish = (drop: boolean) => {
-    if (captor.hasPointerCapture(e.pointerId)) captor.releasePointerCapture(e.pointerId);
-    doc.removeEventListener("pointermove", move, true);
-    doc.removeEventListener("pointerup", up, true);
-    doc.removeEventListener("pointercancel", cancel, true);
-    doc.removeEventListener("keydown", esc, true);
     if (raf) win.cancelAnimationFrame(raf);
+    raf = 0;
     const was = dragging();
     const onto = collage?.target ?? null;
     outline(null);
-    ghost?.remove(); line?.remove();
-    ghost = null; line = null;
+    line?.remove();
+    line = null;
     d.shown.removeClass("patchwork-dragging");
     shown.removeClass("patchwork-dragging");
     grip.removeClass("is-dragging");
@@ -306,18 +285,20 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     view.dispatch({ changes: change, selection: { anchor }, userEvent: "move.drop", effects: EditorView.scrollIntoView(anchor, { y: "start", yMargin: offset }) });
     view.focus();
   };
-  const up = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) finish(true); };
-  const cancel = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) finish(false); };
-  const esc = (ev: KeyboardEvent) => {
-    if (ev.key !== "Escape") return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    finish(false);
-  };
-  doc.addEventListener("pointermove", move, true);
-  doc.addEventListener("pointerup", up, true);
-  doc.addEventListener("pointercancel", cancel, true);
-  doc.addEventListener("keydown", esc, true);
+
+  const gesture = startGesture({
+    press: e,
+    captor: grip,
+    threshold: THRESHOLD,
+    escape: true,
+    previewOffset: 12,
+    onStart: begin,
+    onMove: (px, py) => {
+      x = px; y = py;
+      if (!raf) raf = win.requestAnimationFrame(tick);
+    },
+    onEnd: (how) => finish(how === "drop"),
+  });
 }
 
 /**

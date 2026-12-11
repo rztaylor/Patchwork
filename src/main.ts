@@ -23,6 +23,7 @@ import { floatPlugin } from "./livePreview/float";
 import { noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
 import { NOTE_OFF_CLASS } from "./core/noteSettings";
 import { isOffNote, noteEnabled, setNoteEnabled, watchNoteSwitches } from "./noteOff";
+import { cancelDrags } from "./ui/dragGesture";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -99,6 +100,8 @@ export default class PatchworkPlugin extends Plugin {
     this.register(() => configureLightbox(() => true));
     // A change saved shortly after it is made is written now if the plugin unloads first.
     this.register(() => this.flushSave());
+    // A drag in progress ends with the plugin: its listeners, preview and drop line go with it.
+    this.register(cancelDrags);
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
     // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
     // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live

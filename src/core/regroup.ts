@@ -1,6 +1,7 @@
 // Pure: change which pictures belong together, and where a single picture sits in the note. Every
 // action only adds or removes blank lines, breaks a line between two pictures, or moves a whole line,
 // so the note stays plain markdown. No DOM, no Obsidian imports.
+import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { readBlockLines } from "./block.ts";
@@ -226,6 +227,29 @@ function move(lines: string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lin
   const out = [...rest.slice(0, insertAt), ...piece, ...rest.slice(insertAt)];
   if (out.join("\n") === lines.join("\n")) return null;
   return { lines: out, line: insertAt + (piece[0] === "" ? 1 : 0) };
+}
+
+/**
+ * The note's lines with the picture `at` removed from its gallery or collage; null for a single picture.
+ * Only the embed goes, never the file. A gallery left with one picture is that picture alone. A collage
+ * whose layout no longer fits switches to Auto, as the editor's Remove does, and a collage left with
+ * one picture becomes that picture, out of the callout (PAT-141).
+ */
+export function removeFromBlock(lines: readonly string[], at: PictureRef, galleries: Galleries, countOf: TemplateCount): string[] | null {
+  const copy = [...lines];
+  if (at.line < editorBodyStart(copy) || at.line >= copy.length) return null;
+  if (at.index < 0 || at.index >= findEmbedSpans(copy[at.line]).length) return null;
+  const block = readBlockLines(copy, at.line, galleries?.sameLine ?? false);
+  if (block?.kind === "collage") {
+    const text = copy.slice(block.startLine, block.endLine + 1).join("\n");
+    const after = removePicture(text, indexInBlock(copy, block.startLine, at), countOf);
+    const left = findEmbedSpans(after);
+    const by = left.length === 1 ? [after.slice(left[0].from, left[0].to)] : after.split("\n");
+    return replaceLines(copy, block.startLine, block.endLine, by);
+  }
+  const run = runAt(copy, at.line, galleries);
+  if (!run) return null;
+  return replaceLines(copy, run.startLine, run.endLine, cutOut(copy, run, at).gallery);
 }
 
 /**

@@ -151,7 +151,7 @@ export default class PatchworkPlugin extends Plugin {
     // Popout windows have their own document: wire up each one, now and as they open.
     // Picture menu: Patchwork's items in Obsidian's own menu on a picture in the editor. The window
     // listener, which runs before Obsidian's, remembers which picture was right-clicked.
-    const onPictureContext = registerPictureMenu(this.app, (ref) => this.registerEvent(ref), () => this.settings);
+    const onPictureContext = registerPictureMenu(this.app, (ref) => this.registerEvent(ref), () => this.settings, (id) => this.templates.find((t) => t.id === id)?.count);
     const watched = new Set<Document>();
     const watch = (doc: Document) => {
       if (watched.has(doc)) return;

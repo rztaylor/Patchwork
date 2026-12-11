@@ -8,7 +8,8 @@ import { EditorView } from "@codemirror/view";
 import { readBlockLines } from "../core/block";
 import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
-import { pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
+import type { TemplateCount } from "../core/arrange";
+import { pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction, type PictureRef } from "../core/regroup";
 import type { PatchworkSettings } from "../core/settings";
 import { notePlace } from "../gallery/embeds";
 import { PATCHWORK_ICON } from "./icons";
@@ -64,7 +65,7 @@ interface Entry {
 }
 
 /** Every item Patchwork offers for the picture at `at`; empty when there is none. */
-function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSettings): Entry[] {
+function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSettings, countOf: TemplateCount): Entry[] {
   const lines = view.state.doc.toString().split("\n");
   if (isDisabledByFrontmatter(lines)) return [];
   const before = lines.join("\n");
@@ -102,6 +103,9 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
   if (kind !== "single") {
     const pos = view.state.doc.line(at.line + 1).from;
     entries.push({ title: kind === "collage" ? "Edit collage…" : "Edit gallery…", icon: "pencil", section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
+    // Last, on its own: takes the picture out of the note (never the file), as one undo step.
+    const removed = removeFromBlock(lines, at, galleries, countOf);
+    if (removed) entries.push({ title: kind === "collage" ? "Remove from collage" : "Remove from gallery", icon: "image-minus", section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
   }
   return entries;
 }
@@ -144,8 +148,8 @@ function addEntries(menu: Menu, entries: Entry[], section?: string): void {
  * Patchwork's own they are flat. Returns
  * whether anything was added. Each action is one change to the note, so one undo step.
  */
-export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, settings: PatchworkSettings, own = false): boolean {
-  const entries = pictureEntries(view, at, settings);
+export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, settings: PatchworkSettings, own = false, countOf: TemplateCount = () => undefined): boolean {
+  const entries = pictureEntries(view, at, settings, countOf);
   if (!entries.length) return false;
   if (!own) {
     addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
@@ -215,7 +219,7 @@ function pictureFor(target: HTMLElement, sameLine: boolean): { view: EditorView;
  * from a link. Either way the element right-clicked, remembered by a listener on the window, says
  * which picture it was. Returns that listener, for each window to register.
  */
-export function registerPictureMenu(app: App, register: (ref: EventRef) => void, settings: () => PatchworkSettings): (e: MouseEvent) => void {
+export function registerPictureMenu(app: App, register: (ref: EventRef) => void, settings: () => PatchworkSettings, countOf: TemplateCount): (e: MouseEvent) => void {
   let last: { el: HTMLElement; at: number } | null = null;
   const handled = new WeakSet<Menu>();
   const add = (menu: Menu) => {
@@ -224,7 +228,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     handled.add(menu);
     const s = settings();
     const found = pictureFor(target, s.sameLine);
-    if (found) addPictureItems(menu, found.view, found.at, s);
+    if (found) addPictureItems(menu, found.view, found.at, s, false, countOf);
   };
   register(app.workspace.on("editor-menu", (menu: Menu) => add(menu)));
   register(app.workspace.on("file-menu", (menu: Menu, _file: TAbstractFile, source: string) => {
@@ -240,7 +244,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     const found = pictureFor(last.el, s.sameLine);
     if (!found) return;
     const menu = new Menu();
-    if (!addPictureItems(menu, found.view, found.at, s, true)) return;
+    if (!addPictureItems(menu, found.view, found.at, s, true, countOf)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     menu.showAtMouseEvent(e);

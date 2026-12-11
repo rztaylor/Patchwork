@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPictureAction, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
+import { applyPictureAction, movePicture, pictureActions, pictureAtCursor, pictureBlockKind, pictureInBlock, removeFromBlock, textChange, type PictureAction } from "../src/core/regroup.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -185,4 +185,31 @@ test("movePicture says where the picture went, for the cursor", () => {
   const up = movePicture(note("Text.\n\n![[x.jpg]]"), { line: 2, index: 0 }, ON, -1)!;
   assert.equal(up.lines[up.line], "![[x.jpg]]");
   assert.equal(up.line, 0);
+});
+
+const counts: Record<string, number> = { "3a": 3, "2a": 2 };
+const remove = (text: string, line: number, index = 0, g: { sameLine: boolean } | null = ON) =>
+  removeFromBlock(note(text), { line, index }, g, (id) => counts[id])?.join("\n") ?? null;
+
+test("remove: a gallery picture's embed goes, and the rest stay one gallery", () => {
+  assert.equal(remove("Intro\n\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\nAfter", 3), "Intro\n\n![[a.jpg]]\n![[c.jpg]]\n\nAfter");
+  // Sharing a line: cut out, the neighbours joined by a space; a line left empty goes.
+  assert.equal(remove("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", 0, 1), "![[a.jpg]] ![[c.jpg]]");
+  assert.equal(remove("![[a.jpg]]\n![[b.jpg]] ![[c.jpg]]", 1, 0), "![[a.jpg]]\n![[c.jpg]]");
+  // A gallery of two leaves a single picture: no minimum, as undo is at hand.
+  assert.equal(remove("![[a.jpg]]\n![[b.jpg]]", 0), "![[b.jpg]]");
+});
+
+test("remove: a collage picture goes; a layout that no longer fits switches to Auto", () => {
+  assert.equal(remove("> [!collage-3a]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]", 2), "> [!collage]\n> ![[a.jpg]]\n> ![[c.jpg]]");
+  assert.equal(remove("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]", 1), "> [!collage]\n> ![[b.jpg]]\n> ![[c.jpg]]");
+  // A collage of two becomes the other picture on its own, out of the callout.
+  assert.equal(remove("Text\n\n> [!collage-2a]\n> ![[a.jpg|Sea]]\n> ![[b.jpg]]\n\nMore", 4), "Text\n\n![[a.jpg|Sea]]\n\nMore");
+});
+
+test("remove: a single picture, or no picture, is not offered", () => {
+  assert.equal(remove("Text\n\n![[a.jpg]]\n\nText", 2), null);
+  assert.equal(remove("Text", 0), null);
+  // With galleries off, image lines are not a gallery.
+  assert.equal(remove("![[a.jpg]]\n![[b.jpg]]", 0, 0, null), null);
 });

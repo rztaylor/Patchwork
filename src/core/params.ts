@@ -19,10 +19,10 @@ export interface EmbedParams {
   /** Centre this single picture in the column (`pw:center`). Ignored on a picture that floats. */
   center?: true;
   /**
-   * Where a single picture shows its caption in the note (`pw:captions=under` or `overlay`); without it, only
-   * in the lightbox. Ignored on pictures in a gallery or collage, whose block decides.
+   * Show this single picture's caption in the note as well as the lightbox (`pw:captions`), styled as the
+   * note's gallery captions. Ignored on pictures in a gallery or collage, whose block decides.
    */
-  captions?: "under" | "overlay";
+  captions?: true;
 }
 
 /** A picture that never joins an auto-gallery: marked solo, floated or centred. */
@@ -95,6 +95,7 @@ export function parseParams(segments: string[]): EmbedParams {
       const val = (m[2] ?? "").trim();
       if (key === "solo") out.solo = true;
       else if (key === "center") out.center = true;
+      else if (key === "captions") out.captions = true;
       else if (key === "caption") { if (val) out.caption = val; }
       else if (key === "focus") {
         const f = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(val);
@@ -111,9 +112,6 @@ export function parseParams(segments: string[]): EmbedParams {
           const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(widthText.trim());
           if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
         }
-      } else if (key === "captions") {
-        const v = val.toLowerCase();
-        if (v === "under" || v === "overlay") out.captions = v;
       } else if (key === "span") {
         const n = Number(val);
         if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;

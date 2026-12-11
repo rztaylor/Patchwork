@@ -50,6 +50,8 @@ export interface PatchworkSettings {
   galleryCaptions: GalleryCaptions;
   /** Where collage captions show by default: only in the lightbox, or over each cell's bottom edge. */
   collageCaptions: CollageCaptions;
+  /** How a single picture marked pw:captions shows its caption in the note: under it or over its bottom edge. */
+  singleCaptions: SingleCaptions;
   /** Size of captions shown in the note (over or under pictures), a multiple of the small interface text size. */
   noteCaptionSize: number;
 }
@@ -63,6 +65,8 @@ export const GALLERY_CAPTIONS = ["lightbox", "under", "overlay"] as const;
 export type GalleryCaptions = (typeof GALLERY_CAPTIONS)[number];
 export const COLLAGE_CAPTIONS = ["lightbox", "overlay"] as const;
 export type CollageCaptions = (typeof COLLAGE_CAPTIONS)[number];
+export const SINGLE_CAPTIONS = ["under", "overlay"] as const;
+export type SingleCaptions = (typeof SINGLE_CAPTIONS)[number];
 /** A frame drawn inside each picture's edge: none, a thin line, or a thick border. */
 export const FRAME_STYLES = ["none", "hairline", "thick"] as const;
 export type FrameStyle = (typeof FRAME_STYLES)[number];
@@ -105,6 +109,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   maxHeight: 500,
   galleryCaptions: "lightbox",
   collageCaptions: "lightbox",
+  singleCaptions: "under",
   noteCaptionSize: 1,
 };
 
@@ -171,6 +176,7 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   for (const key of ["frameColor", "collageFrameColor"] as const) out[key] = oneOf(FRAME_COLORS, src[key], DEFAULT_SETTINGS[key]);
   out.galleryCaptions = oneOf(GALLERY_CAPTIONS, src.galleryCaptions, DEFAULT_SETTINGS.galleryCaptions);
   out.collageCaptions = oneOf(COLLAGE_CAPTIONS, src.collageCaptions, DEFAULT_SETTINGS.collageCaptions);
+  out.singleCaptions = oneOf(SINGLE_CAPTIONS, src.singleCaptions, DEFAULT_SETTINGS.singleCaptions);
   if (typeof src.captionFontCustom === "string") out.captionFontCustom = cleanFontName(src.captionFontCustom);
   for (const key of COLOURS) {
     const v = src[key];

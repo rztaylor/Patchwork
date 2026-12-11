@@ -59,7 +59,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const { view } = this;
         const doc = view.state.doc;
         const settings = getSettings();
-        const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings)]);
+        const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings), settings.singleCaptions]);
         if (doc !== this.doc || key !== this.key) {
           const lines = doc.toString().split("\n");
           this.pictures = isDisabledByFrontmatter(lines) ? [] : findFloatablePictures(lines, settings.floatWidth, galleriesWhenOn(settings));
@@ -91,7 +91,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
             cropped.add(el);
           }
           if (match.caption && box) {
-            if (setSingleCaption(box, match.caption)) changed = true;
+            if (setSingleCaption(box, { mode: settings.singleCaptions, text: match.caption })) changed = true;
             captioned.add(box);
           }
           if (box && settings.pictureButton) {

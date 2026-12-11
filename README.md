@@ -130,7 +130,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 | `pw:crop=16:9` | Give a picture a fixed shape |
 | `pw:solo` | Keep a picture out of a gallery |
 | `pw:float=right,40` | Float a picture left or right, at a width of 20 to 60 percent |
-| `pw:captions=under` | Show a single picture's caption under it, or `overlay` on it |
+| `pw:captions` | Show a single picture's caption in the note |
 | `pw:center` | Centre a picture at its own size |
 | `patchwork: false` in a note's properties | Turn Patchwork off in that note |
 

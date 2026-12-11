@@ -7,14 +7,13 @@ import { focusToPosition, focusToWrite, visibleFraction, type Point } from "./fo
 import { cropAspect, cropChoice, findEmbedSpans, type EmbedParams } from "./params.ts";
 
 /** Where a single picture's caption shows: only in the lightbox, or also underneath or over the picture. */
-export type CaptionShow = "lightbox" | "under" | "overlay";
 
 export interface PictureState {
   /** The link target as written (`moon-gate.jpg`). */
   target: string;
   caption: string;
-  /** Where the caption shows in the note besides the lightbox (`pw:captions`). */
-  captionShow: CaptionShow;
+  /** The caption shows in the note as well as the lightbox (`pw:captions`). */
+  showCaption: boolean;
   align: Align | null;
   /** Width in percent of the column, only while floated. */
   width: number | null;
@@ -37,7 +36,7 @@ export function pictureState(embed: string, defaultWidth: number): PictureState 
   return {
     target: span.embed.target,
     caption: p.caption ?? "",
-    captionShow: p.captions ?? "lightbox",
+    showCaption: p.captions === true,
     align: p.float ?? (p.center ? "center" : null),
     width: p.float ? floatWidth(p, defaultWidth) : null,
     shape: shape.value,
@@ -56,7 +55,7 @@ export function widthChoices(width: number | null): number[] {
 
 export type PictureChange =
   | { kind: "caption"; value: string | null }
-  | { kind: "captionShow"; value: CaptionShow }
+  | { kind: "showCaption"; value: boolean }
   | { kind: "align"; value: Align | null }
   | { kind: "width"; value: number }
   | { kind: "shape"; value: string | null }
@@ -67,7 +66,7 @@ export type PictureChange =
 export function changePicture(embed: string, change: PictureChange, defaultWidth: number): string {
   switch (change.kind) {
     case "caption": return setEmbedCaption(embed, change.value);
-    case "captionShow": return setEmbedParam(embed, "captions", change.value === "lightbox" ? null : change.value);
+    case "showCaption": return setEmbedParam(embed, "captions", change.value ? "" : null);
     case "align": return setEmbedAlign(embed, change.value, defaultWidth);
     case "width": return setEmbedFloatWidth(embed, change.value);
     case "shape": return setEmbedParam(embed, "crop", change.value || null);

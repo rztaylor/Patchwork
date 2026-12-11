@@ -33,6 +33,7 @@ test("every setting's default value", () => {
     maxHeight: 500,
     galleryCaptions: "lightbox",
     collageCaptions: "lightbox",
+    singleCaptions: "under",
     noteCaptionSize: 1,
   });
 });

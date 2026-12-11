@@ -316,16 +316,15 @@ test("findFloatablePictures: a single picture carries its crop when it has pw:cr
 });
 
 test("singleCaptionOf: shown only with pw:captions and a caption to show", () => {
-  assert.deepEqual(singleCaptionOf(parseParams(["Dawn", "pw:captions=under"])), { mode: "under", text: "Dawn" });
-  assert.deepEqual(singleCaptionOf(parseParams(["Dawn", "pw:captions=overlay"])), { mode: "overlay", text: "Dawn" });
+  assert.equal(singleCaptionOf(parseParams(["Dawn", "pw:captions"])), "Dawn");
   assert.equal(singleCaptionOf(parseParams(["Dawn"])), undefined);
-  assert.equal(singleCaptionOf(parseParams(["pw:captions=under"])), undefined);
+  assert.equal(singleCaptionOf(parseParams(["pw:captions"])), undefined);
   // A file name is not a caption (Obsidian puts it in the alt text of a picture with none).
-  assert.equal(singleCaptionOf(parseParams(["a.jpg", "pw:captions=under"])), undefined);
+  assert.equal(singleCaptionOf(parseParams(["a.jpg", "pw:captions"])), undefined);
 });
 
 test("findFloatablePictures carries a shown caption; findFloatLines leaves it out", () => {
-  const lines = ["![[a.jpg|Dawn|pw:float=left|pw:captions=overlay]]"];
-  assert.deepEqual(findFloatablePictures(lines, 40, null)[0].caption, { mode: "overlay", text: "Dawn" });
+  const lines = ["![[a.jpg|Dawn|pw:float=left|pw:captions]]"];
+  assert.equal(findFloatablePictures(lines, 40, null)[0].caption, "Dawn");
   assert.equal("caption" in findFloatLines(lines, 40)[0], false);
 });

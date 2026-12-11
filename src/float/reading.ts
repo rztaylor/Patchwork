@@ -35,7 +35,7 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
           ctx.addCleanup(node, () => clearCrop(node));
         }
         const caption = singleCaptionOf(params);
-        if (caption && setSingleCaption(node, caption)) ctx.addCleanup(node, () => clearSingleCaption(node));
+        if (caption && setSingleCaption(node, { mode: ctx.settings.singleCaptions, text: caption })) ctx.addCleanup(node, () => clearSingleCaption(node));
       }
     });
   } catch (e) {

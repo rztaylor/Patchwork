@@ -5,6 +5,7 @@ import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { shownCaption } from "./caption.ts";
+import type { SingleCaptions } from "./settings.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
@@ -54,17 +55,17 @@ export interface FloatablePicture extends Omit<FloatLine, "side"> {
   center: boolean;
   /** `pw:crop` is written: the picture is shown at that shape (only set when it is). */
   crop?: SingleCrop;
-  /** `pw:captions` is written and the picture has a caption to show (only set when both are). */
-  caption?: SingleCaption;
+  /** The caption to show in the note: only set when `pw:captions` is written and there is a caption. */
+  caption?: string;
 }
 
 /** A single picture's caption as the note shows it: underneath or over the picture (`pw:captions`). */
-export interface SingleCaption { mode: "under" | "overlay"; text: string }
+export interface SingleCaption { mode: SingleCaptions; text: string }
 
 /** The caption a single picture shows in the note, or undefined when it shows none (only the lightbox has it). */
-export function singleCaptionOf(params: EmbedParams): SingleCaption | undefined {
+export function singleCaptionOf(params: EmbedParams): string | undefined {
   const text = shownCaption(params.caption);
-  return params.captions && text ? { mode: params.captions, text } : undefined;
+  return params.captions && text ? text : undefined;
 }
 
 /**

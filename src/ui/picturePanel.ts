@@ -1,7 +1,7 @@
 // The picture panel: one picture's settings as labelled sections, one under another: Caption, Show caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { widthChoices, type CaptionShow, type PictureChange, type PictureState } from "../core/picture";
+import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
 import type { Align } from "../core/float";
 import { choiceButtons, type Choice } from "./choiceField";
 
@@ -25,9 +25,8 @@ const ALIGN_CHOICES: Choice<string>[] = [
 const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
 
 const CAPTION_CHOICES: Choice<string>[] = [
-  { value: "lightbox", label: "Lightbox only", title: "The caption shows only in the lightbox" },
-  { value: "under", label: "Underneath", title: "The caption shows under the picture in the note" },
-  { value: "overlay", label: "Overlaid", title: "The caption shows on the picture's bottom edge in the note" },
+  { value: "on", label: "On", title: "Show the caption in the note too, as set in Single picture captions" },
+  { value: "off", label: "Off", title: "Show the caption only in the lightbox" },
 ];
 
 let panelIds = 0;
@@ -68,9 +67,9 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const { s, labelId } = section("Show caption", "captions");
     s.toggleClass("is-disabled", !has);
     const row = choiceButtons(s, {
-      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.captionShow,
+      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
       choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
-      onPick: (v) => o.change({ kind: "captionShow", value: v as CaptionShow }),
+      onPick: (v) => o.change({ kind: "showCaption", value: v === "on" }),
     });
     row.addClass("patchwork-segmented");
     if (!has) row.querySelectorAll("button").forEach((b) => { b.disabled = true; });

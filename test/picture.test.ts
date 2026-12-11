@@ -5,7 +5,7 @@ import { replaceKeepingLayout } from "../src/core/edit.ts";
 
 test("pictureState reads a plain picture", () => {
   assert.deepEqual(pictureState("![[moon-gate.jpg]]", 40), {
-    target: "moon-gate.jpg", caption: "", captionShow: "lightbox", align: null, width: null,
+    target: "moon-gate.jpg", caption: "", showCaption: false, align: null, width: null,
     shape: "", customShape: false, shapeAspect: undefined, focus: { x: 50, y: 50 },
   });
 });
@@ -97,23 +97,20 @@ test("focusAt turns a press into a point in percent, kept inside the picture", (
   assert.deepEqual(focusAt(10, 10, 0, 0), { x: 50, y: 50 });
 });
 
-test("pictureState reads where the caption shows", () => {
-  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=under]]", 40)!.captionShow, "under");
-  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=Overlay]]", 40)!.captionShow, "overlay");
-  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=lightbox]]", 40)!.captionShow, "lightbox");
-  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=sideways]]", 40)!.captionShow, "lightbox");
+test("pictureState reads whether the caption shows in the note", () => {
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions]]", 40)!.showCaption, true);
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:Captions]]", 40)!.showCaption, true);
+  assert.equal(pictureState("![[a.jpg|Dawn]]", 40)!.showCaption, false);
 });
 
-test("changePicture: where the caption shows, and Lightbox only removes the parameter", () => {
-  assert.equal(changePicture("![[a.jpg|Dawn|300]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|Dawn|pw:captions=under|300]]");
-  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "overlay" }, 40), "![[a.jpg|Dawn|pw:captions=overlay]]");
-  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "lightbox" }, 40), "![[a.jpg|Dawn]]");
-  // Replace keeps where captions show: it is layout, not the old picture's text.
-  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "replace", embed: "![[b.jpg]]" }, 40), "![[b.jpg|pw:captions=under]]");
+test("changePicture: Show caption On writes pw:captions, Off removes it", () => {
+  assert.equal(changePicture("![[a.jpg|Dawn|300]]", { kind: "showCaption", value: true }, 40), "![[a.jpg|Dawn|pw:captions|300]]");
+  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions]]", { kind: "showCaption", value: false }, 40), "![[a.jpg|Dawn]]");
+  // Replace keeps it: it is layout, not the old picture's text.
+  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions]]", { kind: "replace", embed: "![[b.jpg]]" }, 40), "![[b.jpg|pw:captions]]");
 });
 
 test("changePicture keeps a size last, where Obsidian reads it", () => {
   assert.equal(changePicture("![[a.jpg|pw:center|400]]", { kind: "shape", value: "16:9" }, 40), "![[a.jpg|pw:center|pw:crop=16:9|400]]");
   assert.equal(changePicture("![[a.jpg|pw:crop=1:1|300x200]]", { kind: "focus", value: { x: 20, y: 30 } }, 40), "![[a.jpg|pw:crop=1:1|pw:focus=20,30|300x200]]");
-  assert.equal(changePicture("![[a.jpg|pw:captions=overlay|400]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|pw:captions=under|400]]");
 });

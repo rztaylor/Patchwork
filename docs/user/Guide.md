@@ -242,7 +242,7 @@ Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.
 Choose **Edit picture…** from a single picture's menu, or run **Edit the picture at the cursor**, to edit it in one place. The picture is shown on the left and its settings on the right:
 
 - **Caption**: Enter saves it, Escape puts back what was there.
-- **Show caption**: Lightbox only, Underneath the picture or Overlaid on it.
+- **Show caption**: On shows the caption in the note too, under the picture or over it as **Single picture captions** in Settings says. Off keeps it for the lightbox.
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
 - **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
@@ -280,7 +280,7 @@ Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. With the lightbox 
 - **Galleries:** Lightbox only, Underneath the pictures, or Overlaid on the pictures. A gallery's popover sets this for every gallery in its note (`patchwork-captions`).
 - **Collages:** Lightbox only, or Overlaid. A collage's popover, or the editor, sets its own (`pw:captions=overlay` in its header).
 
-- **Single pictures:** Lightbox only, Underneath or Overlaid, chosen for each picture in its Picture dialog (**Show caption**), which writes `pw:captions=under` or `pw:captions=overlay` into its link.
+- **Single pictures:** turned on for each picture in its Picture dialog (**Show caption**), which writes `pw:captions` into its link. **Single picture captions** sets whether they show Underneath the picture or Overlaid on it.
 
 All start as Lightbox only. With the lightbox turned off, Lightbox only means captions don't show anywhere.
 
@@ -343,6 +343,7 @@ Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1
 | | Collage captions | Lightbox only |
 | Single pictures | Default float width | 20% to 60%, default 40% |
 | | Patchwork button | On |
+| | Single picture captions | Underneath the picture |
 | | Limit the height of single pictures | Off |
 | | Maximum height | 200 to 1600 px, default 500 |
 | Lightbox | Open images in the lightbox | On |
@@ -392,7 +393,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 | `pw:crop=16:9` | Give a picture a fixed shape, in a gallery or on its own; any ratio can be written by hand, as `16:9` or `16/9` |
 | `pw:solo` | Never include this picture in a gallery |
 | `pw:float=right,40` | Float this picture `left` or `right` and wrap the text beside it; the optional number is its width, 20 to 60 percent of the column |
-| `pw:captions=under` | Show a single picture's caption under it (`under`) or on it (`overlay`), as well as in the lightbox |
+| `pw:captions` | Show a single picture's caption in the note as well as in the lightbox |
 | `pw:center` | Centre this picture in the column at its own size |
 | `pw:caption=2024` | A caption that is only a number |
 

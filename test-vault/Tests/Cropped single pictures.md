@@ -35,10 +35,10 @@ We climbed the pagoda in the late afternoon. The text of this paragraph wraps be
 
 ## Captions in the note
 
-Underneath, on a floated picture: the caption wraps under it and the text still flows beside it. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+On a floated picture: underneath, the caption wraps under it and the text still flows beside it. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
 
-![[china-lanterns.jpg|Lanterns over the garden path, hung for the autumn festival|pw:float=left,33|pw:captions=under]]
+![[china-lanterns.jpg|Lanterns over the garden path, hung for the autumn festival|pw:float=left,33|pw:captions]]
 
-Overlaid, on a centred, cropped picture:
+On a centred, cropped picture:
 
-![[china-pagoda.jpg|The pagoda at dusk|pw:center|pw:crop=16:9|pw:captions=overlay|400]]
+![[china-pagoda.jpg|The pagoda at dusk|pw:center|pw:crop=16:9|pw:captions|400]]

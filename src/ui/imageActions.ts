@@ -50,7 +50,7 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
       o.split, { disabled: i < 1 });
   }
   if (b.kind === "gallery" && !ctx.isDraft) {
-    textBtn("Take out", "Leave this image in the note on its own, where it is, outside the gallery", o.takeOut);
+    textBtn("Take out", "Take this image out of the gallery and put it on its own just below it", o.takeOut);
   }
   const tooFew = !canRemove(b.spans.length, ctx.isDraft);
   // The divider and Remove wrap together on narrow screens.

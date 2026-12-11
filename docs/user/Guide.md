@@ -124,7 +124,7 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Position**: choose the part of the picture that stays in view when it is cropped. It is saved as `pw:focus`.
 - **Replace**: swap in a picture from your device, or paste one with Cmd/Ctrl+V.
 - **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block.
-- **Take out** (galleries): leave this picture where it is, on its own, outside the gallery. After a gallery split or take-out the editor closes, since the gallery has changed.
+- **Take out** (galleries): take this picture out of the gallery and put it on its own just below it. The other pictures stay one gallery. After a gallery split or take-out the editor closes, since the gallery has changed.
 - **Remove**: take the picture out of the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
 ![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
@@ -155,7 +155,7 @@ To join two collages, delete the blank line between them and the second one's `>
 Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for Patchwork's actions in the **Patchwork** submenu, under Obsidian's own items:
 
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
-- **Take out of gallery**: leaves the picture where it is, on its own.
+- **Take out of gallery**: the other pictures stay one gallery, and this one goes on its own just below it.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Move picture up** or **down** (a picture on its own): moves it past the next paragraph or block.
 - **Float left**, **Centre**, **Float right**, **Width** (a picture on its own): see [The Patchwork button](#the-patchwork-button).

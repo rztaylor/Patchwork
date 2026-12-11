@@ -28,14 +28,29 @@ test("split: a collage becomes two collages", () => {
   assert.equal(run(c, 1, 0, "split"), null);
 });
 
-test("take out: the picture stands alone where it was, the rest stay in order", () => {
+test("take out: the rest stay one gallery in order, the picture goes alone just after it", () => {
   const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]";
-  assert.equal(run(g, 1, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]\n\n![[c.jpg]]\n![[d.jpg]]");
-  assert.equal(run(g, 0, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]");
+  assert.equal(run(g, 1, 0, "takeOut"), "![[a.jpg]]\n![[c.jpg]]\n![[d.jpg]]\n\n![[b.jpg]]");
+  assert.equal(run(g, 0, 0, "takeOut"), "![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]\n\n![[a.jpg]]");
+  // The last picture is already just after the rest.
   assert.equal(run(g, 3, 0, "takeOut"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[d.jpg]]");
+  // The blank line before the text after the gallery is kept, not doubled.
+  assert.equal(run(`${g}\n\nBelow`, 1, 0, "takeOut"), "![[a.jpg]]\n![[c.jpg]]\n![[d.jpg]]\n\n![[b.jpg]]\n\nBelow");
   // Not in a gallery: nothing to take out of.
   assert.equal(run("![[a.jpg]]", 0, 0, "takeOut"), null);
   assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 0, 0, "takeOut", null), null);
+});
+
+test("take out: a picture sharing a line is cut out of it, and an emptied line goes", () => {
+  assert.equal(run("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", 0, 1, "takeOut"), "![[a.jpg]] ![[c.jpg]]\n\n![[b.jpg]]");
+  assert.equal(run("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", 0, 0, "takeOut"), "![[b.jpg]] ![[c.jpg]]\n\n![[a.jpg]]");
+  assert.equal(run("![[a.jpg|Lion|pw:focus=20,30]]\n![[b.jpg]] ![[c.jpg]]", 0, 0, "takeOut"), "![[b.jpg]] ![[c.jpg]]\n\n![[a.jpg|Lion|pw:focus=20,30]]");
+});
+
+test("take out: a gallery of two keeps its pictures in order", () => {
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 0, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]");
+  assert.equal(run("![[a.jpg]]\n![[b.jpg]]", 1, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]");
+  assert.equal(run("![[a.jpg]] ![[b.jpg]]", 0, 0, "takeOut"), "![[a.jpg]]\n\n![[b.jpg]]");
 });
 
 test("join: two galleries, or a gallery and a picture, separated by blank lines", () => {

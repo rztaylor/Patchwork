@@ -293,15 +293,13 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-panel-footer .patchwork-panel-actions { flex: 1; margin: 0; }
 .patchwork-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
 .patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
-/* Type badge: the icon and word say collage or gallery; the theme-coloured tint only supports them. */
-.patchwork-type-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 7px; border-radius: 999px;
-  font-size: var(--font-ui-medium); line-height: 1.6; color: var(--text-normal);
-  background: rgba(var(--patchwork-type-rgb), .16); border: 1px solid rgba(var(--patchwork-type-rgb), .5);
-}
-.patchwork-type-badge.is-collage { --patchwork-type-rgb: var(--color-orange-rgb, 236, 117, 0); }
-.patchwork-type-badge.is-gallery { --patchwork-type-rgb: var(--color-blue-rgb, 8, 109, 221); }
-.patchwork-type-badge .patchwork-type-icon { width: 18px; height: 18px; color: rgb(var(--patchwork-type-rgb)); }
+/* The dialog's type: an icon in the type's colour before its name (Picture, Gallery, Collage). The icon and
+   the word say which; the colour only supports them. */
+.patchwork-panel-icon { display: inline-flex; color: rgb(var(--patchwork-type-rgb)); }
+.patchwork-panel-icon.is-picture { color: var(--interactive-accent); }
+.patchwork-panel-icon.is-collage { --patchwork-type-rgb: var(--color-orange-rgb, 236, 117, 0); }
+.patchwork-panel-icon.is-gallery { --patchwork-type-rgb: var(--color-blue-rgb, 8, 109, 221); }
+.patchwork-panel-icon :is(.svg-icon, .patchwork-type-icon) { width: 20px; height: 20px; }
 .patchwork-panel-count { white-space: nowrap; color: var(--text-muted); font-size: var(--font-ui-medium); font-weight: var(--font-normal); }
 .patchwork-convert-btn { display: inline-flex; align-items: center; gap: 6px; }
 .patchwork-convert-btn .patchwork-type-icon { width: 16px; height: 16px; }
@@ -486,8 +484,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-pop-field input[type="range"]:focus-visible,
 .patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
 
-/* Keep the footer the same height whether or not an image is selected, so selecting never resizes the preview above it. */
-.patchwork-panel-footer .patchwork-panel-actions { min-height: 76px; justify-content: center; }
 
 /* Gallery editor preview: real rows at the page width, scaled to fit the column */
 .patchwork-gallery-preview { display: block; }
@@ -539,8 +535,16 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   .patchwork-panel-main.has-side .patchwork-schematic-extra .patchwork-schematic.is-strip { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
 }
 
-/* Editor footer: the selected image's controls on the left, whole-block buttons stacked on the right */
-.patchwork-footer-block { display: flex; flex-direction: column; justify-content: center; gap: 8px; align-self: stretch; padding-left: 12px; border-left: 1px solid var(--background-modifier-border); }
+/* Editor footer, like the Picture dialog's: the hint, then the whole-block buttons side by side on the right.
+   With an image selected, its action buttons get the full width (so they wrap only when they must) and the
+   whole-block buttons sit beside its caption. One height either way, so selecting never resizes the preview. */
+.patchwork-panel-footer:has(> .patchwork-footer-block) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; row-gap: 8px;
+  min-height: 96px; box-sizing: border-box;
+}
+.patchwork-panel-footer > .patchwork-panel-actions { display: contents; }
+.patchwork-panel-footer > .patchwork-panel-actions > .patchwork-actions-row:first-child { grid-column: 1 / -1; }
+.patchwork-footer-block { grid-column: 2; display: flex; align-items: center; gap: 8px; }
 .patchwork-actions-label { font-weight: var(--font-semibold); font-size: var(--font-ui-small); }
 .patchwork-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
 .patchwork-actions-end { display: flex; gap: 8px; }
@@ -548,9 +552,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-panel-actions .patchwork-remove-btn { color: var(--text-error); }
 .patchwork-panel-actions .patchwork-caption { flex: 1 1 100%; }
 @container patchwork-panel (max-width: 600px) {
-  .patchwork-panel-footer { flex-wrap: wrap; }
-  .patchwork-panel-footer .patchwork-panel-actions { flex-basis: 100%; }
-  .patchwork-footer-block { flex: 1; flex-direction: row; padding-left: 0; border-left: 0; }
+  .patchwork-panel-footer:has(> .patchwork-footer-block) { grid-template-columns: minmax(0, 1fr); }
+  .patchwork-footer-block { grid-column: 1; }
   .patchwork-footer-block > button { flex: 1; }
 }
 
@@ -685,8 +688,6 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   .patchwork-picture-stage { height: min(340px, 42vh); }
   .patchwork-picture-view img { max-height: calc(min(340px, 42vh) - 8px); }
 }
-.patchwork-picture-icon { display: inline-flex; color: var(--interactive-accent); }
-.patchwork-picture-icon .svg-icon { width: 20px; height: 20px; }
 .patchwork-picture-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: min(440px, 56vh); }
 .patchwork-picture-view {
   position: relative; display: inline-block; flex: 0 0 auto; max-width: 100%; overflow: hidden; line-height: 0;

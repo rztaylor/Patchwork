@@ -54,7 +54,7 @@ export class PictureDialog {
     // Built once: a redraw that replaced it would take the focus from Undo or Redo just pressed.
     this.head = this.el.createDiv({ cls: "patchwork-panel-head" });
     const title = this.head.createDiv({ cls: "patchwork-panel-title" });
-    setIcon(title.createSpan({ cls: "patchwork-picture-icon" }), "image");
+    setIcon(title.createSpan({ cls: "patchwork-panel-icon is-picture" }), "image");
     title.createSpan({ text: "Picture" });
     this.fileEl = title.createSpan({ cls: "patchwork-panel-count" });
     iconButton(this.head, "undo-2", "Undo", () => this.history("undo"));

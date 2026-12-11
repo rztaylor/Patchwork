@@ -8,6 +8,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 - Why: in Live Preview a gallery's "source" is not text but a column of full-size pictures, which jumps the page and throws the writer out of the layout. Everything done there has a better route: the picture menu, the editor, or Source mode. The old one-line margin existed only so the arrow keys could reach a block widget (PAT-135).
 - Rules out: showing the lines whenever the cursor is inside (option B), and keeping the margin.
 - Not changed: collages, which follow Obsidian's own callout rule; changing that is a separate question.
+- Also decided: no stepping between a gallery's pictures with Left and Right, and Backspace or Delete on an outlined gallery only show its lines. The right-click menu, the editor and the lines view already reach each picture, and a key that silently removes a picture is too easy to hit; removing one is a menu item (PAT-141).
 
 ## 2026-12-11: Single pictures are aligned and sized from the picture menu, opened by one Patchwork button (PAT-137)
 

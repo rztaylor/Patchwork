@@ -274,6 +274,24 @@ export function replaceEmbed(text: string, i: number, newEmbed: string): string 
   return text.slice(0, spans[i].from) + newEmbed + text.slice(spans[i].to);
 }
 
+/**
+ * A single picture's embed with a new picture in it: `newEmbed`'s link, with the old embed's layout kept
+ * (alignment, float width, shape, size and any other `pw:` parameter). The caption and focus point
+ * describe the old picture, so they are dropped, as replaceEmbed does in a gallery.
+ */
+export function replaceKeepingLayout(oldEmbed: string, newEmbed: string): string {
+  let kept: string[] = [];
+  mapSegments(oldEmbed, (segments) => {
+    kept = segments.filter((seg) => {
+      const t = seg.trim();
+      if (t === "" || /^pw:(caption|focus)(=|$)/i.test(t)) return false;
+      return NOT_CAPTION.test(t);
+    });
+    return segments;
+  });
+  return mapSegments(newEmbed, () => kept);
+}
+
 /** Add an image as a new last line, quoted if the block is a callout. */
 export function appendEmbed(text: string, newEmbed: string): string {
   if (!text) return newEmbed; // an empty gallery draft

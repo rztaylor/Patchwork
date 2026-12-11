@@ -26,6 +26,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.
 
 ### Fixed
+- Dragging a picture onto a collage that already shows the same picture, then removing the added copy in the editor, no longer takes the picture out of its old place.
+- If the note changes while a collage's new images are being saved, those images are deleted again instead of being left in the vault.
 - A malformed Patchwork setting in a picture's link, such as `pw:` on its own, is ignored instead of showing as the caption, and a caption that looks like a setting is saved so it reads back as typed.
 - A collage written as an example inside a code block, or in a note's properties, is no longer treated as a collage: Split, Remove and the editor leave it alone.
 - Right-clicking a picture in a gallery or collage in Live Preview no longer shows it, and often the picture after it, as selected.

@@ -146,8 +146,8 @@ export function collageDropTargets(lines: readonly string[], at: PictureRef, g: 
 /**
  * The note after moving the dragged picture onto a collage, as the editor's draft of that collage says
  * (PAT-156): the collage's lines become `collageText`, and the picture leaves its old place, cut out as a
- * drag cuts it. The picture leaves only if `collageText` still holds `embed` (the user may have removed
- * it from the draft); the collage is written either way. Null if the picture or the collage is no longer
+ * drag cuts it. The picture leaves only if `collageText` holds one more copy of `embed` than the collage did
+ * (the user may have removed it from the draft); the collage is written either way. Null if the picture or the collage is no longer
  * where they were, or nothing would change.
  */
 export function moveIntoCollage(lines: readonly string[], at: PictureRef, g: Galleries, collage: CollageTarget, collageText: string, embed: string): string[] | null {
@@ -155,7 +155,10 @@ export function moveIntoCollage(lines: readonly string[], at: PictureRef, g: Gal
   const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);
   if (!src || b?.kind !== "collage" || b.startLine !== collage.startLine || b.endLine !== collage.endLine) return null;
   if (at.line >= collage.startLine && at.line <= collage.endLine) return null;
-  const moves = findEmbedSpans(collageText).some((s) => s.text === embed);
+  // The picture moves only if the draft holds more copies of its embed than the collage had: a collage that
+  // already showed the same picture, with the dropped copy removed in the draft, leaves it where it was (PAT-161).
+  const copies = (text: string) => findEmbedSpans(text).filter((s) => s.text === embed).length;
+  const moves = copies(collageText) > copies(lines.slice(collage.startLine, collage.endLine + 1).join("\n"));
   const lift = (from: readonly string[]) => (src.kind === "single" ? liftLine(from, at, g).rest : cutPicture(from, at, src.run).rest);
   const write = (from: readonly string[]) => replaceLines(from, collage.startLine, collage.endLine, collageText.split("\n"));
   // The later of the two is changed first, so the earlier one's lines stay where they were.

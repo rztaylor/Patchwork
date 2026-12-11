@@ -40,9 +40,10 @@ export class PendingImages {
 
   /**
    * Save the images `text` still uses and return it with their real links, or null (with a notice, and
-   * nothing left in the vault) if that could not be done or `stillOpen` says the dialog has gone.
+   * nothing left in the vault) if that could not be done or `cancel`, asked once they are saved, gives a
+   * reason to stop (the dialog has gone, or the note changed): that reason is the notice.
    */
-  async save(text: string, spans: EmbedSpan[], sourcePath: string, stillOpen: () => boolean, closed: string): Promise<string | null> {
+  async save(text: string, spans: EmbedSpan[], sourcePath: string, cancel: () => string | null): Promise<string | null> {
     const created: TFile[] = [];
     const links = new Map<string, string>();
     try {
@@ -59,9 +60,10 @@ export class PendingImages {
       new Notice(`Could not save an image: ${(err as Error).message}`);
       return null;
     }
-    if (!stillOpen()) {
+    const reason = cancel();
+    if (reason !== null) {
       await discardImages(this.app, created);
-      new Notice(closed);
+      new Notice(reason);
       return null;
     }
     return resolvePending(text, links);
@@ -160,7 +162,7 @@ export class DraftSource implements DraftPanelSource {
    */
   async commit(stillOpen: () => boolean): Promise<boolean> {
     const { kind, text, spans } = this.read();
-    const block = await this.pending.save(text, spans, this.sourcePath(), stillOpen, `The ${kind} was not inserted: its note was closed.`);
+    const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${kind} was not inserted: its note was closed.`));
     if (block === null) return false;
     this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
     return true;

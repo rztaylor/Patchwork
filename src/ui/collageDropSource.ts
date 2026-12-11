@@ -16,6 +16,8 @@ import { PendingImages } from "./draftSource";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
+const NOTE_CHANGED = "The note changed while the collage was open, so the picture was not moved.";
+
 export interface CollageDrop {
   view: EditorView;
   /** The dragged picture. */
@@ -97,18 +99,21 @@ export class CollageDropSource implements DraftPanelSource {
     const view = this.drop.view;
     const changed = () => view.state.doc.toString() !== this.before;
     // Checked before any image is saved, and again after, as saving takes a moment.
-    if (changed()) { this.noteChanged(); return true; }
+    if (changed()) { new Notice(NOTE_CHANGED); return true; }
     const { text, spans } = this.read();
-    const collage = await this.pending.save(text, spans, this.sourcePath(), stillOpen, "The picture was not added to the collage: its note was closed.");
-    if (collage === null) return false;
-    if (changed()) { this.noteChanged(); return true; }
+    // Images saved for the draft are deleted again if the dialog went or the note changed meanwhile (PAT-161).
+    let changedMeanwhile = false;
+    const collage = await this.pending.save(text, spans, this.sourcePath(), () => {
+      if (!stillOpen()) return "The picture was not added to the collage: its note was closed.";
+      if (changed()) { changedMeanwhile = true; return NOTE_CHANGED; }
+      return null;
+    });
+    if (collage === null) return changedMeanwhile;
     const after = moveIntoCollage(this.before.split("\n"), this.drop.at, this.drop.galleries, this.drop.collage, collage, this.embed);
     const change = after && textChange(this.before, after.join("\n"));
     if (change) view.dispatch({ changes: change, userEvent: "move.drop" });
     return true;
   }
-
-  private noteChanged(): void { new Notice("The note changed while the collage was open, so the picture was not moved."); }
 
   focusNote(): void { this.drop.view.focus(); }
 

@@ -26,6 +26,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.
 
 ### Fixed
+- In the lightbox, a double-tap zooms in and out on touch screens, and pressing the right mouse button no longer pans a zoomed picture.
 - In the editor dialog, the picture being dragged shows above the dialog, centred on the pointer and at full strength, instead of behind or beside it.
 - Dragging a picture onto a collage that already shows the same picture, then removing the added copy in the editor, no longer takes the picture out of its old place.
 - If the note changes while a collage's new images are being saved, those images are deleted again instead of being left in the vault.

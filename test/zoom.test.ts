@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   zoomAt, clampPan, scaleFromWheel, classifySwipe, stepIndex, distance, midpoint, MAX_SCALE, MIN_SCALE,
+  isDoubleTap, DOUBLE_TAP_MS, DOUBLE_TAP_REACH,
 } from "../src/core/zoom.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -108,4 +109,15 @@ test("stepIndex reaches the first and last items exactly", () => {
 test("distance and midpoint", () => {
   near(distance({ x: 0, y: 0 }, { x: 3, y: 4 }), 5);
   assert.deepEqual(midpoint({ x: 0, y: 0 }, { x: 10, y: 20 }), { x: 5, y: 10 });
+});
+
+test("isDoubleTap: a second tap soon and near the first, never the first alone (PAT-174)", () => {
+  const first = { time: 1000, p: { x: 100, y: 100 } };
+  assert.equal(isDoubleTap(null, first), false);
+  assert.equal(isDoubleTap(first, { time: 1000 + DOUBLE_TAP_MS, p: { x: 100, y: 100 } }), true);
+  assert.equal(isDoubleTap(first, { time: 1000 + DOUBLE_TAP_MS + 1, p: { x: 100, y: 100 } }), false);
+  assert.equal(isDoubleTap(first, { time: 1100, p: { x: 100 + DOUBLE_TAP_REACH, y: 100 } }), true);
+  assert.equal(isDoubleTap(first, { time: 1100, p: { x: 100 + DOUBLE_TAP_REACH, y: 101 } }), false);
+  // A clock that went backwards is not a double-tap.
+  assert.equal(isDoubleTap(first, { time: 999, p: { x: 100, y: 100 } }), false);
 });

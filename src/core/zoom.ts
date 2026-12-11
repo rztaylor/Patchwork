@@ -55,6 +55,20 @@ export function classifySwipe(dx: number, dy: number, dtMs: number, scale: numbe
   return null;
 }
 
+/** A tap on the picture: when (ms) and where. */
+export interface Tap { time: number; p: Point }
+
+/** The most time (ms) between two taps of a double-tap, and how far apart (px) they may land. */
+export const DOUBLE_TAP_MS = 300;
+export const DOUBLE_TAP_REACH = 30;
+
+/** Whether `tap` follows `last` soon and near enough to make a double-tap (PAT-174). */
+export function isDoubleTap(last: Tap | null, tap: Tap): boolean {
+  if (!last) return false;
+  const dt = tap.time - last.time;
+  return dt >= 0 && dt <= DOUBLE_TAP_MS && distance(last.p, tap.p) <= DOUBLE_TAP_REACH;
+}
+
 /** Index after stepping by dir (+1 / -1), or null at either end (no wrap-around). */
 export function stepIndex(i: number, dir: 1 | -1, n: number): number | null {
   const j = i + dir;

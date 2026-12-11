@@ -145,6 +145,17 @@ export function setEmbedAlign(embed: string, align: "left" | "right" | "center" 
   return setEmbedFloat(mapSegments(embed, (segments) => segments.filter((seg) => !CENTER_SEGMENT.test(seg))), align, defaultWidth);
 }
 
+/**
+ * An embed as it goes into a collage (PAT-156): without `pw:float`, `pw:center` or Obsidian's size,
+ * which do nothing there. The link, caption and other parameters (crop, focus) are kept.
+ */
+export function embedForCollage(embed: string): string {
+  return mapSegments(embed, (segments) => {
+    const kept = segments.filter((seg) => !FLOAT_SEGMENT.test(seg) && !CENTER_SEGMENT.test(seg));
+    return kept.length && SIZE_SEGMENT.test(kept[kept.length - 1]) ? kept.slice(0, -1) : kept;
+  });
+}
+
 /** Rewrite the `|`-separated segments after an embed's link (wikilink) or in its alt text (markdown). */
 function mapSegments(embed: string, apply: (segments: string[]) => string[]): string {
   const wiki = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/.exec(embed);

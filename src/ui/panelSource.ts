@@ -40,6 +40,29 @@ export interface PanelSource {
 }
 
 /**
+ * A block the dialog edits as a draft, written into the note only on commit: a new collage or gallery
+ * (draftSource.ts), or a collage a picture was dropped onto (collageDropSource.ts, PAT-156).
+ */
+export interface DraftPanelSource extends PanelSource {
+  read(): Block;
+  /** The footer's commit button, and what it says while saving. */
+  readonly commitLabel: string;
+  /** The footer's hint while no image is selected; null for the usual one. */
+  readonly hint: string | null;
+  /** Whether the draft can be turned into a gallery or collage. */
+  readonly canConvert: boolean;
+  /** Whether closing asks before a draft with images is thrown away. */
+  readonly askBeforeDiscard: boolean;
+  /** The image selected when the dialog opens. */
+  readonly initialSelected: number | null;
+  /** What to say when the draft is thrown away because its note stopped being shown; null for nothing. */
+  discardedNotice(): string | null;
+  /** Write the draft into the note. False leaves the dialog open, with the note as it was. */
+  commit(stillOpen: () => boolean): Promise<boolean>;
+  focusNote(): void;
+}
+
+/**
  * Where a block open at `pos` is after an editor update: the one rule the editor dialog and the settings
  * popover follow their block by.
  */

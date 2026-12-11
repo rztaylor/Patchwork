@@ -1,4 +1,4 @@
-*Checks for PAT-150. Hover a single picture and drag it by the grip (the four-way arrow, first in its hover bar); a gallery picture has the same grip in its top-right corner (PAT-151). Over a gallery the line stands upright in the gap where the picture will join it. A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
+*Checks for PAT-150. Hover a single picture and drag it by the grip (the four-way arrow, first in its hover bar); a gallery picture has the same grip in its top-right corner (PAT-151). Over a gallery the line stands upright in the gap where the picture will join it; over a collage, the collage is outlined and a drop opens its editor (PAT-156). A line shows where it will land, between blocks or before a heading; the note scrolls near the top and bottom edges; Escape cancels. After a drop, press Cmd+Z at once. Undo afterwards, or restore this note.*
 
 ## Start
 
@@ -21,6 +21,14 @@ Text after the gallery.
 
 ![[sa-zebra.jpg]]
 ![[sa-giraffes.jpg]]
+
+## A collage to drop onto
+
+Drag a picture onto this collage: it is outlined, and dropping opens the editor with the picture added last (PAT-156). Cancel leaves the note as it was; Add to collage moves the picture in.
+
+> [!collage-2a]
+> ![[china-canal-bridge.jpg]]
+> ![[china-canal-arch.jpg]]
 
 ## No grip on these
 

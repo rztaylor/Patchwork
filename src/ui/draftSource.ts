@@ -9,20 +9,80 @@ import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
 import { selectedEmbeds } from "../core/selection";
 import { discardImages, saveNewImage } from "./attachments";
-import { fileLink, type Block, type PanelSource } from "./panelSource";
+import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
 
 interface Pending { file: File; name: string; url: string }
 
-export class DraftSource implements PanelSource {
+/**
+ * Images from the device, paste or drop that a draft holds in memory under a stand-in link, until the
+ * draft is written into the note (then they are saved into the vault) or thrown away.
+ */
+export class PendingImages {
+  private pending = new Map<string, Pending>();
+  private count = 0;
+
+  constructor(private app: App) {}
+
+  has(target: string): boolean { return this.pending.has(target); }
+  url(target: string): string | null { return this.pending.get(target)?.url ?? null; }
+
+  /** Stand-in embeds for the images, held until save(). */
+  take(images: File[]): string[] {
+    const now = new Date();
+    return images.map((file) => {
+      const name = nameForNewImage(file, now);
+      const target = pendingTarget(++this.count, name);
+      this.pending.set(target, { file, name, url: URL.createObjectURL(file) });
+      return `![[${target}]]`;
+    });
+  }
+
+  /**
+   * Save the images `text` still uses and return it with their real links, or null (with a notice, and
+   * nothing left in the vault) if that could not be done or `stillOpen` says the dialog has gone.
+   */
+  async save(text: string, spans: EmbedSpan[], sourcePath: string, stillOpen: () => boolean, closed: string): Promise<string | null> {
+    const created: TFile[] = [];
+    const links = new Map<string, string>();
+    try {
+      for (const { embed } of spans) {
+        const waiting = this.pending.get(embed.target);
+        if (!waiting || links.has(embed.target)) continue;
+        const saved = await saveNewImage(this.app, waiting.name, waiting.file, sourcePath);
+        created.push(saved);
+        links.set(embed.target, fileLink(this.app, saved, sourcePath));
+      }
+    } catch (err) {
+      // Do not leave half the images behind.
+      await discardImages(this.app, created);
+      new Notice(`Could not save an image: ${(err as Error).message}`);
+      return null;
+    }
+    if (!stillOpen()) {
+      await discardImages(this.app, created);
+      new Notice(closed);
+      return null;
+    }
+    return resolvePending(text, links);
+  }
+
+  dispose(): void { this.pending.forEach((p) => URL.revokeObjectURL(p.url)); }
+}
+
+export class DraftSource implements DraftPanelSource {
+  readonly commitLabel = "Insert";
+  readonly hint = null;
+  readonly canConvert = true;
+  readonly askBeforeDiscard = true;
+  readonly initialSelected = null;
   // The whole window, so the note cannot be left or changed by a stray click.
   readonly cover = null;
   readonly doc: Document;
   private file: TFile | null;
   private draft: History;
   /** Images waiting to be saved, by the stand-in link target in the draft. */
-  private pending = new Map<string, Pending>();
-  private count = 0;
+  private pending: PendingImages;
   /** The image embeds selected when the dialog opened, in order. */
   private sources: Placed[] = [];
   private selection = "";
@@ -30,6 +90,7 @@ export class DraftSource implements PanelSource {
   constructor(private app: App, private editor: Editor, private view: MarkdownView, kind: Block["kind"]) {
     this.doc = view.containerEl.ownerDocument;
     this.file = view.file;
+    this.pending = new PendingImages(app);
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();
@@ -74,57 +135,33 @@ export class DraftSource implements PanelSource {
   }
 
   imageSrc(span: EmbedSpan): string | null {
-    const waiting = this.pending.get(span.embed.target);
-    if (waiting) return waiting.url;
+    const waiting = this.pending.url(span.embed.target);
+    if (waiting) return waiting;
     const file = this.fileFor(span);
     return file ? this.app.vault.getResourcePath(file) : null;
   }
 
   /** Hold the images in memory; they are saved only on insert. */
-  async takeFiles(images: File[]): Promise<string[]> {
-    const now = new Date();
-    return images.map((file) => {
-      const name = nameForNewImage(file, now);
-      const target = pendingTarget(++this.count, name);
-      this.pending.set(target, { file, name, url: URL.createObjectURL(file) });
-      return `![[${target}]]`;
-    });
-  }
+  async takeFiles(images: File[]): Promise<string[]> { return this.pending.take(images); }
 
   stillShown(): boolean {
     const el = this.view.containerEl;
     return el.isConnected && el.offsetParent !== null && this.view.file === this.file;
   }
 
+  discardedNotice(): string | null {
+    const b = this.read();
+    return b.spans.length ? `The new ${b.kind} was discarded: its note was closed.` : null;
+  }
+
   /**
    * Save the waiting images and write the block into the note, as one editor change. Returns false,
    * leaving the note and the vault as they were, if that could not be done.
    */
-  async insert(stillOpen: () => boolean): Promise<boolean> {
-    const sourcePath = this.sourcePath();
+  async commit(stillOpen: () => boolean): Promise<boolean> {
     const { kind, text, spans } = this.read();
-    const created: TFile[] = [];
-    const links = new Map<string, string>();
-    try {
-      for (const { embed } of spans) {
-        const waiting = this.pending.get(embed.target);
-        if (!waiting || links.has(embed.target)) continue;
-        const saved = await saveNewImage(this.app, waiting.name, waiting.file, sourcePath);
-        created.push(saved);
-        links.set(embed.target, fileLink(this.app, saved, sourcePath));
-      }
-    } catch (err) {
-      // Do not leave half the images behind.
-      await discardImages(this.app, created);
-      new Notice(`Could not save an image: ${(err as Error).message}`);
-      return false;
-    }
-    if (!stillOpen()) {
-      await discardImages(this.app, created);
-      new Notice(`The ${kind} was not inserted: its note was closed.`);
-      return false;
-    }
-    const block = resolvePending(text, links);
+    const block = await this.pending.save(text, spans, this.sourcePath(), stillOpen, `The ${kind} was not inserted: its note was closed.`);
+    if (block === null) return false;
     this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
     return true;
   }
@@ -147,5 +184,5 @@ export class DraftSource implements PanelSource {
 
   focusNote(): void { this.editor.focus(); }
 
-  dispose(): void { this.pending.forEach((p) => URL.revokeObjectURL(p.url)); }
+  dispose(): void { this.pending.dispose(); }
 }

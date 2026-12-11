@@ -1,6 +1,7 @@
 // A tiny meeting point so DOM code (gallery widget, collage renderer) can ask for the editor
 // panel without importing it, and so both can reveal a block's source.
 import { EditorView } from "@codemirror/view";
+import type { CollageDrop } from "./collageDropSource";
 
 export interface BlockRef { view: EditorView; pos: number }
 
@@ -12,6 +13,18 @@ let pictureHandler: ((ref: BlockRef) => void) | null = null;
 export function setPictureEditHandler(fn: ((ref: BlockRef) => void) | null): void { pictureHandler = fn; }
 /** Open the Picture dialog on the single picture whose embed starts at `ref.pos`. */
 export function requestPictureEdit(ref: BlockRef): void { pictureHandler?.(ref); }
+
+/**
+ * Dropping a dragged picture onto a collage (PAT-156): how many pictures a collage can hold at most, and
+ * opening the editor on a draft of the collage with the picture added.
+ */
+export interface CollageDropHandler {
+  maxCount(): number;
+  open(drop: CollageDrop): void;
+}
+let collageDropHandler: CollageDropHandler | null = null;
+export function setCollageDropHandler(h: CollageDropHandler | null): void { collageDropHandler = h; }
+export function collageDrops(): CollageDropHandler | null { return collageDropHandler; }
 
 /** Put the cursor at the block so Live Preview shows its plain markdown. */
 export function revealSource(ref: BlockRef): void {

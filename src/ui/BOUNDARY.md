@@ -6,6 +6,6 @@ User controls: the commands (`commands.ts`, most acting on the picture, gallery 
 - Note edits are single editor transactions built from `core/` helpers.
 - The settings popover saves through a target (`popoverTarget.ts`): one collage's header overrides, or a note's own gallery properties. Each target lists its fields once; the popover draws and saves them all the same way.
 - The dialog's parts reach the dialog only through `PanelContext`; none keeps state of its own between redraws except what the dialog hands it (the tray's filter and search).
-- The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or `draftSource.ts` (a new collage or gallery, which writes nothing until Insert).
+- The dialog reads and rewrites block text only through `PanelSource`: `panelSource.ts` (a block in the note) or a draft (`DraftPanelSource`): `draftSource.ts` (a new collage or gallery, which writes nothing until Insert) or `collageDropSource.ts` (a collage with a dropped picture added, which moves the picture in only on Add to collage). Both hold images from the device with `PendingImages`.
 - Depends on: `core/`, `gallery/` (previews), `lightbox/` (the view-at-cursor command), `obsidian.ts` (Obsidian lookups), and the plugin type from `main.ts`.
 - Renderers reach the UI through `editBridge` and `toolbar` only.

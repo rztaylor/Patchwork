@@ -778,3 +778,18 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .markdown-reading-view .patchwork-cell-grip, .markdown-rendered .patchwork-cell-grip { display: none; }
 .patchwork-gallery .patchwork-cell.patchwork-dragging { opacity: 0.35; outline: 2px dashed var(--interactive-accent); outline-offset: 2px; }
 @media print { .patchwork-drag-grip { display: none; } }
+/* A collage a dragged picture would be added to (PAT-156): outlined whole, with a label. Drawn inside the
+   callout, as Obsidian's block clips anything outside it. */
+.cm-content .callout.patchwork-drop-collage { position: relative; }
+.cm-content .callout.patchwork-drop-collage::before {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  border: 3px solid var(--interactive-accent); border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+}
+.cm-content .callout.patchwork-drop-collage::after {
+  content: attr(data-patchwork-drop-label); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5;
+  padding: var(--size-4-1) var(--size-4-3); border-radius: var(--radius-m); background: var(--interactive-accent); color: var(--text-on-accent);
+  font-size: var(--font-ui-small); font-weight: var(--font-semibold); box-shadow: var(--shadow-s); pointer-events: none; white-space: nowrap;
+}
+/* The editor's note on a collage a picture was dropped onto: what Add and Cancel do. */
+.patchwork-panel .patchwork-drop-hint { margin-top: var(--size-4-3); }

@@ -5,6 +5,7 @@ import { removePicture, type TemplateCount } from "./arrange.ts";
 import { blankAfter, splitCollage } from "./edit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { readBlockLines } from "./block.ts";
+import { isCollageHeader } from "./header.ts";
 import { fenceTracker, findEmbedSpans, findImageRuns, parseImageLine, standsAlone, type ImageRun } from "./params.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
@@ -378,6 +379,50 @@ export function dropPicture(lines: readonly string[], at: PictureRef, g: Galleri
   if (!src) return null;
   const known = candidates(lines, at, g, src).some((t) => t.kind === target.kind && t.line === target.line && (t.kind === "line" || (target.kind === "gap" && t.gap === target.gap)));
   return known ? drop(lines, at, g, src, target) : null;
+}
+
+/** A collage a dragged picture can be dropped onto (PAT-156): its first (header) and last line. */
+export interface CollageTarget { startLine: number; endLine: number }
+
+/**
+ * The collages the dragged picture can be dropped onto: every collage in the note's body that has a
+ * layout for one more picture (fewer than `maxCount`). Empty when the picture cannot be dragged.
+ */
+export function collageDropTargets(lines: readonly string[], at: PictureRef, g: Galleries, maxCount: number): CollageTarget[] {
+  if (!dragSource(lines, at, g)) return [];
+  const out: CollageTarget[] = [];
+  const copy = [...lines];
+  const fence = fenceTracker();
+  for (let i = 0; i < lines.length; i++) {
+    const wasOpen = fence.open;
+    fence.line(lines[i]);
+    if (wasOpen || fence.open || i < editorBodyStart(lines) || !isCollageHeader(lines[i])) continue;
+    const b = readBlockLines(copy, i, g?.sameLine ?? false);
+    if (b?.kind !== "collage" || b.startLine !== i) continue;
+    if (findEmbedSpans(lines.slice(b.startLine, b.endLine + 1).join("\n")).length < maxCount) out.push({ startLine: b.startLine, endLine: b.endLine });
+    i = b.endLine;
+  }
+  return out;
+}
+
+/**
+ * The note after moving the dragged picture onto a collage, as the editor's draft of that collage says
+ * (PAT-156): the collage's lines become `collageText`, and the picture leaves its old place, cut out as a
+ * drag cuts it. The picture leaves only if `collageText` still holds `embed` (the user may have removed
+ * it from the draft); the collage is written either way. Null if the picture or the collage is no longer
+ * where they were, or nothing would change.
+ */
+export function moveIntoCollage(lines: readonly string[], at: PictureRef, g: Galleries, collage: CollageTarget, collageText: string, embed: string): string[] | null {
+  const src = dragSource(lines, at, g);
+  const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);
+  if (!src || b?.kind !== "collage" || b.startLine !== collage.startLine || b.endLine !== collage.endLine) return null;
+  if (at.line >= collage.startLine && at.line <= collage.endLine) return null;
+  const moves = findEmbedSpans(collageText).some((s) => s.text === embed);
+  const lift = (from: readonly string[]) => (src.kind === "single" ? liftLine(from, at, g).rest : cutPicture(from, at, src.run).rest);
+  const write = (from: readonly string[]) => replaceLines(from, collage.startLine, collage.endLine, collageText.split("\n"));
+  // The later of the two is changed first, so the earlier one's lines stay where they were.
+  const out = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));
+  return same(out, lines) ? null : out;
 }
 
 /**

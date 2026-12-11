@@ -18,6 +18,11 @@ export interface EmbedParams {
   floatWidth?: number;
   /** Centre this single picture in the column (`pw:center`). Ignored on a picture that floats. */
   center?: true;
+  /**
+   * Where a single picture shows its caption in the note (`pw:captions=under` or `overlay`); without it, only
+   * in the lightbox. Ignored on pictures in a gallery or collage, whose block decides.
+   */
+  captions?: "under" | "overlay";
 }
 
 /** A picture that never joins an auto-gallery: marked solo, floated or centred. */
@@ -106,6 +111,9 @@ export function parseParams(segments: string[]): EmbedParams {
           const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(widthText.trim());
           if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
         }
+      } else if (key === "captions") {
+        const v = val.toLowerCase();
+        if (v === "under" || v === "overlay") out.captions = v;
       } else if (key === "span") {
         const n = Number(val);
         if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;

@@ -1,7 +1,7 @@
-// The picture panel: one picture's settings as labelled sections, one under another: Caption, Alignment,
+// The picture panel: one picture's settings as labelled sections, one under another: Caption, Show caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
+import { widthChoices, type CaptionShow, type PictureChange, type PictureState } from "../core/picture";
 import type { Align } from "../core/float";
 import { choiceButtons, type Choice } from "./choiceField";
 
@@ -23,6 +23,12 @@ const ALIGN_CHOICES: Choice<string>[] = [
 
 /** The shapes offered, as two rows (Original goes first in the top one). Every one is a crop preset. */
 const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
+
+const CAPTION_CHOICES: Choice<string>[] = [
+  { value: "lightbox", label: "Lightbox only", title: "The caption shows only in the lightbox" },
+  { value: "under", label: "Underneath", title: "The caption shows under the picture in the note" },
+  { value: "overlay", label: "Overlaid", title: "The caption shows on the picture's bottom edge in the note" },
+];
 
 let panelIds = 0;
 
@@ -54,6 +60,20 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
       if (e.key === "Enter") { e.preventDefault(); save(); }
       if (e.key === "Escape") { e.preventDefault(); cap.value = o.state.caption; }
     });
+  }
+
+  // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.
+  {
+    const has = o.state.caption.trim() !== "";
+    const { s, labelId } = section("Show caption", "captions");
+    s.toggleClass("is-disabled", !has);
+    const row = choiceButtons(s, {
+      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.captionShow,
+      choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
+      onPick: (v) => o.change({ kind: "captionShow", value: v as CaptionShow }),
+    });
+    row.addClass("patchwork-segmented");
+    if (!has) row.querySelectorAll("button").forEach((b) => { b.disabled = true; });
   }
 
   {

@@ -241,7 +241,8 @@ Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.
 
 Choose **Edit picture…** from a single picture's menu, or run **Edit the picture at the cursor**, to edit it in one place. The picture is shown on the left and its settings on the right:
 
-- **Caption**: shown in the lightbox. Enter saves it, Escape puts back what was there.
+- **Caption**: Enter saves it, Escape puts back what was there.
+- **Show caption**: Lightbox only, Underneath the picture or Overlaid on it.
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
 - **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
@@ -279,7 +280,9 @@ Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. With the lightbox 
 - **Galleries:** Lightbox only, Underneath the pictures, or Overlaid on the pictures. A gallery's popover sets this for every gallery in its note (`patchwork-captions`).
 - **Collages:** Lightbox only, or Overlaid. A collage's popover, or the editor, sets its own (`pw:captions=overlay` in its header).
 
-Both start as Lightbox only. With the lightbox turned off, Lightbox only means captions don't show anywhere.
+- **Single pictures:** Lightbox only, Underneath or Overlaid, chosen for each picture in its Picture dialog (**Show caption**), which writes `pw:captions=under` or `pw:captions=overlay` into its link.
+
+All start as Lightbox only. With the lightbox turned off, Lightbox only means captions don't show anywhere.
 
 Overlaid captions stop at two lines, and small collage cells show none. Captions underneath are one line, so each row's pictures stay lined up, and they use your theme's muted text colour.
 
@@ -389,6 +392,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 | `pw:crop=16:9` | Give a picture a fixed shape, in a gallery or on its own; any ratio can be written by hand, as `16:9` or `16/9` |
 | `pw:solo` | Never include this picture in a gallery |
 | `pw:float=right,40` | Float this picture `left` or `right` and wrap the text beside it; the optional number is its width, 20 to 60 percent of the column |
+| `pw:captions=under` | Show a single picture's caption under it (`under`) or on it (`overlay`), as well as in the lightbox |
 | `pw:center` | Centre this picture in the column at its own size |
 | `pw:caption=2024` | A caption that is only a number |
 

@@ -732,3 +732,18 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-picture-section.is-disabled { opacity: .45; }
 .patchwork-picture-section.is-disabled .patchwork-choice { cursor: default; }
 .patchwork-picture-shapes { display: flex; flex-direction: column; gap: 6px; }
+
+/* A single picture's caption in the note (pw:captions, src/float/apply.ts). The picture's element holds it,
+   so it moves with a float, centring or crop. Overlaid looks like a gallery cell's caption (above); underneath
+   is muted text under the picture, as in galleries. Neither changes the picture's width: a long caption wraps. */
+.patchwork-captioned { position: relative; }
+.patchwork-captioned:not(.patchwork-float, .patchwork-center) { display: inline-block; vertical-align: top; }
+.patchwork-captioned img { display: block; }
+.patchwork-single-caption { pointer-events: none; }
+.patchwork-single-caption.patchwork-cell-caption { border-radius: 0 0 var(--patchwork-float-radius, 4px) var(--patchwork-float-radius, 4px); }
+.patchwork-single-caption.is-under {
+  width: 0; min-width: 100%; box-sizing: border-box; padding: 4px 2px 2px;
+  font-family: var(--patchwork-caption-font, var(--font-interface));
+  font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+  line-height: 1.35; text-align: center; color: var(--text-muted); overflow-wrap: break-word;
+}

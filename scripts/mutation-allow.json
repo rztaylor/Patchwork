@@ -394,5 +394,11 @@
     "op": "?? → ||",
     "text": "focus: p.focus ?? { x: 50, y: 50 },",
     "reason": "a stored focus is an object, always truthy"
+  },
+  {
+    "file": "picture.ts",
+    "op": "?? → ||",
+    "text": "captionShow: p.captions ?? \"lightbox\",",
+    "reason": "p.captions is \"under\", \"overlay\" or undefined, never a falsy string"
   }
 ]

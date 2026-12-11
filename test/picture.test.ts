@@ -5,7 +5,7 @@ import { replaceKeepingLayout } from "../src/core/edit.ts";
 
 test("pictureState reads a plain picture", () => {
   assert.deepEqual(pictureState("![[moon-gate.jpg]]", 40), {
-    target: "moon-gate.jpg", caption: "", align: null, width: null,
+    target: "moon-gate.jpg", caption: "", captionShow: "lightbox", align: null, width: null,
     shape: "", customShape: false, shapeAspect: undefined, focus: { x: 50, y: 50 },
   });
 });
@@ -95,4 +95,19 @@ test("focusAt turns a press into a point in percent, kept inside the picture", (
   assert.deepEqual(focusAt(50, 25, 200, 100), { x: 25, y: 25 });
   assert.deepEqual(focusAt(-10, 130, 200, 100), { x: 0, y: 100 });
   assert.deepEqual(focusAt(10, 10, 0, 0), { x: 50, y: 50 });
+});
+
+test("pictureState reads where the caption shows", () => {
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=under]]", 40)!.captionShow, "under");
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=Overlay]]", 40)!.captionShow, "overlay");
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=lightbox]]", 40)!.captionShow, "lightbox");
+  assert.equal(pictureState("![[a.jpg|Dawn|pw:captions=sideways]]", 40)!.captionShow, "lightbox");
+});
+
+test("changePicture: where the caption shows, and Lightbox only removes the parameter", () => {
+  assert.equal(changePicture("![[a.jpg|Dawn|300]]", { kind: "captionShow", value: "under" }, 40), "![[a.jpg|Dawn|300|pw:captions=under]]");
+  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "overlay" }, 40), "![[a.jpg|Dawn|pw:captions=overlay]]");
+  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "captionShow", value: "lightbox" }, 40), "![[a.jpg|Dawn]]");
+  // Replace keeps where captions show: it is layout, not the old picture's text.
+  assert.equal(changePicture("![[a.jpg|Dawn|pw:captions=under]]", { kind: "replace", embed: "![[b.jpg]]" }, 40), "![[b.jpg|pw:captions=under]]");
 });

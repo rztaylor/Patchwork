@@ -8,7 +8,7 @@ import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { findFloatablePictures, floatableAt, galleriesWhenOn, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
-import { clearCenter, clearCrop, clearFloat, pruneFloats, releaseFloats, setCenter, setCrop, setFloat } from "../float/apply";
+import { clearCenter, clearCrop, clearFloat, clearSingleCaption, pruneFloats, releaseFloats, setCenter, setCrop, setFloat, setSingleCaption } from "../float/apply";
 import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
 import { openPictureMenu } from "../ui/pictureMenu";
 import { pictureAtCursor } from "../core/regroup";
@@ -69,6 +69,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const floated = new Set<HTMLElement>();
         const centred = new Set<HTMLElement>();
         const cropped = new Set<HTMLElement>();
+        const captioned = new Set<HTMLElement>();
         const controlled = new Set<HTMLElement>();
         for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(PICTURES))) {
           if (el.tagName === "IMG" && el.parentElement?.closest(".internal-embed")) continue;
@@ -89,6 +90,10 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
             if (setCrop(el, match.crop)) changed = true;
             cropped.add(el);
           }
+          if (match.caption && box) {
+            if (setSingleCaption(box, match.caption)) changed = true;
+            captioned.add(box);
+          }
           if (box && settings.pictureButton) {
             setPictureButton(box, (button) => this.openMenu(box, button));
             controlled.add(box);
@@ -103,6 +108,9 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-crop").forEach((el) => {
           if (!cropped.has(el)) { clearCrop(el); changed = true; }
+        });
+        view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-captioned").forEach((el) => {
+          if (!captioned.has(el)) { clearSingleCaption(el); changed = true; }
         });
         view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
           const box = button.closest<HTMLElement>(".image-embed");
@@ -143,6 +151,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());
       this.view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach(clearCenter);
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-crop").forEach(clearCrop);
+      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-captioned").forEach(clearSingleCaption);
       releaseFloats(this.view.contentDOM);
     }
   });

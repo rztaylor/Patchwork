@@ -600,17 +600,19 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
 .markdown-preview-view:has(.patchwork-float) :is(ul, ol) { display: flow-root; }
 /* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
-   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. */
-.markdown-source-view .cm-line > .patchwork-float { display: block; }
-.markdown-source-view .cm-line > .patchwork-float-left { margin-right: auto; }
-.markdown-source-view .cm-line > .patchwork-float-right { margin-left: auto; }
+   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. While
+   Obsidian highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
+   picture may sit one level down (PAT-153). */
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { margin-right: auto; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { margin-left: auto; }
 /* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
    in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
    below it. A bare <img> (a Markdown link) keeps its own width. */
 .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center:not(img) { width: fit-content; max-width: 100%; }
 /* Live Preview draws the picture inline-flex inside its line (see the float rules above). */
-.markdown-source-view .cm-line > .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center img { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center + br { display: none; }
 

@@ -32,7 +32,7 @@ The community directory's listing page opens with an icon, the short description
 
 | File | Shows | Note and view | Theme |
 |---|---|---|---|
-| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading | Dark |
+| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading; cropped to start at "Favourite frames", with a 2px #585858 border so its edge shows on the directory's dark card (PAT-190) | Dark |
 | `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |

@@ -102,7 +102,7 @@ The new block goes at the cursor, with blank lines around it, and never cuts som
 
 In Live Preview, hover a gallery or collage to show its toolbar in the top corner (on a touch screen it is always shown):
 
-![A gallery of canal photos with its toolbar showing in the top-left corner: three small buttons labelled Edit layout, Edit source and Settings](../media/guide/toolbar.jpg)
+![A gallery of safari photos with the pointer over its first picture. The toolbar sits inside the picture's top-left corner, with its three buttons labelled Edit layout, Edit source and Settings; the four-way arrow in the picture's top-right corner is labelled Drag to move](../media/guide/toolbar.jpg)
 
 - **Edit layout** (pencil) opens the editor.
 - **Edit source** (`</>`) puts the cursor in the block, so Live Preview shows its markdown for you to edit. A collage shows all its lines. A gallery shows its pictures one under another, as Live Preview shows any run of image lines, until the cursor leaves it. To see a gallery's lines as text, switch the note to Source mode, where galleries are not drawn.
@@ -118,11 +118,13 @@ A gallery stays drawn while you write around it. Up and Down stop on a gallery r
 
 To see a gallery's lines without the mouse, run **Show the lines of the gallery at the cursor**.
 
+![A gallery of three safari photos between two paragraphs, still laid out as one row, with an outline around it because the cursor is in it](../media/guide/gallery-cursor.jpg)
+
 ### The editor
 
 The editor shows the block's pictures on one side and its options on the other. Every change is written to the note straight away, as plain markdown, and each change is a single undo step. **Done**, the close button (×), Escape or a click outside closes the editor, and so does leaving the note.
 
-![The editor open on a two-picture collage with the second picture selected. On the right are the layouts, the height slider, Fit to pictures, the caption choice and the image list. Along the bottom are the image actions and the selected picture's caption](../media/guide/editor-collage.jpg)
+![The editor open on a five-picture collage with the third picture selected. On the right are the layouts, the height slider, the caption choice and the image list. Along the bottom are the image actions, the selected picture's caption, Convert to gallery and Done](../media/editor.jpg)
 
 **Moving pictures.** In a collage, drag one picture onto another to swap them; the cell under the pointer is outlined. In a gallery, drag a picture between two others, and a bar shows where it will land. Clicking a picture only selects it, so you can pick another without moving anything. With the keyboard, select a picture and press Alt with the left or right arrow.
 
@@ -135,13 +137,13 @@ The editor shows the block's pictures on one side and its options on the other. 
 - **Split here**: move this picture and the ones after it into a new gallery or collage below. It isn't offered on the first picture or in a new block. After a gallery split or move-out the editor closes, since the gallery has changed.
 - **Remove**: removes the picture from the block. The file stays in your vault. A block that is already in your note keeps at least two pictures.
 
-![The image actions for a gallery picture: Shape, set to Original, Replace and Remove, with an empty caption field below](../media/guide/gallery-actions.jpg)
+![The image actions for a gallery picture: Shape, set to Original, then Replace, Move out, Split here and Remove, with the picture's caption below, beside Convert to collage and Done](../media/guide/gallery-actions.jpg)
 
 The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
 
 **Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
 
-![Position open on a photo of zebras at a waterhole: the photo in a tall frame the shape of its collage cell, with a rule-of-thirds grid, and Reset to centre and Done below](../media/guide/position.jpg)
+![Position open on a photo of a palace hall: the photo in a wide frame the shape of its collage cell, with a rule-of-thirds grid and the focus point written under it, and Reset to centre and Done at the bottom](../media/guide/position.jpg)
 
 **Collage options.**
 
@@ -179,8 +181,18 @@ To move a picture, drag it by its four-way arrow (see [Moving a picture](#moving
 In Live Preview, drag a picture by its four-way arrow to move it. On a picture on its own, the arrow is the first button in the bar that shows when you hover it. On a gallery picture, it sits in the picture's top-right corner.
 
 - While you drag, a line shows where the picture will land: across the note between paragraphs and blocks, or before a heading. Near the top or bottom of the note, the note scrolls.
+
+  ![A photo of a river being dragged: it is dimmed in its old place, a small copy follows the pointer, and a line across the note, above the next heading, shows where it will land](../media/guide/drag-move.jpg)
+
 - Over a gallery, the line stands upright in the gap where the picture will join. Drop a picture on its own there to add it to the gallery. Drag a gallery picture to another gap to reorder, into another gallery, or out between paragraphs to make it a picture on its own.
+- Over another picture on its own, the line stands upright at its left or right edge. Drop there and the two become a gallery: over the left half, the dragged picture goes first; over the right half, second. Near the picture's top or bottom, the line goes back across the note, so you can still drop above or below it. A floated or centred picture can't be dropped on, but you can drag one into a gallery or onto another picture: it joins as an ordinary picture, losing its float or centring and keeping its caption and crop.
+
+  ![The same photo dragged over a gallery of three: an upright line in the gap between the first two pictures shows where it will join](../media/drag.jpg)
+
 - Over a collage, the whole collage is outlined. Drop the picture there and the collage's editor opens with it added at the end: move it, pick a layout, then choose **Add to collage**. The picture moves into the collage only then; **Cancel** leaves everything as it was. A floated or centred picture loses its float and width in the collage, and keeps its caption and crop. A collage that already holds nine pictures can't take another.
+
+  ![A photo of a hornbill dragged over a collage of two: the collage is outlined and labelled "Drop to add to the collage"](../media/guide/drag-onto-collage.jpg)
+
 - Escape cancels. Only the picture's line moves, as plain markdown, and one undo puts it back.
 - Pictures in lists, quotes, tables and collages, and pictures sharing a line with text, have no arrow. A floated, centred or `pw:solo` picture can move, but never joins a gallery.
 
@@ -244,17 +256,21 @@ Add `pw:crop` to a single picture to show it at a fixed shape, such as `![[gate.
 ```
 
 - It works with a float, centring and the height limit: a floated picture keeps its width, and a cropped portrait is still no taller than the limit.
-- The lightbox shows the whole picture. Without Patchwork, or in a note with `patchwork: false`, the whole picture shows too.
+- Without Patchwork, or in a note with `patchwork: false`, the whole picture shows.
+
+![The same photo of a pagoda twice: whole, as a landscape picture, and cropped to a square with pw:crop=1:1](../media/guide/cropped-picture.jpg)
 
 ### Editing a picture
 
 Choose **Edit picture…** from a single picture's menu, or run **Edit the picture at the cursor**, to edit it in one place. The picture is shown on the left and its settings on the right:
 
+![The Picture dialog on a photo of a moon gate. The 1:1 shape is chosen, so a square frame with a rule-of-thirds grid shows the part that stays in view. On the right are Alignment, set to Right, Width, Shape, Caption, Show caption and Replace](../media/picture-dialog.jpg)
+
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
 - **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
 - **Caption**: Enter saves it, Escape puts back what was there.
-- **Show caption**: On shows the caption in the note too, under the picture or over it as **Single picture captions** in Settings says. Off keeps it for the lightbox.
+- **Show caption**: On shows the caption in the note, under the picture or over it as **Single picture captions** in Settings says. Off keeps the caption in the picture's link without showing it.
 - **Replace…**: pick another picture from your device. It keeps the alignment, width and shape.
 
 Every change is made in the note at once, so Undo and Redo work as usual; **Done** closes the dialog.
@@ -284,14 +300,16 @@ Settings, Patchwork holds the defaults for every gallery and collage. To change 
 
 ## Captions
 
-Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. With the lightbox on, captions always show there. In Settings, Patchwork, you choose whether they also show in the note:
+Write a caption after the pipe: `![[a.jpg|Lunch in Havana]]`. With the lightbox on, the captions of gallery and collage pictures always show there. In Settings, Patchwork, you choose whether they also show in the note:
 
 - **Galleries:** Lightbox only, Underneath the pictures, or Overlaid on the pictures. A gallery's popover sets this for every gallery in its note (`patchwork-captions`).
 - **Collages:** Lightbox only, or Overlaid. A collage's popover, or the editor, sets its own (`pw:captions=overlay` in its header).
 
-- **Single pictures:** turned on for each picture in its Picture dialog (**Show caption**), which writes `pw:captions` into its link. **Single picture captions** sets whether they show Underneath the picture or Overlaid on it.
+- **Single pictures:** turned on for each picture in its Picture dialog (**Show caption**), which writes `pw:captions` into its link. **Single picture captions** sets whether they show Underneath the picture or Overlaid on it. A single picture doesn't open in the lightbox, so with Show caption off its caption isn't shown.
 
-All start as Lightbox only. With the lightbox turned off, Lightbox only means captions don't show anywhere.
+![The same photo of a moon gate twice, with its caption underneath the picture and overlaid on it](../media/guide/single-caption.jpg)
+
+Galleries and collages start as Lightbox only. With the lightbox turned off, Lightbox only means captions don't show anywhere.
 
 Overlaid captions stop at two lines, and small collage cells show none. Captions underneath are one line, so each row's pictures stay lined up, and they use your theme's muted text colour.
 
@@ -333,7 +351,7 @@ Add `patchwork: false` to a note's properties (`no` or `off` work too), run **Pa
 
 ## Settings
 
-Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1.13 or later you can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
+Everything is in Settings, Patchwork, grouped by where it applies. You can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
 
 <img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images and Also images on one line on, sliders for most images per row, row height, gallery gap and gallery corner radius, the gallery frame choice and the gallery captions menu">
 
@@ -402,7 +420,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 | `pw:crop=16:9` | Give a picture a fixed shape, in a gallery or on its own; any ratio can be written by hand, as `16:9` or `16/9` |
 | `pw:solo` | Never include this picture in a gallery |
 | `pw:float=right,40` | Float this picture `left` or `right` and wrap the text beside it; the optional number is its width, 20 to 60 percent of the column |
-| `pw:captions` | Show a single picture's caption in the note as well as in the lightbox |
+| `pw:captions` | Show a single picture's caption in the note |
 | `pw:center` | Centre this picture in the column at its own size |
 | `pw:caption=2024` | A caption that is only a number |
 
@@ -418,6 +436,7 @@ Galleries are plain consecutive images, collages are ordinary callouts, and floa
 
 ## Known limits
 
+- Desktop only for now. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
 - Galleries aren't laid out inside tables.
 - In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
 - Images wrapped in links are left as they are: no layout and no lightbox.

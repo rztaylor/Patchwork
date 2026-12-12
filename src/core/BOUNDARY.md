@@ -17,12 +17,12 @@ Reading a note:
 
 Rewriting a note (each change is plain markdown, applied by the UI as one editor change):
 - `edit.ts`: a block's pictures: swap, move, remove, replace, add.
-- `embedEdit.ts`: one picture's embed: settings, alignment, float width, caption, the embed it takes into a collage (`embedForCollage`), Replace keeping its layout.
+- `embedEdit.ts`: one picture's embed: settings, alignment, float width, caption, the embed it takes into a collage (`embedForCollage`) or into a gallery by a drag (`embedForGallery`), Replace keeping its layout.
 - `layoutEdit.ts`: a collage header's layout, kept shape and own settings.
 - `convert.ts`: collage to gallery and back, splitting a collage, and the blank lines around a rewritten block.
 - `noteLines.ts`: where a picture is in the note's lines, and the line surgery regrouping, moving and dragging share.
 - `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove) and which the picture menu offers.
-- `drop.ts`: dragging a picture: where it may drop, between blocks or in a gallery gap (`dropTargets`, `dropPicture`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
+- `drop.ts`: dragging a picture: where it may drop, between blocks, in a gallery gap or onto a single picture to make a gallery of the two (`dropTargets`, `dropPicture`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
 - `textChange.ts`: the smallest change between two versions of a note, for one undo step.
 - `collage.ts`: writing a new collage block.
 - `draft.ts`: a new block's draft, its undo history and the stand-ins for images not saved yet.

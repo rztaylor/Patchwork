@@ -2,38 +2,34 @@
 
 All notable changes are recorded here. Format follows Keep a Changelog.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-12
+
+This release is about working with pictures where they are, in the note. Drag a picture to move it, into a gallery or onto a collage; edit a single picture in a dialog of its own; and keep writing next to a gallery without it falling apart into full-size pictures.
+
+Still desktop only. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
+
+**Patchwork 1.1.0 needs Obsidian 1.13 or later.** On an older Obsidian, Patchwork stays at 1.0.2 until you update Obsidian.
 
 ### Added
-- Drag a single picture to another place in the note by the four-way arrow, the first button in its hover bar. A line shows where it will land, between paragraphs or before a heading, and the note scrolls when you near its top or bottom. Escape cancels; undo puts it back. Only the picture's line moves.
-- Drag a picture onto a collage to add it: the collage is outlined, and dropping opens its editor with the picture added. Arrange it, then **Add to collage** moves the picture in, as one undo step; Cancel leaves the note as it was.
-- Drag a picture into a gallery, by the same four-way arrow: over a gallery the line stands upright in the gap where it will join. Gallery pictures have the grip too, in their top-right corner, so they can be reordered, moved to another gallery or dragged out on their own.
-- **Edit picture…** in a single picture's menu, and the command **Edit the picture at the cursor**, open a Picture dialog: the picture with a crop frame you drag to choose what stays in view, beside its caption, alignment, width, shape and Replace. Every change is plain markdown in the note.
-- A single picture's caption can show in the note, under the picture or over it, as gallery and collage captions can (**Show caption** in the Picture dialog, or `pw:captions`). The new **Single picture captions** setting chooses underneath or overlaid.
-- A single picture can be cropped to a shape with `pw:crop`, such as `pw:crop=1:1` for a square, with `pw:focus` choosing the point kept in view, as gallery pictures already could. It works with floated and centred pictures and the height limit. The lightbox, and Obsidian without Patchwork, show the whole picture.
-- **Remove from gallery** and **Remove from collage** in a picture's Patchwork menu take the picture out of the note without opening the editor. The image file stays in your vault, and undo brings the picture back.
-- In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on), so every result is clear.
-- Right-click a picture in Live Preview to split a gallery or collage before it, move it out of its gallery, join galleries, move a single picture up or down, or open the editor. The actions are in a **Patchwork** submenu under Obsidian's own items, and are also commands for the picture at the cursor.
-- The editor offers **Split here** and **Move out** for gallery pictures. Move out, here and in the picture menu, leaves the rest of the gallery whole and puts the picture on its own just below it.
-- **Move to start of gallery** and **Move to end of gallery**, in a gallery picture's Patchwork menu and as commands, make a picture lead or close its gallery without opening the editor.
-- A floated picture's width can be picked from its menu (25%, 33%, 40% or 50%), so it no longer has to be typed.
+- **Drag pictures where you want them.** In Live Preview every picture has a four-way arrow: in a single picture's hover bar, and in the top-right corner of each gallery picture. Drag by it to move the picture anywhere in the note, with a line showing where it will land. Drop it in a gap in a gallery to add it there, drag a gallery picture to reorder it, move it to another gallery or take it out on its own. Drop a picture on another picture to make a gallery of the two, first or second by which half you drop on; a floated or centred picture joins a gallery as an ordinary picture. Drop it on a collage and the collage's editor opens with the picture added, to arrange before you choose **Add to collage**. Escape cancels, and each move is plain markdown and one undo step.
+- **A Picture dialog for single pictures.** **Edit picture…** in a single picture's menu, or the command **Edit the picture at the cursor**, shows the picture with a crop frame you drag to choose what stays in view, beside its alignment, width, shape, caption and Replace.
+- **Crop a single picture to a shape**, as gallery pictures already could: pick a shape in the Picture dialog, or write `pw:crop=1:1`, with `pw:focus` for the point kept in view. It works with floated and centred pictures and the height limit. Obsidian without Patchwork shows the whole picture.
+- **A single picture's caption can show in the note**, under the picture or over it: **Show caption** in the Picture dialog, or `pw:captions`. The new **Single picture captions** setting chooses underneath or overlaid.
+- **A Patchwork menu on right-click.** Right-click a picture in Live Preview and, under Obsidian's own items, a **Patchwork** submenu splits a gallery or collage before that picture, joins it with the pictures above or below, opens the editor, or removes the picture from its gallery or collage (the file stays in your vault). A single picture's menu floats or centres it and sets a floated picture's width (25%, 33%, 40% or 50%), so the width no longer has to be typed.
+- The editor offers **Split here** and **Move out** for gallery pictures.
+- Commands for the picture at the cursor, for the keyboard: split, join, move up or down, move to the start or end of its gallery, and move out of its gallery.
+- Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on).
 
 ### Changed
-- Shorter picture menus: Move up, Move down, Move to start or end of gallery and Move out of gallery are gone from the right-click menu and the Patchwork button, as dragging the picture does each in one go. Their commands stay, for the keyboard.
-- A gallery in Live Preview stays drawn while you write next to it or move the cursor into it; it no longer turns into a column of full-size pictures. With the cursor in it, it is outlined: **Enter** opens the editor, and typing or the toolbar's **Edit source** button shows its lines. Up and Down stop on a gallery instead of jumping over it. New command: **Show the lines of the gallery at the cursor**.
-- A single picture's four alignment buttons are replaced by one **Patchwork button** in its hover bar. It opens the picture's menu, with Float left, Centre, Float right, Don't float or centre, Width and Move. The same items are under **Patchwork** when you right-click the picture. The **Alignment buttons** setting is now **Patchwork button**; if you had turned it off, turn the new one off again. Notes need no change.
-- Pictures on the same line now form a gallery by default, with or without spaces between them, so pictures dropped in side by side are laid out without changing a setting. If you had the setting off, it is switched on once after the update; turn it off again in Settings and it stays off.
-- With **Also images on one line** off, a line holding several pictures no longer stops the pictures around it from forming a gallery: it stays as drawn and splits the gallery instead.
+- **Galleries stay drawn while you write.** A gallery in Live Preview no longer turns into a column of full-size pictures when you write next to it or move the cursor into it. With the cursor in it, it is outlined: **Enter** opens the editor, and typing or the toolbar's **Edit source** button shows its lines. Up and Down stop on a gallery instead of jumping over it. New command: **Show the lines of the gallery at the cursor**.
+- **Pictures on the same line form a gallery by default**, with or without spaces between them, so pictures dropped in side by side are laid out without changing a setting. If you had **Also images on one line** off, it is switched on once after the update; turn it off again in Settings and it stays off. With it off, such a line stays as drawn and splits the gallery around it, instead of stopping the pictures around it from forming a gallery.
+- **One Patchwork button replaces the four alignment buttons** in a single picture's hover bar. It opens the picture's menu. The **Alignment buttons** setting is now **Patchwork button**; if you had turned it off, turn the new one off again. Notes need no change.
+- In the editor, clicking a picture only selects it. Clicking a second picture used to swap the two, which happened by mistake; rearrange by dragging, or with Alt and the left or right arrow.
+- The editor's title and footer match the Picture dialog's, and hovering a gallery or collage shows only Patchwork's toolbar, set inside the first picture.
 
 ### Fixed
-- Opening the editor dialog or the Picture dialog by command now closes the other one first, as the toolbar already did.
-- In the lightbox, a click on the picture no longer closes it, so a double-click zooms in and out again; a double-tap zooms on touch screens; and pressing the right mouse button no longer pans a zoomed picture.
-- In the editor dialog, the picture being dragged shows above the dialog, centred on the pointer and at full strength, instead of behind or beside it.
-- Dragging a picture onto a collage that already shows the same picture, then removing the added copy in the editor, no longer takes the picture out of its old place.
-- If the note changes while a collage's new images are being saved, those images are deleted again instead of being left in the vault.
-- A malformed Patchwork setting in a picture's link, such as `pw:` on its own, is ignored instead of showing as the caption, and a caption that looks like a setting is saved so it reads back as typed.
-- A collage written as an example inside a code block, or in a note's properties, is no longer treated as a collage: Split, Remove and the editor leave it alone.
-- Right-clicking a picture in a gallery or collage in Live Preview no longer shows it, and often the picture after it, as selected.
+- In the lightbox, a double-click zooms in and out again: a click on the picture no longer closes it.
+- 12 smaller fixes, in the lightbox, the editor, collages written inside code blocks, pictures with a size, where a picture may float, and a floated picture jumping aside when you open a note at its heading.
 
 ## [1.0.2] - 2026-12-07
 

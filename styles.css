@@ -293,7 +293,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-panel-footer .patchwork-panel-actions { flex: 1; margin: 0; }
 .patchwork-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
-.patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
 /* The dialog's type: an icon in the type's colour before its name (Picture, Gallery, Collage). The icon and
    the word say which; the colour only supports them. */
 .patchwork-panel-icon { display: inline-flex; color: rgb(var(--patchwork-type-rgb)); }
@@ -332,7 +332,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   border: 4px solid var(--interactive-accent); box-shadow: inset 0 0 0 2px var(--background-primary);
 }
 .patchwork-slot.is-selected .patchwork-slot-num { box-shadow: 0 0 0 2px var(--background-primary); }
-.patchwork-schematic:has(.patchwork-slot.is-selected) .patchwork-slot:not(.is-selected) img { opacity: .5; }
+.patchwork-schematic.has-selected .patchwork-slot:not(.is-selected) img { opacity: .5; }
 .patchwork-slot img { transition: opacity .12s; }
 .patchwork-slot.is-dragging { opacity: .35; }
 /* Drawn over the picture: the slot's own outline would sit under its absolutely positioned image. */
@@ -533,20 +533,20 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
      ninth) are listed below it, so their warning and at least a row of them stay in view. */
   .patchwork-panel-main.has-side > .patchwork-col:first-child > .patchwork-schematic:not(.patchwork-gallery-preview) { container-type: size; }
   .patchwork-panel-main.has-side .patchwork-schematic > .patchwork-schematic-grid { --patchwork-preview-room: 100cqh; }
-  .patchwork-panel-main.has-side .patchwork-schematic:has(> .patchwork-schematic-extra) > .patchwork-schematic-grid { --patchwork-preview-room: 60cqh; }
+  .patchwork-panel-main.has-side .patchwork-schematic.has-extra > .patchwork-schematic-grid { --patchwork-preview-room: 60cqh; }
   .patchwork-panel-main.has-side .patchwork-schematic-extra { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   .patchwork-panel-main.has-side .patchwork-schematic-extra .patchwork-schematic.is-strip { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
 }
 
 /* Editor footer, like the Picture dialog's: the hint, then the whole-block buttons side by side on the right.
    With an image selected, its action buttons get the full width (so they wrap only when they must) and the
-   whole-block buttons sit beside its caption. One height either way, so selecting never resizes the preview. */
-.patchwork-panel-footer:has(> .patchwork-footer-block) {
+   whole-block buttons sit beside its caption. One height either way, so selecting never resizes the preview.
+   The editor puts the buttons and the caption in two containers, each a cell of this grid (src/ui/editPanel.ts). */
+.patchwork-panel-footer.has-block {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; row-gap: 8px;
   min-height: 96px; box-sizing: border-box;
 }
-.patchwork-panel-footer > .patchwork-panel-actions { display: contents; }
-.patchwork-panel-footer > .patchwork-panel-actions > .patchwork-actions-row:first-child { grid-column: 1 / -1; }
+.patchwork-panel-footer.has-block > .patchwork-panel-actions.is-wide { grid-column: 1 / -1; }
 .patchwork-footer-block { grid-column: 2; display: flex; align-items: center; gap: 8px; }
 .patchwork-actions-label { font-weight: var(--font-semibold); font-size: var(--font-ui-small); }
 .patchwork-shape { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
@@ -555,7 +555,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-panel-actions .patchwork-remove-btn { color: var(--text-error); }
 .patchwork-panel-actions .patchwork-caption { flex: 1 1 100%; }
 @container patchwork-panel (max-width: 600px) {
-  .patchwork-panel-footer:has(> .patchwork-footer-block) { grid-template-columns: minmax(0, 1fr); }
+  .patchwork-panel-footer.has-block { grid-template-columns: minmax(0, 1fr); }
   .patchwork-footer-block { grid-column: 1; }
   .patchwork-footer-block > button { flex: 1; }
 }
@@ -600,17 +600,20 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
 .markdown-preview-view:has(.patchwork-float) :is(ul, ol) { display: flow-root; }
 /* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
-   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. */
-.markdown-source-view .cm-line > .patchwork-float { display: block; }
-.markdown-source-view .cm-line > .patchwork-float-left { margin-right: auto; }
-.markdown-source-view .cm-line > .patchwork-float-right { margin-left: auto; }
+   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. While
+   Obsidian highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
+   picture may sit one level down (PAT-153). Position is set here too: the hint and the hover bar are placed
+   from the picture, and Obsidian's own rule for that stops matching inside the wrapper. */
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; position: relative; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { margin-right: auto; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { margin-left: auto; }
 /* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
    in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
    below it. A bare <img> (a Markdown link) keeps its own width. */
 .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center:not(img) { width: fit-content; max-width: 100%; }
 /* Live Preview draws the picture inline-flex inside its line (see the float rules above). */
-.markdown-source-view .cm-line > .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-center { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center img { display: block; margin-left: auto; margin-right: auto; }
 .patchwork-center + br { display: none; }
 
@@ -649,7 +652,7 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 }
 /* On touch there is no hover: the button is always shown, like the gallery toolbar. */
 @media (hover: none) {
-  .cm-content .image-embed.patchwork-bar-room .embed-actions:has(> .patchwork-picture-button) { opacity: 1; pointer-events: auto; }
+  .cm-content .image-embed.patchwork-bar-room .embed-actions.patchwork-has-button { opacity: 1; pointer-events: auto; }
 }
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the

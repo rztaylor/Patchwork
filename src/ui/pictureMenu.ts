@@ -20,6 +20,7 @@ import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/params";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
+import { isHTMLElement } from "../dom";
 
 // Not in obsidian.d.ts: Obsidian's own menus use it ("Paragraph", "Copy path"). Checked before use, so
 // a future Obsidian without it gets flat items instead (PAT-136).
@@ -239,7 +240,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
   }));
   return (e: MouseEvent) => {
     const t = e.target as Node | null;
-    last = t?.instanceOf(HTMLElement) ? { el: t, at: Date.now() } : null;
+    last = isHTMLElement(t) ? { el: t, at: Date.now() } : null;
     // A collage picture gets Obsidian's callout menu, which no plugin can add to: show the picture
     // menu instead (the collage's toolbar still edits it and shows its source).
     if (!last || !last.el.closest(`.cm-editor ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;

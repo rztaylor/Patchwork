@@ -27,7 +27,7 @@ Still desktop only. Phones and tablets follow in a later release, once Patchwork
 
 ### Fixed
 - In the lightbox, a double-click zooms in and out again: a click on the picture no longer closes it.
-- 11 smaller fixes, in the lightbox, the editor, collages written inside code blocks, pictures with a size, and where a picture may float.
+- 12 smaller fixes, in the lightbox, the editor, collages written inside code blocks, pictures with a size, where a picture may float, and a floated picture jumping aside when you open a note at its heading.
 
 ## [1.0.2] - 2026-12-07
 

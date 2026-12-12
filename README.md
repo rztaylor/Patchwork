@@ -15,7 +15,7 @@ Patchwork 1.1 needs Obsidian 1.13 or later. See the [release notes](https://gith
 
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
-To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault.
+To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 
 ## No syntax to learn
 
@@ -160,6 +160,10 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 - Galleries aren't laid out inside tables.
 - In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
 - Images wrapped in links are left as they are.
+
+## Manual install
+
+Copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault, then reload Obsidian and enable Patchwork under Settings, Community plugins.
 
 ## Licence
 

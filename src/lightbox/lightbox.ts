@@ -135,7 +135,7 @@ class Lightbox {
   constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void, origin?: Element) {
     this.i = index;
     this.previousFocus = doc.activeElement;
-    this.scrollMarks = markScroll([origin as HTMLElement | undefined, this.previousFocus as HTMLElement | null]);
+    this.scrollMarks = markScroll([origin, this.previousFocus]);
 
     const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
     const button = (cls: string, label: string, text: string, fn: () => void) => {

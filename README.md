@@ -4,6 +4,15 @@ Patchwork arranges the pictures in your notes into galleries and collages that f
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
 
+## New in 1.1
+
+- **Drag pictures where you want them.** In Live Preview, drag a picture onto another to make a gallery, into a gallery, or onto a collage.
+- **Galleries stay drawn while you write** beside them, instead of turning back into a column of full-size pictures.
+- **A Picture dialog for single pictures**: crop to a shape, add a caption, float or centre it.
+- **A Patchwork menu on right-click** to split, join or remove pictures.
+
+Patchwork 1.1 needs Obsidian 1.13 or later. See the [release notes](https://github.com/rztaylor/Patchwork/blob/main/CHANGELOG.md) for everything that changed.
+
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
 To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault.

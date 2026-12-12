@@ -1,18 +1,21 @@
 // A new collage or gallery before it is inserted: its text, its own undo history, and the stand-ins for images
 // that are not in the vault yet. Pure, no DOM or Obsidian imports.
 import { buildCollageBlock, ensureEmbed } from "./collage.ts";
-import { collageToGallery, galleryToCollage, setEmbedParam } from "./edit.ts";
-import { collageHeaderLine } from "./header.ts";
+import { collageToGallery, galleryToCollage } from "./convert.ts";
+import { setEmbedParam } from "./embedEdit.ts";
+import type { BlockKind } from "./block.ts";
+import { collageHeaderLine, isQuoted } from "./header.ts";
+import { mapSegments, segmentsOf } from "./embedSegments.ts";
 import { findEmbedSpans } from "./params.ts";
 
-/** A collage with no images. The text helpers in edit.ts build on it. */
+/** A collage with no images. The text helpers in edit.ts, layoutEdit.ts and convert.ts build on it. */
 export const EMPTY_COLLAGE = collageHeaderLine(null);
 
 /** A gallery with no images. */
 export const EMPTY_GALLERY = "";
 
-export function draftKind(text: string): "collage" | "gallery" {
-  return /^\s*>/.test(text) ? "collage" : "gallery";
+export function draftKind(text: string): BlockKind {
+  return isQuoted(text) ? "collage" : "gallery";
 }
 
 /**
@@ -58,20 +61,6 @@ export function pendingTarget(n: number, name: string): string {
   return `patchwork-pending-${n}.${/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "png"}`;
 }
 
-/** The pipe-separated text of an embed: after the target of a wikilink, or the alt of a markdown one. */
-function segments(embed: string): string {
-  const wiki = /^!\[\[[^\]|]+((?:\|[^\]]*)?)\]\]$/.exec(embed);
-  if (wiki) return wiki[1].slice(1);
-  return /^!\[([^\]]*)\]\(/.exec(embed)?.[1] ?? "";
-}
-
-/** `link` carrying `text` as its segments, in place of any it had. */
-function withSegments(link: string, text: string): string {
-  const wiki = /^!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(link);
-  if (wiki) return `![[${wiki[1]}|${text}]]`;
-  return link.replace(/^!\[[^\]]*\]/, () => `![${text}]`);
-}
-
 /**
  * Replace each stand-in with the link to its saved image (`links` is keyed by stand-in target),
  * keeping the caption and settings given to it in the draft.
@@ -82,8 +71,8 @@ export function resolvePending(text: string, links: ReadonlyMap<string, string>)
   for (const span of findEmbedSpans(text).reverse()) {
     const link = links.get(span.embed.target);
     if (link === undefined) continue;
-    const own = segments(span.text);
-    out = out.slice(0, span.from) + (own ? withSegments(link, own) : link) + out.slice(span.to);
+    const own = segmentsOf(span.text);
+    out = out.slice(0, span.from) + (own.join("|") ? mapSegments(link, () => own) : link) + out.slice(span.to);
   }
   return out;
 }

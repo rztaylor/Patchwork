@@ -6,9 +6,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { headLines } from "../core/frontmatter";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
-import { NOTE_OFF_CLASS } from "../core/params";
+import { NOTE_OFF_CLASS } from "../core/noteSettings";
 
-export { NOTE_OFF_CLASS };
 
 /** Reads only the note's head (through its frontmatter), not the whole document. */
 const isOff = (state: EditorState) =>

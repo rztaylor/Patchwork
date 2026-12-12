@@ -1,0 +1,163 @@
+// The frame both dialogs are built in (the editor dialog in editPanel.ts and the Picture dialog in
+// pictureDialog.ts), so they look, move focus and answer keys the same way (PAT-166): a dimmed overlay over
+// the note's pane (or the window) with the dialog centred in it, a name for assistive technology, the
+// title row with Undo, Redo and Close, the hidden file pickers, and the keys every dialog shares:
+// - Tab and Shift+Tab stay inside the dialog, wrapping at its ends.
+// - Escape is the dialog's (close, or step back); a field that uses Escape itself (the caption field puts
+//   back its saved text) keeps it from the dialog.
+// - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
+//   text field, which keeps its own typing history. Focus stays where it was in the dialog.
+import { setIcon } from "obsidian";
+import { moveTab, tabStops } from "./focusTrap";
+import { iconButton } from "./panelContext";
+
+export interface ShellOptions {
+  doc: Document;
+  /** The note element the overlay covers, or null for the whole window. */
+  cover: HTMLElement | null;
+  /** Classes added to the dialog element beside `patchwork-panel`. */
+  cls?: string;
+  /** Prefix of the hidden name element's id. */
+  nameId: string;
+  /** A click on the overlay outside the dialog. */
+  onOutside(): void;
+  /** Escape, unless a field kept it. */
+  onEscape(): void;
+  /** Undo or Redo, from the keys or the title row's buttons. */
+  history(kind: "undo" | "redo"): void;
+  /** Tab or Shift+Tab: the default moves through every control in the dialog. */
+  onTab?(e: KeyboardEvent): void;
+  /** Any other key the dialog handles itself. */
+  onKey?(e: KeyboardEvent): void;
+  /** The covered area changed size. */
+  onResize?(): void;
+}
+
+/** A dialog's title row: see DialogShell.head. */
+export interface HeadOptions {
+  /** The type's icon, drawn into a span with `cls` (its colour). */
+  icon?: { draw: (span: HTMLElement) => void; cls: string };
+  title: string;
+  /** A count or file name after the title; left out for none. */
+  count?: string;
+  /** Back, before the title, in a view inside the dialog. */
+  back?: () => void;
+  close: () => void;
+}
+
+let shellCount = 0;
+
+/** Whether `el` is a field the user types text into, which keeps Escape and Undo for itself. */
+const isTextField = (el: EventTarget | null): boolean =>
+  typeof (el as Element | null)?.matches === "function" && (el as Element).matches("input[type=text], input[type=search], input:not([type]), textarea, [contenteditable=true]");
+
+export class DialogShell {
+  readonly overlay: HTMLElement;
+  readonly el: HTMLElement;
+  private nameEl: HTMLElement;
+  private ro: ResizeObserver | null = null;
+  private closed = false;
+
+  constructor(private o: ShellOptions) {
+    this.overlay = createDiv({ cls: "patchwork-overlay" });
+    this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); o.onOutside(); } });
+    this.el = this.overlay.createDiv({ cls: `patchwork-panel${o.cls ? ` ${o.cls}` : ""}` });
+    this.el.tabIndex = -1;
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-modal", "true");
+    // Named through a hidden label, not aria-label: Obsidian shows a tooltip for every aria-label.
+    this.nameEl = this.el.createSpan({ cls: "patchwork-sr-only" });
+    this.nameEl.id = `${o.nameId}-${++shellCount}`;
+    this.el.setAttribute("aria-labelledby", this.nameEl.id);
+    this.el.addEventListener("keydown", this.onKey);
+  }
+
+  /** Put the dialog on screen, covering its area, and give it focus. */
+  show(observe: HTMLElement[] = []): void {
+    const doc = this.o.doc;
+    doc.body.appendChild(this.overlay);
+    this.place();
+    if (typeof ResizeObserver !== "undefined") {
+      this.ro = new ResizeObserver(() => { this.place(); this.o.onResize?.(); });
+      this.ro.observe(this.o.cover ?? doc.documentElement);
+      for (const el of observe) this.ro.observe(el);
+    }
+  }
+
+  /** The dialog's name, as assistive technology announces it. */
+  setName(text: string): void { this.nameEl.setText(text); }
+
+  /**
+   * The title row: the type's icon in its own colour, its name and a count or file name, then Undo,
+   * Redo and Close (or Back first, in a view inside the dialog). Returns the row and its count element.
+   */
+  head(o: HeadOptions): { head: HTMLElement; count: HTMLElement | null } {
+    const head = createDiv({ cls: "patchwork-panel-head" });
+    if (o.back) iconButton(head, "arrow-left", "Back", o.back);
+    const title = head.createDiv({ cls: "patchwork-panel-title" });
+    if (o.icon) o.icon.draw(title.createSpan({ cls: `patchwork-panel-icon ${o.icon.cls}` }));
+    title.createSpan({ text: o.title });
+    const count = o.count === undefined ? null : title.createSpan({ cls: "patchwork-panel-count", text: o.count });
+    iconButton(head, "undo-2", "Undo", () => this.history("undo"));
+    iconButton(head, "redo-2", "Redo", () => this.history("redo"));
+    iconButton(head, "x", "Close", o.close);
+    return { head, count };
+  }
+
+  /** A hidden file picker for images, behind Add or Replace. */
+  fileInput(multiple: boolean, onFiles: (files: File[]) => void): HTMLInputElement {
+    const input = createEl("input", { type: "file", cls: "patchwork-hidden" });
+    input.accept = "image/*";
+    input.multiple = multiple;
+    input.addEventListener("change", () => { const files = Array.from(input.files ?? []); input.value = ""; onFiles(files); });
+    return input;
+  }
+
+  /**
+   * Undo or Redo, keeping focus where it was in the dialog: Obsidian's undo focuses the note's editor,
+   * and a redraw may replace the focused control (`refocus` finds it again).
+   */
+  history(kind: "undo" | "redo", refocus?: () => void): void {
+    const doc = this.el.ownerDocument;
+    const back = doc.activeElement as HTMLElement | null;
+    this.o.history(kind);
+    if (this.closed || this.el.contains(doc.activeElement)) return;
+    if (back?.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
+    else if (refocus) refocus();
+    else this.el.focus({ preventScroll: true });
+  }
+
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      if (this.o.onTab) this.o.onTab(e); else moveTab(e, tabStops(this.el));
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.o.onEscape(); return; }
+    const key = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (key === "z" || key === "y")) {
+      // Never reaches the note behind; a text field undoes its own typing.
+      e.stopPropagation();
+      if (isTextField(e.target)) return;
+      e.preventDefault();
+      this.history(key === "y" || e.shiftKey ? "redo" : "undo");
+      return;
+    }
+    this.o.onKey?.(e);
+  };
+
+  /** Cover the note's pane, or the whole window. */
+  private place(): void {
+    const r = (this.o.cover ?? this.el.ownerDocument.documentElement).getBoundingClientRect();
+    this.overlay.setCssProps({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.ro?.disconnect();
+    this.overlay.remove();
+  }
+}
+
+/** The Picture dialog's icon. */
+export const pictureIcon = (span: HTMLElement): void => setIcon(span, "image");

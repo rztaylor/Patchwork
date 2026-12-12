@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  clearCollageOverrides, effectiveCollage, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride, setHeaderAspect,
+  clearCollageOverrides, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride, setHeaderAspect,
 } from "../src/core/overrides.ts";
-import { fitTemplateToCount, setTemplateId, withTemplateId, collageToGallery, pinLayout, splitCollage } from "../src/core/edit.ts";
+import { fitTemplateToCount, setTemplateId, withTemplateId, pinLayout } from "../src/core/layoutEdit.ts";
+import { collageToGallery, splitCollage } from "../src/core/convert.ts";
 import { readBlockLines } from "../src/core/block.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
@@ -41,12 +42,6 @@ test("setCollageOverride adds, changes and clears one override, keeping type, fo
   assert.equal(setCollageOverride("> [!note]", "gap", 2), "> [!note]");
 });
 
-test("effectiveCollage: own value, else the default", () => {
-  const d = { gap: 4, radius: 6, height: 1 };
-  assert.deepEqual(effectiveCollage(d, {}), d);
-  assert.deepEqual(effectiveCollage(d, { gap: 0, height: 1.3 }), { gap: 0, radius: 6, height: 1.3 });
-  assert.deepEqual(effectiveCollage(d, { radius: 0 }), { gap: 4, radius: 0, height: 1 });
-});
 
 test("the existing header editors keep the metadata", () => {
   assert.equal(setTemplateId("> [!collage-3d|pw:gap=2]- Title", "4a"), "> [!collage-4a|pw:gap=2]- Title");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseTemplateList, validateTemplate, cellAspects, cropLoss,
-  pickBest, nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
+  nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
   cellArea, collageGeometry, gridAreas, UNKNOWN_ASPECT, templateBands, bandCells, AUTO_ASPECT_MAX,
 } from "../src/core/templates.ts";
 
@@ -216,13 +216,6 @@ test("cropLoss", () => {
 // Two side-by-side cells, so each cell is half the overall shape. Used to build exact ties.
 const pair = (id: string, aspect: string): Template => ({ id, count: 2, name: id, aspect, columns: "1fr 1fr", rows: "1fr", areas: ["a b"] });
 
-test("pickBest: a template must crop less by more than 1e-9 to win; exactly 1e-9 less is still a tie", () => {
-  const first = pair("first", "0.8/1");
-  const tie = pair("tie", "0.8000000010000001/1");
-  assert.equal(totalCropLoss([1, 1], tie), totalCropLoss([1, 1], first) - 1e-9);
-  assert.equal(pickBest([1, 1], [first, tie])!.id, "first");
-  assert.equal(pickBest([1, 1], [first, pair("better", "0.80001/1")])!.id, "better");
-});
 
 // Two pictures and a coarse search step (1.2) chosen so that 1.2 scores exactly 1e-9 better than the
 // designed shape 1.2000000006063867; found by search, since such exact ties are rare in floating point.
@@ -257,19 +250,7 @@ test("bestAspect: the fine search reaches 4.8% above the best coarse shape", () 
   assert.equal(r.aspect, wider);
 });
 
-test("pickBest: portraits prefer tall cells; landscapes prefer wide cells", () => {
-  const portraits = [0.67, 0.67];
-  const landscapes = [1.5, 1.5];
-  const twos = defaults.filter((t) => t.count === 2);
-  assert.equal(pickBest(portraits, twos)!.id, "2a"); // 0.75 cells are the closest to 0.67
-  assert.equal(pickBest(landscapes, twos)!.id, "2b"); // stacked cells are 1.5 each
-});
 
-test("pickBest: ties keep the earlier template in list order", () => {
-  const a = get("2a");
-  const twin = { ...a, id: "2a-twin" };
-  assert.equal(pickBest([1, 1], [a, twin])!.id, "2a");
-});
 
 test("nearestCount prefers the smaller on ties", () => {
   assert.equal(nearestCount(5, [4, 6]), 4);

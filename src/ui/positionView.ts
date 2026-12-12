@@ -3,8 +3,8 @@
 // picture point at the frame's centre), so it still works if the template, the image count or the
 // window changes. One drag is one undo step; a run of key presses is saved a moment after the last.
 import { dragPosition, focusToPosition, focusToWrite, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
-import { setParamOnEmbed } from "../core/edit";
-import { iconButton, type PanelContext } from "./panelContext";
+import { setParamOnEmbed } from "../core/embedEdit";
+import type { PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
 export interface PositionOptions {
@@ -26,13 +26,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   const src = ctx.source.imageSrc(span);
   const ca = o.cellAspect;
 
-  const head = createDiv();
-  head.className = "patchwork-panel-head";
-  iconButton(head, "arrow-left", "Back", o.leave);
-  head.createDiv({ cls: "patchwork-panel-title", text: `Position image ${i + 1}` });
-  iconButton(head, "undo-2", "Undo", () => ctx.history("undo"));
-  iconButton(head, "redo-2", "Redo", () => ctx.history("redo"));
-  iconButton(head, "x", "Close", () => ctx.requestClose());
+  const head = ctx.head({ back: o.leave, title: `Position image ${i + 1}`, close: () => ctx.requestClose() });
 
   const main = createDiv();
   main.className = "patchwork-panel-main";

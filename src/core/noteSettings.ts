@@ -8,7 +8,7 @@
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
 // these are ordinary properties. Pure; no DOM, no Obsidian.
 import { frontmatterLines } from "./frontmatter.ts";
-import { FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, roundTo, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
+import { clampToStep, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, pickChoice, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
 
 /** The note property that turns Patchwork off for a note. */
 export const NOTE_OFF_KEY = "patchwork";
@@ -29,7 +29,7 @@ export function isOffProperties(fm: Record<string, unknown> | null | undefined):
 }
 
 /** The simple `key: value` properties in a note's text, as written (quotes around a value removed). */
-export function propertiesFromLines(lines: string[]): Record<string, string> {
+export function propertiesFromLines(lines: readonly string[]): Record<string, string> {
   const fm: Record<string, string> = {};
   for (const line of frontmatterLines(lines)) {
     const m = /^([\w-]+)\s*:\s*(.*?)\s*(?:\s#.*)?$/.exec(line);
@@ -42,7 +42,7 @@ export function propertiesFromLines(lines: string[]): Record<string, string> {
  * Whether a note's text turns Patchwork off (Live Preview reads the lines, not the parsed properties,
  * and must follow edits at once). The same rule as `isOffProperties`.
  */
-export function isDisabledByFrontmatter(lines: string[]): boolean {
+export function isDisabledByFrontmatter(lines: readonly string[]): boolean {
   return isOffProperties(propertiesFromLines(lines));
 }
 
@@ -57,6 +57,9 @@ export interface NoteGalleryOverrides {
   galleryCaptions?: GalleryCaptions;
 }
 
+/** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
+export const NOTE_OFF_CLASS = "patchwork-off";
+
 export type NoteGalleryKey = keyof NoteGalleryOverrides;
 
 /** The property name for each setting. */
@@ -69,19 +72,13 @@ export const NOTE_KEYS: Record<NoteGalleryKey, string> = {
   rowHeight: "patchwork-row-height",
 };
 
-const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
-  roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
-
 const number = (v: unknown, range: readonly [number, number, number]): number | undefined => {
   if (typeof v === "string" && v.trim() === "") return undefined;
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
-  return Number.isFinite(n) ? clampTo(n, range) : undefined;
+  return Number.isFinite(n) ? clampToStep(n, range) : undefined;
 };
 
-const choice = <T extends string>(list: readonly T[], v: unknown): T | undefined => {
-  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
-  return (list as readonly string[]).includes(s) ? (s as T) : undefined;
-};
+const choice = pickChoice;
 
 /** The gallery settings a note's properties set (Obsidian's parsed frontmatter). Bad values are ignored. */
 export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides {
@@ -107,7 +104,7 @@ export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides
  * The same, read from the note's text (Live Preview has the lines, not the parsed frontmatter, and
  * must follow edits at once). Only simple `key: value` lines between the opening and closing `---`.
  */
-export function noteGalleryOverridesFromLines(lines: string[]): NoteGalleryOverrides {
+export function noteGalleryOverridesFromLines(lines: readonly string[]): NoteGalleryOverrides {
   return noteGalleryOverrides(propertiesFromLines(lines));
 }
 

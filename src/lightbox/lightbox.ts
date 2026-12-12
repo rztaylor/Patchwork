@@ -1,12 +1,12 @@
 // Slim lightbox for images inside our galleries and collages. Plain DOM, no dependencies.
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
-// buttons; zoom with the wheel, pinch or double-click; Escape, the close button or a tap on
+// buttons; zoom with the wheel, pinch, double-click or double-tap; Escape, the close button or a tap on
 // the background closes it.
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
 import {
-  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt,
+  MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, isDoubleTap, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt, type Tap,
   type PinchStart, type Point,
 } from "../core/zoom";
 
@@ -119,10 +119,12 @@ class Lightbox {
 
   // Pointer gesture state
   private pointers = new Map<number, Point>();
-  private dragStart: { p: Point; t: Point; time: number } | null = null;
+  /** Where a one-pointer press started, and whether it was on the picture (pointer capture hides that later). */
+  private dragStart: { p: Point; t: Point; time: number; onImage: boolean } | null = null;
   private pinch: PinchStart | null = null;
   private moved = false;
-  private lastTap = 0;
+  /** The last touch or pen tap on the picture, for a double-tap. */
+  private lastTap: Tap | null = null;
 
   constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void) {
     this.i = index;
@@ -164,6 +166,7 @@ class Lightbox {
     this.root.append(label, this.stage, this.prevBtn, this.nextBtn, closeBtn, this.counter, this.captionEl);
 
     this.root.addEventListener("wheel", this.onWheel, { passive: false });
+    this.root.addEventListener("pointerdown", (e) => { this.pressedImage = e.target === this.img; });
     this.root.addEventListener("click", this.onBackgroundClick);
     this.root.addEventListener("dblclick", this.onDoubleClick);
     this.stage.addEventListener("pointerdown", this.onPointerDown);
@@ -283,19 +286,37 @@ class Lightbox {
     this.zoomTo(scaleFromWheel(this.scale, e.deltaY, e.ctrlKey), this.fromCentre(e.clientX, e.clientY));
   };
 
+  /** Zoom in to 2.5x about a point, or back out to fit. */
+  private toggleZoom(x: number, y: number): void {
+    this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(x, y));
+  }
+
+  /**
+   * A mouse double-click on the picture. Touch and pen zoom by a double-tap instead (onPointerUp), as their
+   * double-click is unreliable. The stage captures the pointer, so a click's target is the stage, not the
+   * picture: where the press began says whether it was on the picture.
+   */
   private onDoubleClick = (e: MouseEvent) => {
-    if ((e.target as Element).tagName !== "IMG") return;
-    this.zoomTo(this.scale > 1 ? 1 : 2.5, this.fromCentre(e.clientX, e.clientY));
+    if (!this.pressedImage || this.touchTapped) return;
+    this.toggleZoom(e.clientX, e.clientY);
   };
+
+  /** Whether the last tap came from touch or pen, whose own double-click would toggle the zoom a second time. */
+  private touchTapped = false;
+  /** Whether the last press began on the picture. */
+  private pressedImage = false;
 
   // --- pointer gestures (mouse, touch and pen) -------------------------------------------
 
   private onPointerDown = (e: PointerEvent) => {
+    // Only the main button (or a touch or pen contact) pans, zooms or swipes.
+    if (e.button !== 0) return;
+    this.touchTapped = e.pointerType !== "mouse";
     this.stage.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.moved = false;
     if (this.pointers.size === 1) {
-      this.dragStart = { p: { x: e.clientX, y: e.clientY }, t: { ...this.t }, time: Date.now() };
+      this.dragStart = { p: { x: e.clientX, y: e.clientY }, t: { ...this.t }, time: Date.now(), onImage: e.target === this.img };
     } else if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()];
       this.pinch = { dist: distance(a, b), scale: this.scale, mid: midpoint(a, b), t: { ...this.t } };
@@ -335,16 +356,28 @@ class Lightbox {
         if (swipe === "next") this.step(1);
         else if (swipe === "prev") this.step(-1);
         else if (swipe === "close") this.close();
+        else if (!this.moved && start.onImage && e.pointerType !== "mouse") this.tapped({ time: Date.now(), p: { x: e.clientX, y: e.clientY } });
       }
     } else if (this.pointers.size === 1) {
       // Back to one finger after a pinch: continue panning from here.
       const [p] = [...this.pointers.values()];
-      this.dragStart = { p, t: { ...this.t }, time: Date.now() };
+      this.dragStart = { p, t: { ...this.t }, time: Date.now(), onImage: false };
     }
   };
 
+  /** A touch or pen tap on the picture: the second of a double-tap toggles the zoom. */
+  private tapped(tap: Tap): void {
+    if (isDoubleTap(this.lastTap, tap)) {
+      this.lastTap = null;
+      this.toggleZoom(tap.p.x, tap.p.y);
+    } else {
+      this.lastTap = tap;
+    }
+  }
+
   private onBackgroundClick = (e: MouseEvent) => {
     if (this.moved) { this.moved = false; return; } // end of a drag, not a tap
+    if (this.pressedImage) return; // a click on the picture, sent to the stage by its pointer capture
     if (e.target === this.root || e.target === this.stage) this.close();
   };
 

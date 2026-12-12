@@ -5,29 +5,31 @@ import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { convertDraft } from "../core/draft";
 import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
-import { applyPictureAction, pictureInBlock } from "../core/regroup";
-import { blankAfter, collageToGallery, convertPadding, galleryToCollage, insertEmbed, removeStrayCollageHeaders, splitCollage } from "../core/edit";
+import { applyPictureAction } from "../core/regroup";
+import { pictureInBlock } from "../core/noteLines";
+import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
+import { insertEmbed } from "../core/edit";
 import { isImageFile } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { DraftSource } from "./draftSource";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
-import { moveTab, tabStops } from "./focusTrap";
+import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
+import { DialogShell } from "./dialogShell";
 import { imageActions } from "./imageActions";
 import { buildTray, newTrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
-import { iconButton, type PanelContext } from "./panelContext";
+import type { PanelContext } from "./panelContext";
 import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from "./panelSource";
 import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
-import { cellAspectFor, collageSchematic, gallerySchematic } from "./schematic";
+import { cellAspectFor } from "./schematic";
+import { kindInfo } from "./blockKinds";
 import { appendTypeIcon } from "./typeIcons";
 
-let panelCount = 0;
-
 export class EditPanel {
-  private overlay: HTMLElement;
+  private shell: DialogShell;
   private el: HTMLElement;
   private body: HTMLElement;
   /** Set when editing a block in the note; null for a draft. */
@@ -38,14 +40,11 @@ export class EditPanel {
   private scope: Scope | null = null;
   private confirm: Modal | null = null;
   private saving = false;
-  private ro: ResizeObserver | null = null;
   private selected: number | null = null;
   private cleanups: (() => void)[] = [];
   private mode: { index: number } | null = null; // set while positioning one image
   /** The image tray's filter, search and focus, kept across redraws. */
   private tray = newTrayState();
-  /** The dialog's name for assistive technology, kept out of aria-label so Obsidian shows no tooltip for it. */
-  private nameEl: HTMLElement;
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
   private raf = 0;
@@ -61,8 +60,8 @@ export class EditPanel {
     private getSettings: () => PatchworkSettings,
     private onClosed: () => void,
   ) {
-    this.note = source instanceof NoteSource ? source : null;
-    this.draft = "commit" in source ? (source as DraftPanelSource) : null;
+    this.note = source.kind === "note" ? (source as NoteSource) : null;
+    this.draft = source.kind === "note" ? null : (source as DraftPanelSource);
     this.selected = this.draft?.initialSelected ?? null;
     const isSaving = (): boolean => this.saving;
     this.ctx = {
@@ -76,49 +75,35 @@ export class EditPanel {
       scheduleRender: () => this.scheduleRender(),
       addCleanup: (fn) => { this.cleanups.push(fn); },
       geometry: (b) => this.geometry(b),
+      head: (o) => this.shell.head(o).head,
     };
     const doc = source.doc;
     // A dimmed overlay with the dialog centred in it: over the note's pane when editing (every edit is
     // already in the note, so clicking outside simply closes), over the window for a new collage.
-    this.overlay = createDiv();
-    this.overlay.className = "patchwork-overlay";
+    this.shell = new DialogShell({
+      doc, cover: source.cover, nameId: "patchwork-panel-name",
+      onOutside: () => this.requestClose(),
+      onEscape: () => { if (this.mode) this.leavePosition(); else this.requestClose(); },
+      history: (kind) => this.history(kind),
+      onTab: (e) => this.keepFocusInside(e),
+      onKey: (e) => this.onKey(e),
+    });
+    this.el = this.shell.el;
     if (this.draft) {
-      this.overlay.classList.add("is-draft");
+      this.shell.overlay.addClass("is-draft");
       // A file dropped beside the dialog must not be opened by the window.
-      this.overlay.addEventListener("dragover", (e) => e.preventDefault());
-      this.overlay.addEventListener("drop", (e) => e.preventDefault());
+      this.shell.overlay.addEventListener("dragover", (e) => e.preventDefault());
+      this.shell.overlay.addEventListener("drop", (e) => e.preventDefault());
       this.scope = new Scope();
       app.keymap.pushScope(this.scope);
     }
-    this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.requestClose(); } });
-    this.el = createDiv();
-    this.el.className = "patchwork-panel";
-    this.el.tabIndex = -1;
-    this.el.setAttribute("role", "dialog");
-    this.el.setAttribute("aria-modal", "true");
-    this.nameEl = createSpan();
-    this.nameEl.className = "patchwork-sr-only";
-    this.nameEl.id = `patchwork-panel-name-${++panelCount}`;
-    this.el.setAttribute("aria-labelledby", this.nameEl.id);
-    this.body = createDiv();
-    this.body.className = "patchwork-panel-body";
-    this.el.append(this.nameEl, this.body);
-    this.overlay.append(this.el);
-    this.el.addEventListener("keydown", this.onKey);
+    this.body = this.el.createDiv({ cls: "patchwork-panel-body" });
     doc.addEventListener("paste", this.onPaste, true);
     this.el.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
     this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
-    doc.body.appendChild(this.overlay);
-    this.place();
-    if (typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.place()); this.ro.observe(source.cover ?? doc.documentElement); }
+    this.shell.show();
     this.render();
     this.el.focus({ preventScroll: true });
-  }
-
-  /** Cover the note's pane, or the whole window. */
-  private place(): void {
-    const r = (this.source.cover ?? this.el.ownerDocument.documentElement).getBoundingClientRect();
-    Object.assign(this.overlay.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   }
 
   /** Re-point the panel at another block in the same editor. */
@@ -165,8 +150,7 @@ export class EditPanel {
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
-    this.ro?.disconnect();
-    this.overlay.remove();
+    this.shell.close();
     if (this.scope) this.app.keymap.popScope(this.scope);
     if (this.raf) window.cancelAnimationFrame(this.raf);
     this.source.dispose();
@@ -235,7 +219,7 @@ export class EditPanel {
 
   private remove(i: number): void {
     const b = this.read();
-    if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${b?.kind ?? "gallery"} needs at least ${MIN_IMAGES} images.`); return; }
+    if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${kindInfo(b?.kind ?? "gallery").noun} needs at least ${MIN_IMAGES} images.`); return; }
     this.edit((t) => removePicture(t, i, this.countOf)); // one undo step, header included
     this.selected = null;
   }
@@ -304,7 +288,7 @@ export class EditPanel {
     const note = this.note;
     if (!note) return;
     const { prev, next } = note.neighbours();
-    const into = b.kind === "collage" ? "gallery" : "collage";
+    const into = kindInfo(b.kind).convertsTo;
     const gallery = into === "gallery" ? collageToGallery(b.text) : null;
     if (into === "gallery" && !gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
     const { pre, post } = convertPadding(into, prev, next);
@@ -373,20 +357,8 @@ export class EditPanel {
     this.selected = null;
   }
 
-  private onKey = (e: KeyboardEvent) => {
-    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) { this.keepFocusInside(e); return; }
-    if (e.key === "Escape") {
-      e.preventDefault(); e.stopPropagation();
-      if (this.mode) { this.leavePosition(); } else this.requestClose();
-      return;
-    }
-    // In a new collage, undo and redo must never reach the note behind it.
-    const key = e.key.toLowerCase();
-    if (this.draft && (e.metaKey || e.ctrlKey) && (key === "z" || key === "y")) {
-      e.preventDefault(); e.stopPropagation();
-      this.history(key === "y" || e.shiftKey ? "redo" : "undo");
-      return;
-    }
+  /** Keys of this dialog's own; Tab, Escape, Undo and Redo are the shell's (dialogShell.ts). */
+  private onKey(e: KeyboardEvent): void {
     if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       const b = this.read();
       const step = b ? altArrow(b.kind, this.selected, e.key === "ArrowLeft" ? -1 : 1, b.spans.length) : null;
@@ -395,7 +367,7 @@ export class EditPanel {
       this.selected = step.selected;
       this.rearrange(step.change);
     }
-  };
+  }
 
   // --- drawing ----------------------------------------------------------------------------
 
@@ -428,23 +400,20 @@ export class EditPanel {
       return;
     }
 
-    const head = createDiv();
-    head.className = "patchwork-panel-head";
-    const name = `${this.draft instanceof DraftSource ? "New" : "Edit"} ${b.kind}`;
-    this.nameEl.textContent = this.draft ? name : "Edit images";
+    const name = `${this.source.kind === "new" ? "New" : "Edit"} ${b.kind}`;
+    this.shell.setName(this.draft ? name : "Edit images");
     // Titled like the Picture dialog: the type's icon in its own colour, then its name. The icon and word carry
     // the type; the colour only supports them. A new block is told apart by its Insert and Cancel buttons, so
     // the title needs no "New" or "Edit".
-    const title = head.createDiv({ cls: "patchwork-panel-title" });
-    appendTypeIcon(title.createSpan({ cls: `patchwork-panel-icon is-${b.kind}` }), b.kind);
-    title.createSpan({ text: b.kind === "collage" ? "Collage" : "Gallery" });
-    title.createSpan({ cls: "patchwork-panel-count", text: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}` });
-    iconButton(head, "undo-2", "Undo", () => this.history("undo"));
-    iconButton(head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(head, "x", "Close", () => this.requestClose());
+    const { head } = this.shell.head({
+      icon: { draw: (span) => appendTypeIcon(span, b.kind), cls: `is-${b.kind}` },
+      title: kindInfo(b.kind).title,
+      count: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}`,
+      close: () => this.requestClose(),
+    });
 
     const slots = { selected: this.selected, tap: (i: number) => this.tap(i), remove: (i: number) => { this.remove(i); this.render(); } };
-    const schematic = (b.kind === "collage" ? collageSchematic : gallerySchematic)(this.ctx, b, slots);
+    const schematic = kindInfo(b.kind).schematic(this.ctx, b, slots);
     // Collage slots are dragged onto each other; gallery slots between each other. Tray images (wired
     // below) go onto a collage slot or between gallery slots the same way.
     this.cleanups.push(enableDrag({
@@ -464,15 +433,15 @@ export class EditPanel {
       imageActions(actions, this.ctx, {
         block: b, index: i,
         position: () => { this.mode = { index: i }; this.render(); },
-        replaceInput: this.fileInput(false, (files) => void this.addNewFiles(files, i)),
+        replaceInput: this.shell.fileInput(false, (files) => void this.addNewFiles(files, i)),
         split: () => (b.kind === "collage" ? this.split(b, [i, b.spans.length - i]) : this.regroupGallery(b, i, "split")),
         takeOut: () => this.regroupGallery(b, i, "takeOut"),
         remove: () => this.remove(i),
       });
     } else if (this.draft && b.spans.length < MIN_IMAGES) {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${b.kind}.` : `Add at least ${MIN_IMAGES} images to make a ${b.kind}.` });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${kindInfo(b.kind).noun}.` : `Add at least ${MIN_IMAGES} images to make a ${kindInfo(b.kind).noun}.` });
     } else {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: "Select an image to edit it. " + (b.kind === "collage" ? "Drag one onto another to swap them." : "Drag one between others to move it.") });
+      actions.createSpan({ cls: "patchwork-panel-hint", text: `Select an image to edit it. ${kindInfo(b.kind).dragHint}` });
     }
 
     const main = createDiv();
@@ -481,7 +450,7 @@ export class EditPanel {
     left.append(schematic);
     // Shown whatever is selected: what Add and Cancel do with the dropped picture (PAT-156).
     if (this.draft?.hint) left.createDiv({ cls: "patchwork-panel-hint patchwork-drop-hint", text: this.draft.hint });
-    const addInput = this.fileInput(true, (files) => void this.addNewFiles(files, null));
+    const addInput = this.shell.fileInput(true, (files) => void this.addNewFiles(files, null));
 
     const side = main.createDiv({ cls: "patchwork-col" });
     layoutControls(side, this.ctx, b, () => this.body.querySelector<HTMLElement>(".patchwork-schematic-grid"));
@@ -501,14 +470,12 @@ export class EditPanel {
     footer.append(actions);
     const block = footer.createDiv({ cls: "patchwork-footer-block" });
     if (!this.draft || this.draft.canConvert) {
-      const target = b.kind === "collage" ? "gallery" : "collage";
+      const target = kindInfo(b.kind).convertsTo;
       const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
       appendTypeIcon(conv, target);
       conv.createSpan({ text: `Convert to ${target}` });
       conv.disabled = this.saving;
-      conv.title = b.kind === "gallery"
-        ? "Turn this gallery into a collage with an automatic layout"
-        : this.draft ? "Make this a gallery instead" : "Turn this collage into an auto-gallery (the callout title, if any, is dropped)";
+      conv.title = this.draft ? kindInfo(b.kind).convertHint.draft : kindInfo(b.kind).convertHint.note;
       conv.addEventListener("click", () => this.convert(b));
     }
     if (this.draft) {
@@ -522,7 +489,13 @@ export class EditPanel {
       const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
       done.addEventListener("click", () => this.close());
     }
-    this.replaceKeepingFocus(head, main, footer);
+    // A moved image stays focused, as Alt+arrow changes which slot is selected; a tray image's name changes
+    // once it is used ("… (already used)"), so it is found by its place.
+    redrawKeepingFocus(this.body, this.el, () => this.body.replaceChildren(head, main, footer), (was) => {
+      const selector = was.dataset.slot !== undefined ? `[data-slot="${this.selected ?? was.dataset.slot}"]`
+        : was.dataset.tile !== undefined ? `[data-tile="${this.tray.focus}"]` : null;
+      return selector ? this.body.querySelector<HTMLElement>(selector) : null;
+    });
   }
 
   /**
@@ -534,33 +507,6 @@ export class EditPanel {
     const selected = this.el.querySelector(".patchwork-slot.is-selected");
     moveTab(e, groupAfterAnchor(tabStops(this.el), (n) => !!selected && !!n.closest(".patchwork-panel-actions"),
       (n) => !!selected && selected.contains(n)));
-  }
-
-  /** Redraw without dropping keyboard focus, which Escape and the other shortcuts depend on. */
-  private replaceKeepingFocus(...nodes: HTMLElement[]): void {
-    const was = this.el.ownerDocument.activeElement as HTMLElement | null;
-    const inside = !!was && this.body.contains(was);
-    this.body.replaceChildren(...nodes);
-    if (!inside) return;
-    let selector: string | null = null;
-    // A moved image stays focused: Alt+arrow changes which slot is selected.
-    if (was.dataset.slot !== undefined) selector = `[data-slot="${this.selected ?? was.dataset.slot}"]`;
-    // A tray image's name changes once it is used ("… (already used)"): find it by its place.
-    else if (was.dataset.tile !== undefined) selector = `[data-tile="${this.tray.focus}"]`;
-    else if (was.getAttribute("aria-label")) selector = `[aria-label="${CSS.escape(was.getAttribute("aria-label")!)}"]`;
-    else if (was.classList.length) selector = `.${CSS.escape(was.classList[0])}`;
-    const next = selector ? this.body.querySelector<HTMLElement>(selector) : null;
-    (next ?? this.el).focus({ preventScroll: true });
-  }
-
-  private fileInput(multiple: boolean, onFiles: (files: File[]) => void): HTMLInputElement {
-    const input = createEl("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.multiple = multiple;
-    input.className = "patchwork-hidden";
-    input.addEventListener("change", () => { onFiles(Array.from(input.files ?? [])); input.value = ""; });
-    return input;
   }
 
   /** The collage's layout, worked out exactly as the page does (collageGeometry). */

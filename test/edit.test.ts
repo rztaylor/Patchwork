@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  appendEmbed, blankAfter, convertPadding, insertEmbed, moveToGap, cleanCaption, collageToGallery, setCaptionOnEmbed, setEmbedCaption, fitTemplateToCount, replaceEmbed, galleryToCollage, locateQuoteBlock, withTemplateId, moveEmbed, removeEmbed, setEmbedParam, setParamOnEmbed, setTemplateId, swapEmbeds, splitCollage, removeStrayCollageHeaders, withOverride, fitLayoutShape, useLayoutShape, setEmbedFloat, setEmbedAlign,
-} from "../src/core/edit.ts";
+import { appendEmbed, insertEmbed, moveToGap, replaceEmbed, moveEmbed, removeEmbed, swapEmbeds } from "../src/core/edit.ts";
+import { blankAfter, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
+import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign } from "../src/core/embedEdit.ts";
+import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
+import { quoteBlockAround } from "../src/core/header.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
 const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
@@ -13,11 +15,12 @@ test("findEmbedSpans: finds wikilink and markdown embeds with positions, skips n
   assert.equal(spans[0].from, 5);
 });
 
-test("locateQuoteBlock", () => {
+test("quoteBlockAround", () => {
   const lines = ["intro", "> [!collage]", "> ![[a.jpg]]", ">", "> ![[b.jpg]]", "", "after"];
-  assert.deepEqual(locateQuoteBlock(lines, 1), { start: 1, end: 4 });
-  assert.equal(locateQuoteBlock(lines, 0), null);
-  assert.equal(locateQuoteBlock(lines, 99), null);
+  assert.deepEqual(quoteBlockAround(lines, 1), { start: 1, end: 4 });
+  assert.deepEqual(quoteBlockAround(lines, 3), { start: 1, end: 4 });
+  assert.equal(quoteBlockAround(lines, 0), null);
+  assert.equal(quoteBlockAround(lines, 99), null);
 });
 
 test("swapEmbeds swaps the embed text and keeps everything around it", () => {
@@ -442,12 +445,13 @@ test("moveToGap: -1 and the count are out of range for the picture; -1 and count
   assert.equal(moveToGap(2, 3, 3), null); // the gap right after it
 });
 
-test("locateQuoteBlock: -1 and the line count are out of range; the last line is a block of its own", () => {
-  const lines = ["text", "> [!collage]", "> ![[a.jpg]]"];
-  assert.equal(locateQuoteBlock(lines, -1), null);
-  assert.equal(locateQuoteBlock(lines, 3), null);
-  assert.deepEqual(locateQuoteBlock(lines, 2), { start: 2, end: 2 });
-  assert.deepEqual(locateQuoteBlock(lines, 1), { start: 1, end: 2 });
+test("quoteBlockAround: -1 and the line count are out of range; the first and last lines are found", () => {
+  const lines = ["> [!collage]", "> ![[a.jpg]]", "text", "> last"];
+  assert.equal(quoteBlockAround(lines, -1), null);
+  assert.equal(quoteBlockAround(lines, 4), null);
+  assert.deepEqual(quoteBlockAround(lines, 0), { start: 0, end: 1 });
+  assert.deepEqual(quoteBlockAround(lines, 1), { start: 0, end: 1 });
+  assert.deepEqual(quoteBlockAround(lines, 3), { start: 3, end: 3 });
 });
 
 test("collageToGallery keeps two pictures on one line together", () => {

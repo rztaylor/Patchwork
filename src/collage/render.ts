@@ -1,7 +1,8 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { NOTE_OFF_CLASS, cropAspect } from "../core/params";
+import { cropAspect } from "../core/params";
+import { NOTE_OFF_CLASS } from "../core/noteSettings";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
 import { inNoteOrder } from "../core/zoom";
@@ -12,7 +13,7 @@ import { refFromCollage, requestEdit, requestSettings, revealSource } from "../u
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { embedCaption, embedHost, embedName, embedParams, naturalAspect, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
 
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
@@ -49,8 +50,8 @@ function hideStrayHeaders(content: HTMLElement): void {
 export function collageSettled(callout: HTMLElement): boolean {
   const content = callout.querySelector(":scope > .callout-content");
   if (!content) return false;
-  const embeds = content.querySelectorAll("span.internal-embed.image-embed, span.internal-embed.media-embed");
-  return embeds.length === content.querySelectorAll("span.internal-embed img").length && content.querySelector("img") !== null;
+  const embeds = content.querySelectorAll(MEDIA_EMBEDS);
+  return embeds.length === content.querySelectorAll(`span${EMBED} img`).length && content.querySelector("img") !== null;
 }
 
 /**
@@ -230,10 +231,6 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
   }
 }
 
-/**
- * Keep a collage up to date: render now, again when images load, and (until the embeds have
- * all appeared) when Obsidian adds them. Returns a function that stops observing.
- */
 const refreshers = new Set<() => void>();
 
 /**
@@ -254,11 +251,15 @@ export function refreshAllCollages(docs: Iterable<Document> = [], templates: Tem
  */
 export function redrawCollagesIn(root: ParentNode, templates: Template[], getSettings: () => PatchworkSettings): void {
   if (templates.length === 0) return; // templates not loaded yet: redrawing would undo the grid
-  root.querySelectorAll<HTMLElement>('.callout.patchwork-collage-callout, .cm-editor .callout[data-callout^="collage"]').forEach((callout) => {
+  root.querySelectorAll<HTMLElement>(`.callout.patchwork-collage-callout, .cm-editor ${COLLAGE_CALLOUT}`).forEach((callout) => {
     renderCollage(callout, templates, () => {}, getSettings);
   });
 }
 
+/**
+ * Keep a collage up to date: render now, again when images load, and (until the embeds have
+ * all appeared) when Obsidian adds them. Returns a function that stops observing.
+ */
 export function attachCollage(callout: HTMLElement, templates: Template[], getSettings: () => PatchworkSettings): () => void {
   let raf = 0;
   let stopped = false;

@@ -1,7 +1,7 @@
 // Small rules that several parts of the plugin share (PAT-122): each is written once in core and tested here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropSide, markerX, sameRow, type Box } from "../src/core/arrange.ts";
+import { dropSide, gapMarks, markerX, sameRow, type Box } from "../src/core/arrange.ts";
 import { stepOntoBlock, touches } from "../src/core/block.ts";
 import { shownCaption } from "../src/core/caption.ts";
 import { folderOf, trayPictures, type TrayFilter } from "../src/core/files.ts";
@@ -195,4 +195,15 @@ test("a path's folder is everything before its last slash", () => {
     filter: "folder", sourcePath: "Note.md", query: "", linked: () => false, score: () => () => null,
   });
   assert.deepEqual(top.map((x) => x.path), ["x.jpg"]);
+});
+
+test("gapMarks: one marker between pictures in a row, two where the gap wraps, edges at the ends (PAT-165)", () => {
+  const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height, right: left + width });
+  // Two pictures in the first row, one in the second.
+  const cells = [box(0, 0, 100, 60), box(104, 0, 100, 60), box(0, 64, 100, 60)];
+  assert.deepEqual(gapMarks(cells, 0, 3), [{ x: -3, top: 0, height: 60 }]);
+  assert.deepEqual(gapMarks(cells, 1, 3), [{ x: 102, top: 0, height: 60 }]);
+  assert.deepEqual(gapMarks(cells, 2, 3), [{ x: 207, top: 0, height: 60 }, { x: -3, top: 64, height: 60 }]);
+  assert.deepEqual(gapMarks(cells, 3), [{ x: 100, top: 64, height: 60 }]);
+  assert.deepEqual(gapMarks([], 0), []);
 });

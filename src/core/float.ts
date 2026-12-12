@@ -1,7 +1,7 @@
 // Floated, centred and cropped single pictures (pw:float, pw:center, pw:crop): which pictures may be
 // aligned, how wide a float is, whether a column has room for text beside it, how a cropped picture is
 // framed, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
-import { setEmbedAlign, setEmbedFloatWidth } from "./edit.ts";
+import { setEmbedAlign, setEmbedFloatWidth } from "./embedEdit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { shownCaption } from "./caption.ts";
@@ -9,7 +9,8 @@ import type { SingleCaptions } from "./settings.ts";
 import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
-export const FLOAT_WIDTH_RANGE = [20, 60] as const;
+export { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
+import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
 /** Text width, in em, that must be left beside a floated picture; less and it is not floated. */
 export const READABLE_LINE_EM = 16;
 /** Gap between a floated picture and the text beside it, in em (styles.css uses the same). */
@@ -98,6 +99,22 @@ export function cropPosition(crop: SingleCrop, imageAspect: number): string {
   return `${r(p.x)}% ${r(p.y)}%`;
 }
 
+/**
+ * The places a single picture may not float, be centred or be cropped (PAT-169): in a list, quote, callout,
+ * table or link, or in a gallery or collage. `findFloatablePictures` keeps to them in the note's text;
+ * each view maps every place to the elements it draws for it (`NoFloatSelectors`), so both views agree.
+ */
+export const NO_FLOAT_PLACES = ["list", "quote", "callout", "table", "link", "gallery", "collage"] as const;
+export type NoFloatPlace = (typeof NO_FLOAT_PLACES)[number];
+
+/** A view's elements for each place a picture may not float; the type makes a view name them all. */
+export type NoFloatSelectors = Record<NoFloatPlace, string>;
+
+/** One selector matching every place in `selectors`, for `closest`. */
+export function noFloatSelector(selectors: NoFloatSelectors): string {
+  return NO_FLOAT_PLACES.map((p) => selectors[p]).join(", ");
+}
+
 /** The alignment a picture shows: its float, else centred, else none. */
 export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? "center" : undefined);
 
@@ -116,7 +133,7 @@ export function findFloatLines(lines: string[], defaultWidth: number): FloatLine
  * Every picture that may float, whether it does or not (see findFloatLines for where). With
  * `galleries` (auto-gallery on), pictures that form an auto-gallery are left out: they are not single.
  */
-export function findFloatablePictures(lines: string[], defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
+export function findFloatablePictures(lines: readonly string[], defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
   const inGallery = new Set<number>();
   if (galleries) {
     for (const run of findImageRuns(lines, galleries.sameLine)) {

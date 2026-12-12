@@ -1,13 +1,14 @@
 // Pure maths for the lightbox: zoom about a point, pan limits, swipe classification, stepping.
 // No DOM, no Obsidian imports.
 
-export interface Point { x: number; y: number }
+import { clamp, type Point } from "./focus.ts";
+
+export { clamp, type Point };
 export interface Size { w: number; h: number }
 
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 6;
 
-export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /**
  * The lightbox's pictures in note order, given each one's place in the note as drawn on the page
@@ -52,6 +53,20 @@ export function classifySwipe(dx: number, dy: number, dtMs: number, scale: numbe
   if (ax >= 60 && ax >= 1.5 * ay) return dx < 0 ? "next" : "prev";
   if (dy >= 100 && ay >= 1.5 * ax) return "close";
   return null;
+}
+
+/** A tap on the picture: when (ms) and where. */
+export interface Tap { time: number; p: Point }
+
+/** The most time (ms) between two taps of a double-tap, and how far apart (px) they may land. */
+export const DOUBLE_TAP_MS = 300;
+export const DOUBLE_TAP_REACH = 30;
+
+/** Whether `tap` follows `last` soon and near enough to make a double-tap (PAT-174). */
+export function isDoubleTap(last: Tap | null, tap: Tap): boolean {
+  if (!last) return false;
+  const dt = tap.time - last.time;
+  return dt >= 0 && dt <= DOUBLE_TAP_MS && distance(last.p, tap.p) <= DOUBLE_TAP_REACH;
 }
 
 /** Index after stepping by dir (+1 / -1), or null at either end (no wrap-around). */

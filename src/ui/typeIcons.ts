@@ -1,6 +1,5 @@
-import type { BlockLines } from "../core/block";
-
-type BlockKind = BlockLines["kind"];
+// The editor dialog's icons for a collage and a gallery.
+import type { BlockKind } from "../core/block";
 
 /**
  * Small line icons that tell a collage from a gallery in the editor dialog. A collage is uneven tiles (one tall

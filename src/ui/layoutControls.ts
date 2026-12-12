@@ -1,7 +1,7 @@
 // The editor dialog's layout column for a collage: the layout strip, the height slider and "Fit to
 // pictures" under it, and where captions show. A gallery only gets a hint: its rows arrange themselves.
 import { setIcon } from "obsidian";
-import { fitLayoutShape, useLayoutShape, withChoice, withOverride, withTemplateId } from "../core/edit";
+import { fitLayoutShape, useLayoutShape, withChoice, withOverride, withTemplateId } from "../core/layoutEdit";
 import { SETTING_RANGES } from "../core/settings";
 import { bestAspect, layoutChoice, layoutFit, parseAspect, scaledAspect, type Template } from "../core/templates";
 import { choiceField, COLLAGE_CAPTION_CHOICES } from "./choiceField";

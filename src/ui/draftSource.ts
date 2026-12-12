@@ -1,76 +1,18 @@
 // A new collage or gallery in the editor dialog. The note and the vault are untouched until insert(): changes
 // go to a draft with its own undo history, and images from outside the vault are held in memory.
-import { App, Editor, MarkdownView, Notice, TFile } from "obsidian";
+import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
-import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, pendingTarget, record, redo, resolvePending, undo, type History, type Placed } from "../core/draft";
-import { nameForNewImage } from "../core/files";
+import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
 import { selectedEmbeds } from "../core/selection";
-import { discardImages, saveNewImage } from "./attachments";
+import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
 
-interface Pending { file: File; name: string; url: string }
-
-/**
- * Images from the device, paste or drop that a draft holds in memory under a stand-in link, until the
- * draft is written into the note (then they are saved into the vault) or thrown away.
- */
-export class PendingImages {
-  private pending = new Map<string, Pending>();
-  private count = 0;
-
-  constructor(private app: App) {}
-
-  has(target: string): boolean { return this.pending.has(target); }
-  url(target: string): string | null { return this.pending.get(target)?.url ?? null; }
-
-  /** Stand-in embeds for the images, held until save(). */
-  take(images: File[]): string[] {
-    const now = new Date();
-    return images.map((file) => {
-      const name = nameForNewImage(file, now);
-      const target = pendingTarget(++this.count, name);
-      this.pending.set(target, { file, name, url: URL.createObjectURL(file) });
-      return `![[${target}]]`;
-    });
-  }
-
-  /**
-   * Save the images `text` still uses and return it with their real links, or null (with a notice, and
-   * nothing left in the vault) if that could not be done or `stillOpen` says the dialog has gone.
-   */
-  async save(text: string, spans: EmbedSpan[], sourcePath: string, stillOpen: () => boolean, closed: string): Promise<string | null> {
-    const created: TFile[] = [];
-    const links = new Map<string, string>();
-    try {
-      for (const { embed } of spans) {
-        const waiting = this.pending.get(embed.target);
-        if (!waiting || links.has(embed.target)) continue;
-        const saved = await saveNewImage(this.app, waiting.name, waiting.file, sourcePath);
-        created.push(saved);
-        links.set(embed.target, fileLink(this.app, saved, sourcePath));
-      }
-    } catch (err) {
-      // Do not leave half the images behind.
-      await discardImages(this.app, created);
-      new Notice(`Could not save an image: ${(err as Error).message}`);
-      return null;
-    }
-    if (!stillOpen()) {
-      await discardImages(this.app, created);
-      new Notice(closed);
-      return null;
-    }
-    return resolvePending(text, links);
-  }
-
-  dispose(): void { this.pending.forEach((p) => URL.revokeObjectURL(p.url)); }
-}
-
-export class DraftSource implements DraftPanelSource {
+export class DraftSource extends DraftBase implements DraftPanelSource {
+  readonly kind = "new";
   readonly commitLabel = "Insert";
   readonly hint = null;
   readonly canConvert = true;
@@ -79,18 +21,13 @@ export class DraftSource implements DraftPanelSource {
   // The whole window, so the note cannot be left or changed by a stray click.
   readonly cover = null;
   readonly doc: Document;
-  private file: TFile | null;
-  private draft: History;
-  /** Images waiting to be saved, by the stand-in link target in the draft. */
-  private pending: PendingImages;
   /** The image embeds selected when the dialog opened, in order. */
   private sources: Placed[] = [];
   private selection = "";
 
-  constructor(private app: App, private editor: Editor, private view: MarkdownView, kind: Block["kind"]) {
+  constructor(app: App, private editor: Editor, private view: MarkdownView, kind: Block["kind"]) {
+    super(app, view.file);
     this.doc = view.containerEl.ownerDocument;
-    this.file = view.file;
-    this.pending = new PendingImages(app);
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();
@@ -119,30 +56,10 @@ export class DraftSource implements DraftPanelSource {
     return describeBlock(draftKind(text), text);
   }
 
-  edit(fn: (text: string) => string): void { this.draft = record(this.draft, fn(this.draft.present)); }
-
-  history(kind: "undo" | "redo"): void { this.draft = kind === "undo" ? undo(this.draft) : redo(this.draft); }
-
-  sourcePath(): string { return this.file?.path ?? ""; }
-
   /** An image that was selected in the note keeps its text (caption, settings) when picked again. */
   linkFor(file: TFile): string {
     return this.sources.find((s) => s.key === file.path)?.text ?? fileLink(this.app, file, this.sourcePath());
   }
-
-  fileFor(span: EmbedSpan): TFile | null {
-    return this.pending.has(span.embed.target) ? null : resolveImage(this.app, span.embed.target, this.sourcePath());
-  }
-
-  imageSrc(span: EmbedSpan): string | null {
-    const waiting = this.pending.url(span.embed.target);
-    if (waiting) return waiting;
-    const file = this.fileFor(span);
-    return file ? this.app.vault.getResourcePath(file) : null;
-  }
-
-  /** Hold the images in memory; they are saved only on insert. */
-  async takeFiles(images: File[]): Promise<string[]> { return this.pending.take(images); }
 
   stillShown(): boolean {
     const el = this.view.containerEl;
@@ -160,7 +77,7 @@ export class DraftSource implements DraftPanelSource {
    */
   async commit(stillOpen: () => boolean): Promise<boolean> {
     const { kind, text, spans } = this.read();
-    const block = await this.pending.save(text, spans, this.sourcePath(), stillOpen, `The ${kind} was not inserted: its note was closed.`);
+    const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${kind} was not inserted: its note was closed.`));
     if (block === null) return false;
     this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
     return true;
@@ -183,6 +100,4 @@ export class DraftSource implements DraftPanelSource {
   }
 
   focusNote(): void { this.editor.focus(); }
-
-  dispose(): void { this.pending.dispose(); }
 }

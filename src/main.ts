@@ -1,13 +1,15 @@
-import { type MarkdownView, Plugin, type TFile } from "obsidian";
+import { Plugin, type TFile } from "obsidian";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
 import { PictureDialogController } from "./ui/pictureDialog";
+import { Dialogs } from "./ui/dialogs";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
-import { cleanupWith, markdownViewFor, strictLineBreaks } from "./obsidian";
+import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
+import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import { pageClasses, pageVariables } from "./core/pageStyle";
 import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
@@ -20,8 +22,10 @@ import { galleryField, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
-import { NOTE_OFF_CLASS, noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
+import { noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
+import { NOTE_OFF_CLASS } from "./core/noteSettings";
 import { isOffNote, noteEnabled, setNoteEnabled, watchNoteSwitches } from "./noteOff";
+import { cancelDrags } from "./ui/dragGesture";
 
 export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
@@ -32,11 +36,19 @@ export default class PatchworkPlugin extends Plugin {
   private editors = new Set<EditorView>();
   private saveTimer = 0;
 
+  /** Write a pending settings save now. */
+  private flushSave(): void {
+    if (!this.saveTimer) return;
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = 0;
+    void this.saveData(this.settings);
+  }
+
   /** Change settings: validate, store, save shortly after, and update everything on screen. */
   updateSettings(patch: Partial<PatchworkSettings>): void {
     this.settings = sanitizeSettings({ ...this.settings, ...patch });
     window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => { void this.saveData(this.settings); }, 400);
+    this.saveTimer = window.setTimeout(() => { this.saveTimer = 0; void this.saveData(this.settings); }, 400);
     this.applySettings();
   }
 
@@ -53,7 +65,7 @@ export default class PatchworkPlugin extends Plugin {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
-    this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => (leaf.view as MarkdownView).previewMode?.rerender(true));
+    rerenderReadingViews(this.app);
     refreshAllCollages(this.documents(), this.templates, () => this.settings);
   }
 
@@ -88,6 +100,10 @@ export default class PatchworkPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => this.applySettings());
     configureLightbox(() => this.settings.lightbox);
     this.register(() => configureLightbox(() => true));
+    // A change saved shortly after it is made is written now if the plugin unloads first.
+    this.register(() => this.flushSave());
+    // A drag in progress ends with the plugin: its listeners, preview and drop line go with it.
+    this.register(cancelDrags);
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
     // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
     // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
@@ -128,7 +144,7 @@ export default class PatchworkPlugin extends Plugin {
     // Live Preview's callout widgets, so these post-processors cover both views.
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
-      el.querySelectorAll<HTMLElement>('.callout[data-callout^="collage"]').forEach((callout) => {
+      el.querySelectorAll<HTMLElement>(COLLAGE_CALLOUT).forEach((callout) => {
         cleanupWith(ctx)(callout, attachCollage(callout, this.templates, () => this.settings));
       });
     });
@@ -142,7 +158,9 @@ export default class PatchworkPlugin extends Plugin {
         addCleanup: cleanupWith(ctx),
       });
     });
-    // Floated pictures (pw:float): opt-in per picture, so not tied to the auto-gallery switch.
+    // Floated pictures (pw:float): opt-in per picture, so not tied to the auto-gallery switch. Registered
+    // after the galleries on purpose: Obsidian runs post-processors in the order they are registered, and
+    // a picture the gallery post-processor has wrapped into a gallery is then skipped here.
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
       processFloats(el, { settings: this.settings, addCleanup: cleanupWith(ctx) });
@@ -170,20 +188,22 @@ export default class PatchworkPlugin extends Plugin {
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
 
-    // Visual editor: the toolbar asks the bridge for the panel; the update listener keeps an open panel
-    // pinned to its block as the note changes.
-    const panel = new EditPanelController(this.app, () => this.templates, () => this.settings);
-    // The Picture dialog edits one single picture; only one of the two dialogs is open at a time.
-    const pictures = new PictureDialogController(this.app, () => this.settings);
-    setEditHandler((ref) => { pictures.close(); panel.open(ref.view, ref.pos); });
-    setPictureEditHandler((ref) => { panel.close(); pictures.open(ref.view, ref.pos); });
-    setCollageDropHandler({ maxCount: () => panel.maxCollageCount(), open: (drop) => { pictures.close(); panel.openCollageDrop(drop); } });
-    this.registerEditorExtension(EditorView.updateListener.of((u) => { panel.onUpdate(u); pictures.onUpdate(u); }));
-    this.register(() => { setEditHandler(null); setPictureEditHandler(null); setCollageDropHandler(null); panel.close(); pictures.close(); });
-    const closeIfLeft = () => { panel.closeIfLeft(); pictures.closeIfLeft(); };
+    // The editor dialog and the Picture dialog: the toolbar, picture menu and drops ask the bridge, the
+    // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update
+    // listener keeps an open dialog pinned to its block as the note changes.
+    const dialogs = new Dialogs(
+      new EditPanelController(this.app, () => this.templates, () => this.settings),
+      new PictureDialogController(this.app, () => this.settings),
+    );
+    setEditHandler((ref) => dialogs.editBlock(ref.view, ref.pos));
+    setPictureEditHandler((ref) => dialogs.editPicture(ref.view, ref.pos));
+    setCollageDropHandler({ maxCount: () => dialogs.maxCollageCount(), open: (drop) => dialogs.collageDrop(drop) });
+    this.registerEditorExtension(EditorView.updateListener.of((u) => dialogs.onUpdate(u)));
+    this.register(() => { setEditHandler(null); setPictureEditHandler(null); setCollageDropHandler(null); dialogs.close(); });
+    const closeIfLeft = () => dialogs.closeIfLeft();
     this.registerEvent(this.app.workspace.on("file-open", closeIfLeft));
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
     this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
-    registerCommands(this, panel, pictures);
+    registerCommands(this, dialogs);
   }
 }

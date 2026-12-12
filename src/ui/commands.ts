@@ -2,24 +2,25 @@
 // a keyboard user's cursor can reach a block's lines: most commands act on the picture, gallery or
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
-import { blockAt } from "../core/block";
+import { BLOCK_KINDS, blockAt, type BlockKind } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn, type Align } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/params";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
-import { applyPictureAction, movePicture, pictureAtCursor, textChange, type PictureAction } from "../core/regroup";
+import { applyPictureAction, movePicture, type PictureAction } from "../core/regroup";
+import { pictureAtCursor } from "../core/noteLines";
+import { textChange } from "../core/textChange";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
 import { editorView, resolveImage } from "../obsidian";
-import type { EditPanelController } from "./editPanel";
-import type { PictureDialogController } from "./pictureDialog";
+import type { Dialogs } from "./dialogs";
 import { openSettingsAtCursor } from "./settingsPopover";
 
 interface CursorBlock {
   view: MarkdownView;
-  kind: "collage" | "gallery";
+  kind: BlockKind;
   /** Offset of the block's first character, and its text. */
   from: number;
   text: string;
@@ -49,7 +50,7 @@ function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): voi
   openLightbox(b.view.containerEl.ownerDocument, entries, start);
 }
 
-export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelController, pictures: PictureDialogController): void {
+export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): void {
   plugin.addCommand({
     id: "toggle-note",
     name: "Turn on or off in this note",
@@ -113,12 +114,12 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
   regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");
   regroupCommand("move-down-at-cursor", "Move the picture at the cursor down", "moveDown");
 
-  for (const kind of ["collage", "gallery"] as const) {
+  for (const kind of BLOCK_KINDS) {
     plugin.addCommand({
       id: `insert-${kind}`,
       name: `Insert ${kind}`,
       editorCallback: (editor, view) => {
-        if (view instanceof MarkdownView) panel.openDraft(editor, view, kind);
+        if (view instanceof MarkdownView) dialogs.newBlock(editor, view, kind);
       },
     });
   }
@@ -135,7 +136,7 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
       const at = pictureAtCursor(lines, cursor.line, cursor.ch);
       // Only a single picture: one that can be aligned (not in a gallery, list, quote or table).
       if (!at || !alignChoicesAt(lines, at.line, at.index, plugin.settings.floatWidth, galleriesWhenOn(plugin.settings))) return false;
-      if (!checking) pictures.open(cm, editor.posToOffset({ line: at.line, ch: findEmbedSpans(lines[at.line])[at.index].from }));
+      if (!checking) dialogs.editPicture(cm, editor.posToOffset({ line: at.line, ch: findEmbedSpans(lines[at.line])[at.index].from }));
       return true;
     },
   });
@@ -148,7 +149,7 @@ export function registerCommands(plugin: PatchworkPlugin, panel: EditPanelContro
       const cm = editorView(editor);
       const b = cm ? blockAtCursor(plugin, editor, view) : null;
       if (!b || !cm) return false;
-      if (!checking) panel.open(cm, b.from);
+      if (!checking) dialogs.editBlock(cm, b.from);
       return true;
     },
   });

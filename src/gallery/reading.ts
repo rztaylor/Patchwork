@@ -4,10 +4,12 @@
 import { cropAspect, planParagraph, sharesLine, standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
-import { embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
+import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
+import { BoundedCache } from "../core/boundedCache";
 
-const aspectCache = new Map<string, number>(); // image src -> aspect ratio
+// Image src -> aspect ratio, kept for the pictures most recently seen.
+const aspectCache = new BoundedCache<string, number>(2000);
 
 interface Unit { host: HTMLElement; params: ReturnType<typeof parseAlt>; /** Line breaks before it in the paragraph. */ line: number }
 
@@ -43,7 +45,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
   try {
     const s = ctx.settings;
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
-      if (p.closest('.callout[data-callout^="collage"], .patchwork-gallery, .patchwork-collage, table')) return;
+      if (p.closest(`${COLLAGE_CALLOUT}, .patchwork-gallery, .patchwork-collage, table`)) return;
       if (p.closest("a")) return;
       const units = paragraphUnits(p);
       if (!units || units.length < 2) return;

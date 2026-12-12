@@ -18,12 +18,6 @@
     "reason": "the group matches one character or more, so it is never empty"
   },
   {
-    "file": "draft.ts",
-    "op": "?? → ||",
-    "text": "return /^!\\[([^\\]]*)\\]\\(/.exec(embed)?.[1] ?? \"\";",
-    "reason": "an empty match gives an empty string either way"
-  },
-  {
     "file": "files.ts",
     "op": "?? → ||",
     "text": "const base = name.split(/[\\\\/]/).pop() ?? \"\";",
@@ -36,34 +30,10 @@
     "reason": "pop on a split gives a string; an empty one stays empty either way"
   },
   {
-    "file": "params.ts",
-    "op": "?? → ||",
-    "text": "const val = (m[2] ?? \"\").trim();",
-    "reason": "an empty group gives an empty string either way"
-  },
-  {
     "file": "float.ts",
     "op": "?? → ||",
     "text": "export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? \"center\" : undefined);",
     "reason": "side is \"left\", \"right\" or undefined, never an empty string"
-  },
-  {
-    "file": "selection.ts",
-    "op": "?? → ||",
-    "text": "const quote = /^\\s*>\\s?/.exec(line.raw)?.[0] ?? \"\";",
-    "reason": "an empty match gives an empty string either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "?? → ||",
-    "text": "if (!/^\\s*>/.test(lines[at] ?? \"\")) return { start: at, end: at };",
-    "reason": "an empty line gives an empty string either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "?? → ||",
-    "text": "const quoted = (i: number) => /^\\s*>/.test(lines[i] ?? \"\");",
-    "reason": "an empty line gives an empty string either way"
   },
   {
     "file": "selection.ts",
@@ -76,24 +46,6 @@
     "op": "?? → ||",
     "text": "return findEmbedSpans(lines[line] ?? \"\").some((s) => ch > s.from && ch < s.to) ? endOf(line) : pos;",
     "reason": "an empty line gives an empty string either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "> → >=",
-    "text": "while (start > 0 && /^\\s*>/.test(lines[start - 1])) start--;",
-    "reason": "at line 0 the extra test reads lines[-1], undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "< → <=",
-    "text": "while (end < lines.length - 1 && /^\\s*>/.test(lines[end + 1])) end++;",
-    "reason": "at the last line the extra test reads past the end, undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "- 1 → + 1",
-    "text": "while (end < lines.length - 1 && /^\\s*>/.test(lines[end + 1])) end++;",
-    "reason": "at the last line the extra test reads past the end, undefined, which the regex sees as \"undefined\": not a quote, so the loop stops there either way"
   },
   {
     "file": "selection.ts",
@@ -112,12 +64,6 @@
     "op": "< → <=",
     "text": "const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));",
     "reason": "both changes only add a cursor at the very end of the closing fence line, which then returns endOf(i): the same position; unchanged, nothing later moves it, as that line has no quote mark, pipe or image link"
-  },
-  {
-    "file": "selection.ts",
-    "op": "> → >=",
-    "text": "while (start > 0 && quoted(start - 1)) start--;",
-    "reason": "at line 0 the extra test is quoted(-1), which reads an empty string and is false, so the loop stops there either way"
   },
   {
     "file": "selection.ts",
@@ -151,12 +97,6 @@
   },
   {
     "file": "block.ts",
-    "op": "> → >=",
-    "text": "while (start > 0 && /^\\s*>/.test(lines[start - 1])) start--;",
-    "reason": "at start 0 the line before is undefined, which the quote test rejects, so the loop stops at 0 either way"
-  },
-  {
-    "file": "block.ts",
     "op": "return → undefined",
     "text": "if (!r) return null;",
     "reason": "blockAt's callers only test the result for truth or read it with ?., where null and undefined act the same"
@@ -169,51 +109,15 @@
   },
   {
     "file": "edit.ts",
-    "op": ">= → >",
-    "text": "if (headerLine < 0 || headerLine >= lines.length || !/^\\s*>/.test(lines[headerLine])) return null;",
-    "reason": "a header line past the end reads undefined, which the quote test rejects, so the result is null either way"
-  },
-  {
-    "file": "edit.ts",
-    "op": "|| → &&",
-    "text": "if (headerLine < 0 || headerLine >= lines.length || !/^\\s*>/.test(lines[headerLine])) return null;",
-    "reason": "an index outside the lines reads undefined, which the quote test rejects, so the result is null either way"
-  },
-  {
-    "file": "edit.ts",
-    "op": "< → <=",
-    "text": "while (end + 1 < lines.length && /^\\s*>/.test(lines[end + 1])) end++;",
-    "reason": "the line past the end is undefined, which the quote test rejects, so the block ends at the same line"
-  },
-  {
-    "file": "edit.ts",
-    "op": "+ 1 → - 1",
-    "text": "while (end + 1 < lines.length && /^\\s*>/.test(lines[end + 1])) end++;",
-    "reason": "the bound check (end - 1 < length) is then always true, and the line past the end is undefined, which the quote test rejects"
-  },
-  {
-    "file": "edit.ts",
     "op": "< → <=",
     "text": "const [lo, hi] = a < b ? [spans[a], spans[b]] : [spans[b], spans[a]];",
     "reason": "a equal to b returns early, so a <= b and a < b pick the same pair"
   },
   {
     "file": "edit.ts",
-    "op": "> → >=",
-    "text": "const sized = kept.length > 0 && SIZE_SEGMENT.test(kept[kept.length - 1]);",
-    "reason": "with no segments kept[-1] is undefined, which the size test rejects, so sized is false either way"
-  },
-  {
-    "file": "edit.ts",
     "op": "- 1 → + 1",
     "text": "const lead = text.slice(text.lastIndexOf(\"\\n\", from - 1) + 1, from);",
     "reason": "the embed starts with ! and [, so searching back for a newline from from + 1 finds the same one as from from - 1"
-  },
-  {
-    "file": "edit.ts",
-    "op": "true → false",
-    "text": "if (!parseImageLine(line, true) || findEmbedSpans(line).length !== 1) return null;",
-    "reason": "the same line must also hold exactly one embed, and a line of exactly one embed parses with or without same-line"
   },
   {
     "file": "float.ts",
@@ -226,12 +130,6 @@
     "op": "drop .trim()",
     "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
     "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
-  },
-  {
-    "file": "overrides.ts",
-    "op": "?? → ||",
-    "text": "return { gap: o.gap ?? defaults.gap, radius: o.radius ?? defaults.radius, height: o.height ?? defaults.height };",
-    "reason": "the height one: a height override is clamped to 0.5 to 1.5, never 0 (gap 0 and radius 0 are caught by tests)"
   },
   {
     "file": "params.ts",
@@ -394,5 +292,95 @@
     "op": "?? → ||",
     "text": "focus: p.focus ?? { x: 50, y: 50 },",
     "reason": "a stored focus is an object, always truthy"
+  },
+  {
+    "file": "block.ts",
+    "op": "?? → ||",
+    "text": "if (!q || (code ?? codeLines(lines))[at]) return null;",
+    "reason": "code is an array when given, always truthy"
+  },
+  {
+    "file": "embedEdit.ts",
+    "op": "?? → ||",
+    "text": "export const readParamValue = (seg: string) => { const s = readSegment(seg); return s.kind === \"param\" ? s.value ?? \"\" : \"\"; };",
+    "reason": "value is a string or undefined; an empty string gives \"\" either way"
+  },
+  {
+    "file": "embedSegments.ts",
+    "op": "return → undefined",
+    "text": "return null;",
+    "reason": "the one caller checks the result by truthiness"
+  },
+  {
+    "file": "embedSegments.ts",
+    "op": "?? → ||",
+    "text": "return splitEmbed(embed)?.segments ?? [];",
+    "reason": "segments is an array, always truthy"
+  },
+  {
+    "file": "header.ts",
+    "op": "?? → ||",
+    "text": "return QUOTE_MARKER.exec(line)?.[0] ?? \"\";",
+    "reason": "a match of the quote marker is never empty"
+  },
+  {
+    "file": "header.ts",
+    "op": "> → >=",
+    "text": "while (start > 0 && isQuoted(lines[start - 1])) start--;",
+    "reason": "lines[-1] is undefined, which isQuoted reads as not quoted"
+  },
+  {
+    "file": "header.ts",
+    "op": "< → <=",
+    "text": "while (end + 1 < lines.length && isQuoted(lines[end + 1])) end++;",
+    "reason": "lines[length] is undefined, which isQuoted reads as not quoted"
+  },
+  {
+    "file": "header.ts",
+    "op": "+ 1 → - 1",
+    "text": "while (end + 1 < lines.length && isQuoted(lines[end + 1])) end++;",
+    "reason": "the loop still stops at the first line isQuoted rejects, undefined past the end included"
+  },
+  {
+    "file": "header.ts",
+    "op": "return → undefined",
+    "text": "if (!isCollageHeader(lines[0])) return null;",
+    "reason": "both callers check the result by truthiness"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "?? → ||",
+    "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
+    "reason": "a missing line and an empty line both fail parseImageLine"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "return → undefined",
+    "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
+    "reason": "both callers check the result by truthiness"
+  },
+  {
+    "file": "params.ts",
+    "op": "?? → ||",
+    "text": "const val = seg.value ?? \"\";",
+    "reason": "value is a string or undefined; an empty string gives \"\" either way"
+  },
+  {
+    "file": "params.ts",
+    "op": "false → true",
+    "text": "let indented = false;",
+    "reason": "indented is only read after a blank or a line that resets it"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const grow = (at: number): { start: number; end: number } => collageAt(lines, at) ?? { start: at, end: at };",
+    "reason": "collageAt returns an object or null"
+  },
+  {
+    "file": "settings.ts",
+    "op": "?? → ||",
+    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
+    "reason": "no choice list holds an empty string"
   }
 ]

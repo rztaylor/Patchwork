@@ -1,7 +1,7 @@
 // A single picture as the Picture dialog shows and edits it: its caption, alignment, float width, shape
 // and focus point, read from its embed, and each change written back to the embed as plain markdown.
 // Pure: the dialog (src/ui/pictureDialog.ts) only draws this and passes the rewritten embed to the note.
-import { setEmbedAlign, setEmbedCaption, setEmbedFloatWidth, setEmbedParam, replaceKeepingLayout } from "./edit.ts";
+import { setEmbedAlign, setEmbedCaption, setEmbedFloatWidth, setEmbedParam, replaceKeepingLayout } from "./embedEdit.ts";
 import { floatWidth, FLOAT_WIDTH_PRESETS, type Align } from "./float.ts";
 import { focusToPosition, focusToWrite, visibleFraction, type Point } from "./focus.ts";
 import { cropAspect, cropChoice, findEmbedSpans, type EmbedParams } from "./params.ts";

@@ -1,7 +1,8 @@
 // Pure: what "Insert collage" may take from the selected text, and how to put the block back
 // without losing anything else. No DOM, no Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
-import { calloutTypeOf, isCollageHeader, parseCalloutType } from "./header.ts";
+import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
+import { collageAt } from "./block.ts";
 import { FENCE_LINE, fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
@@ -26,9 +27,9 @@ function scan(selection: string): Line[] {
   const fence = fenceTracker();
   let header: number | null = null;
   return selection.split("\n").map((raw, i) => {
-    const quoted = /^\s*>/.test(raw);
+    const quoted = isQuoted(raw);
     if (!quoted) header = null;
-    const body = raw.replace(/^\s*>\s?/, "");
+    const body = unquote(raw);
     if (fence.line(body)) return { raw, embeds: [], header };
     const callout = quoted ? calloutTypeOf(raw) : null;
     if (callout) header = parseCalloutType(callout) !== null ? i : null;
@@ -55,7 +56,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (left.length === line.embeds.length) return line.raw;
     if (at < 0) at = line.header ?? i;
     if (!left.length) return null;
-    const quote = /^\s*>\s?/.exec(line.raw)?.[0] ?? "";
+    const quote = quoteMarker(line.raw);
     return quote + left.map((e) => e.text).join(" ");
   });
   // A collage whose images all moved into the new block leaves no empty header behind.
@@ -63,7 +64,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (line.header !== i) return;
     const mine = (j: number) => lines[j].header === i;
     const taken = lines.some((l, j) => mine(j) && l.embeds.length && kept[j] !== l.raw);
-    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && kept[j].replace(/^\s*>/, "").trim());
+    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && unquote(kept[j]).trim());
     if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
   });
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");
@@ -76,14 +77,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
  * collage, so inserting never cuts one in two. Other selections are returned unchanged.
  */
 export function widenToCollages(lines: string[], from: number, to: number): { from: number; to: number } {
-  const grow = (at: number): { start: number; end: number } => {
-    if (!/^\s*>/.test(lines[at] ?? "")) return { start: at, end: at };
-    let start = at;
-    let end = at;
-    while (start > 0 && /^\s*>/.test(lines[start - 1])) start--;
-    while (end < lines.length - 1 && /^\s*>/.test(lines[end + 1])) end++;
-    return isCollageHeader(lines[start]) ? { start, end } : { start: at, end: at };
-  };
+  const grow = (at: number): { start: number; end: number } => collageAt(lines, at) ?? { start: at, end: at };
   return { from: grow(from).start, to: grow(to).end };
 }
 
@@ -115,14 +109,8 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   }
   if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };
 
-  const quoted = (i: number) => /^\s*>/.test(lines[i] ?? "");
-  if (quoted(line)) {
-    let start = line;
-    let end = line;
-    while (start > 0 && quoted(start - 1)) start--;
-    while (quoted(end + 1)) end++;
-    return line === start && ch === 0 ? pos : endOf(end);
-  }
+  const quote = quoteBlockAround(lines, line);
+  if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);
 
   // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
   // (whose label may hold a pipe: it starts a code block, not another row).

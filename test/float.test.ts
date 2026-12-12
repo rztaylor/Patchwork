@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseParams, findImageRuns, standsAlone } from "../src/core/params.ts";
 import { cropPosition, singleCaptionOf, singleCropOf, floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE } from "../src/core/float.ts";
-import { setEmbedFloatWidth } from "../src/core/edit.ts";
+import { setEmbedFloatWidth } from "../src/core/embedEdit.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {
@@ -327,4 +327,10 @@ test("findFloatablePictures carries a shown caption; findFloatLines leaves it ou
   const lines = ["![[a.jpg|Dawn|pw:float=left|pw:captions]]"];
   assert.equal(findFloatablePictures(lines, 40, null)[0].caption, "Dawn");
   assert.equal("caption" in findFloatLines(lines, 40)[0], false);
+});
+
+test("noFloatSelector: one selector naming every place a picture may not float, in core's order (PAT-169)", async () => {
+  const { NO_FLOAT_PLACES, noFloatSelector } = await import("../src/core/float.ts");
+  assert.deepEqual([...NO_FLOAT_PLACES], ["list", "quote", "callout", "table", "link", "gallery", "collage"]);
+  assert.equal(noFloatSelector({ list: "li", quote: "blockquote", callout: ".callout", table: "table", link: "a", gallery: ".g", collage: ".c" }), "li, blockquote, .callout, table, a, .g, .c");
 });

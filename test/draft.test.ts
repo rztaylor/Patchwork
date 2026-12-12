@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendEmbed, fitTemplateToCount, removeEmbed, replaceEmbed, setCaptionOnEmbed, setParamOnEmbed, swapEmbeds, withTemplateId } from "../src/core/edit.ts";
+import { appendEmbed, removeEmbed, replaceEmbed, swapEmbeds } from "../src/core/edit.ts";
+import { fitTemplateToCount, withTemplateId } from "../src/core/layoutEdit.ts";
+import { setCaptionOnEmbed, setParamOnEmbed } from "../src/core/embedEdit.ts";
 import { EMPTY_COLLAGE, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources } from "../src/core/draft.ts";
 import { findEmbedSpans } from "../src/core/params.ts";
 

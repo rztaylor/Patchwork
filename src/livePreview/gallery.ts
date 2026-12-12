@@ -6,7 +6,9 @@ import { EditorSelection, EditorState, Prec, StateEffect, StateField, Range, Tra
 import { Decoration, DecorationSet, EditorView, WidgetType, keymap } from "@codemirror/view";
 import { stepOntoBlock, touches, type DrawnBlock } from "../core/block";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
-import { cropAspect, findImageRuns, type ImageEmbed } from "../core/params";
+import { cropAspect, type ImageEmbed, type ImageRun } from "../core/params";
+import { docLines, docRuns } from "./docLines";
+import { BoundedCache } from "../core/boundedCache";
 import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
@@ -29,12 +31,14 @@ export function showGalleryLines(view: EditorView, pos: number): void {
   view.focus();
 }
 
-// Module-level caches so a widget that is destroyed and recreated while scrolling comes back
-// at exactly the right size. Without them the editor measures a wrong height on every
-// recreation and keeps correcting its scroll position.
-const aspectCache = new Map<string, number>(); // resolved file path -> aspect ratio
-const heightCache = new Map<string, number>(); // run key -> last laid-out height
-let lastWidth = 0;
+// Caches so a widget that is destroyed and recreated while scrolling comes back at exactly the right
+// size. Without them the editor measures a wrong height on every recreation and keeps correcting its
+// scroll position. Bounded, as they would otherwise grow for as long as Obsidian is open.
+const aspectCache = new BoundedCache<string, number>(2000); // resolved file path -> aspect ratio
+const heightCache = new BoundedCache<string, number>(500); // run key -> last laid-out height
+// The width galleries were last laid out at, per editor: a narrow split pane or a popout window lays
+// out at its own width from the start (PAT-168).
+const widthByView = new WeakMap<EditorView, number>();
 // Keyed by DOM, because an unchanged gallery keeps its element while the widget object is replaced.
 const mountedByDom = new WeakMap<HTMLElement, Mounted>();
 const keyByDom = new WeakMap<HTMLElement, string>();
@@ -127,9 +131,9 @@ class GalleryWidget extends WidgetType {
       getFocus: (i) => this.embeds[i].params.focus,
       getCaption: (i) => shownCaption(this.embeds[i].params.caption),
       keep: [toolbar],
-      initialWidth: lastWidth || view.contentDOM.clientWidth,
+      initialWidth: widthByView.get(view) || view.contentDOM.clientWidth,
       onLayout: (total, width) => {
-        lastWidth = width;
+        widthByView.set(view, width);
         heightCache.set(this.key, total);
         view.requestMeasure();
       },
@@ -147,7 +151,16 @@ const isLivePreview = (state: EditorState) => state.field(editorLivePreviewField
 
 const stackedLine = Decoration.line({ class: "patchwork-stacked" });
 
+/** What a version of the note draws: its galleries and stacked pictures, with the settings they use. */
+interface Scan {
+  settings: PatchworkSettings;
+  runs: readonly ImageRun[];
+  stacked: readonly number[];
+}
+
 interface GalleryState {
+  /** Null when nothing is drawn: Patchwork is off, the note turns it off, or the editor is in Source mode. */
+  scan: Scan | null;
   deco: DecorationSet;
   /** Drawn galleries, for the arrow keys and typing. */
   drawn: DrawnBlock[];
@@ -155,25 +168,31 @@ interface GalleryState {
   revealed: number | null;
 }
 
-const EMPTY: GalleryState = { deco: Decoration.none, drawn: [], revealed: null };
+const EMPTY: GalleryState = { scan: null, deco: Decoration.none, drawn: [], revealed: null };
 
 export function galleryField(app: App, getSettings: () => PatchworkSettings): Extension {
-  const build = (state: EditorState, revealed: number | null): GalleryState => {
+  /** Read the note for galleries: once per change of its text, mode or settings, not on a cursor move. */
+  const scan = (state: EditorState): Scan | null => {
+    try {
+      const plugin = getSettings();
+      if (!plugin.enabled || !isLivePreview(state)) return null;
+      const lines = docLines(state.doc);
+      if (isDisabledByFrontmatter(lines)) return null;
+      // The note's own gallery settings (its properties), read from its text so an edit shows at once.
+      const settings = withNoteGallery(plugin, noteGalleryOverridesFromLines(lines));
+      return { settings, ...docRuns(state.doc, settings.sameLine) };
+    } catch (e) { console.warn("Patchwork: failed to read galleries", e); return null; }
+  };
+  /** Draw the scanned galleries, the one holding the cursor selected (or shown as lines, on request). */
+  const build = (state: EditorState, found: Scan | null, revealed: number | null): GalleryState => {
+    if (!found) return EMPTY;
     const ranges: Range<Decoration>[] = [];
     const drawn: DrawnBlock[] = [];
     let keep: number | null = null;
     try {
-      const plugin = getSettings();
-      if (!plugin.enabled || !isLivePreview(state)) return EMPTY;
-      const lines: string[] = [];
-      for (let i = 1; i <= state.doc.lines; i++) lines.push(state.doc.line(i).text);
-      if (isDisabledByFrontmatter(lines)) return EMPTY;
-      // The note's own gallery settings (its properties), read from its text so an edit shows at once.
-      const settings = withNoteGallery(plugin, noteGalleryOverridesFromLines(lines));
+      const { settings, runs, stacked } = found;
       const sourcePath = state.field(editorInfoField, false)?.file?.path ?? "";
       const sel = state.selection.ranges;
-      const stacked: number[] = [];
-      const runs = findImageRuns(lines, settings.sameLine, stacked);
       // Plain stacked images (pw:solo and leftovers) get the same spacing as a gallery block.
       for (const line of stacked) ranges.push(stackedLine.range(state.doc.line(line + 1).from));
       for (const run of runs) {
@@ -186,16 +205,18 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
         ranges.push(Decoration.replace({ widget: new GalleryWidget(app, settings, run.embeds, sourcePath, inside), block: true }).range(from, to));
       }
     } catch (e) { console.warn("Patchwork: failed to build gallery decorations", e); }
-    return { deco: Decoration.set(ranges, true), drawn, revealed: keep };
+    return { scan: found, deco: Decoration.set(ranges, true), drawn, revealed: keep };
   };
   const field = StateField.define<GalleryState>({
-    create: (state) => build(state, null),
+    create: (state) => build(state, scan(state), null),
     update(value, tr) {
       let revealed = value.revealed === null ? null : tr.changes.mapPos(value.revealed);
       for (const e of tr.effects) if (e.is(revealGallery)) revealed = e.value;
       const modeChanged = isLivePreview(tr.startState) !== isLivePreview(tr.state);
-      const rebuild = modeChanged || tr.docChanged || tr.selection || revealed !== value.revealed || tr.effects.some((e) => e.is(refreshGalleries));
-      return rebuild ? build(tr.state, revealed) : value;
+      const rescan = modeChanged || tr.docChanged || tr.effects.some((e) => e.is(refreshGalleries));
+      // A cursor move only changes which gallery is selected: the note is not read again (PAT-168).
+      if (rescan) return build(tr.state, scan(tr.state), revealed);
+      return tr.selection || revealed !== value.revealed ? build(tr.state, value.scan, revealed) : value;
     },
     provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
   });

@@ -1,4 +1,5 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
+import { FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, readSegment } from "./embedSegments.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 
 export interface EmbedParams {
@@ -8,8 +9,6 @@ export interface EmbedParams {
   /** Forced cell shape for auto-gallery rows (`pw:crop=16:9`), as written. */
   crop?: CropRatio;
   solo: boolean;
-  /** Collage v2: number of cells to span. */
-  span?: number;
   /** Obsidian's own width parameter; ignored inside galleries and on floated pictures. */
   width?: number;
   /** Float this single picture to one side so the text beside it wraps (`pw:float`). */
@@ -81,18 +80,17 @@ export function isImageTarget(target: string): boolean {
   return IMAGE_EXT.test(clean);
 }
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+import { clamp } from "./focus.ts";
 
 /** Parse the pipe-separated segments that follow the link target (or fill the alt text). */
 export function parseParams(segments: string[]): EmbedParams {
   const out: EmbedParams = { solo: false };
   for (const raw of segments) {
-    const seg = raw.trim();
-    if (!seg) continue;
-    const m = /^pw:([a-z]+)(?:=(.*))?$/i.exec(seg);
-    if (m) {
-      const key = m[1].toLowerCase();
-      const val = (m[2] ?? "").trim();
+    const seg = readSegment(raw);
+    if (seg.kind === "empty") continue;
+    if (seg.kind === "param") {
+      const key = seg.key;
+      const val = seg.value ?? "";
       if (key === "solo") out.solo = true;
       else if (key === "center") out.center = true;
       else if (key === "captions") out.captions = true;
@@ -105,22 +103,18 @@ export function parseParams(segments: string[]): EmbedParams {
         if (c && +c[1] > 0 && +c[2] > 0) out.crop = { w: +c[1], h: +c[2] };
       } else if (key === "float") {
         // pw:float=right or pw:float=right,30 (width in percent of the column; a bad width is ignored).
-        const [sideText, widthText = ""] = val.split(",", 2);
-        const side = sideText.trim().toLowerCase();
+        const parts = floatParts(val);
+        const side = parts.side.toLowerCase();
         if (side === "left" || side === "right") {
           out.float = side;
-          const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(widthText.trim());
-          if (n) out.floatWidth = clamp(Math.round(+n[1]), 20, 60);
+          const n = floatWidthOf(parts.width);
+          if (n !== null) out.floatWidth = clamp(Math.round(n), ...FLOAT_WIDTH_RANGE);
         }
-      } else if (key === "span") {
-        const n = Number(val);
-        if (Number.isInteger(n) && n >= 1 && n <= 9) out.span = n;
       }
-      continue; // unknown pw: params are ignored, never shown as caption
+      continue; // unknown and malformed pw: params are ignored, never shown as caption
     }
-    const w = /^(\d+)(?:x(\d+))?$/.exec(seg);
-    if (w) { out.width = +w[1]; continue; }
-    if (out.caption === undefined) out.caption = seg;
+    if (seg.kind === "size") { out.width = seg.width; continue; }
+    if (out.caption === undefined) out.caption = seg.text;
   }
   return out;
 }
@@ -201,6 +195,46 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
   };
 }
 
+/** A line's indentation in columns, a tab reaching the next multiple of four. */
+function indentOf(text: string): number {
+  let col = 0;
+  for (const ch of text) {
+    if (ch === " ") col++;
+    else if (ch === "\t") col += 4 - (col % 4);
+    else break;
+  }
+  return col;
+}
+
+const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s/;
+
+/**
+ * Which lines are not the note's own text but code or properties: the frontmatter (as the editor reads
+ * it, `editorBodyStart`), fenced code with its fence lines, and indented code (four columns or more after
+ * a blank line, outside a list). Patchwork never treats such lines as one of its blocks (PAT-158).
+ */
+export function codeLines(lines: readonly string[]): boolean[] {
+  const out = lines.map(() => false);
+  const body = Math.min(editorBodyStart(lines), lines.length);
+  for (let i = 0; i < body; i++) out[i] = true;
+  const fence = fenceTracker();
+  let prevBlank = true;
+  let indented = false;
+  let inList = false;
+  for (let i = body; i < lines.length; i++) {
+    const text = lines[i];
+    const blank = text.trim() === "";
+    if (fence.open) { fence.line(text); out[i] = true; continue; }
+    if (!blank && indentOf(text) >= 4 && (indented || (prevBlank && !inList))) { out[i] = true; indented = true; prevBlank = false; continue; }
+    if (fence.line(text)) { out[i] = true; indented = false; inList = false; prevBlank = false; continue; }
+    if (blank) { prevBlank = true; continue; }
+    indented = false;
+    inList = LIST_ITEM.test(text) || (inList && indentOf(text) > 0);
+    prevBlank = false;
+  }
+  return out;
+}
+
 /**
  * Find auto-gallery runs. A paragraph (consecutive non-blank lines) qualifies only if every
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.
@@ -212,7 +246,7 @@ export function fenceTracker(): { line(text: string): boolean; readonly open: bo
  * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
  * Reading view leaves it.
  */
-export function findImageRuns(lines: string[], sameLine = false, stacked?: number[]): ImageRun[] {
+export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[]): ImageRun[] {
   const runs: ImageRun[] = [];
   const fence = fenceTracker();
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
@@ -248,12 +282,6 @@ export function findImageRuns(lines: string[], sameLine = false, stacked?: numbe
   flush();
   return runs;
 }
-
-/** Parse a callout type such as "collage" or "collage-3b" (kept here for callers that already import params). */
-export { parseCalloutType } from "./header.ts";
-
-/** Class on a note's editor or rendered section when the note turns Patchwork off (`patchwork: false`). */
-export const NOTE_OFF_CLASS = "patchwork-off";
 
 /**
  * Group consecutive non-solo items into runs of two or more. A solo item is never in a run and

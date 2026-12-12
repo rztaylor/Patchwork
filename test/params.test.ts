@@ -1,7 +1,8 @@
 import { fenceTracker, findEmbedSpans, matchEmbedAt } from "../src/core/params.ts";
+import { parseCalloutType } from "../src/core/header.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, parseCalloutType, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
+import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
 
 test("parseParams: caption, focus, solo", () => {
   const p = parseParams(["Harbour at dawn", "pw:focus=30,20", "pw:solo"]);
@@ -48,9 +49,8 @@ test("cropChoice: none, a preset (also when written another way), or the hand-wr
 });
 
 test("parseParams: span must be an integer 1..9", () => {
-  assert.equal(parseParams(["pw:span=2"]).span, 2);
-  assert.equal(parseParams(["pw:span=0"]).span, undefined);
-  assert.equal(parseParams(["pw:span=1.5"]).span, undefined);
+  // pw:span is reserved for Collage v2 and ignored today, never a caption.
+  assert.deepEqual(parseParams(["pw:span=2"]), { solo: false });
 });
 
 test("parseParams: bare number is Obsidian width, not a caption", () => {
@@ -198,13 +198,6 @@ test("a closing fence may have trailing spaces; one with text after it does not 
 test("an angle bracket on one side only is part of a markdown image's target", () => {
   assert.equal(parseImageLine("![x](<a.jpg)")?.[0].target, "<a.jpg");
   assert.equal(parseImageLine("![x](a.jpg>)"), null); // "a.jpg>" is not an image name
-});
-
-test("parseParams: span takes 1 and 9, not 0 or 10", () => {
-  assert.equal(parseParams(["pw:span=1"]).span, 1);
-  assert.equal(parseParams(["pw:span=9"]).span, 9);
-  assert.equal(parseParams(["pw:span=0"]).span, undefined);
-  assert.equal(parseParams(["pw:span=10"]).span, undefined);
 });
 
 test("findImageRuns: a paragraph of pictures that all stand alone gets no extra spacing, as in Reading view (PAT-123)", () => {

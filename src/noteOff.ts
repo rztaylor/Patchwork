@@ -2,7 +2,8 @@
 // property, and watches which notes are off. Reading view re-renders only the sections whose text
 // changed, so a collage's section keeps how it was drawn: when a note is turned off or on, its open
 // Reading views are rendered again. (Live Preview's side is `livePreview/noteSwitch.ts`.)
-import { MarkdownView, type App, type Plugin, type TFile } from "obsidian";
+import type { App, Plugin, TFile } from "obsidian";
+import { rerenderReadingViews } from "./obsidian";
 import { NOTE_OFF_KEY, isOffProperties } from "./core/noteSettings";
 
 /** Whether a note's parsed properties turn Patchwork off (`patchwork: false`, `no` or `off`). */
@@ -41,9 +42,6 @@ export function watchNoteSwitches(plugin: Plugin): void {
     const before = offNotes.has(file.path);
     if (off) offNotes.add(file.path); else offNotes.delete(file.path);
     if (off === before) return;
-    for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-      const view = leaf.view;
-      if (view instanceof MarkdownView && view.file?.path === file.path) view.previewMode?.rerender(true);
-    }
+    rerenderReadingViews(app, file.path);
   }));
 }

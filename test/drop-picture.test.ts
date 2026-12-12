@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/regroup.ts";
-import { embedForCollage } from "../src/core/edit.ts";
+import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
+import { embedForCollage } from "../src/core/embedEdit.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -243,4 +243,17 @@ test("moveIntoCollage: nothing when the collage is no longer where it was", () =
   const lines = C.split("\n");
   assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, { startLine: 4, endLine: 5 }, "> [!collage]\n> ![[x.jpg]]", "![[x.jpg]]"), null);
   assert.equal(moveIntoCollage(lines, { line: 2, index: 0 }, ON, { startLine: 8, endLine: 10 }, "> [!collage]\n> ![[x.jpg]]", "![[x.jpg]]"), null);
+});
+
+test("moveIntoCollage: a collage already showing the same picture keeps the original when the dropped copy is removed (PAT-161)", () => {
+  const lines = ["![[a.jpg]]", "", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
+  const collage = { startLine: 2, endLine: 4 };
+  // The draft as dropped: the copy added last. The picture moves in.
+  const added = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[a.jpg]]";
+  assert.deepEqual(moveIntoCollage(lines, { line: 0, index: 0 }, ON, collage, added, "![[a.jpg]]"), ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[a.jpg]]"]);
+  // Either copy removed in the draft: the single picture stays, and only the collage's other changes are written.
+  const removed = "> [!collage-2a]\n> ![[b.jpg]]\n> ![[a.jpg]]";
+  assert.deepEqual(moveIntoCollage(lines, { line: 0, index: 0 }, ON, collage, removed, "![[a.jpg]]"), ["![[a.jpg]]", "", "> [!collage-2a]", "> ![[b.jpg]]", "> ![[a.jpg]]"]);
+  // Nothing changed at all: null.
+  assert.equal(moveIntoCollage(lines, { line: 0, index: 0 }, ON, collage, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", "![[a.jpg]]"), null);
 });

@@ -5,7 +5,7 @@ import { padBlock } from "./collage.ts";
 import { usedSources, type Placed } from "./draft.ts";
 import { placeCollage, safeInsertPosition, widenToCollages, type Position } from "./selection.ts";
 
-const QUOTED = /^\s*>/;
+import { isQuoted } from "./header.ts";
 
 /** The text between two positions in a note's lines, as an editor's getRange gives it. */
 export function rangeText(lines: readonly string[], from: Position, to: Position): string {
@@ -22,8 +22,8 @@ export function draftSelectionRange(lines: readonly string[], from: Position, to
   if (!selected) return { from, to };
   const wide = widenToCollages([...lines], from.line, to.line);
   return {
-    from: wide.from < from.line || QUOTED.test(lines[from.line]) ? { line: wide.from, ch: 0 } : from,
-    to: wide.to > to.line || QUOTED.test(lines[to.line]) ? { line: wide.to, ch: lines[wide.to].length } : to,
+    from: wide.from < from.line || isQuoted(lines[from.line]) ? { line: wide.from, ch: 0 } : from,
+    to: wide.to > to.line || isQuoted(lines[to.line]) ? { line: wide.to, ch: lines[wide.to].length } : to,
   };
 }
 

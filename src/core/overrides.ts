@@ -3,7 +3,7 @@
 // Obsidian keeps and ignores unknown metadata, so without the plugin the callout still shows normally.
 // Galleries have no header, so they only use the plugin-wide settings. Pure; no DOM, no Obsidian.
 import { formatCollageHeader, parseCollageHeader, type CollageHeader } from "./header.ts";
-import { COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, roundTo, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle } from "./settings.ts";
+import { clampToStep, COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, pickChoice, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle } from "./settings.ts";
 
 export interface CollageOverrides {
   gap?: number;
@@ -29,11 +29,7 @@ const CHOICES: { [K in ChoiceKey]: readonly ChoiceValue<K>[] } = { frame: FRAME_
 /** How each choice is written in the header. */
 const CHOICE_TOKEN: Record<ChoiceKey, string> = { frame: "frame", frameColor: "frame-color", captions: "captions" };
 
-const clampTo = (v: number, [lo, hi, step]: readonly [number, number, number]) =>
-  roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
-
-const isChoice = (key: ChoiceKey, v: unknown): boolean =>
-  typeof v === "string" && (CHOICES[key] as readonly string[]).includes(v.toLowerCase());
+const isChoice = (key: ChoiceKey, v: unknown): boolean => pickChoice(CHOICES[key] as readonly string[], v) !== undefined;
 
 const GAP = SETTING_RANGES.collageGap;
 const RADIUS = SETTING_RANGES.collageRadius;
@@ -50,7 +46,7 @@ export function parseCollageMetadata(meta: string): CollageOverrides {
     const val = m[2];
     // (An older "pw:fit" / "pw:nofit" is ignored.)
     if ((key === "gap" || key === "radius" || key === "height") && val !== undefined && val !== "" && Number.isFinite(Number(val))) {
-      out[key] = clampTo(Number(val), rangeFor(key));
+      out[key] = clampToStep(Number(val), rangeFor(key));
     }
     for (const c of ["frame", "frameColor", "captions"] as const) {
       if (key === CHOICE_TOKEN[c] && isChoice(c, val)) (out as Record<ChoiceKey, string>)[c] = val.toLowerCase();
@@ -93,7 +89,7 @@ export function setCollageOverride(headerLine: string, key: OverrideKey, value: 
   if (!h) return headerLine;
   const o = headerOverrides(headerLine);
   if (value === null) delete o[key];
-  else o[key] = clampTo(Number(value), rangeFor(key));
+  else o[key] = clampToStep(Number(value), rangeFor(key));
   return withMetadata(h, o);
 }
 
@@ -128,11 +124,4 @@ export function clearCollageOverrides(headerLine: string): string {
   if (!h) return headerLine;
   // The kept shape belongs to the layout, not to the settings, so it stays.
   return withMetadata(h, { aspect: headerOverrides(headerLine).aspect });
-}
-
-export interface CollageStyle { gap: number; radius: number; height: number }
-
-/** The values a collage actually uses: its own overrides, then the plugin defaults. */
-export function effectiveCollage(defaults: CollageStyle, o: CollageOverrides): CollageStyle {
-  return { gap: o.gap ?? defaults.gap, radius: o.radius ?? defaults.radius, height: o.height ?? defaults.height };
 }

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ChangeSet } from "@codemirror/state";
 import { blockAt, followChange, startAfterReplace } from "../src/core/block.ts";
-import { collageToGallery, convertPadding, galleryToCollage } from "../src/core/edit.ts";
+import { collageToGallery, convertPadding, galleryToCollage } from "../src/core/convert.ts";
 
 const collage = "> [!collage-2a|pw:gap=17]\n> ![[baboon.jpg]]\n> ![[buffalo.jpg]]";
 

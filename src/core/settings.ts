@@ -1,4 +1,5 @@
 // The plugin's settings: shape, defaults, ranges and validation. Pure; no DOM, no Obsidian.
+import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
 
 export interface PatchworkSettings {
   /** Which version of these settings was saved, so a changed default can reach settings saved before it. */
@@ -124,7 +125,7 @@ export const SETTING_RANGES = {
   collageHeight: [0.5, 1.5, 0.1],
   captionSize: [0.75, 1.5, 0.05],
   captionBgOpacity: [0, 100, 5],
-  floatWidth: [20, 60, 5],
+  floatWidth: [...FLOAT_WIDTH_RANGE, 5],
   maxHeight: [200, 1600, 20],
   noteCaptionSize: [0.7, 1.2, 0.05],
 } as const;
@@ -148,8 +149,18 @@ export function cleanFontName(raw: string): string {
   return raw.replace(/[^\p{L}\p{N} ,.'"_-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, FONT_NAME_MAX).trim();
 }
 
-const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T =>
-  (list as readonly unknown[]).includes(v) ? (v as T) : fallback;
+/** A number kept in a setting's range and rounded to its step (`[lo, hi, step]`). */
+export function clampToStep(v: number, [lo, hi, step]: readonly [number, number, number]): number {
+  return roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
+}
+
+/** The entry of `list` that `v` names, ignoring case and spaces around it, or undefined when it names none. */
+export function pickChoice<T extends string>(list: readonly T[], v: unknown): T | undefined {
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (list as readonly string[]).includes(s) ? (s as T) : undefined;
+}
+
+const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;
 
 /**
  * Turn whatever was saved (possibly from an older version, edited by hand or corrupt) into valid
@@ -167,8 +178,7 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   for (const key of Object.keys(SETTING_RANGES) as NumericKey[]) {
     const v = src[key];
     if (typeof v !== "number" || !Number.isFinite(v)) continue;
-    const [lo, hi, step] = SETTING_RANGES[key];
-    out[key] = roundTo(Math.min(hi, Math.max(lo, Math.round(v / step) * step)));
+    out[key] = clampToStep(v, SETTING_RANGES[key]);
   }
   out.captionFont = oneOf(CAPTION_FONTS, src.captionFont, DEFAULT_SETTINGS.captionFont);
   out.captionBackground = oneOf(CAPTION_BACKGROUNDS, src.captionBackground, DEFAULT_SETTINGS.captionBackground);

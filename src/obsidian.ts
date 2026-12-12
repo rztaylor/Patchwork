@@ -52,6 +52,14 @@ export function markdownViewFor(app: App, view: EditorView): MarkdownView | null
 }
 
 /** Run `fn` when Obsidian unloads the rendered section holding `host` (a post-processor's cleanup). */
+/** Draw every open Reading view again (or only those of the note at `path`), so they pick up a change. */
+export function rerenderReadingViews(app: App, path?: string): void {
+  for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+    const view = leaf.view;
+    if (view instanceof MarkdownView && (path === undefined || view.file?.path === path)) view.previewMode?.rerender(true);
+  }
+}
+
 export function cleanupWith(ctx: MarkdownPostProcessorContext): (host: HTMLElement, fn: () => void) => void {
   return (host, fn) => {
     const child = new MarkdownRenderChild(host);

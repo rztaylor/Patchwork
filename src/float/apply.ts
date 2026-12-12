@@ -2,7 +2,7 @@
 // readable line beside it (core/float.ts); otherwise it is left exactly as Obsidian draws it. One
 // ResizeObserver per window re-decides as columns change width (window resize, phone rotation, print).
 import { cropPosition, floatFits, type SingleCaption, type SingleCrop } from "../core/float";
-import { naturalAspect } from "../gallery/embeds";
+import { imageIn, naturalAspect } from "../gallery/embeds";
 
 export interface FloatSpec {
   side: "left" | "right";
@@ -138,13 +138,11 @@ export function clearCenter(el: HTMLElement): void {
 const crops = new WeakMap<HTMLElement, { crop: SingleCrop; img: HTMLImageElement | null; onLoad: () => void }>();
 
 /** The `<img>` of a picture element: the element itself or the image inside Obsidian's embed. */
-const imageOf = (el: HTMLElement): HTMLImageElement | null => (el.tagName === "IMG" ? (el as HTMLImageElement) : el.querySelector("img"));
-
 /** Re-aim a cropped picture at its focus point, once its image's shape is known. */
 function aim(el: HTMLElement): void {
   const entry = crops.get(el);
   if (!entry) return;
-  el.style.setProperty("--patchwork-crop-position", cropPosition(entry.crop, naturalAspect(imageOf(el))));
+  el.style.setProperty("--patchwork-crop-position", cropPosition(entry.crop, naturalAspect(imageIn(el))));
 }
 
 /**
@@ -154,7 +152,7 @@ function aim(el: HTMLElement): void {
  */
 export function setCrop(el: HTMLElement, crop: SingleCrop): boolean {
   const prev = crops.get(el);
-  const img = imageOf(el);
+  const img = imageIn(el);
   const same = prev && prev.img === img && prev.crop.ratio === crop.ratio && prev.crop.focus.x === crop.focus.x && prev.crop.focus.y === crop.focus.y;
   if (same) return false;
   if (prev?.img) prev.img.removeEventListener("load", prev.onLoad);

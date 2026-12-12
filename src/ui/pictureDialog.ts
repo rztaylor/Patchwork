@@ -2,24 +2,23 @@
 // a shape chosen, a frame marks the part the page shows, and dragging on the picture (or the arrow keys)
 // moves the focus point that frame keeps in view. The picture panel on the right holds its caption,
 // alignment, width, shape and Replace. Every change is written to the embed at once, as one undo step,
-// so Undo and Redo here are the note's own, and Done or closing just leaves the note as it is.
-import { type App, Notice, setIcon } from "obsidian";
+// so Undo and Redo here are the note's own, and Done or closing just leaves the note as it is. The
+// overlay, title row and shared keys come from dialogShell.ts.
+import { type App, Notice } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { changePicture, cropFrame, focusAt, pictureState, type PictureChange, type PictureState } from "../core/picture";
 import type { Point } from "../core/focus";
 import type { PatchworkSettings } from "../core/settings";
-import { moveTab, tabStops } from "./focusTrap";
-import { iconButton } from "./panelContext";
+import { DialogShell, pictureIcon } from "./dialogShell";
+import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
 
-let dialogCount = 0;
 const NUDGE_SAVE_MS = 400;
 
 export class PictureDialog {
-  private overlay: HTMLElement;
+  private shell: DialogShell;
   private el: HTMLElement;
-  private head: HTMLElement;
   private panelHost: HTMLElement;
   private stage: HTMLElement;
   private picture: HTMLElement;
@@ -28,7 +27,6 @@ export class PictureDialog {
   private dot: HTMLElement;
   private hint: HTMLElement;
   private fileInput: HTMLInputElement;
-  private nameEl: HTMLElement;
   private fileEl: HTMLElement;
   private shownSrc: string | null = null;
   private state: PictureState | null = null;
@@ -36,30 +34,22 @@ export class PictureDialog {
   private pending: Point | null = null;
   private saveTimer = 0;
   private raf = 0;
-  private ro: ResizeObserver | null = null;
   private closed = false;
 
-  constructor(private app: App, readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
-    const doc = source.doc;
-    this.overlay = createDiv({ cls: "patchwork-overlay" });
-    this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); this.close(); } });
-    this.el = this.overlay.createDiv({ cls: "patchwork-panel patchwork-picture-dialog" });
-    this.el.tabIndex = -1;
-    this.el.setAttribute("role", "dialog");
-    this.el.setAttribute("aria-modal", "true");
-    this.nameEl = this.el.createSpan({ cls: "patchwork-sr-only" });
-    this.nameEl.id = `patchwork-picture-dialog-${++dialogCount}`;
-    this.el.setAttribute("aria-labelledby", this.nameEl.id);
+  constructor(readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
+    this.shell = new DialogShell({
+      doc: source.doc, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
+      onOutside: () => this.close(),
+      onEscape: () => this.close(),
+      history: (kind) => { this.flush(); this.source.history(kind); },
+      onResize: () => this.showFrame(),
+    });
+    this.el = this.shell.el;
 
     // Built once: a redraw that replaced it would take the focus from Undo or Redo just pressed.
-    this.head = this.el.createDiv({ cls: "patchwork-panel-head" });
-    const title = this.head.createDiv({ cls: "patchwork-panel-title" });
-    setIcon(title.createSpan({ cls: "patchwork-panel-icon is-picture" }), "image");
-    title.createSpan({ text: "Picture" });
-    this.fileEl = title.createSpan({ cls: "patchwork-panel-count" });
-    iconButton(this.head, "undo-2", "Undo", () => this.history("undo"));
-    iconButton(this.head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(this.head, "x", "Close", () => this.close());
+    const { head, count } = this.shell.head({ icon: { draw: pictureIcon, cls: "is-picture" }, title: "Picture", count: "", close: () => this.close() });
+    this.el.append(head);
+    this.fileEl = count!;
     const main = this.el.createDiv({ cls: "patchwork-panel-main patchwork-picture-main" });
     this.stage = main.createDiv({ cls: "patchwork-picture-stage" });
     this.picture = this.stage.createDiv({ cls: "patchwork-picture-view" });
@@ -78,35 +68,17 @@ export class PictureDialog {
     const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
 
-    this.fileInput = this.el.createEl("input", { type: "file", cls: "patchwork-hidden" });
-    this.fileInput.accept = "image/*";
-    this.fileInput.addEventListener("change", () => {
-      const file = this.fileInput.files?.[0];
-      this.fileInput.value = "";
-      if (file) void this.replaceWith(file);
-    });
+    this.fileInput = this.shell.fileInput(false, ([file]) => { if (file) void this.replaceWith(file); });
+    this.el.append(this.fileInput);
 
     this.wirePicture();
-    this.el.addEventListener("keydown", this.onKey);
-    doc.body.appendChild(this.overlay);
-    this.place();
-    if (typeof ResizeObserver !== "undefined") {
-      this.ro = new ResizeObserver(() => { this.place(); this.showFrame(); });
-      this.ro.observe(source.cover ?? doc.documentElement);
-      this.ro.observe(this.picture);
-    }
+    this.shell.show([this.picture]);
     this.render();
     this.el.focus({ preventScroll: true });
   }
 
   isFor(view: EditorView): boolean { return this.source.view === view; }
   isClosed(): boolean { return this.closed; }
-
-  /** Cover the note's pane. */
-  private place(): void {
-    const r = (this.source.cover ?? this.el.ownerDocument.documentElement).getBoundingClientRect();
-    Object.assign(this.overlay.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-  }
 
   onUpdate(u: ViewUpdate): void {
     if (u.view !== this.source.view) return;
@@ -122,27 +94,13 @@ export class PictureDialog {
     this.closed = true;
     window.clearTimeout(this.saveTimer);
     if (this.raf) window.cancelAnimationFrame(this.raf);
-    this.ro?.disconnect();
-    this.overlay.remove();
+    this.shell.close();
     this.onClosed();
   }
 
   private change(c: PictureChange): void {
     const width = this.getSettings().floatWidth;
     this.source.edit((embed) => changePicture(embed, c, width));
-  }
-
-  private history(kind: "undo" | "redo"): void {
-    this.flush();
-    const doc = this.el.ownerDocument;
-    const back = doc.activeElement as HTMLElement | null;
-    const key = this.focusKey();
-    this.source.history(kind);
-    // Obsidian's undo focuses the note's editor: keep the keyboard in the dialog, where it was.
-    if (this.el.contains(doc.activeElement)) return;
-    if (back && back.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
-    else if (key) this.restoreFocus(key);
-    else this.el.focus({ preventScroll: true });
   }
 
   /** Write a focus point still waiting after a drag or a run of key presses. */
@@ -169,9 +127,7 @@ export class PictureDialog {
     if (!at || !state) { new Notice("The picture is no longer in the note."); this.close(); return; }
     this.state = state;
     const name = state.target.split("/").pop() ?? state.target;
-    this.nameEl.setText(`Picture ${name}`);
-
-    const restore = this.focusKey();
+    this.shell.setName(`Picture ${name}`);
     this.fileEl.setText(name);
 
     const src = this.source.imageSrc(at.span);
@@ -182,13 +138,14 @@ export class PictureDialog {
     this.picture.toggleClass("is-missing", !src);
     this.showFrame();
 
-    this.panelHost.empty();
-    picturePanel(this.panelHost, {
-      state, defaultWidth: this.getSettings().floatWidth,
-      change: (c) => { this.flush(); this.change(c); },
-      replace: () => this.fileInput.click(),
+    redrawKeepingFocus(this.panelHost, this.el, () => {
+      this.panelHost.empty();
+      picturePanel(this.panelHost, {
+        state, defaultWidth: this.getSettings().floatWidth,
+        change: (c) => { this.flush(); this.change(c); },
+        replace: () => this.fileInput.click(),
+      });
     });
-    this.restoreFocus(restore);
   }
 
   /** Show the crop frame and focus point for the current shape, or the hint when there is none. */
@@ -261,35 +218,6 @@ export class PictureDialog {
       this.saveTimer = window.setTimeout(() => this.flush(), NUDGE_SAVE_MS);
     });
   }
-
-  private onKey = (e: KeyboardEvent) => {
-    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) { moveTab(e, tabStops(this.el)); return; }
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(); return; }
-    // Undo and redo the note's changes, except in the caption field, which keeps its own.
-    const key = e.key.toLowerCase();
-    if ((e.metaKey || e.ctrlKey) && (key === "z" || key === "y") && !(e.target instanceof HTMLInputElement)) {
-      e.preventDefault();
-      e.stopPropagation();
-      this.history(key === "y" || e.shiftKey ? "redo" : "undo");
-    }
-  };
-
-  /** What had focus inside the panel, to find again after a redraw. */
-  private focusKey(): string | null {
-    const a = this.el.ownerDocument.activeElement as HTMLElement | null;
-    if (!a || !this.panelHost.contains(a)) return null;
-    if (a.dataset.key) return `[data-key="${CSS.escape(a.dataset.key)}"]`;
-    return a.classList.length ? `.${CSS.escape(a.classList[0])}` : null;
-  }
-
-  private restoreFocus(selector: string | null): void {
-    if (!selector) return;
-    // A picked choice is redrawn under its new value: fall back to the pressed button of its row.
-    const group = selector.match(/data-key="([a-z]+):/)?.[1];
-    const next = this.panelHost.querySelector<HTMLElement>(selector)
-      ?? (group ? this.panelHost.querySelector<HTMLElement>(`[data-key^="${group}:"].is-active`) : null);
-    (next ?? this.el).focus({ preventScroll: true });
-  }
 }
 
 /** Owns the one open Picture dialog. */
@@ -302,7 +230,7 @@ export class PictureDialogController {
     this.dialog?.close();
     this.dialog = null;
     // It can close itself while opening (no picture there); a closed dialog is not kept.
-    const dialog = new PictureDialog(this.app, new PictureSource(this.app, view, pos, this.getSettings), this.getSettings, () => {
+    const dialog = new PictureDialog(new PictureSource(this.app, view, pos, this.getSettings), this.getSettings, () => {
       if (this.dialog && this.dialog.isClosed()) this.dialog = null;
     });
     if (!dialog.isClosed()) this.dialog = dialog;

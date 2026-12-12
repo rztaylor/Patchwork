@@ -6,7 +6,7 @@ import {
 } from "../src/core/header.ts";
 import { readBlockLines } from "../src/core/block.ts";
 import { headerOverrides, setCollageOverride } from "../src/core/overrides.ts";
-import { fitLayoutShape, pinLayout, setTemplateId, withTemplateId } from "../src/core/edit.ts";
+import { fitLayoutShape, pinLayout, setTemplateId, withTemplateId } from "../src/core/layoutEdit.ts";
 import { widenToCollages } from "../src/core/selection.ts";
 
 test("parseCollageHeader: plain, templated, metadata, fold markers and titles", () => {

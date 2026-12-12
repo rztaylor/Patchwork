@@ -4,6 +4,7 @@ import { embedParams, isImageEmbed } from "../gallery/embeds";
 import { floatWidth, noFloatSelector, singleCaptionOf, singleCropOf } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, setCenter, setCrop, setFloat, setSingleCaption } from "./apply";
+import { isHTMLElement } from "../dom";
 
 export interface FloatContext {
   settings: PatchworkSettings;
@@ -32,7 +33,7 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
       if (p.closest(NOT_HERE)) return;
       for (const node of Array.from(p.children)) {
-        if (!(node.instanceOf(HTMLElement)) || !isImageEmbed(node) || node.querySelector("a")) continue;
+        if (!isHTMLElement(node) || !isImageEmbed(node) || node.querySelector("a")) continue;
         const params = embedParams(node);
         if (params.float) {
           setFloat(node, { side: params.float, width: floatWidth(params, ctx.settings.floatWidth), radius: ctx.settings.radius }, p);

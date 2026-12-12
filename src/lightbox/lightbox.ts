@@ -5,6 +5,7 @@
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
+import { markScroll, restoreScroll, type ScrollMark } from "../core/scroll";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, isDoubleTap, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt, type Tap,
   type PinchStart, type Point,
@@ -48,11 +49,14 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
   return { entries, index };
 }
 
-/** Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor). */
-export function openLightbox(doc: Document, entries: LightboxEntry[], index: number): void {
+/**
+ * Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor).
+ * `origin` is the picture it opens from, if any: the note is kept scrolled where it is around it.
+ */
+export function openLightbox(doc: Document, entries: LightboxEntry[], index: number, origin?: Element): void {
   if (!entries.length) return;
   open?.close();
-  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; });
+  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin);
 }
 
 /**
@@ -77,7 +81,7 @@ export function handleImageClick(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
-    openLightbox(img.ownerDocument, found.entries, found.index);
+    openLightbox(img.ownerDocument, found.entries, found.index, img);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
@@ -94,7 +98,7 @@ export function handleImageKey(e: KeyboardEvent): void {
     if (!found) return;
     e.preventDefault();
     e.stopPropagation();
-    openLightbox(cell.ownerDocument, found.entries, found.index);
+    openLightbox(cell.ownerDocument, found.entries, found.index, cell);
   } catch (err) {
     console.warn("Patchwork: lightbox failed", err);
   }
@@ -112,6 +116,8 @@ class Lightbox {
   private captionEl: HTMLElement;
   private captionText: HTMLElement;
   private previousFocus: Element | null;
+  /** Where the note (and anything else scrolled around the picture) was when the viewer opened. */
+  private scrollMarks: ScrollMark[];
 
   private i: number;
   private scale = 1;
@@ -126,9 +132,10 @@ class Lightbox {
   /** The last touch or pen tap on the picture, for a double-tap. */
   private lastTap: Tap | null = null;
 
-  constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void) {
+  constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void, origin?: Element) {
     this.i = index;
     this.previousFocus = doc.activeElement;
+    this.scrollMarks = markScroll([origin as HTMLElement | undefined, this.previousFocus as HTMLElement | null]);
 
     const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
     const button = (cls: string, label: string, text: string, fn: () => void) => {
@@ -189,7 +196,22 @@ class Lightbox {
     this.leaveHover();
     this.root.remove();
     this.restoreFocus();
+    this.keepScroll();
     this.onClose();
+  }
+
+  /**
+   * Put the note back where it was when the viewer opened. Focusing the editor can make CodeMirror
+   * scroll its cursor into view, now or when it next measures (a frame later), and the editor losing
+   * focus while the viewer was open can shift it too. So restore now and for the next two frames.
+   */
+  private keepScroll(): void {
+    const marks = this.scrollMarks;
+    if (!marks.length) return;
+    restoreScroll(marks);
+    const frame = this.doc.defaultView?.requestAnimationFrame.bind(this.doc.defaultView);
+    if (!frame) return;
+    frame(() => { restoreScroll(marks); frame(() => restoreScroll(marks)); });
   }
 
   /**

@@ -1,6 +1,6 @@
 # Release
 
-- Maturity: the first release is `1.0.0` (decided 2026-12-07, see `docs/dev/decisions.md`). The note syntax is a public interface: breaking it needs a major version. Bug fixes and dependency updates are patch releases (`1.0.1`); turning on mobile after the phone check (PAT-55) is `1.1.0`.
+- Maturity: the first release is `1.0.0` (decided 2026-12-07, see `docs/dev/decisions.md`). The note syntax is a public interface: breaking it needs a major version. Bug fixes and dependency updates are patch releases (`1.0.1`); new features are minor releases (`1.1.0`, decided 2026-12-12). Turning on mobile after the phone check (PAT-55) is a later minor release, with no version number promised.
 - Versioning: semver. Git tag equals `manifest.json` `version` exactly, with no `v` prefix (Obsidian requires this).
 - `versions.json` maps each plugin version to its minimum Obsidian version. Add a line for every released version, and none for a version that was never released: Obsidian may offer any version listed, and a line without a GitHub release points it at nothing.
 - Release assets: `main.js`, `manifest.json`, `styles.css`, attached to a GitHub release named after the tag.

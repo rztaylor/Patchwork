@@ -136,7 +136,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 
 ## Known limits
 
-- Desktop only for now. Phones and tablets follow in version 1.1, once Patchwork has been checked on real devices.
+- Desktop only for now. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
 - Galleries aren't laid out inside tables.
 - In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
 - Images wrapped in links are left as they are.

@@ -91,7 +91,7 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 - The release workflow attests `main.js`, `manifest.json` and `styles.css`, and the build is reproducible (PAT-91).
 - `LICENSE` (MIT, present) and a `CONTRIBUTING.md` (PAT-92).
 - The plugin guidelines checklist and Obsidian's lint rules pass: no `innerHTML`, no global `app`, commands without a default hotkey, sentence-case UI text, cleanup on unload, no debug code (removed in PAT-53). The name and the id `patchwork` are still free (PAT-92, PAT-96).
-- 1.0 is desktop only (`isDesktopOnly: true`); mobile is turned on in 1.1.0 after the phone check, PAT-55 (PAT-87).
+- Patchwork is desktop only (`isDesktopOnly: true`) in 1.0 and 1.1; mobile is turned on in a later release after the phone check, PAT-55 (PAT-87, PAT-176).
 - Submit through the directory's form, fill in the listing, and check the first scan (PAT-93).
 
 ### 5.4 README outline
@@ -115,4 +115,4 @@ For the forum's Share & showcase category and Discord's #updates channel, posted
 2. Desktop only (PAT-87), listing wording (PAT-88), attested releases (PAT-91) and guideline checks (PAT-92), in any order.
 3. Release 1.0.0 on GitHub (PAT-5).
 4. Icon (PAT-89) and slides (PAT-90), then submit and fill in the listing (PAT-93).
-5. Announce (PAT-94). Mobile follows as 1.1.0 after the phone check (PAT-55).
+5. Announce (PAT-94). Mobile follows in a later release after the phone check (PAT-55).

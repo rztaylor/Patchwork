@@ -8,6 +8,8 @@ This release is about working with pictures where they are, in the note. Drag a 
 
 Still desktop only. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
 
+**Patchwork 1.1.0 needs Obsidian 1.13 or later.** On an older Obsidian, Patchwork stays at 1.0.2 until you update Obsidian.
+
 ### Added
 - **Drag pictures where you want them.** In Live Preview every picture has a four-way arrow: in a single picture's hover bar, and in the top-right corner of each gallery picture. Drag by it to move the picture anywhere in the note, with a line showing where it will land. Drop it in a gap in a gallery to add it there, drag a gallery picture to reorder it, move it to another gallery or take it out on its own. Drop a picture on another picture to make a gallery of the two, first or second by which half you drop on; a floated or centred picture joins a gallery as an ordinary picture. Drop it on a collage and the collage's editor opens with the picture added, to arrange before you choose **Add to collage**. Escape cancels, and each move is plain markdown and one undo step.
 - **A Picture dialog for single pictures.** **Edit picture…** in a single picture's menu, or the command **Edit the picture at the cursor**, shows the picture with a crop frame you drag to choose what stays in view, beside its alignment, width, shape, caption and Replace.
@@ -16,7 +18,7 @@ Still desktop only. Phones and tablets follow in a later release, once Patchwork
 - **A Patchwork menu on right-click.** Right-click a picture in Live Preview and, under Obsidian's own items, a **Patchwork** submenu splits a gallery or collage before that picture, joins it with the pictures above or below, opens the editor, or removes the picture from its gallery or collage (the file stays in your vault). A single picture's menu floats or centres it and sets a floated picture's width (25%, 33%, 40% or 50%), so the width no longer has to be typed.
 - The editor offers **Split here** and **Move out** for gallery pictures.
 - Commands for the picture at the cursor, for the keyboard: split, join, move up or down, move to the start or end of its gallery, and move out of its gallery.
-- In Obsidian 1.13 or later, Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on).
+- Patchwork's settings show up when you search Settings, for example for "gap" or "caption". Settings that exist for both galleries and collages are now named for each (Gallery gap, Collage gap, and so on).
 
 ### Changed
 - **Galleries stay drawn while you write.** A gallery in Live Preview no longer turns into a column of full-size pictures when you write next to it or move the cursor into it. With the cursor in it, it is outlined: **Enter** opens the editor, and typing or the toolbar's **Edit source** button shows its lines. Up and Down stop on a gallery instead of jumping over it. New command: **Show the lines of the gallery at the cursor**.

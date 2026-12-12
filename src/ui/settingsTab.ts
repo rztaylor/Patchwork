@@ -1,7 +1,6 @@
 // Settings, Patchwork: every option, with changes applied live to whatever is on screen.
-// The options are listed in core/settingsCatalog. Obsidian 1.13+ draws them from setting definitions,
-// so the Settings search finds each one (PAT-95); older versions call display(), which draws the same
-// rows by hand.
+// The options are listed in core/settingsCatalog. Obsidian draws them from setting definitions, so the
+// Settings search finds each one (PAT-95). Patchwork needs Obsidian 1.13+ for this (PAT-187).
 import { App, type ExtraButtonComponent, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { DEFAULT_SETTINGS, type PatchworkSettings } from "../core/settings";
 import { NOTES_SECTION, SETTING_SECTIONS, type SettingRow, type SettingSection, sliderRange } from "../core/settingsCatalog";
@@ -11,15 +10,13 @@ import { choiceButtons, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, type Choice } 
 export class PatchworkSettingTab extends PluginSettingTab {
   /** Puts a value back into each drawn row's control, for Reset to defaults. */
   private setters = new Map<string, (v: unknown) => void>();
-  /** Called after any change, to show or hide the rows that depend on another one. */
-  private onChanged = () => {};
+  /** Called after any change: Obsidian re-reads each row's visible() to show or hide the rows that depend on another one. */
+  private onChanged = () => this.refreshDomState();
 
   constructor(app: App, private plugin: PatchworkPlugin) { super(app, plugin); }
 
-  /** Obsidian 1.13+: the rows as definitions, which the Settings search indexes. */
+  /** The rows as definitions, which the Settings search indexes. */
   getSettingDefinitions(): SettingDefinitionItem[] {
-    // Rows' visibility is re-read from shownWhen; the tab re-evaluates it on refreshDomState.
-    this.onChanged = () => this.refreshDomState();
     const s = () => this.plugin.settings;
     const groups: SettingDefinitionItem[] = SETTING_SECTIONS.map((section) => ({
       type: "group" as const,
@@ -51,33 +48,7 @@ export class PatchworkSettingTab extends PluginSettingTab {
     return groups;
   }
 
-  /** Obsidian before 1.13: the same rows, drawn by hand. */
-  display(): void {
-    const { containerEl } = this;
-    containerEl.empty();
-    this.setters.clear();
-    const hideable: { row: SettingRow; setting: Setting }[] = [];
-    for (const section of SETTING_SECTIONS) {
-      const heading = new Setting(containerEl).setName(section.heading).setHeading();
-      if (section.desc) heading.setDesc(section.desc);
-      if (section.captionPreview) captionPreview(containerEl);
-      for (const row of section.rows) {
-        const setting = new Setting(containerEl).setName(row.name).setDesc(row.desc);
-        this.drawRow(setting, row);
-        if (row.shownWhen) hideable.push({ row, setting });
-      }
-    }
-    this.onChanged = () => {
-      for (const { row, setting } of hideable) setting.settingEl.toggleClass("patchwork-hidden", !row.shownWhen!(this.plugin.settings));
-    };
-    this.onChanged();
-
-    new Setting(containerEl).setName(NOTES_SECTION.heading).setHeading();
-    new Setting(containerEl).setName(NOTES_SECTION.offInNote.name).setDesc(NOTES_SECTION.offInNote.desc);
-    this.resetButton(new Setting(containerEl));
-  }
-
-  /** A section's description and the caption preview, on the declarative tab. */
+  /** A section's description and the caption preview. */
   private sectionIntro(el: HTMLElement, section: SettingSection): void {
     el.empty();
     el.addClass("patchwork-section-intro");

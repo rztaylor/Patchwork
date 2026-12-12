@@ -351,7 +351,7 @@ Add `patchwork: false` to a note's properties (`no` or `off` work too), run **Pa
 
 ## Settings
 
-Everything is in Settings, Patchwork, grouped by where it applies. In Obsidian 1.13 or later you can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
+Everything is in Settings, Patchwork, grouped by where it applies. You can also type a setting's name, such as "gap" or "caption", into the search at the top of Settings. Changes apply at once, and settings changed on another device through Obsidian Sync apply without a restart. A few settings appear only when they matter: a frame colour once that frame is chosen, Maximum height once the limit is on, Custom font for the Custom font choice, Size in the lightbox while the lightbox is on, and the background colour and opacity once a caption background is chosen.
 
 <img src="../media/guide/settings.jpg" width="520" alt="The top of Settings, Patchwork: the Galleries group, with Lay out consecutive images and Also images on one line on, sliders for most images per row, row height, gallery gap and gallery corner radius, the gallery frame choice and the gallery captions menu">
 

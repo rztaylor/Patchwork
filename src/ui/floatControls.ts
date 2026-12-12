@@ -36,6 +36,7 @@ export function setPictureButton(embed: HTMLElement, onOpen: (button: HTMLElemen
     b.addEventListener("click", open);
     b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") open(e); });
     bar.prepend(b);
+    bar.addClass("patchwork-has-button");
   }
   embed.toggleClass("patchwork-bar-room", embed.offsetWidth >= BAR_MIN_WIDTH);
 }
@@ -45,6 +46,7 @@ export function removePictureButton(embed: HTMLElement): void {
   const button = embed.querySelector<HTMLElement>(":scope > .embed-actions > .patchwork-picture-button");
   const bar = button?.parentElement;
   button?.remove();
+  bar?.removeClass("patchwork-has-button");
   if (bar?.hasClass("patchwork-own-actions") && bar.childElementCount === 0) bar.remove();
   embed.removeClass("patchwork-bar-room");
   handlers.delete(embed);

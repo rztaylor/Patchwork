@@ -104,11 +104,17 @@ function emptyDraft(): HTMLElement {
   return empty;
 }
 
+/** Marks a preview that holds the selected image, so the CSS dims the others. */
+function markSelected(wrap: HTMLElement, b: Block, o: SlotOptions): void {
+  wrap.toggleClass("has-selected", o.selected !== null && o.selected >= 0 && o.selected < b.spans.length);
+}
+
 /** A collage on its template's grid, with any pictures past the template's count in a strip below. */
 export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): HTMLElement {
   const r = ctx.geometry(b);
   const wrap = createDiv();
   wrap.className = "patchwork-schematic";
+  markSelected(wrap, b, o);
   const t = r.template;
   if (ctx.isDraft && !b.spans.length) {
     wrap.append(emptyDraft());
@@ -137,6 +143,7 @@ export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     grid.append(s);
   }
   if (r.overflow.length) {
+    wrap.addClass("has-extra");
     const extra = wrap.createDiv({ cls: "patchwork-schematic-extra" });
     extra.createDiv({ cls: "patchwork-panel-hint", text: `A collage holds up to ${t.count} images. These ones are shown as a gallery after it${ctx.isDraft ? "." : "; select one and split before it to make a collage of the rest."}` });
     const row = extra.createDiv({ cls: "patchwork-schematic is-strip" });
@@ -154,6 +161,7 @@ export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
 export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): HTMLElement {
   const wrap = createDiv();
   wrap.className = "patchwork-schematic patchwork-gallery-preview";
+  markSelected(wrap, b, o);
   if (ctx.isDraft && !b.spans.length) {
     wrap.append(emptyDraft());
     return wrap;

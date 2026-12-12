@@ -1,21 +1,14 @@
 # Patchwork
 
+![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
+
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
 
-## New in 1.1
+✨ **New in 1.1** ✨ Pictures now move where you want them. In Live Preview, drag one onto another to make a gallery, into a gallery, or onto a collage, and galleries stay drawn while you write beside them. A single picture gets its own dialog to crop it to a shape, add a caption, or float or centre it, and right-click opens a Patchwork menu to split, join or remove pictures.
 
-- **Drag pictures where you want them.** In Live Preview, drag a picture onto another to make a gallery, into a gallery, or onto a collage.
-- **Galleries stay drawn while you write** beside them, instead of turning back into a column of full-size pictures.
-- **A Picture dialog for single pictures**: crop to a shape, add a caption, float or centre it.
-- **A Patchwork menu on right-click** to split, join or remove pictures.
-
-Patchwork 1.1 needs Obsidian 1.13 or later. See the [release notes](https://github.com/rztaylor/Patchwork/blob/main/CHANGELOG.md) for everything that changed.
-
-![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
-
-To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. If you prefer to install by hand, copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault.
+To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 
 ## No syntax to learn
 
@@ -160,6 +153,10 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 - Galleries aren't laid out inside tables.
 - In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
 - Images wrapped in links are left as they are.
+
+## Manual install
+
+Copy `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/rztaylor/Patchwork/releases/latest) into `.obsidian/plugins/patchwork/` in your vault, then reload Obsidian and enable Patchwork under Settings, Community plugins.
 
 ## Licence
 

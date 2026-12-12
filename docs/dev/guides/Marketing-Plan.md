@@ -32,7 +32,7 @@ The community directory's listing page opens with an icon, the short description
 
 | File | Shows | Note and view | Theme |
 |---|---|---|---|
-| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading | Dark |
+| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading; cropped to start at "Favourite frames", with a 2px black border so its edge shows on the directory's dark card (PAT-190) | Dark |
 | `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
@@ -107,13 +107,14 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 ### 5.4 README outline
 Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do not resolve in the in-app plugin browser.
 
-1. Name and a short pitch, then "New in x.y" for the latest minor release: a heading, a few bold-led bullets, the minimum Obsidian version if it changed, and a link to the changelog (absolute URL). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
-2. Hero screenshot of a real note, then the install steps in one short paragraph.
+1. Name, then the hero screenshot of a real note straight under it (PAT-190), then a short pitch, then "New in x.y" for the latest minor release: one low-key prose paragraph led by "✨ **New in x.y** ✨", with no heading, version requirement or changelog link, which put readers off at the top (PAT-190). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
+2. The install steps from inside Obsidian in one short paragraph, pointing to Manual install near the end (PAT-190).
 3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
 4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; dragging pictures in the note; single pictures (floating, centred, cropped, captions and the Picture dialog, the height limit); settings; captions; the lightbox; works without the plugin (on and off side by side); narrow panes.
 5. Quick start: the controls first, since most people use them (the Insert gallery and Insert collage commands, the toolbar on hover, the four-way arrow and Patchwork button on a single picture, the right-click Patchwork menu), then the markdown (a gallery, a collage), then the link to the user guide.
 6. A short syntax table and the known limits. The link to the user guide (absolute URL) closes Quick start.
-7. Licence.
+7. Manual install: copying the three release files by hand, linked from the install paragraph (absolute URL, so it works on the plugin page too).
+8. Licence.
 
 ### 5.5 Announcement
 For the forum's Share & showcase category and Discord's #updates channel, posted by the user (PAT-94). Updated for 1.1.0 on 2026-12-12 (PAT-180):

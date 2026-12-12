@@ -426,11 +426,18 @@ export class EditPanel {
       onDrop: (el, target, side) => this.drop(Number(el.dataset.slot), Number(target.dataset.slot), b.kind, side),
     }));
 
+    // With an image selected, its buttons span the footer and its caption sits beside the whole-block
+    // buttons: two containers, each a cell of the footer's grid (styles.css).
     const actions = createDiv();
     actions.className = "patchwork-panel-actions";
+    let captionActions: HTMLElement | null = null;
     if (this.selected !== null) {
       const i = this.selected;
+      actions.addClass("is-wide");
+      captionActions = createDiv();
+      captionActions.className = "patchwork-panel-actions";
       imageActions(actions, this.ctx, {
+        captionParent: captionActions,
         block: b, index: i,
         position: () => { this.mode = { index: i }; this.render(); },
         replaceInput: this.shell.fileInput(false, (files) => void this.addNewFiles(files, i)),
@@ -466,8 +473,9 @@ export class EditPanel {
     });
     side.append(addInput);
     const footer = createDiv();
-    footer.className = "patchwork-panel-footer";
+    footer.className = "patchwork-panel-footer has-block";
     footer.append(actions);
+    if (captionActions) footer.append(captionActions);
     const block = footer.createDiv({ cls: "patchwork-footer-block" });
     if (!this.draft || this.draft.canConvert) {
       const target = kindInfo(b.kind).convertsTo;

@@ -14,6 +14,10 @@ const gaps = (text: string, line: number, index = 0, g: G = ON) =>
   dropTargets(note(text), { line, index }, g).filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap").map((t) => `${t.line}:${t.gap}`);
 const into = (text: string, at: [number, number], run: number, gap: number, g: G = ON) =>
   dropPicture(note(text), { line: at[0], index: at[1] }, g, { kind: "gap", line: run, gap })?.lines.join("\n") ?? null;
+const ontos = (text: string, line: number, index = 0, g: G = ON) =>
+  dropTargets(note(text), { line, index }, g).filter((t): t is Extract<DropTarget, { kind: "picture" }> => t.kind === "picture").map((t) => `${t.line}:${t.after ? "after" : "before"}`);
+const onto = (text: string, at: [number, number], line: number, after: boolean, g: G = ON) =>
+  dropPicture(note(text), { line: at[0], index: at[1] }, g, { kind: "picture", line, after })?.lines.join("\n") ?? null;
 const out = (text: string, at: [number, number], to: number, g: G = ON) =>
   dropPicture(note(text), { line: at[0], index: at[1] }, g, { kind: "line", line: to })?.lines.join("\n") ?? null;
 
@@ -113,10 +117,16 @@ test("gallery gaps: between two pictures sharing a line, the picture goes on tha
   assert.equal(into(t, [3, 0], 0, 2), "![[a.jpg]] ![[b.jpg]]\n![[x.jpg|A caption]]\n![[c.jpg]]");
 });
 
-test("gallery gaps: none for a picture that stands alone, or with galleries off", () => {
-  assert.deepEqual(gaps("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg|pw:float=left,40]]", 3), []);
-  assert.deepEqual(gaps("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg|pw:center]]", 3), []);
+test("gallery gaps: none with galleries off", () => {
   assert.deepEqual(gaps("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]", 3, 0, null), []);
+});
+
+test("gallery gaps: a picture that stands alone joins as an ordinary picture (PAT-184)", () => {
+  const t = "![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg|Lion|pw:float=left,40|pw:crop=1:1|pw:focus=20,30]]";
+  assert.deepEqual(gaps(t, 3), ["0:0", "0:1", "0:2"]);
+  assert.equal(into(t, [3, 0], 0, 2), "![[a.jpg]]\n![[b.jpg]]\n![[x.jpg|Lion|pw:crop=1:1|pw:focus=20,30]]");
+  assert.equal(into("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg|pw:center|300]]", [3, 0], 0, 0), "![[x.jpg|300]]\n![[a.jpg]]\n![[b.jpg]]");
+  assert.equal(into("![[a.jpg]]\n![[b.jpg]]\n\n![x|pw:solo](x.jpg)", [3, 0], 0, 1), "![[a.jpg]]\n![x](x.jpg)\n![[b.jpg]]");
 });
 
 test("gallery picture: moves to another gap of its own gallery, never next to itself", () => {
@@ -256,4 +266,52 @@ test("moveIntoCollage: a collage already showing the same picture keeps the orig
   assert.deepEqual(moveIntoCollage(lines, { line: 0, index: 0 }, ON, collage, removed, "![[a.jpg]]"), ["![[a.jpg]]", "", "> [!collage-2a]", "> ![[b.jpg]]", "> ![[a.jpg]]"]);
   // Nothing changed at all: null.
   assert.equal(moveIntoCollage(lines, { line: 0, index: 0 }, ON, collage, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", "![[a.jpg]]"), null);
+});
+
+// PAT-184: dropping a picture on top of a single picture makes a gallery of the two.
+
+test("onto a picture: each single picture is a target, before or after it", () => {
+  const t = "![[a.jpg]]\n\nText.\n\n![[x.jpg]]";
+  assert.deepEqual(ontos(t, 4), ["0:before", "0:after"]);
+  assert.equal(onto(t, [4, 0], 0, false), "![[x.jpg]]\n![[a.jpg]]\n\nText.");
+  assert.equal(onto(t, [4, 0], 0, true), "![[a.jpg]]\n![[x.jpg]]\n\nText.");
+  // The line after the drop is the dropped picture's.
+  assert.equal(dropPicture(note(t), { line: 4, index: 0 }, ON, { kind: "picture", line: 0, after: true })?.line, 1);
+});
+
+test("onto a picture: from just below it, and with the picture moving up the note", () => {
+  assert.equal(onto("![[a.jpg]]\n\n![[x.jpg]]", [2, 0], 0, true), "![[a.jpg]]\n![[x.jpg]]");
+  assert.equal(onto("![[x.jpg]]\n\nText.\n\n![[a.jpg]]\n\nEnd.", [0, 0], 4, false), "Text.\n\n![[x.jpg]]\n![[a.jpg]]\n\nEnd.");
+});
+
+test("onto a picture: a gallery picture leaves its gallery", () => {
+  const t = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\n![[s.jpg]]";
+  assert.deepEqual(ontos(t, 1), ["4:before", "4:after"]);
+  assert.equal(onto(t, [1, 0], 4, true), "![[a.jpg]]\n![[c.jpg]]\n\n![[s.jpg]]\n![[b.jpg]]");
+  assert.equal(onto("![[a.jpg]] ![[b.jpg]]\n\n![[s.jpg]]", [0, 1], 2, false), "![[a.jpg]]\n\n![[b.jpg]]\n![[s.jpg]]");
+});
+
+test("onto a picture: a picture right under text is set apart from it", () => {
+  assert.equal(onto("Intro.\n![[a.jpg]]\nMore.\n\n![[x.jpg]]", [4, 0], 1, true), "Intro.\n\n![[a.jpg]]\n![[x.jpg]]\n\nMore.");
+});
+
+test("onto a picture: a dragged picture that stands alone joins as an ordinary one", () => {
+  const t = "![[a.jpg]]\n\n![[x.jpg|Lion|pw:float=right,33|pw:crop=4:3]]";
+  assert.deepEqual(ontos(t, 2), ["0:before", "0:after"]);
+  assert.equal(onto(t, [2, 0], 0, false), "![[x.jpg|Lion|pw:crop=4:3]]\n![[a.jpg]]");
+});
+
+test("onto a picture: never a floated, centred or solo picture, itself, or with galleries off", () => {
+  for (const p of ["![[a.jpg|pw:float=left,40]]", "![[a.jpg|pw:center]]", "![[a.jpg|pw:solo]]"]) {
+    assert.deepEqual(ontos(`${p}\n\n![[x.jpg]]`, 2), [], p);
+    assert.equal(onto(`${p}\n\n![[x.jpg]]`, [2, 0], 0, true), null, p);
+  }
+  assert.deepEqual(ontos("![[a.jpg]]\n\n![[x.jpg]]", 2, 0, null), []);
+  assert.deepEqual(ontos("![[x.jpg]]\n\nText.", 0), []);
+  // Pictures in a gallery, a list, a quote or beside text are not single pictures.
+  assert.deepEqual(ontos("![[a.jpg]]\n![[b.jpg]]\n\n- ![[c.jpg]]\n\n> ![[d.jpg]]\n\nSee ![[e.jpg]]\n\n![[x.jpg]]", 10), []);
+});
+
+test("onto a picture: a floated picture dropped between blocks stays floated", () => {
+  assert.equal(drop("![[x.jpg|pw:float=left,40]]\n\n![[a.jpg]]\n\nText.", 0, 4), "![[a.jpg]]\n\n![[x.jpg|pw:float=left,40]]\n\nText.");
 });

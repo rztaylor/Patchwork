@@ -83,6 +83,14 @@ export function embedForCollage(embed: string): string {
   });
 }
 
+/**
+ * An embed as it joins a gallery by a drag (PAT-184): without `pw:float` (and its width), `pw:center`
+ * or `pw:solo`, which would keep it out of the gallery. Everything else (caption, crop, focus, size) stays.
+ */
+export function embedForGallery(embed: string): string {
+  return mapSegments(embed, (segments) => segments.filter((seg) => !isFloat(seg) && !isCenter(seg) && !isParam(seg, "solo")));
+}
+
 /** Apply setEmbedParam to the i-th image embed of a block of text. */
 export function setParamOnEmbed(text: string, i: number, key: string, value: string | null): string {
   const spans: EmbedSpan[] = findEmbedSpans(text);

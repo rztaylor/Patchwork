@@ -185,6 +185,7 @@ In Live Preview, drag a picture by its four-way arrow to move it. On a picture o
   ![A photo of a river being dragged: it is dimmed in its old place, a small copy follows the pointer, and a line across the note, above the next heading, shows where it will land](../media/guide/drag-move.jpg)
 
 - Over a gallery, the line stands upright in the gap where the picture will join. Drop a picture on its own there to add it to the gallery. Drag a gallery picture to another gap to reorder, into another gallery, or out between paragraphs to make it a picture on its own.
+- Over another picture on its own, the line stands upright at its left or right edge. Drop there and the two become a gallery: over the left half, the dragged picture goes first; over the right half, second. Near the picture's top or bottom, the line goes back across the note, so you can still drop above or below it. A floated or centred picture can't be dropped on, but you can drag one into a gallery or onto another picture: it joins as an ordinary picture, losing its float or centring and keeping its caption and crop.
 
   ![The same photo dragged over a gallery of three: an upright line in the gap between the first two pictures shows where it will join](../media/drag.jpg)
 

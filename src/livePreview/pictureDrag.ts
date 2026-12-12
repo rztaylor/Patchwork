@@ -1,7 +1,8 @@
 // Live Preview: drag a picture by its grip to another place in the note (PAT-150, PAT-151). A single
 // picture's grip is the first button in its hover bar; a gallery picture's sits in its top-right corner.
 // While dragging, a line shows where the picture will land: across the note between blocks, or upright
-// in a gap of a gallery under the pointer. Over a collage with room for one more, the whole collage is
+// in a gap of a gallery under the pointer, or upright at the nearer edge of a single picture under the
+// pointer, which a drop makes a gallery of the two (PAT-184). Over a collage with room for one more, the whole collage is
 // outlined, and a drop opens the collage's editor on a draft with the picture added (PAT-156). A faded copy follows the pointer, the picture stays dimmed
 // in place, and the note scrolls near its top and bottom edges. Escape cancels. The drop is one undo
 // step of plain markdown: only the picture's embed moves (`dropTargets` and `dropPicture` in
@@ -27,6 +28,12 @@ const THRESHOLD = 4;
 const GAP_OUTSET = 3;
 /** How far outside a gallery the pointer may be and still aim at its gaps. */
 const GALLERY_REACH = 8;
+/**
+ * The top and bottom bands of a single picture, as a share of its height (at most PICTURE_BAND_MAX px),
+ * where the pointer still aims at the line between blocks above or below rather than at the picture.
+ */
+const PICTURE_BAND = 0.2;
+const PICTURE_BAND_MAX = 24;
 const LABEL = "Drag to move";
 /** Shown on a collage the picture would be added to. */
 const COLLAGE_LABEL = "Drop to add to the collage";
@@ -128,6 +135,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   if (!targets.length && !collages.length) return;
   const lineTargets = targets.filter((t) => t.kind === "line");
   const gapTargets = targets.filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap");
+  const pictureTargets = targets.filter((t): t is Extract<DropTarget, { kind: "picture" }> => t.kind === "picture");
   const doc = view.dom.ownerDocument;
   const win = doc.defaultView ?? window;
 
@@ -178,6 +186,28 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     return [];
   };
 
+  /**
+   * The single picture under the pointer, if the dragged one can be dropped on it: a mark upright at its
+   * nearer edge, before it over its left half and after it over its right half. Near its top and bottom
+   * the pointer aims at the lines between blocks instead.
+   */
+  const pictureMark = (): Mark | null => {
+    if (!pictureTargets.length) return null;
+    const doc = view.state.doc;
+    for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(IMAGE_EMBED))) {
+      const r = (el.querySelector("img") ?? el).getBoundingClientRect();
+      const band = Math.min(PICTURE_BAND_MAX, r.height * PICTURE_BAND);
+      if (x < r.left || x > r.right || y < r.top + band || y > r.bottom - band) continue;
+      let start: number;
+      try { start = doc.lineAt(view.posAtDOM(el)).number - 1; } catch { continue; }
+      const after = x > r.left + r.width / 2;
+      const t = pictureTargets.find((p) => p.line === start && p.after === after);
+      if (!t) return null;
+      return { target: t, x: after ? r.right + GAP_OUTSET : r.left - GAP_OUTSET, y: r.top, length: r.height, upright: true };
+    }
+    return null;
+  };
+
   /** The collage under the pointer, if the picture can be added to it. */
   const collageAt = (): { target: CollageTarget; el: HTMLElement } | null => {
     if (!collages.length) return null;
@@ -203,8 +233,9 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   };
 
   /**
-   * The target nearest the pointer: the collage under it, if the picture can be added to it; a gallery
-   * gap when over a gallery; else the nearest line between blocks.
+   * The target nearest the pointer: the collage under it, if the picture can be added to it; the single
+   * picture under it, to make a gallery of the two; a gallery gap when over a gallery; else the nearest
+   * line between blocks.
    */
   const place = () => {
     if (!line) return;
@@ -217,9 +248,9 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
       line.removeClass("is-shown");
       return;
     }
-    let best: Mark | null = null;
-    let bestDistance = Infinity;
-    for (const m of gapMarks()) {
+    let best: Mark | null = pictureMark();
+    let bestDistance = best ? 0 : Infinity;
+    if (!best) for (const m of gapMarks()) {
       const dy = y < m.y ? m.y - y : y > m.y + m.length ? y - (m.y + m.length) : 0;
       const dist = Math.hypot(x - m.x, dy);
       if (dist < bestDistance) { best = m; bestDistance = dist; }

@@ -1,15 +1,19 @@
-// Pure: dragging a picture to another place in the note (PAT-150, PAT-151) or onto a collage (PAT-156):
+// Pure: dragging a picture to another place in the note (PAT-150, PAT-151), onto a single picture to make a
+// gallery of the two (PAT-184), or onto a collage (PAT-156):
 // where it may land, and the note after it lands. No DOM, no Obsidian imports.
 import { collageAt, readBlockLines } from "./block.ts";
+import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { chunks, cutPicture, type Galleries, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
+import { blank, chunks, cutPicture, type Galleries, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
 import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
 
-/** Where a dragged picture can land: before a line of the note, or in a gap of a gallery. */
+/** Where a dragged picture can land: before a line of the note, in a gap of a gallery, or beside a single picture. */
 export type DropTarget =
   | { kind: "line"; line: number }
   /** `line` is the gallery's first line; `gap` is the number of its pictures before the gap (0 to all). */
-  | { kind: "gap"; line: number; gap: number };
+  | { kind: "gap"; line: number; gap: number }
+  /** On a single picture (PAT-184): `line` is its line; the two become a gallery, the dropped one `after` it or before. */
+  | { kind: "picture"; line: number; after: boolean };
 
 export type DragSource = { kind: "single" } | { kind: "gallery"; run: ImageRun };
 
@@ -27,7 +31,14 @@ export function canDragPicture(lines: readonly string[], at: PictureRef, g: Gall
   return dragSource(lines, at, g) !== null;
 }
 
-/** Every place to try: before each block and heading, after the last block, and each gap of each gallery. */
+/** A single picture a dragged picture may be dropped on: one that can be dragged on its own and does not stand alone. */
+function singleTarget(lines: readonly string[], line: number, g: Galleries): boolean {
+  const own = parseImageLine(lines[line], true);
+  if (own?.length !== 1 || standsAlone(own[0].params)) return false;
+  return dragSource(lines, { line, index: 0 }, g)?.kind === "single";
+}
+
+/** Every place to try: before each block and heading, after the last block, each gap of each gallery and each single picture. */
 export function candidates(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource): DropTarget[] {
   const starts = new Set<number>();
   const fence = fenceTracker();
@@ -41,11 +52,13 @@ export function candidates(lines: readonly string[], at: PictureRef, g: Gallerie
   // The end: just after the last block, so blank lines at the very end stay there.
   if (all.length) starts.add(all[all.length - 1].end + 1);
   const out: DropTarget[] = [...starts].sort((a, b) => a - b).map((line) => ({ kind: "line", line }));
-  // A picture that stands alone (floated, centred, pw:solo) would not join a gallery.
-  const own = parseImageLine(lines[at.line], true)?.[0];
-  if (g && !(src.kind === "single" && own && standsAlone(own.params))) {
+  // A picture that stands alone (floated, centred, pw:solo) joins as an ordinary one, losing what kept it apart (PAT-184).
+  if (g) {
     for (const run of findImageRuns(lines, g.sameLine)) {
       for (let gap = 0; gap <= run.embeds.length; gap++) out.push({ kind: "gap", line: run.startLine, gap });
+    }
+    for (let i = editorBodyStart(lines); i < lines.length; i++) {
+      if (i !== at.line && singleTarget(lines, i, g)) out.push({ kind: "picture", line: i, after: false }, { kind: "picture", line: i, after: true });
     }
   }
   return out;
@@ -55,21 +68,38 @@ export function candidates(lines: readonly string[], at: PictureRef, g: Gallerie
 export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource, target: DropTarget): { lines: string[]; line: number } | null {
   const text = lines[at.line];
   const span = findEmbedSpans(text)[at.index];
-  const embed = text.slice(span.from, span.to);
+  let embed = text.slice(span.from, span.to);
   let out: { lines: string[]; line: number };
   if (target.kind === "line") {
     if (src.kind === "single") return moveLine(lines, at, g, target.line);
     const { rest, map } = cutPicture(lines, at, src.run);
     out = setDown(rest, target.line > at.line ? map(target.line) : target.line, embed);
+    return same(out.lines, lines) ? null : out;
+  }
+  // Joining a gallery: what kept the picture apart (float, centre, solo) goes (PAT-184).
+  embed = embedForGallery(embed);
+  const added = [...lines];
+  let from = at;
+  let line: number;
+  /** Put a line into `added` before line `i`, keeping `from` on the dragged picture. */
+  const insert = (i: number, value: string) => {
+    added.splice(i, 0, value);
+    if (from.line >= i) from = { line: from.line + 1, index: from.index };
+  };
+  if (target.kind === "picture") {
+    if (target.line < 0 || target.line >= lines.length || target.line === at.line || !g) return null;
+    line = target.after ? target.line + 1 : target.line;
+    insert(line, embed);
+    // The two pictures make a paragraph of their own: a blank line keeps text above or below out of it.
+    const first = target.after ? line - 1 : line;
+    if (first + 2 < added.length && !blank(added[first + 2])) insert(first + 2, "");
+    if (first > editorBodyStart(added) && !blank(added[first - 1])) { insert(first, ""); line++; }
   } else {
     const run = g ? findImageRuns(lines, g.sameLine).find((r) => r.startLine === target.line) : undefined;
     if (!run || target.gap < 0 || target.gap > run.embeds.length) return null;
     // Put the picture in first, then take it out of where it was, found again in the changed note.
     const before = target.gap < run.embeds.length ? pictureInBlock(lines, run.startLine, run.endLine, target.gap) : null;
     const after = target.gap > 0 ? pictureInBlock(lines, run.startLine, run.endLine, target.gap - 1) : null;
-    const added = [...lines];
-    let from = at;
-    let line: number;
     if (after && before && after.line === before.line) {
       // Between two pictures sharing a line: on that line, between them.
       const end = findEmbedSpans(added[after.line])[after.index].to;
@@ -79,18 +109,17 @@ export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src
     } else {
       // Otherwise on a line of its own, after the line of the picture before it (or before the first).
       line = after ? after.line + 1 : before!.line;
-      added.splice(line, 0, embed);
-      if (at.line >= line) from = { line: at.line + 1, index: at.index };
+      insert(line, embed);
     }
-    if (src.kind === "single") {
-      const { rest, map } = liftLine(added, from, g);
-      out = { lines: rest, line: line > from.line ? map(line) : line };
-    } else {
-      const own = runAt(added, from.line, g);
-      if (!own) return null;
-      const { rest, map } = cutPicture(added, from, own);
-      out = { lines: rest, line: line > from.line ? map(line) : line };
-    }
+  }
+  if (src.kind === "single") {
+    const { rest, map } = liftLine(added, from, g);
+    out = { lines: rest, line: line > from.line ? map(line) : line };
+  } else {
+    const own = runAt(added, from.line, g);
+    if (!own) return null;
+    const { rest, map } = cutPicture(added, from, own);
+    out = { lines: rest, line: line > from.line ? map(line) : line };
   }
   return same(out.lines, lines) ? null : out;
 }
@@ -101,8 +130,11 @@ export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src
  * - before a line: between two blocks (paragraphs, galleries, pictures, lists, quotes, whole code
  *   blocks), before a heading, or after the last block. The picture lands on its own line with a blank
  *   line on each side.
- * - in a gap of a gallery: it joins the gallery there as one more embed. Not for a single picture that
- *   stands alone (floated, centred or pw:solo), which would not join it.
+ * - in a gap of a gallery: it joins the gallery there as one more embed.
+ * - on a single picture, before or after it (PAT-184): the two become a gallery, set apart from text
+ *   by blank lines. Not on a picture that stands alone (floated, centred or pw:solo), nor with galleries off.
+ * A dragged picture that stands alone joins a gallery as an ordinary picture: its float, centring or
+ * pw:solo is removed (embedForGallery). Set down between blocks, it keeps them.
  * Empty when the picture cannot be dragged (a collage, list, quote or code picture, or one sharing its
  * line with text).
  */
@@ -117,7 +149,12 @@ export function dropTargets(lines: readonly string[], at: PictureRef, g: Galleri
   const text = src.kind === "single" ? lines[at.line] : lines[at.line].slice(span.from, span.to);
   return candidates(lines, at, g, src).filter((t) => {
     if (t.kind === "line") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);
-    if (src.kind === "gallery" && t.line === src.run.startLine) return drop(lines, at, g, src, t) !== null;
+    if (src.kind === "gallery" && t.kind === "gap" && t.line === src.run.startLine) return drop(lines, at, g, src, t) !== null;
+    if (t.kind === "picture") {
+      // Offered only where the two really become a gallery.
+      const r = drop(lines, at, g, src, t);
+      return r !== null && runAt(r.lines, r.line, g) !== null;
+    }
     return true;
   });
 }
@@ -129,7 +166,8 @@ export function dropTargets(lines: readonly string[], at: PictureRef, g: Galleri
 export function dropPicture(lines: readonly string[], at: PictureRef, g: Galleries, target: DropTarget): { lines: string[]; line: number } | null {
   const src = dragSource(lines, at, g);
   if (!src) return null;
-  const known = candidates(lines, at, g, src).some((t) => t.kind === target.kind && t.line === target.line && (t.kind === "line" || (target.kind === "gap" && t.gap === target.gap)));
+  const known = candidates(lines, at, g, src).some((t) => t.kind === target.kind && t.line === target.line
+    && (t.kind === "line" || (t.kind === "gap" && target.kind === "gap" && t.gap === target.gap) || (t.kind === "picture" && target.kind === "picture" && t.after === target.after)));
   return known ? drop(lines, at, g, src, target) : null;
 }
 

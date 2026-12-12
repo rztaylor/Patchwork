@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { partitionRows, fillHeight, layoutRows, layoutGalleryRows, type RowOptions } from "../src/core/rows.ts";
+import { MAX_ROW_CROP, partitionRows, fillHeight, layoutRows, layoutGalleryRows, type RowOptions } from "../src/core/rows.ts";
 
 const base: RowOptions = { width: 800, gap: 6, targetHeight: 240, maxPerRow: 4 };
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -40,7 +40,7 @@ test("fillHeight fills the width exactly", () => {
   near(1.5 * h + 0.75 * h + 6, 800);
 });
 
-test("EVERY row fills the container edge to edge, including the last and capped rows", () => {
+test("every row fills the container edge to edge, the last included; a capped row only as far as a slight crop allows", () => {
   const sets = [
     [1.5, 1.5, 1.5, 0.67, 1, 1.78, 1.5],
     [0.67, 0.67],
@@ -50,7 +50,14 @@ test("EVERY row fills the container edge to edge, including the last and capped 
   ];
   for (const aspects of sets)
     for (const width of [350, 600, 1000, 1600])
-      for (const r of layoutRows(aspects, { ...base, width })) near(rowWidth(r, 6), width);
+      for (const r of layoutRows(aspects, { ...base, width })) {
+        if (!r.cropped) { near(rowWidth(r, 6), width); continue; }
+        // Capped: never wider than the container, and no picture loses more than MAX_ROW_CROP of its height.
+        assert.ok(rowWidth(r, 6) <= width + 1e-6);
+        r.indices.forEach((i, j) => assert.ok(1 - (aspects[i] * r.height) / r.widths[j] <= MAX_ROW_CROP + 1e-9));
+        // Short of the width only when the full crop is used.
+        if (rowWidth(r, 6) < width - 1e-6) r.indices.forEach((i, j) => near(r.widths[j], (aspects[i] * r.height) / (1 - MAX_ROW_CROP)));
+      }
 });
 
 test("two landscapes make one row, taller than target", () => {
@@ -60,12 +67,41 @@ test("two landscapes make one row, taller than target", () => {
   assert.equal(rows[0].cropped, false);
 });
 
-test("height cap: two portraits keep full width at the capped height and are cropped", () => {
+test("height cap: two portraits on a wide page stay at the cap, cropped only slightly, in a narrower row (PAT-193)", () => {
   const rows = layoutRows([0.67, 0.67], { ...base, width: 1000 });
   assert.equal(rows.length, 1);
   near(rows[0].height, 1.6 * 240);
   assert.equal(rows[0].cropped, true);
-  near(rowWidth(rows[0], 6), 1000);
+  // Each cell is the portrait's own width at 384px plus the 10% crop allowance, not half the page.
+  for (const w of rows[0].widths) near(w, (0.67 * 384) / 0.9);
+  near(rowWidth(rows[0], 6), (2 * 0.67 * 384) / 0.9 + 6);
+});
+
+test("height cap on a normal page: a row needing less than the crop bound still fills the width", () => {
+  // A square and a portrait (639 x 1024) at 700px: filling it crops each picture by under 10%.
+  const aspects = [1, 639 / 1024];
+  const rows = layoutRows(aspects, { ...base, gap: 8, width: 700 });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].cropped, true);
+  near(rowWidth(rows[0], 8), 700);
+  const crop = 1 - (aspects[0] * rows[0].height) / rows[0].widths[0];
+  assert.ok(crop > 0.09 && crop < MAX_ROW_CROP, `crop ${crop}`);
+});
+
+test("height cap on a wide page: the reported square and portrait are no longer zoomed in (PAT-193)", () => {
+  // At 1100px the old layout drew the square 672 x 384 (43% of it cut off). Now it loses 10% at most.
+  const aspects = [1, 639 / 1024];
+  const [row] = layoutGalleryRows(aspects, { width: 1100, gap: 8, maxPerRow: 4, rowHeight: 240 });
+  near(row.height, 384);
+  near(row.widths[0], 384 / 0.9);
+  near(row.widths[1], ((639 / 1024) * 384) / 0.9);
+  assert.ok(rowWidth(row, 8) < 1100 * 0.7);
+});
+
+test("a single picture alone in a capped row is drawn at the cap, almost whole", () => {
+  const [row] = layoutRows([1], { ...base, maxPerRow: 1, width: 1200 });
+  near(row.height, 384);
+  near(row.widths[0], 384 / 0.9);
 });
 
 test("5 images become 3+2 on a wide container", () => {

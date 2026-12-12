@@ -9,7 +9,8 @@
 /* Vertical breathing room is padding, not margin: CodeMirror ignores margins on block widgets in Live Preview. */
 /* Sizes the layout computes (src/gallery/layout.ts), set as variables so print styles can override them. */
 .patchwork-gallery, .patchwork-gallery-inner { height: var(--patchwork-gallery-h, auto); }
-.patchwork-row { display: flex; gap: var(--patchwork-gap, 8px); flex: 0 0 auto; height: var(--patchwork-row-h, auto); }
+/* Centred: a row only falls short of the width when it is held at the height cap (PAT-193). */
+.patchwork-row { display: flex; justify-content: center; gap: var(--patchwork-gap, 8px); flex: 0 0 auto; height: var(--patchwork-row-h, auto); }
 .patchwork-row > :is(.patchwork-cell, .patchwork-slot) { width: var(--patchwork-cell-w, auto); }
 /* Row spacing is an explicit margin (not flex gap on the wrapper) so a theme cannot collapse it. */
 .patchwork-row + .patchwork-row { margin-top: var(--patchwork-gap, 8px); }
@@ -666,9 +667,9 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   .patchwork-row {
     break-inside: avoid;
     /* plus the caption band, when captions are underneath */
-    height: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-h) + var(--patchwork-band, 0px));
+    height: calc((100cqw * var(--patchwork-fill, 1) - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-h) + var(--patchwork-band, 0px));
   }
-  .patchwork-row > .patchwork-cell { width: calc((100cqw - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-w)); }
+  .patchwork-row > .patchwork-cell { width: calc((100cqw * var(--patchwork-fill, 1) - (var(--patchwork-n, 1) - 1) * var(--patchwork-gap, 8px)) * var(--patchwork-w)); }
   /* Bands are sized from the collage's width and shape here, not by a fixed-height box, so that a band
      moved to the next page takes the rest of the collage with it instead of overlapping what follows. */
   .patchwork-collage { display: block; aspect-ratio: auto; container-type: inline-size; }

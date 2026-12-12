@@ -11,7 +11,8 @@ const base = { gap: 8, maxPerRow: 4, rowHeight: 240 };
 function checkPlan(plan: GalleryPlan, n: number, width: number, gap: number) {
   assert.deepEqual(plan.rows.flatMap((r) => r.cells.map((c) => c.index)), Array.from({ length: n }, (_, i) => i));
   for (const r of plan.rows) {
-    near(r.cells.reduce((s, c) => s + c.width, 0) + gap * (r.cells.length - 1), width, 1e-6);
+    near(r.cells.reduce((s, c) => s + c.width, 0) + gap * (r.cells.length - 1), width * r.fill, 1e-6);
+    assert.ok(r.fill > 0 && r.fill <= 1);
     near(r.cells.reduce((s, c) => s + c.share, 0), 1);
     for (const c of r.cells) near(c.aspect, c.width / r.height);
     near(r.heightShare, r.height / r.cells.reduce((s, c) => s + c.width, 0));
@@ -47,6 +48,15 @@ test("a row is cropped when the height cap applies, and its cells are narrower t
   assert.equal(plan.rows.length, 1);
   near(plan.rows[0].height, 320);
   for (const c of plan.rows[0].cells) assert.ok(c.aspect > 0.5, "the cell is wider than the portrait, so it is cropped");
+  // Only slightly: the row stops short of the width, and print keeps it that share of the page.
+  for (const c of plan.rows[0].cells) near(c.aspect, 0.5 / 0.9);
+  near(plan.rows[0].fill, (2 * (0.5 * 320) / 0.9 + 8) / 1000);
+  checkPlan(plan, 2, 1000, 8);
+});
+
+test("rows that fill the width have a fill of 1", () => {
+  const plan = planGallery({ aspects: [1.5, 0.67, 1.33, 1.78, 1, 0.75], width: 900, ...base });
+  for (const r of plan.rows) assert.equal(r.fill, 1);
 });
 
 test("captions underneath give a band only to rows that have one", () => {

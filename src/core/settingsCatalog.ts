@@ -1,6 +1,6 @@
 // Every option in Settings, Patchwork, as plain data: its section, name, description and kind of
-// control. The settings tab draws it on any Obsidian version, and Obsidian 1.13+ also indexes it for
-// the Settings search (PAT-95). Kept here so a test can check every setting is listed once.
+// control. The settings tab gives it to Obsidian, which draws it and indexes it for the Settings
+// search (PAT-95). Kept here so a test can check every setting is listed once.
 import { type PatchworkSettings, SETTING_RANGES } from "./settings.ts";
 
 export type SettingKey = Exclude<keyof PatchworkSettings, "settingsVersion">;

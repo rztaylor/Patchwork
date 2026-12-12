@@ -118,6 +118,8 @@ test("isDoubleTap: a second tap soon and near the first, never the first alone (
   assert.equal(isDoubleTap(first, { time: 1000 + DOUBLE_TAP_MS + 1, p: { x: 100, y: 100 } }), false);
   assert.equal(isDoubleTap(first, { time: 1100, p: { x: 100 + DOUBLE_TAP_REACH, y: 100 } }), true);
   assert.equal(isDoubleTap(first, { time: 1100, p: { x: 100 + DOUBLE_TAP_REACH, y: 101 } }), false);
+  // Two taps in the same millisecond still count.
+  assert.equal(isDoubleTap(first, { time: 1000, p: { x: 100, y: 100 } }), true);
   // A clock that went backwards is not a double-tap.
   assert.equal(isDoubleTap(first, { time: 999, p: { x: 100, y: 100 } }), false);
 });

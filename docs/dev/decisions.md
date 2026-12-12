@@ -2,6 +2,13 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-12: Patchwork 1.1.0 needs Obsidian 1.13 or later (PAT-187)
+
+- Decision: `minAppVersion` goes from `1.6.6` to `1.13.0` with 1.1.0. The settings tab only gives Obsidian setting definitions, so Settings search finds Patchwork's settings (PAT-95). The hand-drawn fallback for older versions is removed.
+- Why: the community directory's scan reports a newer API than `minAppVersion` as an Error, and a release with errors cannot be installed until a later release fixes it. The scanner can't see a version fallback, and our own lint doesn't report the error. Keeping Settings search was worth more than supporting Obsidian older than 1.13.
+- Effect: Obsidian offers 1.1.0 only to 1.13 or later; older installs keep 1.0.2 (its `versions.json` line stays `1.6.6`).
+- Rules out: hiding newer APIs from the scanner, and dropping Settings search to keep 1.6.6.
+
 ## 2026-12-12: The next release is 1.1.0, still desktop only; mobile has no version number (PAT-176)
 
 - Decision: the release after 1.0.2 is `1.1.0`. It adds features (dragging pictures, the Picture dialog, crop and captions on single pictures), which semver makes a minor release. It stays desktop only (`isDesktopOnly: true`). Phone, tablet and touch support follow in a later release, once the phone check (PAT-55) passes, and no version number is promised for it.

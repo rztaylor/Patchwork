@@ -2,7 +2,7 @@
 
 All notable changes are recorded here. Format follows Keep a Changelog.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-12
 
 This release is about working with pictures where they are, in the note. Drag a picture to move it, into a gallery or onto a collage; edit a single picture in a dialog of its own; and keep writing next to a gallery without it falling apart into full-size pictures.
 

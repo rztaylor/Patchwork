@@ -11,8 +11,6 @@ Put pictures on consecutive lines and they become a tidy gallery; wrap them in a
 - **A Picture dialog for single pictures**: crop to a shape, add a caption, float or centre it.
 - **A Patchwork menu on right-click** to split, join or remove pictures.
 
-Patchwork 1.1 needs Obsidian 1.13 or later. See the [release notes](https://github.com/rztaylor/Patchwork/blob/main/CHANGELOG.md) for everything that changed.
-
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
 To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.

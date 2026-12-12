@@ -6,13 +6,13 @@ import { floatWidth, FLOAT_WIDTH_PRESETS, type Align } from "./float.ts";
 import { focusToPosition, focusToWrite, visibleFraction, type Point } from "./focus.ts";
 import { cropAspect, cropChoice, findEmbedSpans, type EmbedParams } from "./params.ts";
 
-/** Where a single picture's caption shows: only in the lightbox, or also underneath or over the picture. */
+/** Single pictures do not open in the lightbox, so a caption shows only when `pw:captions` asks for it. */
 
 export interface PictureState {
   /** The link target as written (`moon-gate.jpg`). */
   target: string;
   caption: string;
-  /** The caption shows in the note as well as the lightbox (`pw:captions`). */
+  /** The caption shows in the note (`pw:captions`); without it the caption is not shown. */
   showCaption: boolean;
   align: Align | null;
   /** Width in percent of the column, only while floated. */

@@ -3,6 +3,10 @@
 // `&&` to `||`, true to false, ...), run the unit tests, and report the changes no test noticed. Line
 // coverage says a line runs; this says a test would fail if it went wrong.
 //
+// Each change runs only the test files that import its file, directly or through other files under
+// src/, all in one Node process: starting a process per test file cost far more than the tests
+// themselves (PAT-185). A change in a file no test imports is reported as not caught without a run.
+//
 // Works on scratch copies in the system temp folder (one per worker); the working tree is only read.
 // Survivors that make no difference (an equivalent change) are listed in scripts/mutation-allow.json
 // with a reason, and reported apart from the real gaps.
@@ -14,9 +18,9 @@
 //   --keep   leave the scratch copies in place (their paths are printed)
 // Exit code: 0 when no unexplained survivor is left, 1 otherwise, 2 when the tests fail unmutated.
 import { spawn } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,6 +85,49 @@ export function mutantsOf(file, source) {
   return out;
 }
 
+/** Every unit test file, as a path relative to the repository (`test/a.test.ts`). */
+function testFiles() {
+  return readdirSync(join(root, "test"), { recursive: true })
+    .map(String).filter((f) => f.endsWith(".test.ts")).map((f) => join("test", f)).sort();
+}
+
+/** Static and dynamic imports of relative paths: `from "./x"`, `import("./x.ts")`, `import "./x"`. */
+const IMPORT = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
+
+/** The file a relative import names, trying it as written and with `.ts` or `/index.ts`. */
+function resolveImport(from, spec) {
+  const base = resolve(dirname(from), spec);
+  return [base, `${base}.ts`, join(base, "index.ts")].find((p) => existsSync(p) && statSync(p).isFile());
+}
+
+/**
+ * For each core file, the test files that load it: those that import it, directly or through other
+ * files in the repository. Only those tests can catch a change to it.
+ */
+export function testsByCoreFile(tests, repo = root) {
+  const byCore = new Map();
+  for (const test of tests) {
+    const seen = new Set();
+    const stack = [join(repo, test)];
+    while (stack.length) {
+      const file = stack.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
+        const dep = resolveImport(file, m[1]);
+        if (dep && !relative(repo, dep).startsWith("..")) stack.push(dep);
+      }
+    }
+    for (const file of seen) {
+      const rel = relative(join(repo, CORE), file);
+      if (rel.startsWith("..") || rel.includes("/")) continue;
+      if (!byCore.has(rel)) byCore.set(rel, []);
+      byCore.get(rel).push(test);
+    }
+  }
+  return byCore;
+}
+
 /** A scratch copy holding what the tests need, with node_modules linked rather than copied. */
 function scratchCopy() {
   const dir = mkdtempSync(join(tmpdir(), "patchwork-mutation-"));
@@ -89,12 +136,16 @@ function scratchCopy() {
   return dir;
 }
 
-/** Run the unit tests in `dir`; resolves true when they pass. A timeout counts as a failure. */
-function runTests(dir) {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, ["--test", "--test-reporter=dot", "test/**/*.test.ts"], { cwd: dir, stdio: "ignore" });
+/**
+ * Run these test files in `dir`, all in one process; resolves true when they pass. A timeout counts
+ * as a failure. One process is safe: each run is its own `node --test`, so nothing carries over from
+ * one change to the next, and the unit tests pass when run together.
+ */
+function runTests(dir, files) {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, ["--test", "--test-isolation=none", "--test-reporter=dot", ...files], { cwd: dir, stdio: "ignore" });
     const timer = setTimeout(() => child.kill("SIGKILL"), TIMEOUT_MS);
-    child.on("exit", (code) => { clearTimeout(timer); resolve(code === 0); });
+    child.on("exit", (code) => { clearTimeout(timer); done(code === 0); });
   });
 }
 
@@ -114,12 +165,15 @@ async function main() {
   const names = readdirSync(join(root, CORE)).filter((f) => f.endsWith(".ts") && (!opts.files || opts.files.includes(f))).sort();
   if (opts.files) for (const f of opts.files) if (!names.includes(f)) { console.error(`No such core file: ${f}`); process.exit(2); }
   const mutants = names.flatMap((f) => mutantsOf(f, readFileSync(join(root, CORE, f), "utf8")));
+  const allTests = testFiles();
+  const byCore = testsByCoreFile(allTests);
+  const untested = names.filter((f) => !byCore.has(f));
 
   const workers = Array.from({ length: Math.min(opts.jobs, mutants.length || 1) }, scratchCopy);
   const cleanup = () => { if (!opts.keep) for (const d of workers) rmSync(d, { recursive: true, force: true }); };
   process.on("SIGINT", () => { cleanup(); process.exit(130); });
 
-  if (!(await runTests(workers[0]))) {
+  if (!(await runTests(workers[0], allTests))) {
     console.error("The unit tests fail before any change: fix them first.");
     cleanup();
     process.exit(2);
@@ -131,12 +185,15 @@ async function main() {
   const work = async (dir) => {
     while (next < mutants.length) {
       const m = mutants[next++];
+      const tests = byCore.get(m.file) ?? [];
+      m.tests = tests.length;
+      if (!tests.length) { m.killed = false; done++; continue; }
       const path = join(dir, CORE, m.file);
       const source = readFileSync(path, "utf8");
       const lines = source.split("\n");
       lines[m.line - 1] = m.mutated;
       writeFileSync(path, lines.join("\n"));
-      m.killed = !(await runTests(dir));
+      m.killed = !(await runTests(dir, tests));
       writeFileSync(path, source);
       done++;
       if (process.stderr.isTTY) process.stderr.write(`\r${done} / ${mutants.length}`);
@@ -155,6 +212,7 @@ async function main() {
   console.log(`Mutation check of ${CORE}: ${mutants.length} changes in ${names.length} files, ${Math.round((Date.now() - started) / 1000)} s.`);
   console.log(`Caught by a test: ${killed} (${pct(killed)}%). Make no difference (allowlist): ${explained.length}. Not caught: ${gaps.length}.`);
   console.log(`Score, allowlisted counted as caught: ${pct(killed + explained.length)}%.`);
+  if (untested.length) console.log(`No test imports: ${untested.join(", ")}; their changes count as not caught.`);
   if (gaps.length) {
     console.log("\nNot caught by any test:");
     let file = "";

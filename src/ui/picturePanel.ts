@@ -27,7 +27,7 @@ const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
 
 const CAPTION_CHOICES: Choice<string>[] = [
   { value: "on", label: "On", title: "Show the caption in the note too, as set in Single picture captions" },
-  { value: "off", label: "Off", title: "Show the caption only in the lightbox" },
+  { value: "off", label: "Off", title: "Keep the caption in the link without showing it" },
 ];
 
 let panelIds = 0;
@@ -72,7 +72,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     const { s, labelId } = section("Shape", "shape");
     // Two rows: the picture's own shape, square and wide on top; the other common shapes below.
-    const title = (v: string) => `Crop to ${v}. The lightbox still shows all of it.`;
+    const title = (v: string) => `Crop to ${v}. The picture file is not changed.`;
     const rows: Choice<string>[][] = [
       [{ value: "", label: "Original", title: "The picture's own shape" }, ...SHAPE_ROWS[0].map((v) => ({ value: v, label: v, title: title(v) }))],
       SHAPE_ROWS[1].map((v) => ({ value: v, label: v, title: title(v) })),
@@ -90,7 +90,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   // Caption: saved when you press Enter or leave the field; Escape puts back what was there.
   {
     const { s, labelId } = section("Caption", "caption");
-    captionField(s, { value: o.state.caption, placeholder: "Shown in the lightbox", labelledBy: labelId, save: (next) => o.change({ kind: "caption", value: next }) });
+    captionField(s, { value: o.state.caption, placeholder: "Add a caption", labelledBy: labelId, save: (next) => o.change({ kind: "caption", value: next }) });
   }
 
   // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.

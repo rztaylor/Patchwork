@@ -20,9 +20,11 @@ export interface ImageActionOptions {
   /** Move it out of its gallery. */
   takeOut: () => void;
   remove: () => void;
+  /** Where the caption row goes; `actions` when not given. */
+  captionParent?: HTMLElement;
 }
 
-/** Draw the actions into `actions`: a row of buttons, then the caption field. */
+/** Draw the actions into `actions`: a row of buttons, then the caption field (in `captionParent` if given). */
 export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageActionOptions): void {
   const { block: b, index: i } = o;
   const row = actions.createDiv({ cls: "patchwork-actions-row" });
@@ -60,7 +62,7 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   end.createSpan({ cls: "patchwork-actions-divider" });
   textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note (the file stays in your vault)",
     o.remove, { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
-  const capRow = actions.createDiv({ cls: "patchwork-actions-row" });
+  const capRow = (o.captionParent ?? actions).createDiv({ cls: "patchwork-actions-row" });
   captionField(capRow, {
     value: b.spans[i].embed.params.caption ?? "",
     placeholder: `Caption for image ${i + 1} (shown in the lightbox)`,

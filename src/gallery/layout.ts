@@ -130,6 +130,8 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
         // page's width with these, since an exported page is narrower than the width laid out here.
         rowEl.style.setProperty("--patchwork-n", String(r.cells.length));
         rowEl.style.setProperty("--patchwork-h", String(r.heightShare));
+        // A capped row narrower than the gallery (PAT-193): print keeps it the same share of the page.
+        if (r.fill < 1) rowEl.style.setProperty("--patchwork-fill", String(r.fill));
         for (const c of r.cells) {
           const cell = o.cells[c.index];
           cell.style.setProperty("--patchwork-cell-w", `${c.width}px`);

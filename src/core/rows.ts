@@ -1,8 +1,13 @@
 // Justified-row layout for the auto-gallery. Pure functions, no DOM.
 //
-// Every row fills the container width edge to edge. When a row would be taller than the
-// height cap, it stays at the cap and its images are cropped slightly (cover) so the
-// edges still line up.
+// Rows fill the container width edge to edge. When a row would be taller than the height
+// cap, it stays at the cap and is stretched to the width only as far as a slight crop
+// (cover) allows: no picture loses more than MAX_ROW_CROP of its height. A row that still
+// falls short (one or two pictures on a wide page) is narrower than the container and the
+// page centres it (PAT-193).
+
+/** The most of a picture's height a row at the height cap may crop to reach the edges. */
+export const MAX_ROW_CROP = 0.1;
 
 export interface RowOptions {
   /** Container width in px. */
@@ -22,9 +27,12 @@ export interface Row {
   /** Indices into the input aspects array, in order. */
   indices: number[];
   height: number;
-  /** Width of each image in px. Widths plus gaps always equal the container width. */
+  /**
+   * Width of each image in px. Widths plus gaps equal the container width, except in a row at the
+   * height cap that could only reach it by cropping more than MAX_ROW_CROP: that row is narrower.
+   */
   widths: number[];
-  /** True when the height cap applied, so images are cropped to fit their cells. */
+  /** True when the height cap applied, so images may be cropped (slightly) to fit their cells. */
   cropped: boolean;
 }
 
@@ -73,17 +81,19 @@ function build(aspects: number[], sizes: number[], o: Required<RowOptions>): Row
     const hFull = fillHeight(a, o.width, o.gap);
     const cropped = hFull > maxH;
     const height = cropped ? maxH : hFull;
-    // Widths always fill the row; when capped they stay proportional to the aspects.
+    // Widths stay proportional to the aspects. A row under the cap fills the width exactly. A capped
+    // row is stretched past the pictures' own widths only up to the crop bound, so it may fall short.
     const sum = a.reduce((x, y) => x + y, 0);
     const avail = o.width - o.gap * (k - 1);
-    rows.push({ indices, height, widths: a.map((x) => (x / sum) * avail), cropped });
+    const total = cropped ? Math.min(avail, (sum * height) / (1 - MAX_ROW_CROP)) : avail;
+    rows.push({ indices, height, widths: a.map((x) => (x / sum) * total), cropped });
   }
   return rows;
 }
 
 /**
  * Lay out images (given by aspect ratio, width / height) as justified rows that each fill the
- * width. Narrow containers naturally end up with fewer images per row (down to one).
+ * width (all but a capped row that would crop too much, see MAX_ROW_CROP). Narrow containers naturally end up with fewer images per row (down to one).
  */
 export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
   const o: Required<RowOptions> = {
@@ -102,8 +112,9 @@ export function layoutRows(aspectsIn: number[], opts: RowOptions): Row[] {
 
 /**
  * The gallery layout the page uses: justified rows aiming for the row height in effect (the plugin
- * setting, or the note's own). Rows still fill the width, so their real heights vary with the pictures'
- * shapes; none is taller than 1.6 times the row height.
+ * setting, or the note's own). Rows fill the width, so their real heights vary with the pictures'
+ * shapes; none is taller than 1.6 times the row height, and a row held there that would have to crop
+ * a lot to fill the width is narrower instead.
  */
 export function layoutGalleryRows(aspects: number[], o: { width: number; gap: number; maxPerRow: number; rowHeight: number }): Row[] {
   return layoutRows(aspects, { width: o.width, gap: o.gap, maxPerRow: o.maxPerRow, targetHeight: o.rowHeight });

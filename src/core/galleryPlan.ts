@@ -20,7 +20,7 @@ export interface GalleryPlanOptions {
 export interface PlannedCell {
   /** The picture (index into the gallery). */
   index: number;
-  /** Width in px; the row's widths and gaps add up to the gallery's width. */
+  /** Width in px; the row's widths and gaps add up to the gallery's width times the row's fill. */
   width: number;
   /** The cell's shape (width / height): what the picture is cropped to. */
   aspect: number;
@@ -35,6 +35,8 @@ export interface PlannedRow {
   band: boolean;
   /** Row height over its total picture width, for print. */
   heightShare: number;
+  /** The row's width (pictures and gaps) as a share of the gallery's: 1, or less for a capped row the page centres. */
+  fill: number;
   cells: PlannedCell[];
 }
 
@@ -58,6 +60,7 @@ export function planGallery(o: GalleryPlanOptions): GalleryPlan {
       height: r.height,
       band: bands[ri],
       heightShare: pictures > 0 ? r.height / pictures : 0,
+      fill: r.cropped ? Math.min(1, (pictures + o.gap * (r.widths.length - 1)) / o.width) : 1,
       cells: r.indices.map((index, j) => ({
         index,
         width: r.widths[j],

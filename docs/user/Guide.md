@@ -331,6 +331,8 @@ Click or tap a picture in a gallery or collage to see it full size, with its cap
 - **Zoom** by scrolling or pinching, double-click to zoom in and out, or press `+` and `-` (and `0` to reset). Drag to look around while zoomed. The caption hides while you are zoomed in.
 - **Close** with ×, Escape, a tap on the background, or a swipe down.
 
+In Live Preview, clicking a picture moves the text cursor just outside its gallery or collage, to the line above or below, whichever is nearer where you clicked. The note stays where it is when you close the lightbox, and what you type next goes in beside the pictures.
+
 With the keyboard: in Reading view, Tab to a picture and press Enter or Space. In Live Preview, put the cursor in the block and run **Show the gallery or collage at the cursor in the image viewer**.
 
 Single pictures keep Obsidian's own behaviour, and so does a click with Cmd, Ctrl, Shift or Alt held. Turn off **Open images in the lightbox** in Settings to use Obsidian's behaviour everywhere.

@@ -5,6 +5,7 @@
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
+import { markScroll, restoreScroll, type ScrollMark } from "../core/scroll";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, isDoubleTap, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt, type Tap,
   type PinchStart, type Point,
@@ -23,9 +24,21 @@ export interface LightboxEntry { src: string; caption?: string; name: string }
 let open: Lightbox | null = null;
 let labelCount = 0;
 let enabled: () => boolean = () => true;
+/**
+ * Called when a click opens a picture of `block` (its gallery or collage element): in the editor it moves
+ * the cursor beside the block and returns the element to give focus back to on close (PAT-191).
+ */
+export type OpenFromBlock = (block: HTMLElement, clientY: number) => HTMLElement | null;
+let openFromBlock: OpenFromBlock = () => null;
 
-/** Let the plugin switch the lightbox off (setting) without removing the click handler. */
-export function configureLightbox(isEnabled: () => boolean): void { enabled = isEnabled; }
+/**
+ * Let the plugin switch the lightbox off (setting) without removing the click handler, and say what a
+ * click on a picture in the editor does to the cursor.
+ */
+export function configureLightbox(isEnabled: () => boolean, onOpenFromBlock: OpenFromBlock = () => null): void {
+  enabled = isEnabled;
+  openFromBlock = onOpenFromBlock;
+}
 
 function captionOf(img: HTMLImageElement): string | undefined {
   // The same rule as captions in the note: never parameters, a width or a file name.
@@ -48,11 +61,15 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
   return { entries, index };
 }
 
-/** Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor). */
-export function openLightbox(doc: Document, entries: LightboxEntry[], index: number): void {
+/**
+ * Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor).
+ * `origin` is the picture it opens from, if any: the note is kept scrolled where it is around it.
+ * `returnFocus`, if given, gets focus when the viewer closes, instead of what had it before.
+ */
+export function openLightbox(doc: Document, entries: LightboxEntry[], index: number, origin?: Element, returnFocus?: HTMLElement | null): void {
   if (!entries.length) return;
   open?.close();
-  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; });
+  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin, returnFocus ?? undefined);
 }
 
 /**
@@ -77,7 +94,9 @@ export function handleImageClick(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
-    openLightbox(img.ownerDocument, found.entries, found.index);
+    const block = img.closest<HTMLElement>(COLLAGE) ?? img.closest<HTMLElement>(GALLERY);
+    const returnFocus = block ? openFromBlock(block, e.clientY) : null;
+    openLightbox(img.ownerDocument, found.entries, found.index, img, returnFocus);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
@@ -94,7 +113,7 @@ export function handleImageKey(e: KeyboardEvent): void {
     if (!found) return;
     e.preventDefault();
     e.stopPropagation();
-    openLightbox(cell.ownerDocument, found.entries, found.index);
+    openLightbox(cell.ownerDocument, found.entries, found.index, cell);
   } catch (err) {
     console.warn("Patchwork: lightbox failed", err);
   }
@@ -112,6 +131,8 @@ class Lightbox {
   private captionEl: HTMLElement;
   private captionText: HTMLElement;
   private previousFocus: Element | null;
+  /** Where the note (and anything else scrolled around the picture) was when the viewer opened. */
+  private scrollMarks: ScrollMark<Element>[];
 
   private i: number;
   private scale = 1;
@@ -126,9 +147,13 @@ class Lightbox {
   /** The last touch or pen tap on the picture, for a double-tap. */
   private lastTap: Tap | null = null;
 
-  constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void) {
+  constructor(
+    private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void,
+    origin?: Element, private returnFocus?: HTMLElement,
+  ) {
     this.i = index;
     this.previousFocus = doc.activeElement;
+    this.scrollMarks = markScroll<Element>([origin, this.previousFocus]);
 
     const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
     const button = (cls: string, label: string, text: string, fn: () => void) => {
@@ -189,6 +214,8 @@ class Lightbox {
     this.leaveHover();
     this.root.remove();
     this.restoreFocus();
+    // Focus done with preventScroll, but the editor can still move (opening re-measured it): put it back.
+    restoreScroll(this.scrollMarks);
     this.onClose();
   }
 
@@ -198,6 +225,8 @@ class Lightbox {
    * editor's text instead, which keeps its cursor where it was.
    */
   private restoreFocus(): void {
+    // Opened by a click in the editor: the cursor was moved beside the block, so focus that editor's text.
+    if (this.returnFocus?.isConnected) { this.returnFocus.focus({ preventScroll: true }); return; }
     const prev = this.previousFocus as HTMLElement | null;
     const text = prev?.closest?.(".cm-editor")?.querySelector<HTMLElement>(".cm-content");
     (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });

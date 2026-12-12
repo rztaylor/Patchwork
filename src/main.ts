@@ -8,6 +8,7 @@ import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
 import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
+import { cursorBesidePicture } from "./livePreview/lightboxCursor";
 import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
 import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
@@ -98,7 +99,7 @@ export default class PatchworkPlugin extends Plugin {
     registerIcons();
     this.addSettingTab(new PatchworkSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(() => this.applySettings());
-    configureLightbox(() => this.settings.lightbox);
+    configureLightbox(() => this.settings.lightbox, (block, y) => cursorBesidePicture(block, y, this.settings.sameLine));
     this.register(() => configureLightbox(() => true));
     // A change saved shortly after it is made is written now if the plugin unloads first.
     this.register(() => this.flushSave());

@@ -1,5 +1,6 @@
 // Pure: work out which collage or gallery a line of the note belongs to. No DOM, no Obsidian imports.
 import { isQuoted, parseCollageHeader, quoteBlockAround, type CollageHeader } from "./header.ts";
+import { editorBodyStart } from "./frontmatter.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import { codeLines, findEmbedSpans, findImageRuns, type EmbedSpan } from "./params.ts";
 
@@ -41,6 +42,30 @@ export function readBlockLines(lines: string[], lineIndex: number, sameLine = fa
   }
   const run = findImageRuns(lines, sameLine).find((r) => r.startLine <= lineIndex && lineIndex <= r.endLine);
   return run ? { kind: "gallery", startLine: run.startLine, endLine: run.endLine, templateId: null } : null;
+}
+
+/**
+ * Where to put the cursor when a picture in the block on lines `startLine` to `endLine` is opened in the
+ * lightbox (PAT-191): outside the block, never in it (a collage would show its lines), on the side nearer
+ * the picture. Above, the end of the nearest line with text; below, the start of the nearest line with
+ * text. Blank lines are passed over, because text typed on the blank line next to a gallery would join its
+ * paragraph and stop it being a gallery. A side that is frontmatter, past the note's ends or part of
+ * another block is skipped; null when neither side will do.
+ */
+export function cursorBesideBlock(
+  lines: string[], startLine: number, endLine: number, nearTop: boolean, sameLine = false,
+): { line: number; ch: number } | null {
+  const blank = (i: number) => lines[i].trim() === "";
+  const free = (i: number) => i >= editorBodyStart(lines) && i < lines.length && !readBlockLines(lines, i, sameLine);
+  let above = startLine - 1;
+  while (above >= 0 && blank(above)) above--;
+  let below = endLine + 1;
+  while (below < lines.length && blank(below)) below++;
+  const up = free(above) ? { line: above, ch: lines[above].length } : null;
+  const down = free(below) ? { line: below, ch: 0 } : null;
+  const [first, second] = nearTop ? [up, down] : [down, up];
+  if (first) return first;
+  return second;
 }
 
 /** What the editor dialog and the settings popover work from: a block's kind and text, and what its text says. */

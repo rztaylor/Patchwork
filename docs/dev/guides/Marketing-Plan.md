@@ -108,7 +108,7 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
 ### 5.5 Announcement
 For the forum's Share & showcase category and Discord's #updates channel, posted by the user (PAT-94):
 
-> Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. Images on consecutive lines become a justified gallery; wrap them in a collage callout and Patchwork picks, from 49 layouts, the one that crops them least. A single picture can float beside your text or sit centred, any picture opens in a lightbox, a visual editor arranges blocks by dragging, and printing never cuts a picture in two. It invents no new markdown, so your notes keep working without the plugin. Desktop only for now; phones and tablets follow in 1.1.
+> Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. Images on consecutive lines become a justified gallery; wrap them in a collage callout and Patchwork picks, from 49 layouts, the one that crops them least. A single picture can float beside your text or sit centred, any picture opens in a lightbox, a visual editor arranges blocks by dragging, and printing never cuts a picture in two. It invents no new markdown, so your notes keep working without the plugin. Desktop only for now; phones and tablets follow in a later release.
 
 ## 6. Order of work
 1. README, screenshots and user guide (PAT-57, done).

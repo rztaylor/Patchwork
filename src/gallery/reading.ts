@@ -7,6 +7,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
+import { isHTMLElement } from "../dom";
 
 // Image src -> aspect ratio, kept for the pictures most recently seen.
 const aspectCache = new BoundedCache<string, number>(2000);
@@ -25,7 +26,7 @@ function paragraphUnits(p: HTMLElement): Unit[] | null {
       if ((node.textContent ?? "").trim()) return null;
       continue;
     }
-    if (!(node.instanceOf(HTMLElement))) return null;
+    if (!isHTMLElement(node)) return null;
     if (node.tagName === "BR") { brs++; continue; }
     if (!isImageEmbed(node) || node.querySelector("a")) return null;
     units.push({ host: node, params: embedParams(node), line: brs });

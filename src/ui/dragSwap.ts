@@ -4,6 +4,7 @@
 // `between`, into the gap before or after a target, shown by a marker in that gap.
 import { dropSide, markerX, sameRow, type Side } from "../core/arrange";
 import { startGesture, type Gesture } from "./dragGesture";
+import { isHTMLElement } from "../dom";
 export type { Side };
 
 export interface DragOptions {
@@ -64,7 +65,7 @@ export function enableDrag(o: DragOptions): () => void {
   /** A neighbour target in the same row, on the given side, if there is one. */
   const neighbour = (target: HTMLElement, s: Side): DOMRect | null => {
     const sib = s === "before" ? target.previousElementSibling : target.nextElementSibling;
-    if (!sib?.instanceOf(HTMLElement) || !sib.matches(o.dropSelector)) return null;
+    if (!isHTMLElement(sib) || !sib.matches(o.dropSelector)) return null;
     const b = sib.getBoundingClientRect();
     return sameRow(target.getBoundingClientRect(), b) ? b : null;
   };

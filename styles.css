@@ -293,7 +293,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-panel-footer .patchwork-panel-actions { flex: 1; margin: 0; }
 .patchwork-panel-head { display: flex; align-items: center; gap: 4px; padding: 10px 16px 6px; }
-.patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.patchwork-panel-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
 /* The dialog's type: an icon in the type's colour before its name (Picture, Gallery, Collage). The icon and
    the word say which; the colour only supports them. */
 .patchwork-panel-icon { display: inline-flex; color: rgb(var(--patchwork-type-rgb)); }

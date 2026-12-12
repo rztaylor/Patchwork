@@ -21,17 +21,24 @@ const GALLERY = ".patchwork-gallery";
 /** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
 export interface LightboxEntry { src: string; caption?: string; name: string }
 
-/** How long after the viewer closes a scroll the person did not make is undone (PAT-191). */
-const KEEP_SCROLL_MS = 400;
-/** Input that means the person is scrolling or moving on themselves, which ends that guard. */
-const USER_SCROLL_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-
 let open: Lightbox | null = null;
 let labelCount = 0;
 let enabled: () => boolean = () => true;
+/**
+ * Called when a click opens a picture of `block` (its gallery or collage element): in the editor it moves
+ * the cursor beside the block and returns the element to give focus back to on close (PAT-191).
+ */
+export type OpenFromBlock = (block: HTMLElement, clientY: number) => HTMLElement | null;
+let openFromBlock: OpenFromBlock = () => null;
 
-/** Let the plugin switch the lightbox off (setting) without removing the click handler. */
-export function configureLightbox(isEnabled: () => boolean): void { enabled = isEnabled; }
+/**
+ * Let the plugin switch the lightbox off (setting) without removing the click handler, and say what a
+ * click on a picture in the editor does to the cursor.
+ */
+export function configureLightbox(isEnabled: () => boolean, onOpenFromBlock: OpenFromBlock = () => null): void {
+  enabled = isEnabled;
+  openFromBlock = onOpenFromBlock;
+}
 
 function captionOf(img: HTMLImageElement): string | undefined {
   // The same rule as captions in the note: never parameters, a width or a file name.
@@ -57,11 +64,12 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
 /**
  * Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor).
  * `origin` is the picture it opens from, if any: the note is kept scrolled where it is around it.
+ * `returnFocus`, if given, gets focus when the viewer closes, instead of what had it before.
  */
-export function openLightbox(doc: Document, entries: LightboxEntry[], index: number, origin?: Element): void {
+export function openLightbox(doc: Document, entries: LightboxEntry[], index: number, origin?: Element, returnFocus?: HTMLElement | null): void {
   if (!entries.length) return;
   open?.close();
-  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin);
+  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin, returnFocus ?? undefined);
 }
 
 /**
@@ -86,7 +94,9 @@ export function handleImageClick(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
-    openLightbox(img.ownerDocument, found.entries, found.index, img);
+    const block = img.closest<HTMLElement>(COLLAGE) ?? img.closest<HTMLElement>(GALLERY);
+    const returnFocus = block ? openFromBlock(block, e.clientY) : null;
+    openLightbox(img.ownerDocument, found.entries, found.index, img, returnFocus);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
@@ -137,7 +147,10 @@ class Lightbox {
   /** The last touch or pen tap on the picture, for a double-tap. */
   private lastTap: Tap | null = null;
 
-  constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void, origin?: Element) {
+  constructor(
+    private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void,
+    origin?: Element, private returnFocus?: HTMLElement,
+  ) {
     this.i = index;
     this.previousFocus = doc.activeElement;
     this.scrollMarks = markScroll<Element>([origin, this.previousFocus]);
@@ -201,32 +214,9 @@ class Lightbox {
     this.leaveHover();
     this.root.remove();
     this.restoreFocus();
-    this.keepScroll();
+    // Focus done with preventScroll, but the editor can still move (opening re-measured it): put it back.
+    restoreScroll(this.scrollMarks);
     this.onClose();
-  }
-
-  /**
-   * Put the note back where it was when the viewer opened. Focusing the editor again can scroll it:
-   * CodeMirror may bring its cursor into view, and with the cursor in a table cell (a nested editor)
-   * the browser itself scrolls to the caret some frames later, which no `preventScroll` stops
-   * (PAT-191, PAT-192). So restore now, then for a short while undo any scroll the person did not make
-   * themselves. Their own wheel, touch, click or key ends the guard at once.
-   */
-  private keepScroll(): void {
-    const marks = this.scrollMarks;
-    if (!marks.length) return;
-    restoreScroll(marks);
-    const win = this.doc.defaultView;
-    if (!win) return;
-    const onScroll = () => restoreScroll(marks);
-    const stop = () => {
-      win.clearTimeout(timer);
-      for (const m of marks) m.box.removeEventListener("scroll", onScroll);
-      for (const type of USER_SCROLL_EVENTS) this.doc.removeEventListener(type, stop, true);
-    };
-    for (const m of marks) m.box.addEventListener("scroll", onScroll, { passive: true });
-    for (const type of USER_SCROLL_EVENTS) this.doc.addEventListener(type, stop, { capture: true, passive: true });
-    const timer = win.setTimeout(stop, KEEP_SCROLL_MS);
   }
 
   /**
@@ -235,6 +225,8 @@ class Lightbox {
    * editor's text instead, which keeps its cursor where it was.
    */
   private restoreFocus(): void {
+    // Opened by a click in the editor: the cursor was moved beside the block, so focus that editor's text.
+    if (this.returnFocus?.isConnected) { this.returnFocus.focus({ preventScroll: true }); return; }
     const prev = this.previousFocus as HTMLElement | null;
     const text = prev?.closest?.(".cm-editor")?.querySelector<HTMLElement>(".cm-content");
     (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });

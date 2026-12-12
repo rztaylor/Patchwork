@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockAt, describeBlock, readBlockLines } from "../src/core/block.ts";
+import { blockAt, cursorBesideBlock, describeBlock, readBlockLines } from "../src/core/block.ts";
 
 const doc = [
   "# Title",            // 0
@@ -109,4 +109,45 @@ test("a real collage next to code is still found (PAT-158)", () => {
   // Indented text continuing a paragraph is not code either.
   const para = ["Text", "    > [!collage]", "    > ![[a.jpg]]"];
   assert.equal(readBlockLines(para, 2)?.kind, "collage");
+});
+
+test("cursorBesideBlock: outside the block, on the side nearer the picture (PAT-191)", () => {
+  const lines = ["Intro text", "", "![[a.jpg]]", "![[b.jpg]]", "", "After"];
+  // Top half: the end of the nearest line with text above. Bottom half: the start of the one below.
+  assert.deepEqual(cursorBesideBlock(lines, 2, 3, true), { line: 0, ch: 10 });
+  assert.deepEqual(cursorBesideBlock(lines, 2, 3, false), { line: 5, ch: 0 });
+  const tight = ["Intro", "![[a.jpg]]", "![[b.jpg]]", "Outro"];
+  assert.deepEqual(cursorBesideBlock(tight, 1, 2, true), { line: 0, ch: 5 });
+  assert.deepEqual(cursorBesideBlock(tight, 1, 2, false), { line: 3, ch: 0 });
+});
+
+test("cursorBesideBlock: never on a blank line next to the block, where typing would join it", () => {
+  const lines = ["## Heading", "", "  ", "![[a.jpg]]", "![[b.jpg]]", "", " ", "Text"];
+  assert.deepEqual(cursorBesideBlock(lines, 3, 4, true), { line: 0, ch: 10 });
+  assert.deepEqual(cursorBesideBlock(lines, 3, 4, false), { line: 7, ch: 0 });
+});
+
+test("cursorBesideBlock: a missing side falls back to the other; none gives null", () => {
+  const first = ["![[a.jpg]]", "![[b.jpg]]", "", "After"];
+  assert.deepEqual(cursorBesideBlock(first, 0, 1, true), { line: 3, ch: 0 });
+  const last = ["Before", "", "![[a.jpg]]", "![[b.jpg]]", ""];
+  assert.deepEqual(cursorBesideBlock(last, 2, 3, false), { line: 0, ch: 6 });
+  assert.equal(cursorBesideBlock(["", "![[a.jpg]]", "![[b.jpg]]", ""], 1, 2, true), null);
+});
+
+test("cursorBesideBlock: never into frontmatter or another block", () => {
+  const fm = ["---", "tags: x", "---", "", "![[a.jpg]]", "![[b.jpg]]", "Text"];
+  assert.deepEqual(cursorBesideBlock(fm, 4, 5, true), { line: 6, ch: 0 }, "the closing --- is properties");
+  const collageAbove = ["> [!collage-2h]", "> ![[a.jpg]]", "> ![[b.jpg]]", "", "![[c.jpg]]", "![[d.jpg]]", "Text"];
+  assert.deepEqual(cursorBesideBlock(collageAbove, 4, 5, true), { line: 6, ch: 0 });
+  const between = ["> [!collage-2h]", "> ![[a.jpg]]", "> ![[b.jpg]]", "", "![[c.jpg]]", "![[d.jpg]]", "", "> [!collage-2h]", "> ![[e.jpg]]", "> ![[f.jpg]]"];
+  assert.equal(cursorBesideBlock(between, 4, 5, false), null);
+});
+
+test("cursorBesideBlock: a line of pictures side by side is a block only with same-line galleries on", () => {
+  const lines = ["Intro", "> [!collage-2h]", "> ![[a.jpg]]", "> ![[b.jpg]]", "![[c.jpg]] ![[d.jpg]]"];
+  // Off (the default): the last line is not a gallery, so the cursor can go there.
+  assert.deepEqual(cursorBesideBlock(lines, 1, 3, false), { line: 4, ch: 0 });
+  // On: that line is a gallery, so the cursor goes above the collage instead.
+  assert.deepEqual(cursorBesideBlock(lines, 1, 3, false, true), { line: 0, ch: 5 });
 });

@@ -5,7 +5,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Fixed
-- **Closing the image viewer keeps your place in the note.** In Live Preview, closing it with Escape, the Close button or a click on the background could jump the note to wherever the text cursor was, for example the end of the note. The note now stays where it was, and typing still goes in at the cursor.
+- **Closing the image viewer keeps your place in the note.** In Live Preview, closing it with Escape, the Close button or a click on the background could jump the note to wherever the text cursor was, for example the end of the note. The note now stays where it was. Clicking a picture moves the text cursor just outside its gallery or collage, so typing after you close the viewer goes in next to the pictures.
 
 ## [1.1.0] - 2026-12-12
 

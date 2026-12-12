@@ -17,7 +17,7 @@ export interface ScrollBox {
 }
 
 /** Where one box was scrolled to. */
-export interface ScrollMark { box: ScrollBox; top: number; left: number }
+export interface ScrollMark<T extends ScrollBox = ScrollBox> { box: T; top: number; left: number }
 
 const scrollable = (b: ScrollBox) => b.scrollHeight > b.clientHeight || b.scrollWidth > b.clientWidth;
 
@@ -25,14 +25,15 @@ const scrollable = (b: ScrollBox) => b.scrollHeight > b.clientHeight || b.scroll
  * The scroll position of every box that can scroll, from each start up through its ancestors. A box
  * reached from more than one start is noted once. Missing starts are skipped.
  */
-export function markScroll(starts: readonly (ScrollBox | null | undefined)[]): ScrollMark[] {
+export function markScroll<T extends ScrollBox>(starts: readonly (T | null | undefined)[]): ScrollMark<T>[] {
   const seen = new Set<ScrollBox>();
-  const marks: ScrollMark[] = [];
+  const marks: ScrollMark<T>[] = [];
   for (const start of starts) {
-    for (let b: ScrollBox | null | undefined = start; b; b = b.parentElement) {
+    // An element's parents are elements too, so every box reached is a T.
+    for (let b = start as ScrollBox | null | undefined; b; b = b.parentElement) {
       if (seen.has(b)) break; // the rest of this chain is already noted
       seen.add(b);
-      if (scrollable(b)) marks.push({ box: b, top: b.scrollTop, left: b.scrollLeft });
+      if (scrollable(b)) marks.push({ box: b as T, top: b.scrollTop, left: b.scrollLeft });
     }
   }
   return marks;

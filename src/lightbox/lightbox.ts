@@ -21,6 +21,11 @@ const GALLERY = ".patchwork-gallery";
 /** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
 export interface LightboxEntry { src: string; caption?: string; name: string }
 
+/** How long after the viewer closes a scroll the person did not make is undone (PAT-191). */
+const KEEP_SCROLL_MS = 400;
+/** Input that means the person is scrolling or moving on themselves, which ends that guard. */
+const USER_SCROLL_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
 let open: Lightbox | null = null;
 let labelCount = 0;
 let enabled: () => boolean = () => true;
@@ -117,7 +122,7 @@ class Lightbox {
   private captionText: HTMLElement;
   private previousFocus: Element | null;
   /** Where the note (and anything else scrolled around the picture) was when the viewer opened. */
-  private scrollMarks: ScrollMark[];
+  private scrollMarks: ScrollMark<Element>[];
 
   private i: number;
   private scale = 1;
@@ -135,7 +140,7 @@ class Lightbox {
   constructor(private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void, origin?: Element) {
     this.i = index;
     this.previousFocus = doc.activeElement;
-    this.scrollMarks = markScroll([origin, this.previousFocus]);
+    this.scrollMarks = markScroll<Element>([origin, this.previousFocus]);
 
     const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
     const button = (cls: string, label: string, text: string, fn: () => void) => {
@@ -201,17 +206,27 @@ class Lightbox {
   }
 
   /**
-   * Put the note back where it was when the viewer opened. Focusing the editor can make CodeMirror
-   * scroll its cursor into view, now or when it next measures (a frame later), and the editor losing
-   * focus while the viewer was open can shift it too. So restore now and for the next two frames.
+   * Put the note back where it was when the viewer opened. Focusing the editor again can scroll it:
+   * CodeMirror may bring its cursor into view, and with the cursor in a table cell (a nested editor)
+   * the browser itself scrolls to the caret some frames later, which no `preventScroll` stops
+   * (PAT-191, PAT-192). So restore now, then for a short while undo any scroll the person did not make
+   * themselves. Their own wheel, touch, click or key ends the guard at once.
    */
   private keepScroll(): void {
     const marks = this.scrollMarks;
     if (!marks.length) return;
     restoreScroll(marks);
-    const frame = this.doc.defaultView?.requestAnimationFrame.bind(this.doc.defaultView);
-    if (!frame) return;
-    frame(() => { restoreScroll(marks); frame(() => restoreScroll(marks)); });
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const onScroll = () => restoreScroll(marks);
+    const stop = () => {
+      win.clearTimeout(timer);
+      for (const m of marks) m.box.removeEventListener("scroll", onScroll);
+      for (const type of USER_SCROLL_EVENTS) this.doc.removeEventListener(type, stop, true);
+    };
+    for (const m of marks) m.box.addEventListener("scroll", onScroll, { passive: true });
+    for (const type of USER_SCROLL_EVENTS) this.doc.addEventListener(type, stop, { capture: true, passive: true });
+    const timer = win.setTimeout(stop, KEEP_SCROLL_MS);
   }
 
   /**

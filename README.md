@@ -2,7 +2,7 @@
 
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
-Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, or be kept from towering over the page. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block by dragging, and print or export to PDF without a picture split across two pages.
+Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
 
 ![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
 
@@ -49,13 +49,23 @@ Open the editor from a gallery or collage to arrange it by hand. Drag pictures t
 
 ![The editor open on a collage: the collage's pictures on the left, with layouts, height, captions and the vault's images on the right](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/editor.jpg)
 
+## Drag pictures where you want them
+
+In Live Preview every picture has a four-way arrow. Drag by it to move a picture anywhere in the note, and a line shows where it will land. Drop it into a gap in a gallery to add it there, drag a gallery picture to reorder it or take it out, or drop a picture on a collage to add it in the editor. Each move is plain markdown and one undo step, and a gallery stays laid out while you write around it.
+
+![A photo of a river dragged over a gallery of three: the photo is dimmed in its old place, and an upright line between the first two gallery pictures shows where it will join](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/drag.jpg)
+
 ## Single pictures
 
 A picture on its own can float left or right, with your text wrapping beside it as in a magazine. On a narrow screen it settles back into an ordinary picture.
 
 ![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
-A picture can also sit centred at its own size. And if you turn on the height limit in Settings, tall portraits no longer fill the whole screen.
+A picture can also sit centred at its own size, be cropped to a shape such as a square, and show its caption under or over it. **Edit picture…** in the picture's menu opens it in a dialog, where you drag a frame to choose the part that stays in view and set its alignment, width and caption.
+
+![The Picture dialog on a photo of a moon gate: a square crop frame on the picture, beside its alignment, width, shape, caption and Replace](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/picture-dialog.jpg)
+
+And if you turn on the height limit in Settings, tall portraits no longer fill the whole screen.
 
 ## Make it yours
 
@@ -94,7 +104,8 @@ The quickest way in is the command palette. Run **Patchwork: Insert gallery** or
 From there, everything is a hover away in Live Preview:
 
 - Hover a gallery or collage to show its toolbar. **Edit layout** opens the visual editor, **Edit source** takes you to its markdown, and **Settings** adjusts its gap, corners, frame and captions.
-- Hover a single picture to float it left or right, or centre it.
+- Hover a single picture for its four-way arrow, to drag it, and the Patchwork button, whose menu floats or centres it, sets its width and opens the Picture dialog.
+- Right-click any picture for the **Patchwork** menu: split or join galleries, open the editor, or remove the picture from its gallery or collage.
 - Click a picture in a gallery or collage to open it in the lightbox.
 
 If you'd rather type, put two or more images on consecutive lines, with no blank line between them, to make a gallery:

@@ -11,12 +11,19 @@
 // Survivors that make no difference (an equivalent change) are listed in scripts/mutation-allow.json
 // with a reason, and reported apart from the real gaps.
 //
-// Usage: node scripts/mutation-check.mjs [--files a.ts,b.ts] [--jobs N] [--json out.json] [--keep]
-//   --files  only these src/core files (names, comma-separated); default all of them
-//   --jobs   parallel workers; default the number of CPUs less one
-//   --json   also write every mutant and its result to this file
-//   --keep   leave the scratch copies in place (their paths are printed)
-// Exit code: 0 when no unexplained survivor is left, 1 otherwise, 2 when the tests fail unmutated.
+// No test process outlives the check (PAT-197): each runs in its own process group, killed whole on a
+// per-change timeout, when the whole run passes its deadline, or when the check is stopped; and each
+// carries a CPU-time limit, so one a mutation sent into an endless loop ends by itself even if the
+// check was killed outright and nothing is left to stop it.
+//
+// Usage: node scripts/mutation-check.mjs [--files a.ts,b.ts] [--jobs N] [--json out.json] [--keep] [--timeout M]
+//   --files    only these src/core files (names, comma-separated); default all of them
+//   --jobs     parallel workers; default the number of CPUs less one
+//   --json     also write every mutant and its result to this file
+//   --keep     leave the scratch copies in place (their paths are printed)
+//   --timeout  stop the whole run after this many minutes; default 25
+// Exit code: 0 when no unexplained survivor is left, 1 otherwise, 2 when the tests fail unmutated,
+// 3 when the run passed its deadline.
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
@@ -25,7 +32,12 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CORE = "src/core";
+/** One test run (one change) is killed after this long; a timeout counts as caught. */
 const TIMEOUT_MS = 60_000;
+/** Default deadline for the whole run, in minutes. */
+const RUN_TIMEOUT_MIN = 25;
+/** CPU seconds a test process may use before the system kills it, even with this script gone. */
+const CPU_LIMIT_S = 25 * 60;
 
 function args() {
   const a = process.argv.slice(2);
@@ -35,6 +47,7 @@ function args() {
     jobs: Math.max(1, Number(get("--jobs")) || Math.max(1, availableParallelism() - 1)),
     json: get("--json"),
     keep: a.includes("--keep"),
+    timeoutMin: Number(get("--timeout")) > 0 ? Number(get("--timeout")) : RUN_TIMEOUT_MIN,
   };
 }
 
@@ -136,6 +149,29 @@ function scratchCopy() {
   return dir;
 }
 
+/** Process groups of the test runs still going, so they can all be killed at once. */
+const running = new Set();
+
+/** Kill a test run and everything it started: it leads its own process group. */
+function killGroup(pid) {
+  try { process.kill(-pid, "SIGKILL"); } catch { /* already gone */ }
+}
+
+function killAll() {
+  for (const pid of running) killGroup(pid);
+  running.clear();
+}
+
+/**
+ * The command for one test run. Off Windows it goes through `sh` to set a CPU-time limit first, so
+ * the system kills the run by itself if it loops after this script has died.
+ */
+export function testCommand(node, files, cpuLimit = CPU_LIMIT_S) {
+  const argv = [node, "--test", "--test-isolation=none", "--test-reporter=dot", ...files];
+  if (process.platform === "win32") return argv;
+  return ["/bin/sh", "-c", `ulimit -t ${cpuLimit} && exec "$@"`, "sh", ...argv];
+}
+
 /**
  * Run these test files in `dir`, all in one process; resolves true when they pass. A timeout counts
  * as a failure. One process is safe: each run is its own `node --test`, so nothing carries over from
@@ -143,9 +179,16 @@ function scratchCopy() {
  */
 function runTests(dir, files) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, ["--test", "--test-isolation=none", "--test-reporter=dot", ...files], { cwd: dir, stdio: "ignore" });
-    const timer = setTimeout(() => child.kill("SIGKILL"), TIMEOUT_MS);
-    child.on("exit", (code) => { clearTimeout(timer); done(code === 0); });
+    const [cmd, ...argv] = testCommand(process.execPath, files);
+    const child = spawn(cmd, argv, { cwd: dir, stdio: "ignore", detached: process.platform !== "win32" });
+    running.add(child.pid);
+    const timer = setTimeout(() => killGroup(child.pid), TIMEOUT_MS);
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      killGroup(child.pid);
+      running.delete(child.pid);
+      done(code === 0);
+    });
   });
 }
 
@@ -170,8 +213,19 @@ async function main() {
   const untested = names.filter((f) => !byCore.has(f));
 
   const workers = Array.from({ length: Math.min(opts.jobs, mutants.length || 1) }, scratchCopy);
-  const cleanup = () => { if (!opts.keep) for (const d of workers) rmSync(d, { recursive: true, force: true }); };
-  process.on("SIGINT", () => { cleanup(); process.exit(130); });
+  const cleanup = () => {
+    killAll();
+    if (!opts.keep) for (const d of workers) rmSync(d, { recursive: true, force: true });
+  };
+  for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) {
+    process.on(signal, () => { cleanup(); process.exit(code); });
+  }
+  process.on("exit", killAll);
+  const deadline = setTimeout(() => {
+    console.error(`The mutation check passed its ${opts.timeoutMin}-minute deadline and was stopped; no result.`);
+    cleanup();
+    process.exit(3);
+  }, opts.timeoutMin * 60_000);
 
   if (!(await runTests(workers[0], allTests))) {
     console.error("The unit tests fail before any change: fix them first.");
@@ -228,6 +282,7 @@ async function main() {
   }
   if (opts.json) writeFileSync(opts.json, JSON.stringify(mutants, null, 2));
   if (opts.keep) console.log(`\nScratch copies kept: ${workers.join(", ")}`);
+  clearTimeout(deadline);
   cleanup();
   process.exit(gaps.length ? 1 : 0);
 }

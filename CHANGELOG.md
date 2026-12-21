@@ -4,6 +4,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- **A gallery no longer stays blank when its note opens.** In Reading view a gallery could now and then keep its space but show no pictures until the pane changed width, most often in a note opened before. It now always appears.
+
 ## [1.1.1] - 2026-12-13
 
 ### Fixed

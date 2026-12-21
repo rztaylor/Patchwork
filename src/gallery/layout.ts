@@ -2,6 +2,7 @@
 // them correct as the width changes and as images load. Used by both Reading view and Live Preview.
 import { focusToPosition, type Point } from "../core/focus";
 import { planGallery } from "../core/galleryPlan";
+import { layoutLoop } from "../core/layoutLoop";
 import { frameValues } from "../core/frame";
 import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
 
@@ -100,8 +101,6 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   o.cells.forEach((cell, i) => addCellCaption(cell, caption(i)));
 
   let lastKey = "";
-  let raf = 0;
-  let disposed = false;
 
   const layout = (width: number): boolean => {
     const aspects = o.cells.map((_, i) => o.getAspect(i));
@@ -156,13 +155,15 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     return true;
   };
 
-  const run = () => {
-    raf = 0;
-    if (disposed) return;
-    const width = Math.floor(wrap.clientWidth);
-    if (width > 0) layout(width);
-  };
-  const relayout = () => { if (!raf && !disposed) raf = window.requestAnimationFrame(run); };
+  const ro = new ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
+  const loop = layoutLoop({
+    requestFrame: (run) => window.requestAnimationFrame(run),
+    cancelFrame: (id) => window.cancelAnimationFrame(id),
+    measure: () => wrap.clientWidth,
+    layout,
+    rearm: () => { ro.unobserve(wrap); ro.observe(wrap); },
+  });
+  const relayout = loop.request;
 
   if (o.hideUntilLaidOut) {
     wrap.addClass("patchwork-laying-out");
@@ -171,12 +172,8 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));
 
-  const ro = new ResizeObserver(relayout);
   ro.observe(wrap);
   relayout();
 
-  return {
-    relayout,
-    dispose: () => { disposed = true; ro.disconnect(); if (raf) window.cancelAnimationFrame(raf); },
-  };
+  return { relayout, dispose: () => { ro.disconnect(); loop.dispose(); } };
 }

@@ -32,7 +32,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `picture.ts`: a single picture as the Picture dialog reads and changes it, and where its crop frame sits.
 
 Layout and styling:
-- `rows.ts`: justified row layout. `galleryPlan.ts`: one gallery's plan at a width (rows, cells, captions, height).
+- `rows.ts`: justified row layout. `galleryPlan.ts`: one gallery's plan at a width (rows, cells, captions, height). `layoutLoop.ts`: when a gallery lays itself out (a frame after a size report, and again if it had no width then).
 - `templates.ts`: collage templates, validation, scoring and selection, a collage's geometry (`collageGeometry`, which the page and the editor preview both draw from), its bands for print, its height-adjusted shape and the layout a picked template means.
 - `focus.ts`: focal-point maths, and the shared `clamp` and `Point`. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
 - `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.

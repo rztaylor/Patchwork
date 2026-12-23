@@ -38,4 +38,4 @@ Layout and styling:
 - `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.
 - `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`. `settingsCatalog.ts`: every option in the settings tab as data, with its text.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.
-- `files.ts`: naming new images and which pictures the editor's image tray offers. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.
+- `files.ts`: naming new images, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

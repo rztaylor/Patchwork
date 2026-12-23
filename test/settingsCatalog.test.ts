@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { DEFAULT_SETTINGS, SETTING_RANGES } from "../src/core/settings.ts";
 import { sliderRange, SETTING_SECTIONS } from "../src/core/settingsCatalog.ts";
 
-test("Every setting is listed once in the settings tab, with a name", () => {
+test("Every setting is listed once in the settings tab, with a name, except those chosen elsewhere", () => {
   const keys = SETTING_SECTIONS.flatMap((s) => s.rows).map((r) => r.key);
-  const expected = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "settingsVersion");
+  const expected = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "settingsVersion" && k !== "trayOrder"); // the order is chosen in the editor's image list
   assert.deepEqual([...keys].sort(), [...expected].sort());
   for (const r of SETTING_SECTIONS.flatMap((s) => s.rows)) assert.ok(r.name.trim(), `${r.key} has a name`);
 });

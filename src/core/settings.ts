@@ -1,5 +1,6 @@
 // The plugin's settings: shape, defaults, ranges and validation. Pure; no DOM, no Obsidian.
 import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
+import { TRAY_ORDERS, type TrayOrder } from "./files.ts";
 
 export interface PatchworkSettings {
   /** Which version of these settings was saved, so a changed default can reach settings saved before it. */
@@ -55,6 +56,8 @@ export interface PatchworkSettings {
   singleCaptions: SingleCaptions;
   /** Size of captions shown in the note (over or under pictures), a multiple of the small interface text size. */
   noteCaptionSize: number;
+  /** The order of the editor's image list, chosen in its sort menu; not shown in the settings tab. */
+  trayOrder: TrayOrder;
 }
 
 export const CAPTION_FONTS = ["interface", "text", "monospace", "custom"] as const;
@@ -112,6 +115,7 @@ export const DEFAULT_SETTINGS: PatchworkSettings = {
   collageCaptions: "lightbox",
   singleCaptions: "under",
   noteCaptionSize: 1,
+  trayOrder: "modified-new",
 };
 
 /** Allowed range of each numeric setting: [min, max, step]. */
@@ -187,6 +191,7 @@ export function sanitizeSettings(raw: unknown): PatchworkSettings {
   out.galleryCaptions = oneOf(GALLERY_CAPTIONS, src.galleryCaptions, DEFAULT_SETTINGS.galleryCaptions);
   out.collageCaptions = oneOf(COLLAGE_CAPTIONS, src.collageCaptions, DEFAULT_SETTINGS.collageCaptions);
   out.singleCaptions = oneOf(SINGLE_CAPTIONS, src.singleCaptions, DEFAULT_SETTINGS.singleCaptions);
+  out.trayOrder = oneOf(TRAY_ORDERS, src.trayOrder, DEFAULT_SETTINGS.trayOrder);
   if (typeof src.captionFontCustom === "string") out.captionFontCustom = cleanFontName(src.captionFontCustom);
   for (const key of COLOURS) {
     const v = src[key];

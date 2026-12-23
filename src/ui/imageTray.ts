@@ -1,27 +1,38 @@
-// The editor dialog's image tray: the vault's pictures, filtered (all, this note's, this folder's) and
-// searched, which can be clicked to add (or to replace the selected image) or dragged onto a slot. One
-// Tab stop for the whole tray; arrow keys, Home and End move between its pictures.
-import { prepareFuzzySearch, setIcon, type TFile } from "obsidian";
+// The editor dialog's image tray: the vault's pictures, filtered (all, this note's, this folder's),
+// searched and sorted, which can be clicked to add (or to replace the selected image) or dragged onto a
+// slot. They are drawn a batch at a time as the tray is scrolled. One Tab stop for the whole tray; arrow
+// keys, Home and End move between its pictures, drawn yet or not.
+import { Menu, prepareFuzzySearch, setIcon, type TFile } from "obsidian";
 import { gridStep } from "../core/keyboard";
-import { trayPictures, type TrayFilter } from "../core/files";
+import { trayCount, trayPictures, type TrayFilter, type TrayOrder } from "../core/files";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
-import type { PanelContext } from "./panelContext";
+import { iconButton, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
-const TRAY_LIMIT = 60;
+/** The sort menu, in the words and groups of Obsidian's file explorer. */
+const SORT_MENU: [TrayOrder, string][][] = [
+  [["name-az", "File name (A to Z)"], ["name-za", "File name (Z to A)"]],
+  [["modified-new", "Modified time (new to old)"], ["modified-old", "Modified time (old to new)"]],
+  [["created-new", "Created time (new to old)"], ["created-old", "Created time (old to new)"]],
+];
 
+/** How far below the tray's visible part (px) the next batch is drawn, so scrolling does not run out. */
+const AHEAD = 600;
 
 /** What the tray keeps between redraws of the dialog. */
 export interface TrayState {
   query: string;
   filter: TrayFilter;
-  /** The pictures shown, in order (at most TRAY_LIMIT). */
+  /** Every picture that matches, in order; the first `drawn` of them have a tile. */
   list: TFile[];
+  drawn: number;
   /** The picture that Tab lands on. */
   focus: number;
+  /** How far the tray is scrolled (px). */
+  scroll: number;
 }
 
-export const newTrayState = (): TrayState => ({ query: "", filter: "all", list: [], focus: 0 });
+export const newTrayState = (): TrayState => ({ query: "", filter: "all", list: [], drawn: 0, focus: 0, scroll: 0 });
 
 export interface TrayOptions {
   /** The block: its pictures are marked as already used, and its kind decides where a drop goes. */
@@ -42,14 +53,17 @@ function trayFiles(ctx: PanelContext, state: TrayState): TFile[] {
   const sourcePath = ctx.source.sourcePath();
   const used = ctx.app.metadataCache.resolvedLinks[sourcePath] ?? {};
   return trayPictures(ctx.app.vault.getFiles(), {
-    filter: state.filter, sourcePath, query: state.query,
+    filter: state.filter, order: ctx.getSettings().trayOrder, sourcePath, query: state.query,
     linked: (path) => !!used[path],
     score: (q) => { const match = prepareFuzzySearch(q); return (path) => match(path)?.score ?? null; },
   });
 }
 
-/** Draw the tray (heading, device button, filters, search and pictures) into `parent`. */
-export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TrayState, o: TrayOptions): void {
+/**
+ * Draw the tray (heading, device button, filters, search, sort button and pictures) into `parent`. Call
+ * `restoreScroll` once it is on the page, to put a redrawn tray back where it was scrolled to.
+ */
+export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TrayState, o: TrayOptions): { restoreScroll(): void } {
   parent.createEl("h4", { text: "Images" });
   const tools = parent.createDiv({ cls: "patchwork-tray-tools" });
   const device = tools.createEl("button", { text: "Add from your device…" });
@@ -61,71 +75,127 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
     if (state.filter === f) c.addClass("is-selected");
     c.addEventListener("click", () => {
       state.filter = f;
-      state.focus = 0;
       chips.querySelectorAll("button").forEach((x) => { x.removeClass("is-selected"); x.setAttribute("aria-pressed", "false"); });
       c.addClass("is-selected");
       c.setAttribute("aria-pressed", "true");
-      fill();
+      restart();
     });
   };
   chip("all", "All");
   chip("note", "In this note");
   chip("folder", "This folder");
-  const search = parent.createEl("input", { type: "search", placeholder: "Search images" });
+  const find = parent.createDiv({ cls: "patchwork-tray-find" });
+  const search = find.createEl("input", { type: "search", placeholder: "Search images" });
   search.addClass("patchwork-search");
   search.setAttribute("aria-label", "Search images");
   search.value = state.query;
-  search.addEventListener("input", () => { state.query = search.value; state.focus = 0; fill(); });
+  search.addEventListener("input", () => { state.query = search.value; restart(); });
+  const sort = iconButton(find, "lucide-sort-asc", "Sort", () => {
+    const menu = new Menu();
+    const now = ctx.getSettings().trayOrder;
+    SORT_MENU.forEach((group, i) => {
+      if (i) menu.addSeparator();
+      for (const [order, title] of group) {
+        menu.addItem((item) => item.setTitle(title).setChecked(order === now).onClick(() => { ctx.setTrayOrder(order); restart(); }));
+      }
+    });
+    menu.onHide(() => { justClosed = true; window.setTimeout(() => { justClosed = false; }); });
+    const r = sort.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, sort.ownerDocument);
+  });
+  sort.setAttribute("aria-haspopup", "menu");
+  // Escape closes the menu before the key gets here: it must not close the dialog as well.
+  let justClosed = false;
+  sort.addEventListener("keydown", (e) => { if (e.key === "Escape" && justClosed) e.stopPropagation(); });
+  const count = parent.createDiv({ cls: "patchwork-tray-count" });
+  count.setAttribute("role", "status");
   const grid = parent.createDiv({ cls: "patchwork-tray-grid" });
   grid.setAttribute("role", "group");
   grid.setAttribute("aria-label", "Images in your vault (arrow keys move between them)");
+  // The tiles come first in the grid, in order, so a tile's place in the list is its place in the grid.
+  const tileAt = (i: number) => grid.children[i] as HTMLElement;
   grid.addEventListener("keydown", (e) => {
-    const tiles = Array.from(grid.querySelectorAll<HTMLElement>("[data-tile]"));
-    const at = tiles.indexOf(e.target as HTMLElement);
+    const at = Number((e.target as HTMLElement).dataset.tile ?? -1);
     if (at < 0 || e.altKey || e.metaKey || e.ctrlKey) return;
-    const top = tiles[0].offsetTop;
-    const cols = tiles.filter((t) => t.offsetTop === top).length;
-    const to = gridStep(at, e.key, tiles.length, cols);
+    const top = tileAt(0).offsetTop;
+    let cols = 1;
+    while (cols < state.drawn && tileAt(cols).offsetTop === top) cols++;
+    const to = gridStep(at, e.key, state.list.length, cols);
     if (to === null) return;
     e.preventDefault();
     e.stopPropagation();
-    tiles[to].focus();
+    draw(to + 1);
+    tileAt(to).focus();
   });
   grid.addEventListener("focusin", (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tile]");
     if (!t) return;
+    tileAt(state.focus).tabIndex = -1;
     state.focus = Number(t.dataset.tile);
-    grid.querySelectorAll<HTMLElement>("[data-tile]").forEach((x) => { x.tabIndex = x === t ? 0 : -1; });
+    t.tabIndex = 0;
   });
+  grid.addEventListener("scroll", () => { if (grid.isConnected) state.scroll = grid.scrollTop; });
 
-  const fill = () => {
-    grid.replaceChildren();
-    const all = trayFiles(ctx, state);
-    state.list = all.slice(0, TRAY_LIMIT);
-    if (!state.list.length) { grid.createDiv({ cls: "patchwork-empty", text: "No images found." }); return; }
-    const used = new Set(o.block.spans.map((s) => ctx.source.fileFor(s)?.path));
-    state.list.forEach((f, i) => {
-      const t = grid.createEl("button", { cls: "patchwork-imgtile" });
-      t.type = "button";
-      t.dataset.tile = String(i);
-      t.tabIndex = i === Math.min(state.focus, state.list.length - 1) ? 0 : -1;
-      const inUse = used.has(f.path);
-      t.setAttribute("aria-label", inUse ? `${f.name} (already used)` : f.name);
-      if (inUse) {
-        t.addClass("is-used");
-        setIcon(t.createSpan({ cls: "patchwork-used-mark" }), "check");
-      }
-      const img = t.createEl("img");
-      img.loading = "lazy"; img.alt = "";
-      img.src = ctx.app.vault.getResourcePath(f);
-      t.createSpan({ cls: "patchwork-imgname", text: f.name });
-      // Mouse and touch go through the pointer handler below; a click with no pointer (keyboard
-      // Enter or Space, or assistive technology) adds the image directly.
-      t.addEventListener("click", (e) => { if (e.detail === 0) o.pick(f); });
-    });
-    if (all.length > state.list.length) grid.createDiv({ cls: "patchwork-empty", text: `Showing ${state.list.length} of ${all.length}. Type to narrow the list.` });
+  const used = new Set(o.block.spans.map((s) => ctx.source.fileFor(s)?.path));
+  const addTile = (f: TFile, i: number) => {
+    const t = createEl("button", { cls: "patchwork-imgtile" });
+    t.type = "button";
+    t.dataset.tile = String(i);
+    t.tabIndex = i === state.focus ? 0 : -1;
+    const inUse = used.has(f.path);
+    t.setAttribute("aria-label", inUse ? `${f.name} (already used)` : f.name);
+    if (inUse) {
+      t.addClass("is-used");
+      setIcon(t.createSpan({ cls: "patchwork-used-mark" }), "check");
+    }
+    const img = t.createEl("img");
+    img.loading = "lazy"; img.alt = "";
+    img.src = ctx.app.vault.getResourcePath(f);
+    t.createSpan({ cls: "patchwork-imgname", text: f.name });
+    // Mouse and touch go through the pointer handler below; a click with no pointer (keyboard
+    // Enter or Space, or assistive technology) adds the image directly.
+    t.addEventListener("click", (e) => { if (e.detail === 0) o.pick(f); });
+    end.before(t);
   };
-  fill();
+
+  // An empty mark after the last tile: when it comes near the visible part, the next batch is drawn.
+  const end = grid.createDiv({ cls: "patchwork-tray-end" });
+  const nearEnd = new IntersectionObserver((entries) => {
+    if (entries[entries.length - 1].isIntersecting) draw(state.drawn + 1);
+  }, { root: grid, rootMargin: `0px 0px ${AHEAD}px 0px` });
+  ctx.addCleanup(() => nearEnd.disconnect());
+
+  /** Draw tiles, in whole batches, until there are `want` of them (or no more pictures). */
+  const draw = (want: number) => {
+    const from = state.drawn;
+    if (want <= from) return;
+    state.drawn = trayCount(state.list.length, want);
+    for (let i = from; i < state.drawn; i++) addTile(state.list[i], i);
+    // Watched afresh after each batch: the observer reports a mark once, and one batch may not fill the tray.
+    nearEnd.unobserve(end);
+    if (state.drawn < state.list.length) nearEnd.observe(end);
+  };
+
+  /** List the pictures, with at least `want` of them drawn. */
+  const fill = (want: number) => {
+    grid.replaceChildren(end);
+    state.list = trayFiles(ctx, state);
+    state.drawn = 0;
+    state.focus = Math.max(0, Math.min(state.focus, state.list.length - 1));
+    const n = state.list.length;
+    count.setText(n ? `${n.toLocaleString()} image${n === 1 ? "" : "s"}` : "No images found.");
+    draw(Math.max(want, state.focus + 1));
+  };
+  /** The list changed (its filter, search or order): start again from its top. */
+  const restart = () => {
+    state.focus = 0;
+    state.scroll = 0;
+    // The dialog was redrawn while the sort menu was open: this tray is no longer the one on the page.
+    if (!grid.isConnected) { state.drawn = 0; ctx.scheduleRender(); return; }
+    fill(1);
+    grid.scrollTop = 0;
+  };
+  fill(state.drawn);
 
   ctx.addCleanup(enableDrag({
     container: grid,
@@ -140,4 +210,5 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
       o.dropOnSlot(f, Number(target.dataset.slot), side);
     },
   }));
+  return { restoreScroll: () => { grid.scrollTop = state.scroll; } };
 }

@@ -9,7 +9,7 @@ import { applyPictureAction } from "../core/regroup";
 import { pictureInBlock } from "../core/noteLines";
 import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
 import { insertEmbed } from "../core/edit";
-import { isImageFile } from "../core/files";
+import { isImageFile, type TrayOrder } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
@@ -43,7 +43,7 @@ export class EditPanel {
   private selected: number | null = null;
   private cleanups: (() => void)[] = [];
   private mode: { index: number } | null = null; // set while positioning one image
-  /** The image tray's filter, search and focus, kept across redraws. */
+  /** The image tray's filter, search, focus and place in the list, kept across redraws. */
   private tray = newTrayState();
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
@@ -58,6 +58,7 @@ export class EditPanel {
     private source: PanelSource,
     private templates: Template[],
     private getSettings: () => PatchworkSettings,
+    setTrayOrder: (order: TrayOrder) => void,
     private onClosed: () => void,
   ) {
     this.note = source.kind === "note" ? (source as NoteSource) : null;
@@ -65,7 +66,7 @@ export class EditPanel {
     this.selected = this.draft?.initialSelected ?? null;
     const isSaving = (): boolean => this.saving;
     this.ctx = {
-      app, source, templates, getSettings,
+      app, source, templates, getSettings, setTrayOrder,
       isDraft: this.draft !== null,
       get saving() { return isSaving(); },
       aspects: this.aspects,
@@ -90,7 +91,6 @@ export class EditPanel {
     });
     this.el = this.shell.el;
     if (this.draft) {
-      this.shell.overlay.addClass("is-draft");
       // A file dropped beside the dialog must not be opened by the window.
       this.shell.overlay.addEventListener("dragover", (e) => e.preventDefault());
       this.shell.overlay.addEventListener("drop", (e) => e.preventDefault());
@@ -461,7 +461,7 @@ export class EditPanel {
 
     const side = main.createDiv({ cls: "patchwork-col" });
     layoutControls(side, this.ctx, b, () => this.body.querySelector<HTMLElement>(".patchwork-schematic-grid"));
-    buildTray(side, this.ctx, this.tray, {
+    const tray = buildTray(side, this.ctx, this.tray, {
       block: b, addInput, scope: this.el, between: this.galleryDrops(b),
       pick: (f) => this.trayPick(f),
       // A collage cell is replaced; in a gallery the image goes into the gap the marker showed.
@@ -504,6 +504,7 @@ export class EditPanel {
         : was.dataset.tile !== undefined ? `[data-tile="${this.tray.focus}"]` : null;
       return selector ? this.body.querySelector<HTMLElement>(selector) : null;
     });
+    tray.restoreScroll();
   }
 
   /**
@@ -529,7 +530,7 @@ const GALLERIES_OFF = 'Galleries are turned off, so these images would not show 
 /** Owns the single open panel. */
 export class EditPanelController {
   private panel: EditPanel | null = null;
-  constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => PatchworkSettings) {}
+  constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => PatchworkSettings, private setTrayOrder: (order: TrayOrder) => void) {}
 
   open(view: EditorView, pos: number): void {
     if (this.panel?.isFor(view)) { this.panel.retarget(pos); return; }
@@ -555,7 +556,7 @@ export class EditPanelController {
   }
 
   private show(source: PanelSource): void {
-    const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, () => { this.panel = null; });
+    const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, this.setTrayOrder, () => { this.panel = null; });
     // It can close itself while opening (no block to edit); a dead panel must not be kept.
     if (!panel.isClosed()) this.panel = panel;
   }

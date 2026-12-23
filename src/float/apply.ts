@@ -147,8 +147,9 @@ function aim(el: HTMLElement): void {
 
 /**
  * Show a single picture at its crop's shape (`pw:crop`), covering it, framed by its focus point: CSS only
- * (styles.css), on screen and on paper. Calling it again updates the picture. Returns true when the
- * picture changed.
+ * (styles.css), on screen and on paper. Calling it again updates the picture. It aims only the image the
+ * element holds now, so a caller must call it again when Obsidian adds or replaces the image. Returns
+ * true when the picture changed.
  */
 export function setCrop(el: HTMLElement, crop: SingleCrop): boolean {
   const prev = crops.get(el);

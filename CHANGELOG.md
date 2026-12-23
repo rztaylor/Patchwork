@@ -4,13 +4,15 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
-- **Browse every image in your vault from the editor.** The image list in the gallery and collage editor used to stop at the 60 most recently changed images. It now loads more as you scroll, and says how many there are. A Sort button beside the search field orders the list by file name, modified time or created time, either way round, and your choice is remembered.
+- **Browse and sort every image in your vault from the editor.** The image list in the gallery and collage editor used to stop at the 60 most recently changed images. It now loads more as you scroll. A new **Sort** button orders it by file name, modified time or created time, either way round, and remembers your choice.
 
 ### Fixed
-- **A caption bar no longer darkens the frame.** With a frame and captions shown as a bar on the picture, the bar was drawn over the frame and dimmed its lower part. The frame now keeps one colour all the way round, in galleries and collages.
-- **The first change to a gallery is no longer lost.** With the text cursor in a gallery in Live Preview, the first change made from its editor or from the picture menu did nothing, and the gallery turned into lines of text. It now applies at once, and the gallery stays drawn.
-- **A cropped picture shows the part you chose in Reading view too.** A single picture with a shape and a chosen position (`pw:crop` with `pw:focus`) could show its middle in Reading view instead, while Live Preview showed the right part. Both views, print and PDF export now show the same part.
+- **The first change to a gallery is no longer lost.** In Live Preview, with the text cursor in a gallery, the first change made from its editor or the picture menu did nothing, and the gallery turned into lines of text. The change now applies at once and the gallery stays drawn.
+- **A cropped picture shows the part you chose in Reading view too.** A single picture with a crop and a chosen position could show its middle instead, in Reading view and PDF export. Both now match Live Preview.
+- **A caption bar no longer darkens the frame.** In galleries and collages with a frame and captions over the pictures, the bar dimmed the lower part of the frame. It now sits inside the frame.
 
 ## [1.1.2] - 2026-12-21
 

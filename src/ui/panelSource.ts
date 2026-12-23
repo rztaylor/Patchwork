@@ -8,6 +8,7 @@ import { ensureEmbed } from "../core/collage";
 import { nameForNewImage } from "../core/files";
 import type { EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
+import { OWN_EDIT } from "../core/textChange";
 import { discardImages, saveNewImage } from "./attachments";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
@@ -133,7 +134,7 @@ export class NoteSource implements PanelSource {
     if (!b) return;
     const next = fn(b.text);
     if (next === b.text) return;
-    this.view.dispatch({ changes: { from: b.from, to: b.to, insert: next }, userEvent: "input.patchwork" });
+    this.view.dispatch({ changes: { from: b.from, to: b.to, insert: next }, userEvent: OWN_EDIT });
     // Our own edit: the block is the one just written, after any blank lines put in front of it.
     this.pos = startAfterReplace(b.from, next);
   }

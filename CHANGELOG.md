@@ -5,6 +5,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ## [Unreleased]
 
 ### Fixed
+- **The first change to a gallery is no longer lost.** With the text cursor in a gallery in Live Preview, the first change made from its editor or from the picture menu did nothing, and the gallery turned into lines of text. It now applies at once, and the gallery stays drawn.
 - **A cropped picture shows the part you chose in Reading view too.** A single picture with a shape and a chosen position (`pw:crop` with `pw:focus`) could show its middle in Reading view instead, while Live Preview showed the right part. Both views, print and PDF export now show the same part.
 
 ## [1.1.2] - 2026-12-21

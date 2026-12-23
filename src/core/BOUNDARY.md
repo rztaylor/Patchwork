@@ -23,7 +23,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `noteLines.ts`: where a picture is in the note's lines, and the line surgery regrouping, moving and dragging share.
 - `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove) and which the picture menu offers.
 - `drop.ts`: dragging a picture: where it may drop, between blocks, in a gallery gap or onto a single picture to make a gallery of the two (`dropTargets`, `dropPicture`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
-- `textChange.ts`: the smallest change between two versions of a note, for one undo step.
+- `textChange.ts`: the smallest change between two versions of a note, for one undo step, and telling Patchwork's own changes from typing.
 - `collage.ts`: writing a new collage block.
 - `draft.ts`: a new block's draft, its undo history and the stand-ins for images not saved yet.
 - `insertPlan.ts`: where the editor dialog writes a new block and what it replaces.

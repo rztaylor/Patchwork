@@ -14,7 +14,7 @@ import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { TemplateCount } from "../core/arrange";
 import { MENU_ACTIONS, pictureActions, pictureBlockKind, removeFromBlock, type MenuAction } from "../core/regroup";
 import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLines";
-import { textChange } from "../core/textChange";
+import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/params";
@@ -71,7 +71,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
   // Only if the note is as it was when the menu opened; otherwise the change could land elsewhere.
   const write = (change: { from: number; to: number; insert: string } | null) => () => {
     if (!change || view.state.doc.toString() !== before) return;
-    view.dispatch({ changes: change, userEvent: "input" });
+    view.dispatch({ changes: change, userEvent: OWN_EDIT });
   };
   const lineChange = (edit: LineEdit | null) => {
     if (!edit) return null;

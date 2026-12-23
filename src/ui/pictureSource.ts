@@ -5,6 +5,7 @@ import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
+import { OWN_EDIT } from "../core/textChange";
 import { NoteSource } from "./panelSource";
 
 export interface LocatedPicture { from: number; to: number; span: EmbedSpan }
@@ -36,7 +37,7 @@ export class PictureSource {
     if (!at) return;
     const next = fn(at.span.text);
     if (next === at.span.text) return;
-    this.view.dispatch({ changes: { from: at.from, to: at.to, insert: next }, userEvent: "input.patchwork" });
+    this.view.dispatch({ changes: { from: at.from, to: at.to, insert: next }, userEvent: OWN_EDIT });
     this.pos = at.from;
   }
 

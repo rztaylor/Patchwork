@@ -17,6 +17,7 @@ import { requestEdit, requestSettings } from "../ui/editBridge";
 import { resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
+import { isTyping } from "../core/textChange";
 import { addCellGrip } from "./pictureDrag";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
@@ -236,12 +237,13 @@ function selectedGallery(sel: EditorSelection, drawn: readonly DrawnBlock[]): Dr
 /**
  * Keeps the keyboard working with drawn galleries (PAT-142). Up and Down stop on a gallery instead of
  * jumping over it, so it is selected. Typing or deleting in a selected gallery shows its lines instead
- * of changing text the user cannot see. A selection reaching beyond the gallery edits as usual.
+ * of changing text the user cannot see. A selection reaching beyond the gallery edits as usual, and so do
+ * Patchwork's own edits, whose result shows in the drawn gallery (PAT-204).
  */
 function keepDrawn(tr: Transaction, drawn: readonly DrawnBlock[]): Transaction | TransactionSpec {
   if (!drawn.length) return tr;
   const before = tr.startState.selection;
-  if (tr.docChanged && (tr.isUserEvent("input") || tr.isUserEvent("delete"))) {
+  if (tr.docChanged && isTyping(tr.annotation(Transaction.userEvent))) {
     const g = selectedGallery(before, drawn);
     if (g) return { effects: revealGallery.of(g.from), selection: before, scrollIntoView: true };
     return tr;

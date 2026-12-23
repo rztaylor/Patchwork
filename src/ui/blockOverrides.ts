@@ -2,6 +2,7 @@
 // Every write is one editor transaction, so it is one undo step.
 import type { EditorView } from "@codemirror/view";
 import { blockAt } from "../core/block";
+import { OWN_EDIT } from "../core/textChange";
 import {
   clearCollageOverrides, setCollageChoice, setCollageOverride,
   type ChoiceKey, type ChoiceValue, type CollageOverrides, type OverrideKey,
@@ -25,7 +26,7 @@ function rewrite(view: EditorView, pos: number, fn: (header: string) => string):
   const h = collageAt(view, pos)?.header;
   if (!h) return;
   const next = fn(h.text);
-  if (next !== h.text) view.dispatch({ changes: { from: h.from, to: h.to, insert: next }, userEvent: "input.patchwork" });
+  if (next !== h.text) view.dispatch({ changes: { from: h.from, to: h.to, insert: next }, userEvent: OWN_EDIT });
 }
 
 /** Set (or, with null, clear) one override on this collage. */

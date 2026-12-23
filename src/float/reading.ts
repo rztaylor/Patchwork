@@ -45,7 +45,10 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
         const crop = singleCropOf(params);
         if (crop) {
           setCrop(node, crop);
-          ctx.addCleanup(node, () => clearCrop(node));
+          // The crop is aimed from the image's shape, and Obsidian adds the <img> after rendering: aim it then.
+          const mo = new MutationObserver(() => setCrop(node, crop));
+          mo.observe(node, { childList: true, subtree: true });
+          ctx.addCleanup(node, () => { mo.disconnect(); clearCrop(node); });
         }
         const text = singleCaptionOf(params);
         if (text) {

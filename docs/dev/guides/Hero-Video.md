@@ -1,6 +1,6 @@
 # Patchwork: hero video
 
-The README opens with a looping video of about 40 seconds, built from six short screen recordings joined with title slides (PAT-200). This guide is the screenplay for those recordings and how to set up for them.
+The README opens with a looping video of about 85 seconds, `docs/media/hero.webp`, built from six short screen recordings joined with title cards (PAT-200). This guide is the screenplay for those recordings, how to set up for them, and how the video is built from them.
 
 The video must be an animated image (WebP) in an ordinary image link: that is the only form that plays by itself on GitHub, on the community site and in Obsidian's plugin browser.
 
@@ -137,3 +137,16 @@ End on: the gallery and collage, as they started.
 ## 4. After recording
 
 Run `node scripts/recording-setup.mjs --done` once the takes are checked. It resets the notes and puts the vault's own Patchwork settings back. The recordings stay in `recording/takes/`, which git ignores, as it does everything under `recording/`.
+
+## 5. Building the video
+
+Run `node scripts/hero-video.mjs`. It needs `ffmpeg`, `cwebp` and `webpmux` (`brew install ffmpeg webp`) and a Chromium-based browser for the cards, and takes about half a minute. It writes `docs/media/hero.webp`: the first listing slide, then each clip behind its title card, then a closing card.
+
+- **The cards** are in `docs/media/hero/cards.html`, drawn at 960 by 640 in the style of the listing slides. Open the file in a browser to see them all.
+- **The edit** is the `SHOW` list at the top of the script. For each clip it names the take, the part of the frame to keep, and the stretches of the take to keep, with the speed of each and how long to pause on its last frame. Times are seconds into the take, so a new take needs new times. Waiting and slips are left out. The system's file window in clip 2 is kept, because it shows what adding from your device means; it also shows the names in the Finder sidebar of whoever recorded it.
+- **Pace.** Each action runs at or near its real speed, with a pause of about half a second on its result; only cursor travel and slow slider drags run faster. A first cut at about twice real speed was too fast to follow.
+- **To check a change**, add `--mp4` to also get `recording/build/hero.mp4`, which a video player can step through.
+- **Size.** The file is about 3 MB. Nearly all of it is the moments when most of the frame changes: a cut to a new view, a dragged picture, a scroll. Length, frame rate and quality change it little. Where a scroll would cost too much, the edit shows two stills instead.
+- **Packing.** The script compares each frame with what is on screen and stores only the pixels that changed, or the whole frame when much of it changed. `img2webp` can do this too, but it leaves a faint ghost of the old view after a cut between two dark screens.
+
+The script works from whatever is in `recording/takes/`, which is not in the repository, so the video can only be rebuilt on the machine that holds the takes. To change it later without them, record the clips again.

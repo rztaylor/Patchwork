@@ -71,7 +71,8 @@
 /* Picture frames (settings frame and frame colour, a collage's pw:frame and pw:frame-color). Drawn
    as inset shadows over each picture's edge, so they take no layout space and follow the corner
    radius. The colour presets are tuned per theme; a thick frame also gets a fine edge line, so a white
-   frame still shows on a white page. */
+   frame still shows on a white page. An overlaid caption sits inside the frame, so its bar never tints
+   the frame, nor shows through a see-through one. */
 body {
   --patchwork-frame-auto: rgba(0, 0, 0, .28);
   --patchwork-frame-white: #f6f4ef;
@@ -105,14 +106,19 @@ body.theme-dark {
    colour (the caption colours are for text on a photo). The editor dialog's previews (slots) look the same. */
 body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1) * 1.35 + 6px); }
 .patchwork-cell-caption {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
-  padding: .35em .6em .4em;
+  /* Inside the picture's frame, following the frame's inner corners. */
+  --patchwork-caption-inside: var(--patchwork-frame-width, 0px);
+  --patchwork-caption-corner: var(--patchwork-radius, 8px);
+  position: absolute; left: var(--patchwork-caption-inside); right: var(--patchwork-caption-inside); bottom: var(--patchwork-caption-inside);
+  z-index: 1; pointer-events: none; padding: .35em .6em .4em;
+  border-radius: 0 0 max(0px, var(--patchwork-caption-corner) - var(--patchwork-caption-inside)) max(0px, var(--patchwork-caption-corner) - var(--patchwork-caption-inside));
   background: var(--patchwork-caption-band-bg, transparent);
   font-family: var(--patchwork-caption-font, var(--font-interface));
   font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
   line-height: 1.3; text-align: center; color: var(--patchwork-caption-color, #fff);
   text-shadow: var(--patchwork-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
 }
+.patchwork-collage-cell > .patchwork-cell-caption { --patchwork-caption-inside: var(--patchwork-collage-frame-width, 0px); --patchwork-caption-corner: var(--patchwork-collage-radius, 8px); }
 .patchwork-cell-caption > span {
   display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   max-width: 100%; box-sizing: border-box; overflow-wrap: break-word;
@@ -130,6 +136,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-gallery.patchwork-captions-under .patchwork-cell::after { bottom: var(--patchwork-band, 0px); border-radius: var(--patchwork-radius, 8px); }
 :is(.patchwork-gallery, .patchwork-gallery-inner).patchwork-captions-under .patchwork-cell-caption {
+  --patchwork-caption-inside: 0px; --patchwork-caption-corner: 0px;
   position: absolute; top: auto; height: var(--patchwork-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
   background: none; text-shadow: none; color: var(--text-muted); text-align: center;
   font-family: var(--patchwork-caption-font, var(--font-interface)); line-height: 1.35;

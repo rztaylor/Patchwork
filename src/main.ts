@@ -12,6 +12,7 @@ import { cursorBesidePicture } from "./livePreview/lightboxCursor";
 import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
 import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
+import type { TrayOrder } from "./core/files";
 import { pageClasses, pageVariables } from "./core/pageStyle";
 import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
@@ -48,9 +49,20 @@ export default class PatchworkPlugin extends Plugin {
   /** Change settings: validate, store, save shortly after, and update everything on screen. */
   updateSettings(patch: Partial<PatchworkSettings>): void {
     this.settings = sanitizeSettings({ ...this.settings, ...patch });
+    this.saveSoon();
+    this.applySettings();
+  }
+
+  /** Remember the order of the editor's image list. Nothing in a note depends on it, so nothing is redrawn. */
+  private setTrayOrder(trayOrder: TrayOrder): void {
+    this.settings = { ...this.settings, trayOrder };
+    this.saveSoon();
+  }
+
+  /** Save the settings shortly, once however many changes come in together. */
+  private saveSoon(): void {
     window.clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => { this.saveTimer = 0; void this.saveData(this.settings); }, 400);
-    this.applySettings();
   }
 
   /** The settings file changed outside the plugin (Obsidian Sync, or edited by hand): load and apply it. */
@@ -193,7 +205,7 @@ export default class PatchworkPlugin extends Plugin {
     // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update
     // listener keeps an open dialog pinned to its block as the note changes.
     const dialogs = new Dialogs(
-      new EditPanelController(this.app, () => this.templates, () => this.settings),
+      new EditPanelController(this.app, () => this.templates, () => this.settings, (order) => this.setTrayOrder(order)),
       new PictureDialogController(this.app, () => this.settings),
     );
     setEditHandler((ref) => dialogs.editBlock(ref.view, ref.pos));

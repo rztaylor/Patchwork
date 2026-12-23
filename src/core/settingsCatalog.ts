@@ -3,7 +3,8 @@
 // search (PAT-95). Kept here so a test can check every setting is listed once.
 import { type PatchworkSettings, SETTING_RANGES } from "./settings.ts";
 
-export type SettingKey = Exclude<keyof PatchworkSettings, "settingsVersion">;
+/** The settings with a row in the tab: not the saved version, nor the image list's order, chosen in the editor. */
+export type SettingKey = Exclude<keyof PatchworkSettings, "settingsVersion" | "trayOrder">;
 
 interface RowBase {
   key: SettingKey;

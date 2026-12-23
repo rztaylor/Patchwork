@@ -2,6 +2,7 @@
 // shapes and the dialog's own actions. The tray, the Position view, the previews and the side controls
 // each take this instead of reaching into the dialog.
 import { setIcon, type App } from "obsidian";
+import type { TrayOrder } from "../core/files";
 import type { PatchworkSettings } from "../core/settings";
 import type { CollageGeometry, Template } from "../core/templates";
 import type { HeadOptions } from "./dialogShell";
@@ -16,6 +17,8 @@ export interface PanelContext {
   readonly source: PanelSource;
   readonly templates: Template[];
   getSettings(): PatchworkSettings;
+  /** Remember the image tray's order for the next time the dialog opens. */
+  setTrayOrder(order: TrayOrder): void;
   /** True for a new block that is not in the note yet. */
   readonly isDraft: boolean;
   /** True while a new block is being inserted: buttons that write are disabled. */

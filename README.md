@@ -1,6 +1,6 @@
 # Patchwork
 
-![A travel note in Obsidian: a heading, a line of text and a gallery of eight photos in two rows that fill the page](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.jpg)
+![Patchwork in Obsidian, in six short clips: pictures dragged into a gallery, a collage built from pictures picked in the editor, a picture cropped with text wrapped round it, a collage restyled, a picture opened full size, and the note shown as plain markdown](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.webp)
 
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 

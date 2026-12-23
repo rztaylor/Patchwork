@@ -26,13 +26,14 @@ The community directory's listing page opens with an icon, the short description
 - Restore any demo note a shot changed (`git checkout` on `test-vault/Demo`), and the vault's own plugin settings.
 - Preview the README and the user guide in Obsidian before pushing: `node scripts/readme-preview.mjs` writes `test-vault/README preview/` (gitignored) with local copies of the images. Obsidian renders the README the way the plugin browser does; GitHub may differ.
 - Guide shots use the plugin's default settings (back up the vault's `data.json` first). Name a control in a shot with a label and an arrow that stops short of it, so the control stays visible.
-- GIFs, if added: record with `ffmpeg -f avfoundation`, then a two-pass palette at 960 px and 15 fps (`palettegen=stats_mode=diff`, `paletteuse=dither=sierra2_4a`), under 2.5 MB each. `gifski` gives better results on photos but is not installed.
+- GIFs, if added: record with `ffmpeg -f avfoundation`, then a two-pass palette at 960 px and 15 fps (`palettegen=stats_mode=diff`, `paletteuse=dither=sierra2_4a`), under 2.5 MB each. `gifski` gives better results on photos but is not installed. The README's hero is an animated WebP instead, which is far smaller for the same length; [Hero-Video.md](Hero-Video.md) covers it.
 
 ## 3. README screenshots
 
 | File | Shows | Note and view | Theme |
 |---|---|---|---|
-| `hero.jpg` | Heading, text and a gallery of eight photos | Highlights reel, Reading; cropped to start at "Favourite frames", with a 2px black border so its edge shows on the directory's dark card (PAT-190) | Dark |
+| `hero.webp` | The animation that opens the README: a title slide, six clips each behind a title card, and a closing card (PAT-200) | Recorded by hand in the notes of `test-vault/Recording/` and built with `node scripts/hero-video.mjs`; see [Hero-Video.md](Hero-Video.md) | Dark |
+| `hero.jpg` | Heading, text and a gallery of eight photos. The README's hero until PAT-200; no longer used there | Highlights reel, Reading; cropped to start at "Favourite frames", with a 2px black border so its edge shows on the directory's dark card (PAT-190) | Dark |
 | `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
@@ -107,7 +108,7 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 ### 5.4 README outline
 Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do not resolve in the in-app plugin browser.
 
-1. Name, then the hero screenshot of a real note straight under it (PAT-190), then a short pitch, then "New in x.y" for the latest minor release: one low-key prose paragraph led by "✨ **New in x.y** ✨", with no heading, version requirement or changelog link, which put readers off at the top (PAT-190). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
+1. Name, then the hero straight under it: an animation of the plugin in use, so the page shows its breadth before any text (PAT-200; a screenshot of a real note until then, PAT-190), then a short pitch, then "New in x.y" for the latest minor release: one low-key prose paragraph led by "✨ **New in x.y** ✨", with no heading, version requirement or changelog link, which put readers off at the top (PAT-190). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
 2. The install steps from inside Obsidian in one short paragraph, pointing to Manual install near the end (PAT-190).
 3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
 4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; dragging pictures in the note; single pictures (floating, centred, cropped, captions and the Picture dialog, the height limit); settings; captions; the lightbox; works without the plugin (on and off side by side); narrow panes.

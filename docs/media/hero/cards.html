@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patchwork: title cards for the hero animation</title>
+<!--
+  The cards between the clips of docs/media/hero.webp, each 960 by 640.
+  Open this file to see them all, or add ?card=N for one. scripts/hero-video.mjs renders them.
+  They match the listing slides in docs/media/listing/slides.html: same type, tile and colours.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #000; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #fff;
+  }
+  .card {
+    position: relative;
+    width: 960px;
+    height: 640px;
+    overflow: hidden;
+    background: #050506;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  body.one .card:not(.shown) { display: none; }
+  body:not(.one) .card { margin-bottom: 24px; }
+
+  /* A soft glow in the colour of the card's key words. */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 560px 380px at 50% 52%, var(--glow), transparent 70%);
+  }
+  .card > * { position: relative; }
+
+  .step {
+    margin-bottom: 26px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  h1 {
+    font-size: 78px;
+    line-height: 1.06;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  p.sub {
+    margin-top: 28px;
+    font-size: 30px;
+    line-height: 1.35;
+    color: #a3a3ab;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 72px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  /* The directory icon: Lucide layout-panel-left on the blue tile, as in the listing slides. */
+  .tile {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(2, 122, 255);
+    background-image: radial-gradient(circle at 50% 130%, rgb(139, 92, 246) 0%, transparent 90%),
+      linear-gradient(rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.18));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+</style>
+</head>
+<body>
+
+<section class="card" id="card-1" style="--accent: #a78bfa; --glow: rgba(139, 92, 246, 0.24)">
+  <div class="step">1 / 6</div>
+  <h1>Drag pictures<br><em>into a gallery.</em></h1>
+</section>
+
+<section class="card" id="card-2" style="--accent: #f6b34a; --glow: rgba(246, 179, 74, 0.18)">
+  <div class="step">2 / 6</div>
+  <h1>Pick pictures.<br><em>Get a collage.</em></h1>
+</section>
+
+<section class="card" id="card-3" style="--accent: #5fd49a; --glow: rgba(95, 212, 154, 0.16)">
+  <div class="step">3 / 6</div>
+  <h1>Crop a picture.<br><em>Wrap text round it.</em></h1>
+</section>
+
+<section class="card" id="card-4" style="--accent: #5aa9ff; --glow: rgba(2, 122, 255, 0.24)">
+  <div class="step">4 / 6</div>
+  <h1>Style each block<br><em>your way.</em></h1>
+</section>
+
+<section class="card" id="card-5" style="--accent: #f58fd0; --glow: rgba(245, 143, 208, 0.16)">
+  <div class="step">5 / 6</div>
+  <h1>See every picture<br><em>full size.</em></h1>
+</section>
+
+<section class="card" id="card-6" style="--accent: #ff8a7a; --glow: rgba(255, 138, 122, 0.16)">
+  <div class="step">6 / 6</div>
+  <h1>It's all<br><em>plain markdown.</em></h1>
+</section>
+
+<section class="card" id="card-7" style="--accent: #5aa9ff; --glow: rgba(2, 122, 255, 0.24)">
+  <div class="brand">
+    <span class="tile"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+    Patchwork
+  </div>
+  <p class="sub">Find it in Obsidian's <em style="font-style: normal; color: #fff">Community plugins.</em></p>
+</section>
+
+<script>
+  const n = new URLSearchParams(location.search).get("card");
+  if (n) {
+    document.body.classList.add("one");
+    document.getElementById(`card-${n}`).classList.add("shown");
+  }
+</script>
+</body>
+</html>

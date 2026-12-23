@@ -18,7 +18,7 @@ Dialogs:
 - `dialogShell.ts`: the frame both are built in: overlay, name, title row, file pickers, and the keys they share (Tab, Escape, Undo and Redo).
 - `focusTrap.ts`: keeping Tab inside a dialog, and keeping focus across a redraw (both dialogs and the settings popover).
 - `captionField.ts`: a picture's caption field, in both dialogs.
-- `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter and search):
+- `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter, search and place in the list):
   - `schematic.ts`: the previews.
   - `imageTray.ts`: the image tray.
   - `positionView.ts`: the Position view, which also gets the dialog's save-on-leave hook (`setFlush`).

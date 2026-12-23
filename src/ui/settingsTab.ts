@@ -58,7 +58,8 @@ export class PatchworkSettingTab extends PluginSettingTab {
 
   private resetButton(setting: Setting): void {
     setting.addButton((b) => b.setButtonText(NOTES_SECTION.reset.name).onClick(() => {
-      this.plugin.updateSettings({ ...DEFAULT_SETTINGS });
+      // The image list's order is chosen in the editor, not here: it is not one of the options above.
+      this.plugin.updateSettings({ ...DEFAULT_SETTINGS, trayOrder: this.plugin.settings.trayOrder });
       for (const [key, set] of this.setters) set(DEFAULT_SETTINGS[key as keyof PatchworkSettings]);
       this.onChanged();
     }));

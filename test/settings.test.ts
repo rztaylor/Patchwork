@@ -35,7 +35,15 @@ test("every setting's default value", () => {
     collageCaptions: "lightbox",
     singleCaptions: "under",
     noteCaptionSize: 1,
+    trayOrder: "modified-new",
   });
+});
+
+test("the image list's order is kept when valid, and is newest change first otherwise (PAT-203)", () => {
+  assert.equal(sanitizeSettings({ trayOrder: "created-old" }).trayOrder, "created-old");
+  assert.equal(sanitizeSettings({ trayOrder: "by size" }).trayOrder, "modified-new");
+  assert.equal(sanitizeSettings({ trayOrder: 3 }).trayOrder, "modified-new");
+  assert.equal(sanitizeSettings({}).trayOrder, "modified-new");
 });
 
 test("nothing or junk gives the defaults", () => {

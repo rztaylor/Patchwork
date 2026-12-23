@@ -152,7 +152,7 @@ The text field below them is the picture's caption. Enter saves it and Escape pu
 - **Fit to pictures** (with a named layout): gives the layout the shape that crops these pictures least, as Auto does (`pw:aspect`). **Use layout's shape** goes back to the layout's own shape.
 - **Captions**: Lightbox only, or Overlaid on the pictures (`pw:captions`).
 
-**Images.** Search your vault, or show the images already in this note or in its folder. Images already in the block are dimmed and ticked. Click an image to add it at the end, or to replace the selected picture. Drag one onto a collage cell to replace that picture, or into a gallery to insert it. **Add from your device** copies files into your attachment folder; you can also paste or drop images.
+**Images.** Browse every image in your vault, or only those already in this note or in its folder: more load as you scroll, and a line says how many there are. Search to narrow the list. The **Sort** button beside the search field orders it by file name, modified time or created time, either way round; it starts with the most recently modified, and your choice is remembered. While you search, the best matches come first. Images already in the block are dimmed and ticked. Click an image to add it at the end, or to replace the selected picture. Drag one onto a collage cell to replace that picture, or into a gallery to insert it. **Add from your device** copies files into your attachment folder; you can also paste or drop images.
 
 **Converting.** **Convert to collage** wraps a gallery in a callout with an automatic layout. **Convert to gallery** removes a collage's callout, along with its title if it had one. A collage with text between its pictures can't be converted, because the text would be lost.
 

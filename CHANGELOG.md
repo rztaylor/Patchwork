@@ -4,6 +4,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- **Browse every image in your vault from the editor.** The image list in the gallery and collage editor used to stop at the 60 most recently changed images. It now loads more as you scroll, and says how many there are. A Sort button beside the search field orders the list by file name, modified time or created time, either way round, and your choice is remembered.
+
 ### Fixed
 - **A cropped picture shows the part you chose in Reading view too.** A single picture with a shape and a chosen position (`pw:crop` with `pw:focus`) could show its middle in Reading view instead, while Live Preview showed the right part. Both views, print and PDF export now show the same part.
 

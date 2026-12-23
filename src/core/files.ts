@@ -60,25 +60,60 @@ export function folderOf(path: string): string {
   return slash === -1 ? "" : path.slice(0, slash);
 }
 
-export interface TrayCandidate { path: string; stat: { mtime: number } }
+/** The orders the image tray offers, as Obsidian's file explorer does: file name, modified and created time, both ways. */
+export const TRAY_ORDERS = ["name-az", "name-za", "modified-new", "modified-old", "created-new", "created-old"] as const;
+export type TrayOrder = (typeof TRAY_ORDERS)[number];
+
+export interface TrayCandidate { path: string; stat: { mtime: number; ctime: number } }
+
+/** Compares names as Obsidian's file explorer does: ignoring case, and with 9 before 10. */
+const names = new Intl.Collator(undefined, { usage: "sort", sensitivity: "base", numeric: true });
+
+/** A path's file name without its folder or extension. */
+const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1).replace(/\.[^.]*$/, "");
+
+/** `files` in the given order, as a new list. Images with the same time are listed by name. */
+function inOrder<F extends TrayCandidate>(files: readonly F[], order: TrayOrder): F[] {
+  type Item = { f: F; name: string };
+  const byName = (a: Item, c: Item) => names.compare(a.name, c.name);
+  const compare: Record<TrayOrder, (a: Item, c: Item) => number> = {
+    "name-az": byName,
+    "name-za": (a, c) => byName(c, a),
+    "modified-new": (a, c) => c.f.stat.mtime - a.f.stat.mtime || byName(a, c),
+    "modified-old": (a, c) => a.f.stat.mtime - c.f.stat.mtime || byName(a, c),
+    "created-new": (a, c) => c.f.stat.ctime - a.f.stat.ctime || byName(a, c),
+    "created-old": (a, c) => a.f.stat.ctime - c.f.stat.ctime || byName(a, c),
+  };
+  return files.map((f) => ({ f, name: baseName(f.path) })).sort(compare[order]).map((x) => x.f);
+}
 
 /**
- * The image tray's pictures: the vault's images narrowed by the filter, then by a search (`score` gives a
- * path's match score, or null for no match) best match first, or without a search newest first.
+ * The image tray's pictures: the vault's images narrowed by the filter, in the chosen order. A search
+ * (`score` gives a path's match score, or null for no match) keeps its matches, best match first; equally
+ * good matches stay in the chosen order.
  */
 export function trayPictures<F extends TrayCandidate>(
   files: readonly F[],
-  o: { filter: TrayFilter; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
+  o: { filter: TrayFilter; order: TrayOrder; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
 ): F[] {
   let list = files.filter((f) => isImageTarget(f.path));
   if (o.filter === "note") list = list.filter((f) => o.linked(f.path));
   else if (o.filter === "folder") list = list.filter((f) => folderOf(f.path) === folderOf(o.sourcePath));
+  list = inOrder(list, o.order);
   const q = o.query.trim();
-  if (!q) return list.sort((a, c) => c.stat.mtime - a.stat.mtime);
+  if (!q) return list;
   const match = o.score(q);
   return list
     .map((f) => ({ f, s: match(f.path) }))
     .filter((x): x is { f: F; s: number } => x.s !== null)
     .sort((a, c) => c.s - a.s)
     .map((x) => x.f);
+}
+
+/** How many images the tray draws at a time: the rest follow as it is scrolled. */
+export const TRAY_BATCH = 60;
+
+/** How many of the tray's `total` images to draw so that `want` of them are there: whole batches, at least one. */
+export function trayCount(total: number, want: number): number {
+  return Math.min(total, Math.max(1, Math.ceil(want / TRAY_BATCH)) * TRAY_BATCH);
 }

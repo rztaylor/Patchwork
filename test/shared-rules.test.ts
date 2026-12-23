@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { dropSide, gapMarks, markerX, sameRow, type Box } from "../src/core/arrange.ts";
 import { stepOntoBlock, touches } from "../src/core/block.ts";
 import { shownCaption } from "../src/core/caption.ts";
-import { folderOf, trayPictures, type TrayFilter } from "../src/core/files.ts";
+import { folderOf, TRAY_BATCH, TRAY_ORDERS, trayCount, trayPictures, type TrayFilter, type TrayOrder } from "../src/core/files.ts";
 import { floatHintWidth, galleriesWhenOn } from "../src/core/float.ts";
 import { lightboxPicks, tabTarget } from "../src/core/keyboard.ts";
 import {
@@ -170,29 +170,76 @@ test("a pinch zooms about where it began and moves with the fingers", () => {
   assert.equal(pinchTo(start, { x: 0, y: 400 }, { x: 1000, y: 400 }, { x: 0, y: 0 }).scale, 6);
 });
 
-test("the image tray narrows pictures by filter, then sorts by search score or newest first", () => {
-  const f = (path: string, mtime: number) => ({ path, stat: { mtime } });
+const trayFile = (path: string, mtime: number, ctime = 0) => ({ path, stat: { mtime, ctime } });
+
+test("the image tray narrows pictures by filter, then sorts by search score or the chosen order", () => {
+  const f = trayFile;
   const files = [f("trip/a.jpg", 1), f("trip/b.png", 3), f("trip/notes.md", 9), f("home/c.jpg", 2), f("d.jpg", 4)];
-  const run = (filter: TrayFilter, query = "", linked: string[] = []) => trayPictures(files, {
-    filter, sourcePath: "trip/Day 1.md", query, linked: (p) => linked.includes(p),
+  const run = (filter: TrayFilter, query = "", linked: string[] = [], order: TrayOrder = "modified-new") => trayPictures(files, {
+    filter, order, sourcePath: "trip/Day 1.md", query, linked: (p) => linked.includes(p),
     score: (q) => (p) => (p.includes(q) ? p.length : null),
   }).map((x) => x.path);
   assert.deepEqual(run("all"), ["d.jpg", "trip/b.png", "home/c.jpg", "trip/a.jpg"]);
   assert.deepEqual(run("folder"), ["trip/b.png", "trip/a.jpg"]);
   assert.deepEqual(run("note", "", ["home/c.jpg", "trip/notes.md"]), ["home/c.jpg"]);
-  // A search keeps matches only, best score first (here the longest path; equal scores keep the vault's order).
-  assert.deepEqual(run("all", "jpg"), ["trip/a.jpg", "home/c.jpg", "d.jpg"]);
+  // The order applies under every filter.
+  assert.deepEqual(run("folder", "", [], "name-az"), ["trip/a.jpg", "trip/b.png"]);
+  // A search keeps matches only, best score first (here the longest path); equal scores are in the chosen order.
+  assert.deepEqual(run("all", "jpg"), ["home/c.jpg", "trip/a.jpg", "d.jpg"]);
+  assert.deepEqual(run("all", "jpg", [], "modified-old"), ["trip/a.jpg", "home/c.jpg", "d.jpg"]);
   assert.deepEqual(run("all", "png"), ["trip/b.png"]);
   assert.deepEqual(run("all", "  "), run("all"), "a blank search is no search");
   assert.deepEqual(run("folder", "zzz"), []);
+});
+
+test("the image tray's six orders: file name, modified time and created time, each both ways (PAT-203)", () => {
+  // Modified and created times disagree, and the folder differs from the name order.
+  const files = [trayFile("z/IMG_10.jpg", 30, 1), trayFile("a/img_9.jpg", 10, 3), trayFile("m/Beach.png", 20, 2)];
+  const run = (order: TrayOrder) => trayPictures(files, {
+    filter: "all", order, sourcePath: "Note.md", query: "", linked: () => false, score: () => () => null,
+  }).map((x) => x.path.split("/")[1]);
+  // As Obsidian's file explorer: by file name without its folder, ignoring case, with 9 before 10.
+  assert.deepEqual(run("name-az"), ["Beach.png", "img_9.jpg", "IMG_10.jpg"]);
+  assert.deepEqual(run("name-za"), ["IMG_10.jpg", "img_9.jpg", "Beach.png"]);
+  assert.deepEqual(run("modified-new"), ["IMG_10.jpg", "Beach.png", "img_9.jpg"]);
+  assert.deepEqual(run("modified-old"), ["img_9.jpg", "Beach.png", "IMG_10.jpg"]);
+  assert.deepEqual(run("created-new"), ["img_9.jpg", "Beach.png", "IMG_10.jpg"]);
+  assert.deepEqual(run("created-old"), ["IMG_10.jpg", "Beach.png", "img_9.jpg"]);
+  assert.equal(TRAY_ORDERS.length, 6);
+  assert.deepEqual(files.map((f) => f.stat.mtime), [30, 10, 20], "the vault's own list is left as it was");
+});
+
+test("images with the same time are listed by name, whichever way the times run (PAT-203)", () => {
+  // Photos copied into the vault together often share a time.
+  const files = [trayFile("c.jpg", 5, 5), trayFile("a.jpg", 5, 5), trayFile("b.jpg", 5, 5)];
+  for (const order of ["modified-new", "modified-old", "created-new", "created-old"] as const) {
+    const got = trayPictures(files, { filter: "all", order, sourcePath: "N.md", query: "", linked: () => false, score: () => () => null });
+    assert.deepEqual(got.map((x) => x.path), ["a.jpg", "b.jpg", "c.jpg"], order);
+  }
+});
+
+test("the image tray draws whole batches, enough to include the image asked for (PAT-203)", () => {
+  const B = TRAY_BATCH;
+  assert.equal(trayCount(1000, 0), B, "the first batch");
+  assert.equal(trayCount(1000, B), B);
+  assert.equal(trayCount(1000, B + 1), 2 * B, "one more than is drawn brings in the next batch");
+  assert.equal(trayCount(1000, 1000), 1000, "End: all of them");
+  assert.equal(trayCount(B + 5, B + 1), B + 5, "a last batch is what is left");
+  assert.equal(trayCount(7, 0), 7);
+  assert.equal(trayCount(7, 500), 7);
+  assert.equal(trayCount(0, 1), 0);
+  // Asking for one more each time reaches every image.
+  let n = trayCount(1234, 0), steps = 1;
+  while (n < 1234) { n = trayCount(1234, n + 1); steps++; }
+  assert.equal(steps, Math.ceil(1234 / B));
 });
 
 test("a path's folder is everything before its last slash", () => {
   assert.equal(folderOf("a/b/c.jpg"), "a/b");
   assert.equal(folderOf("c.jpg"), "");
   // A note at the top of the vault sees only top-level pictures in its folder.
-  const top = trayPictures([{ path: "x.jpg", stat: { mtime: 1 } }, { path: "a/y.jpg", stat: { mtime: 2 } }], {
-    filter: "folder", sourcePath: "Note.md", query: "", linked: () => false, score: () => () => null,
+  const top = trayPictures([trayFile("x.jpg", 1), trayFile("a/y.jpg", 2)], {
+    filter: "folder", order: "modified-new", sourcePath: "Note.md", query: "", linked: () => false, score: () => () => null,
   });
   assert.deepEqual(top.map((x) => x.path), ["x.jpg"]);
 });

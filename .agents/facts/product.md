@@ -9,6 +9,6 @@
 
 ## Direction
 
-Patchwork is listed in the Obsidian community plugin directory. Next: release 1.1.0 (picture dragging, the Picture dialog, single-picture crop and captions; still desktop only), then check and turn on mobile in a later release. What shows Patchwork to people: the `README.md` (screenshots in `docs/media/`), the user guide `docs/user/Guide.md`, and the directory listing's slides and icon in `docs/media/listing/` with the listing text in `docs/dev/guides/Marketing-Plan.md` sections 4 and 5.
+Patchwork is listed in the Obsidian community plugin directory. Next: check and turn on mobile in a later release. What shows Patchwork to people: the `README.md` (screenshots in `docs/media/`), the user guide `docs/user/Guide.md`, and the directory listing's slides and icon in `docs/media/listing/` with the listing text in `docs/dev/guides/Marketing-Plan.md` sections 4 and 5.
 
 Current version: see `manifest.json`.

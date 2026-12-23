@@ -377,7 +377,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-tray-find > .patchwork-search { flex: 1 1 0; min-width: 0; }
 .patchwork-tray-count { margin-top: 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .patchwork-tray-end { grid-column: 1 / -1; height: 1px; margin-top: -8px; }
-.patchwork-tray-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 8px; }
+.patchwork-tray-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); align-content: start; gap: 8px; max-height: 360px; overflow-y: auto; margin-top: 8px; }
 .patchwork-tray-grid .patchwork-imgtile { touch-action: pan-y; cursor: grab; }
 .patchwork-tray-grid .patchwork-imgtile img { pointer-events: none; }
 .patchwork-imgtile { min-width: 0; }

@@ -8,6 +8,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - **Collages line up with galleries again on Obsidian 1.16.** Obsidian 1.16 restyled callouts, which pushed every collage 8 pixels down, so a collage had more space above it than a gallery. The space is the same again.
 - **Slider handles are easy to see in light mode on Obsidian 1.16.** In the settings popover and the editor, the handles had become white on white with almost no edge. They have a clear grey edge again. A slider reached with the keyboard shows one focus outline, around the whole slider.
 - **A picture marked `#invert` no longer leaves a blank space in a gallery.** Obsidian 1.16 lets you write `![[diagram.png#invert]]` to invert a picture in dark mode. In Live Preview such a picture was an empty cell in a gallery, and a broken thumbnail in the editor, as was any picture whose link ended in `#…`. It now shows, and is inverted in dark mode in the gallery, the editor, the Picture dialog and the lightbox, as Obsidian does elsewhere.
+- **Patchwork is above Delete image in a picture's menu again on Obsidian 1.16.** Right-clicking a single or floated picture showed Patchwork as the last entry, below Delete image. It is back above it.
 
 ## [1.2.0] - 2026-12-23
 

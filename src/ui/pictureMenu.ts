@@ -21,6 +21,10 @@ import { findEmbedSpans } from "../core/params";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";
+import { sectionBeforeDanger } from "../obsidian";
+
+/** The section Patchwork's entry takes in one of Obsidian's menus. */
+const PATCHWORK_SECTION = "patchwork";
 
 // Not in obsidian.d.ts: Obsidian's own menus use it ("Paragraph", "Copy path"). Checked before use, so
 // a future Obsidian without it gets flat items instead (PAT-136).
@@ -156,7 +160,7 @@ export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, se
   const entries = pictureEntries(view, at, settings, countOf);
   if (!entries.length) return false;
   if (!own) {
-    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
+    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: PATCHWORK_SECTION, children: entries }]);
   } else {
     addEntries(menu, entries);
   }
@@ -236,7 +240,12 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
   };
   register(app.workspace.on("editor-menu", (menu: Menu) => add(menu)));
   register(app.workspace.on("file-menu", (menu: Menu, _file: TAbstractFile, source: string) => {
-    if (source === "link-context-menu") add(menu);
+    if (source !== "link-context-menu") return;
+    // Obsidian's image menu, on a picture it draws, ends with Delete image: Patchwork's entry goes above
+    // it, not below. A gallery picture gets the editor menu, which also comes through here for its
+    // link and has no Delete: there the entry stays last, where it has always been.
+    if (last && !last.el.closest(".patchwork-gallery")) sectionBeforeDanger(menu, PATCHWORK_SECTION);
+    add(menu);
   }));
   return (e: MouseEvent) => {
     const t = e.target as Node | null;

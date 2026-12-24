@@ -40,6 +40,9 @@
 /* Obsidian's own "Edit this block" button repeats the toolbar's Edit source. */
 .markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *) .edit-block-button { display: none; }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
+/* Obsidian 1.16 gives the first thing inside a callout a top margin. A collage takes none, so it keeps
+   the same space above it as a gallery (PAT-208). */
+.callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content > .patchwork-collage { margin-block: 0; }
 /* A collage is a column of bands, split wherever no picture spans the line. Each band is a grid of
    its rows; its flex share makes the bands add up to the one grid of the template. */
 .patchwork-collage {

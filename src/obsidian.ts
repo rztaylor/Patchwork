@@ -1,7 +1,7 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, TFile, requireApiVersion } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, TFile, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { hasInvertFlag, targetFile } from "./core/params";
 
@@ -30,6 +30,23 @@ export function openPluginSettings(app: App, pluginId: string): void {
     const setting = (app as unknown as { setting?: { open?: () => void; openTabById?: (id: string) => void } }).setting;
     setting?.open?.();
     setting?.openTabById?.(pluginId);
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Put `section` ahead of a menu's destructive section ("danger", for example Delete), so its items do
+ * not end up below them. Not public: a menu keeps its sections in order and adds one it has not seen
+ * last, which from Obsidian 1.16 is after "danger" in the image menu (PAT-211). Does nothing when the
+ * menu has no "danger" section yet, as before 1.16, or if Obsidian changes this: its own order stands.
+ */
+export function sectionBeforeDanger(menu: Menu, section: string): void {
+  try {
+    const sections = (menu as unknown as { sections?: unknown }).sections;
+    if (!Array.isArray(sections) || sections.includes(section)) return;
+    const danger = sections.indexOf("danger");
+    if (danger >= 0) sections.splice(danger, 0, section);
   } catch {
     /* ignore */
   }

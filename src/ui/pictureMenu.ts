@@ -21,6 +21,10 @@ import { findEmbedSpans } from "../core/params";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";
+import { sectionBeforeDanger } from "../obsidian";
+
+/** The section Patchwork's entry takes in one of Obsidian's menus. */
+const PATCHWORK_SECTION = "patchwork";
 
 // Not in obsidian.d.ts: Obsidian's own menus use it ("Paragraph", "Copy path"). Checked before use, so
 // a future Obsidian without it gets flat items instead (PAT-136).
@@ -156,7 +160,9 @@ export function addPictureItems(menu: Menu, view: EditorView, at: PictureRef, se
   const entries = pictureEntries(view, at, settings, countOf);
   if (!entries.length) return false;
   if (!own) {
-    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: "patchwork", children: entries }]);
+    // Obsidian's image menu ends with Delete image: Patchwork's entry goes above it, not below.
+    sectionBeforeDanger(menu, PATCHWORK_SECTION);
+    addEntries(menu, [{ title: "Patchwork", icon: PATCHWORK_ICON, section: PATCHWORK_SECTION, children: entries }]);
   } else {
     addEntries(menu, entries);
   }

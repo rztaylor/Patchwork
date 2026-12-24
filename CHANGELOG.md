@@ -6,6 +6,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - **Collages line up with galleries again on Obsidian 1.16.** Obsidian 1.16 restyled callouts, which pushed every collage 8 pixels down, so a collage had more space above it than a gallery. The space is the same again.
+- **Slider handles are easy to see in light mode on Obsidian 1.16.** In the settings popover and the editor, the handles had become white on white with almost no edge. They have a clear grey edge again. A slider reached with the keyboard shows one focus outline, around the whole slider.
 
 ## [1.2.0] - 2026-12-23
 

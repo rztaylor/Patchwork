@@ -4,6 +4,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- **Collages line up with galleries again on Obsidian 1.16.** Obsidian 1.16 restyled callouts, which pushed every collage 8 pixels down, so a collage had more space above it than a gallery. The space is the same again.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

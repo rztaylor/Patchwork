@@ -80,6 +80,20 @@ export function isImageTarget(target: string): boolean {
   return IMAGE_EXT.test(clean);
 }
 
+/**
+ * The file a link target names: without its `#…` ending (a heading, a `^block`, or a flag such as
+ * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding.
+ */
+export function targetFile(target: string): string {
+  const path = target.split("#")[0].trim();
+  try { return decodeURI(path); } catch { return path; }
+}
+
+/** True if the target ends in `#invert`: from Obsidian 1.16, a picture to invert in dark mode. */
+export function hasInvertFlag(target: string): boolean {
+  return target.trim().endsWith("#invert");
+}
+
 import { clamp } from "./focus.ts";
 
 /** Parse the pipe-separated segments that follow the link target (or fill the alt text). */

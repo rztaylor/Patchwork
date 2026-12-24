@@ -107,6 +107,8 @@ The caption always shows in the lightbox. Galleries and collages can also show i
 
 Obsidian places the text after the pipe in the rendered `<img>` alt attribute, so in Reading view parameters are parsed from the alt text.
 
+A link's subpath (`#…` after the file name) belongs to Obsidian: Patchwork ignores it when finding the file and keeps it as written in every edit. From Obsidian 1.16 the subpath `#invert` (`![[diagram.png#invert]]`) inverts the picture in dark mode. Obsidian's own rule covers the embeds it draws (Reading view, collages, single pictures); the pictures Patchwork draws itself (a Live Preview gallery, the editor dialog, the Picture dialog and the lightbox) get the same filter, in dark mode and only on Obsidian 1.16 or later (PAT-210).
+
 ## 5. Layout engine
 
 ### 5.1 Auto-gallery rows

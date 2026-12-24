@@ -2,6 +2,7 @@
 // out in the same justified rows as the page and scaled to fit. Each picture is a slot that can be
 // selected, dragged and removed, cropped as the page would crop it.
 import { setIcon } from "obsidian";
+import { markInverted } from "../obsidian";
 import { shownCaption } from "../core/caption";
 import { focusToPosition } from "../core/focus";
 import { pictureName } from "../core/keyboard";
@@ -64,6 +65,7 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
   img.draggable = false;
   img.alt = "";
   if (src) img.src = src;
+  markInverted(img, span.embed.target);
   // Show the crop this slot really gets: the focal point converted for the slot's shape.
   const focus = span.embed.params.focus;
   const place = () => {

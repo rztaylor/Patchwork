@@ -1,8 +1,9 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, TFile } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, TFile, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
+import { hasInvertFlag, targetFile } from "./core/params";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
 export function editorView(editor: Editor): EditorView | null {
@@ -36,10 +37,21 @@ export function openPluginSettings(app: App, pluginId: string): void {
 
 /** The vault file an image link points at, as seen from the note at `sourcePath`, or null. */
 export function resolveImage(app: App, target: string, sourcePath: string): TFile | null {
-  let name = target;
-  try { name = decodeURI(target); } catch { /* keep as written */ }
-  const f = app.metadataCache.getFirstLinkpathDest(name, sourcePath);
+  const f = app.metadataCache.getFirstLinkpathDest(targetFile(target), sourcePath);
   return f instanceof TFile ? f : null;
+}
+
+/** On a picture Patchwork draws itself: Obsidian would invert it in dark mode. styles.css does the inverting. */
+export const INVERT_CLASS = "patchwork-invert";
+
+/** True if Obsidian inverts this image link's picture in dark mode: the `#invert` flag, from Obsidian 1.16. */
+export function invertsInDark(target: string): boolean {
+  return hasInvertFlag(target) && requireApiVersion("1.16.0");
+}
+
+/** Mark, or unmark, a picture Patchwork draws itself as one Obsidian would invert in dark mode. */
+export function markInverted(img: HTMLElement, target: string): void {
+  img.classList.toggle(INVERT_CLASS, invertsInDark(target));
 }
 
 /** The note view that holds a CodeMirror editor, or null (for example once its tab has closed). */

@@ -14,7 +14,7 @@ import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings } from "../ui/editBridge";
-import { resolveImage } from "../obsidian";
+import { markInverted, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
 import { isTyping } from "../core/textChange";
@@ -97,6 +97,7 @@ class GalleryWidget extends WidgetType {
       cacheKeys.push(cacheKey);
       aspects.push(aspectCache.get(cacheKey) ?? NaN);
       if (file) img.src = this.app.vault.getResourcePath(file);
+      markInverted(img, e.target);
       const caption = shownCaption(e.params.caption);
       if (caption) img.dataset.patchworkCaption = caption;
       // Screen readers hear the caption once, from the picture: the caption drawn on the page is hidden.

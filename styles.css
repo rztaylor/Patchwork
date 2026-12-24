@@ -17,6 +17,10 @@
 .patchwork-cell { flex: 0 0 auto; height: 100%; overflow: hidden; border-radius: var(--patchwork-radius, 8px); background: var(--background-modifier-border); }
 .patchwork-cell > .internal-embed, .patchwork-cell > img { display: block; width: 100%; height: 100%; margin: 0; }
 .patchwork-cell img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+/* A picture whose link ends `#invert` is inverted in dark mode by Obsidian 1.16, for diagrams drawn black
+   on white. Its rule covers its own embeds; this covers the pictures Patchwork draws itself, in a Live
+   Preview gallery, the editor, the Picture dialog and the viewer (PAT-210). The filter is Obsidian's. */
+.theme-dark img.patchwork-invert { filter: invert(1) hue-rotate(180deg); }
 /* Reading view pictures can be reached with Tab (Enter opens the viewer); the ring sits inside the
    picture, since a gallery row leaves no room around it. */
 .patchwork-cell[tabindex]:focus-visible, .patchwork-collage-cell[tabindex]:focus-visible {

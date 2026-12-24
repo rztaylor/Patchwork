@@ -5,6 +5,7 @@
 import { dragPosition, focusToPosition, focusToWrite, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
 import { setParamOnEmbed } from "../core/embedEdit";
 import type { PanelContext } from "./panelContext";
+import { markInverted } from "../obsidian";
 import type { Block } from "./panelSource";
 
 export interface PositionOptions {
@@ -39,6 +40,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   img.draggable = false;
   img.alt = "";
   if (src) img.src = src;
+  markInverted(img, span.embed.target);
   frame.createDiv({ cls: "patchwork-focus-grid" });
   const readout = main.createDiv({ cls: "patchwork-panel-hint patchwork-focus-readout" });
 

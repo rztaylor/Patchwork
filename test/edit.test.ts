@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { appendEmbed, insertEmbed, moveToGap, replaceEmbed, moveEmbed, removeEmbed, swapEmbeds } from "../src/core/edit.ts";
 import { blankAfter, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
-import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign } from "../src/core/embedEdit.ts";
+import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign, embedForCollage, embedForGallery } from "../src/core/embedEdit.ts";
 import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
@@ -21,6 +21,24 @@ test("quoteBlockAround", () => {
   assert.deepEqual(quoteBlockAround(lines, 3), { start: 1, end: 4 });
   assert.equal(quoteBlockAround(lines, 0), null);
   assert.equal(quoteBlockAround(lines, 99), null);
+});
+
+test("edits keep a link's #invert ending (PAT-210)", () => {
+  const gallery = "![[a.png#invert]]\n![[b.jpg|Caption]]\n![c](img/c.png#invert)";
+  assert.equal(swapEmbeds(gallery, 0, 2), "![c](img/c.png#invert)\n![[b.jpg|Caption]]\n![[a.png#invert]]");
+  assert.equal(moveEmbed(gallery, 0, 2), "![[b.jpg|Caption]]\n![c](img/c.png#invert)\n![[a.png#invert]]");
+  assert.equal(removeEmbed(gallery, 1), "![[a.png#invert]]\n![c](img/c.png#invert)");
+  assert.equal(setEmbedCaption("![[a.png#invert]]", "Circuit"), "![[a.png#invert|Circuit]]");
+  assert.equal(setEmbedParam("![[a.png#invert|300]]", "crop", "1:1"), "![[a.png#invert|pw:crop=1:1|300]]");
+  assert.equal(setEmbedParam("![x](img/c.png#invert)", "focus", "30,20"), "![x|pw:focus=30,20](img/c.png#invert)");
+  assert.equal(setEmbedFloat("![[a.png#invert]]", "left", 40), "![[a.png#invert|pw:float=left,40]]");
+  // A dragged picture joining a collage or a gallery drops its float, not its link's ending.
+  assert.equal(embedForCollage("![[a.png#invert|pw:float=left,40]]"), "![[a.png#invert]]");
+  assert.equal(embedForGallery("![[a.png#invert|pw:center]]"), "![[a.png#invert]]");
+  const collage = galleryToCollage(gallery);
+  assert.deepEqual(findEmbedSpans(collage).map((s) => s.embed.target), ["a.png#invert", "b.jpg", "img/c.png#invert"]);
+  assert.deepEqual(findEmbedSpans(collageToGallery(collage)!).map((s) => s.embed.target), ["a.png#invert", "b.jpg", "img/c.png#invert"]);
+  assert.deepEqual(findEmbedSpans(splitCollage("> [!collage]\n> ![[a.png#invert]]\n> ![[b.jpg]]\n> ![[c.png#invert]]\n> ![[d.jpg]]", [2, 2])!).map((s) => s.embed.target), ["a.png#invert", "b.jpg", "c.png#invert", "d.jpg"]);
 });
 
 test("swapEmbeds swaps the embed text and keeps everything around it", () => {

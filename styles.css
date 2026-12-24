@@ -483,13 +483,15 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-pop-reset { align-self: center; width: 22px; height: 22px; padding: 0; line-height: 1; box-shadow: none; }
 .patchwork-pop-field input[type="range"], .patchwork-pop-field select { display: block; width: 100%; margin: 9px 0 0; }
 /* Light mode: Obsidian's white slider handle has a hairline edge that is lost on the popover's and
-   editor's white background (the settings tab is grey). Give it a visible edge and shadow. The shadow
-   variables are set here too, because Obsidian's focused variants copy the body's faint shadow. */
+   editor's white background (the settings tab is grey). Give it a visible edge and shadow. The edge is a
+   ring in the shadow, because Obsidian 1.16 no longer draws a border on the handle (PAT-209). The hover
+   and active variables are set here too, because Obsidian's own copy the body's faint shadow. */
 .theme-light .patchwork-pop-field input[type="range"] {
-  --slider-thumb-border-width: 1px;
-  --slider-thumb-border-color: var(--text-faint);
-  --slider-thumb-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+  --slider-thumb-shadow: inset 0 0 0 1px var(--text-faint), 0 1px 3px rgba(0, 0, 0, .2);
+  --slider-thumb-shadow-hover: var(--slider-thumb-shadow);
   --slider-thumb-shadow-active: var(--slider-thumb-shadow);
+  /* Read only by Obsidian before 1.16: no border under the ring, and the focused handle's shadow. */
+  --slider-thumb-border-width: 0;
   --slider-thumb-shadow-focus: var(--slider-thumb-shadow), 0 0 0 2px var(--background-modifier-border-focus);
 }
 .patchwork-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
@@ -499,6 +501,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
    checkboxes show no ring of their own here. */
 .patchwork-pop-field input[type="range"]:focus-visible,
 .patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
+/* Obsidian 1.16 also rings the handle of a focused slider; the outline above is the one indicator. */
+.patchwork-pop-field input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 0; }
 
 
 /* Gallery editor preview: real rows at the page width, scaled to fit the column */

@@ -14,7 +14,7 @@ import { pictureAtCursor } from "../core/noteLines";
 import { textChange } from "../core/textChange";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
-import { editorView, resolveImage } from "../obsidian";
+import { editorView, invertsInDark, resolveImage } from "../obsidian";
 import type { Dialogs } from "./dialogs";
 import { openSettingsAtCursor } from "./settingsPopover";
 
@@ -44,7 +44,7 @@ function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): voi
   const entries: LightboxEntry[] = picks.map((i) => {
     const file = files[i]!;
     const caption = shownCaption(spans[i].embed.params.caption);
-    return { src: plugin.app.vault.getResourcePath(file), caption, name: caption ?? file.name };
+    return { src: plugin.app.vault.getResourcePath(file), caption, name: caption ?? file.name, invert: invertsInDark(spans[i].embed.target) };
   });
   if (!entries.length) { new Notice("None of these images were found in the vault."); return; }
   openLightbox(b.view.containerEl.ownerDocument, entries, start);

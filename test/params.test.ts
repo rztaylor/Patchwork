@@ -2,7 +2,7 @@ import { fenceTracker, findEmbedSpans, matchEmbedAt } from "../src/core/params.t
 import { parseCalloutType } from "../src/core/header.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, isImageTarget, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
+import { groupRuns, parseParams, parseAlt, parseImageLine, findImageRuns, isImageTarget, targetFile, hasInvertFlag, cropAspect, formatCrop, cropChoice, CROP_PRESETS } from "../src/core/params.ts";
 
 test("parseParams: caption, focus, solo", () => {
   const p = parseParams(["Harbour at dawn", "pw:focus=30,20", "pw:solo"]);
@@ -74,6 +74,35 @@ test("isImageTarget", () => {
   assert.ok(isImageTarget("folder/a.webp"));
   assert.ok(!isImageTarget("note"));
   assert.ok(!isImageTarget("doc.pdf"));
+});
+
+test("targetFile: the file a link names, without its # ending (PAT-210)", () => {
+  assert.equal(targetFile("sa-zebra.jpg"), "sa-zebra.jpg");
+  assert.equal(targetFile("sa-zebra.jpg#invert"), "sa-zebra.jpg");
+  assert.equal(targetFile("img/a.png#^block"), "img/a.png");
+  // Spaces around a markdown embed's address are not part of the name.
+  assert.equal(targetFile(" img/a.png #invert"), "img/a.png");
+  assert.equal(targetFile("img/a.png#Heading#invert"), "img/a.png");
+  // A markdown embed writes spaces as %20.
+  assert.equal(targetFile("my%20folder/a%20b.png#invert"), "my folder/a b.png");
+  // Not an encoding: kept as written.
+  assert.equal(targetFile("100%.png#invert"), "100%.png");
+  // The size is a segment of its own, never part of the target.
+  const sized = parseImageLine("![[diagram.png#invert|300]]");
+  assert.equal(sized![0].target, "diagram.png#invert");
+  assert.equal(targetFile(sized![0].target), "diagram.png");
+  assert.equal(targetFile(parseImageLine("![300](img/diagram.png#invert)")![0].target), "img/diagram.png");
+});
+
+test("hasInvertFlag: Obsidian's #invert flag is the end of the link", () => {
+  assert.ok(hasInvertFlag("diagram.png#invert"));
+  assert.ok(hasInvertFlag("img/a%20b.png#invert"));
+  assert.ok(hasInvertFlag(" diagram.png#invert "));
+  assert.ok(!hasInvertFlag("diagram.png"));
+  assert.ok(!hasInvertFlag("diagram.png#inverted"));
+  assert.ok(!hasInvertFlag("diagram.png#invert-colours"));
+  assert.ok(!hasInvertFlag("diagram.png#Invert"));
+  assert.ok(!hasInvertFlag("my#invert/diagram.png"));
 });
 
 test("parseImageLine: wikilink with params", () => {

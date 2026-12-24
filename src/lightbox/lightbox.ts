@@ -18,8 +18,11 @@ import {
 const COLLAGE = ".patchwork-collage-callout";
 const GALLERY = ".patchwork-gallery";
 
-/** One picture: its address, its caption if any, and a name (caption or file name) for its alt text. */
-export interface LightboxEntry { src: string; caption?: string; name: string }
+/**
+ * One picture: its address, its caption if any, a name (caption or file name) for its alt text, and whether
+ * it is one Obsidian inverts in dark mode (a link ending `#invert`, from Obsidian 1.16).
+ */
+export interface LightboxEntry { src: string; caption?: string; name: string; invert?: boolean }
 
 let open: Lightbox | null = null;
 let labelCount = 0;
@@ -56,7 +59,9 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
   const entries = imgs.map((i) => {
     const caption = captionOf(i);
     const file = embedHost(i).getAttribute("src") ?? i.src;
-    return { src: i.currentSrc || i.src, caption, name: caption ?? pictureName(null, file) };
+    // Inverted in the note (by Obsidian's rule for its own embeds, or Patchwork's for a gallery it draws): the same here.
+    const invert = getComputedStyle(i).filter.includes("invert(");
+    return { src: i.currentSrc || i.src, caption, name: caption ?? pictureName(null, file), invert };
   });
   return { entries, index };
 }
@@ -259,6 +264,7 @@ class Lightbox {
     this.t = { x: 0, y: 0 };
     this.img.src = entry.src;
     this.img.alt = entry.name;
+    this.img.classList.toggle("patchwork-invert", !!entry.invert);
     this.apply();
     const n = this.entries.length;
     this.prevBtn.hidden = n < 2 || this.i === 0;

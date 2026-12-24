@@ -13,6 +13,8 @@ import { DialogShell, pictureIcon } from "./dialogShell";
 import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
+import { markInverted } from "../obsidian";
+import { targetFile } from "../core/params";
 
 const NUDGE_SAVE_MS = 400;
 
@@ -126,7 +128,7 @@ export class PictureDialog {
     const state = at ? pictureState(at.span.text, this.getSettings().floatWidth) : null;
     if (!at || !state) { new Notice("The picture is no longer in the note."); this.close(); return; }
     this.state = state;
-    const name = state.target.split("/").pop() ?? state.target;
+    const name = targetFile(state.target).split("/").pop() ?? state.target;
     this.shell.setName(`Picture ${name}`);
     this.fileEl.setText(name);
 
@@ -135,6 +137,7 @@ export class PictureDialog {
       this.shownSrc = src;
       if (src) this.img.src = src; else this.img.removeAttribute("src");
     }
+    markInverted(this.img, state.target);
     this.picture.toggleClass("is-missing", !src);
     this.showFrame();
 

@@ -37,5 +37,10 @@ Layout and styling:
 - `focus.ts`: focal-point maths, and the shared `clamp` and `Point`. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
 - `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.
 - `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`. `settingsCatalog.ts`: every option in the settings tab as data, with its text.
+- Each family of setting has one table that its defaults, reading, writing and checking come from. Adding a setting needs its type, one row and, where it has a control, its text:
+  - plugin setting: `PatchworkSettings`, a row in `SETTING_SPECS` (`settings.ts`), a row in `settingsCatalog.ts`;
+  - a collage's own: `CollageOverrides`, a row in `SPECS` (`overrides.ts`), a field in the popover (`ui/popoverTarget.ts`);
+  - a note's own: `NoteGalleryOverrides`, a row in `SPECS` (`noteSettings.ts`), a field in the popover.
+  A missing row does not compile; `test/setting-tables.test.ts` checks every row is kept, read and written.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.
 - `files.ts`: naming new images, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

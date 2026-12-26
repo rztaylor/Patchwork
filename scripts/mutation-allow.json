@@ -378,12 +378,6 @@
     "reason": "collageAt returns an object or null"
   },
   {
-    "file": "settings.ts",
-    "op": "?? → ||",
-    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
-    "reason": "no choice list holds an empty string"
-  },
-  {
     "file": "drop.ts",
     "op": "&& → ||",
     "text": "return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end) ? { kind: \"single\" } : null;",

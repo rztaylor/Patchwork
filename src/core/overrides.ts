@@ -3,7 +3,7 @@
 // Obsidian keeps and ignores unknown metadata, so without the plugin the callout still shows normally.
 // Galleries have no header, so they only use the plugin-wide settings. Pure; no DOM, no Obsidian.
 import { formatCollageHeader, parseCollageHeader, type CollageHeader } from "./header.ts";
-import { clampToStep, COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, pickChoice, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle } from "./settings.ts";
+import { clampToStep, COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, pickChoice, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle, type SettingRange } from "./settings.ts";
 
 export interface CollageOverrides {
   gap?: number;
@@ -19,28 +19,54 @@ export interface CollageOverrides {
   aspect?: number;
 }
 
+type Spec<T> = { name: string } & (
+  | { kind: "number"; range: SettingRange }
+  | { kind: "choice"; choices: readonly T[] }
+  | { kind: "shape" }
+);
+
+/**
+ * Every setting a header can hold, once: the name that writes it (after `pw:`) and what it may be.
+ * Reading, writing, the canonical form and Reset all come from this table, in this order.
+ */
+const SPECS = {
+  gap: { name: "gap", kind: "number", range: SETTING_RANGES.collageGap },
+  radius: { name: "radius", kind: "number", range: SETTING_RANGES.collageRadius },
+  height: { name: "height", kind: "number", range: SETTING_RANGES.collageHeight },
+  frame: { name: "frame", kind: "choice", choices: FRAME_STYLES },
+  frameColor: { name: "frame-color", kind: "choice", choices: FRAME_COLORS },
+  captions: { name: "captions", kind: "choice", choices: COLLAGE_CAPTIONS },
+  // Belongs to the layout, not to the settings: "Reset to plugin defaults" keeps it.
+  aspect: { name: "aspect", kind: "shape" },
+} as const satisfies { [K in keyof CollageOverrides]-?: Spec<NonNullable<CollageOverrides[K]>> };
+
+type Key = keyof CollageOverrides;
+type KeyOfKind<Kind extends string> = { [K in Key]: (typeof SPECS)[K] extends { kind: Kind } ? K : never }[Key];
+
 /** The numeric overrides, edited with sliders. */
-export type OverrideKey = "gap" | "radius" | "height";
+export type OverrideKey = KeyOfKind<"number">;
 /** The overrides chosen from a list, edited with buttons. */
-export type ChoiceKey = "frame" | "frameColor" | "captions";
+export type ChoiceKey = KeyOfKind<"choice">;
 export type ChoiceValue<K extends ChoiceKey> = NonNullable<CollageOverrides[K]>;
 
-const CHOICES: { [K in ChoiceKey]: readonly ChoiceValue<K>[] } = { frame: FRAME_STYLES, frameColor: FRAME_COLORS, captions: COLLAGE_CAPTIONS };
-/** How each setting is named in the header, after `pw:`. */
-const TOKEN_NAME: Record<keyof CollageOverrides, string> = {
-  gap: "gap", radius: "radius", height: "height", frame: "frame", frameColor: "frame-color", captions: "captions", aspect: "aspect",
-};
-/** The names "Reset to plugin defaults" removes: every setting but the kept shape, which belongs to the layout. */
-const SETTING_NAMES: readonly string[] = Object.values(TOKEN_NAME).filter((name) => name !== TOKEN_NAME.aspect);
+const KEYS = Object.keys(SPECS) as Key[];
+const KEY_OF_NAME = new Map<string, Key>(KEYS.map((key) => [SPECS[key].name, key]));
+/** The names "Reset to plugin defaults" removes. */
+const SETTING_NAMES: readonly string[] = KEYS.filter((key) => SPECS[key].kind !== "shape").map((key) => SPECS[key].name);
 /** Settings of earlier versions, no longer read. They count as Patchwork's own only with the `pw:` prefix. */
 const RETIRED_NAMES: readonly string[] = ["fit", "nofit"];
 
-const isChoice = (key: ChoiceKey, v: unknown): boolean => pickChoice(CHOICES[key] as readonly string[], v) !== undefined;
+const isChoice = (key: ChoiceKey, v: unknown): boolean => pickChoice(SPECS[key].choices as readonly string[], v) !== undefined;
 
-const GAP = SETTING_RANGES.collageGap;
-const RADIUS = SETTING_RANGES.collageRadius;
-const HEIGHT = SETTING_RANGES.collageHeight;
-const rangeFor = (key: OverrideKey) => (key === "gap" ? GAP : key === "radius" ? RADIUS : HEIGHT);
+/** What a word's value sets its setting to, or undefined when the setting cannot hold it. */
+function readValue(spec: (typeof SPECS)[Key], val: string | undefined): string | number | undefined {
+  const n = Number(val);
+  switch (spec.kind) {
+    case "number": return val !== undefined && val !== "" && Number.isFinite(n) ? clampToStep(n, spec.range) : undefined;
+    case "choice": return pickChoice(spec.choices as readonly string[], val);
+    case "shape": return n > 0 && Number.isFinite(n) ? n : undefined;
+  }
+}
 
 /** One word of the metadata: an optional `pw:`, a name, and an optional `=value`. Reading and rewriting share it. */
 const TOKEN = /^(pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i;
@@ -49,29 +75,23 @@ const SEPARATORS = /[\s,]+/;
 
 /** Parse the metadata string (tokens separated by spaces or commas). Bad tokens are ignored. */
 export function parseCollageMetadata(meta: string): CollageOverrides {
-  const out: CollageOverrides = {};
+  const out: Partial<Record<Key, string | number>> = {};
   for (const raw of meta.split(SEPARATORS)) {
     const m = TOKEN.exec(raw);
-    if (!m) continue;
-    const key = m[2].toLowerCase();
-    const val = m[3];
-    // (An older "pw:fit" / "pw:nofit" is ignored.)
-    if ((key === "gap" || key === "radius" || key === "height") && val !== undefined && val !== "" && Number.isFinite(Number(val))) {
-      out[key] = clampToStep(Number(val), rangeFor(key));
-    }
-    for (const c of ["frame", "frameColor", "captions"] as const) {
-      if (key === TOKEN_NAME[c] && isChoice(c, val)) (out as Record<ChoiceKey, string>)[c] = val.toLowerCase();
-    }
-    if (key === "aspect" && Number(val) > 0 && Number.isFinite(Number(val))) out.aspect = Number(val);
+    // (A word that is not a setting, such as an older "pw:fit", is ignored.)
+    const key = m && KEY_OF_NAME.get(m[2].toLowerCase());
+    if (!key) continue;
+    const value = readValue(SPECS[key], m[3]);
+    if (value !== undefined) out[key] = value;
   }
-  return out;
+  return out as CollageOverrides;
 }
 
 /** The kept shape as it is written, to three decimal places. */
 const roundAspect = (aspect: number): number => Math.round(aspect * 1000) / 1000;
 
 /** One setting as the word that writes it in the header. */
-const settingToken = (key: keyof CollageOverrides, value: string | number): string => `pw:${TOKEN_NAME[key]}=${value}`;
+const settingToken = (key: Key, value: string | number): string => `pw:${SPECS[key].name}=${value}`;
 
 /**
  * A set of overrides in one canonical form, for telling whether two sets are the same (empty when
@@ -79,7 +99,7 @@ const settingToken = (key: keyof CollageOverrides, value: string | number): stri
  */
 export function formatCollageMetadata(o: CollageOverrides): string {
   const shown: CollageOverrides = o.aspect === undefined ? o : { ...o, aspect: roundAspect(o.aspect) };
-  return (Object.keys(TOKEN_NAME) as (keyof CollageOverrides)[])
+  return KEYS
     .flatMap((key) => { const value = shown[key]; return value === undefined ? [] : [settingToken(key, value)]; })
     .join(" ");
 }
@@ -154,10 +174,10 @@ function withMetadata(h: CollageHeader, meta: string): string {
 }
 
 /** The header line with one setting written as `value`, or removed (null). Not a collage header: unchanged. */
-function withSetting(headerLine: string, key: keyof CollageOverrides, value: string | number | null): string {
+function withSetting(headerLine: string, key: Key, value: string | number | null): string {
   const h = parseCollageHeader(headerLine);
   if (!h) return headerLine;
-  return withMetadata(h, withToken(h.meta, TOKEN_NAME[key], value === null ? null : settingToken(key, value)));
+  return withMetadata(h, withToken(h.meta, SPECS[key].name, value === null ? null : settingToken(key, value)));
 }
 
 /**
@@ -165,7 +185,7 @@ function withSetting(headerLine: string, key: keyof CollageOverrides, value: str
  * title and every other word of the metadata. A header that is not a collage header is returned unchanged.
  */
 export function setCollageOverride(headerLine: string, key: OverrideKey, value: number | null): string {
-  return withSetting(headerLine, key, value === null ? null : clampToStep(Number(value), rangeFor(key)));
+  return withSetting(headerLine, key, value === null ? null : clampToStep(Number(value), SPECS[key].range));
 }
 
 /**

@@ -8,8 +8,9 @@ Pure logic: everything that reads or rewrites a note's text, lays pictures out o
 Reading a note:
 - `frontmatter.ts`: where a note's frontmatter ends; the one place that decides it.
 - `header.ts`: the collage header line (`> [!collage-…|…]`), the only place that recognises or takes it apart; quote markers, a quote block's extent and a collage's body lines (`collageBody`).
+- `noteStructure.ts`: what kind of line each line of a note is (`lineKinds`: properties, code, blank, list or quote, heading, rule or table row, paragraph text), the one place that decides it; which lines are code or properties (`codeLines`), and following a code fence in a piece of a note (`fenceTracker`). Not here: what an embed, a collage or a gallery is.
 - `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
-- `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), code fences and which lines are code or properties (`codeLines`), and finding auto-gallery runs.
+- `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), and finding auto-gallery runs in the lines `noteStructure.ts` calls paragraph text.
 - `block.ts`: block kinds (`BlockKind`), which collage (`collageAt`, the one place that finds a collage's extent) or gallery a line is in, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
 - `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
 - `overrides.ts`: a collage's own settings in its header.

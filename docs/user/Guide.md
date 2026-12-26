@@ -42,7 +42,7 @@ A few rules decide what becomes a gallery:
 - A blank line ends a gallery, and a single picture is never one.
 - A paragraph with any text in it is left alone.
 - To keep one picture out of a gallery, add `pw:solo` to it: `![[photo.jpg|pw:solo]]`. Floated and centred pictures stay out too.
-- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries.
+- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries, so pictures indented under a list item stay separate there. Pictures in a code block are never a gallery.
 
 ## Collages
 

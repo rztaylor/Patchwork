@@ -59,7 +59,8 @@ Does not trigger when the paragraph contains any non-image text.
 
 Where it applies:
 - Reading view: any image-only paragraph, including inside list items and non-collage callouts. Not inside tables.
-- Live Preview v1: top-level paragraphs only.
+- Live Preview v1: top-level paragraphs only. Pictures in indented code (four columns or more, where they do not continue a paragraph) or indented under a list item are never a gallery there, cannot be dragged and get no picture actions (PAT-222). Pictures not indented, straight after a list item or quote, still form one, because Live Preview draws those lines on their own.
+- What kind of line each line of the note is (properties, code, list or quote, heading, rule or table row, paragraph) is decided once, in `src/core/noteStructure.ts`, following Obsidian's own reading; every feature that reads the note asks it.
 - Images wrapped in a link (`[![[x.jpg]]](url)`) are left alone entirely: no layout, no lightbox.
 
 ### 4.2 Collage (explicit callout)

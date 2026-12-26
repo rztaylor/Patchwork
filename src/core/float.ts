@@ -3,10 +3,10 @@
 // framed, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
 import { setEmbedAlign, setEmbedFloatWidth } from "./embedEdit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
-import { editorBodyStart } from "./frontmatter.ts";
 import { shownCaption } from "./caption.ts";
 import type { SingleCaptions } from "./settings.ts";
-import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
+import { lineKinds } from "./noteStructure.ts";
+import { findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
 export { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
@@ -42,9 +42,6 @@ export interface FloatLine {
   /** Percent of the column. */
   width: number;
 }
-
-/** Lines that start a list item or a quote; lines after them in the same paragraph belong to them. */
-const CONTAINER_START = /^\s{0,3}([-*+]\s|\d+[.)]\s|>)/;
 
 /** How a single picture is aligned: floated to a side, or centred. */
 export type Align = "left" | "right" | "center";
@@ -141,15 +138,10 @@ export function findFloatablePictures(lines: readonly string[], defaultWidth: nu
     }
   }
   const out: FloatablePicture[] = [];
-  const fence = fenceTracker();
-  let inContainer = false;
-  for (let i = editorBodyStart(lines); i < lines.length; i++) {
-    const text = lines[i];
-    if (fence.line(text) || fence.open) continue;
-    if (text.trim() === "") { inContainer = false; continue; }
-    if (BLOCK_BOUNDARY.test(text)) { inContainer = CONTAINER_START.test(text); continue; }
-    // Indented lines are list content or code; unindented lines after a list item or quote are its lazy continuation.
-    if (inContainer || /^\s/.test(text) || inGallery.has(i)) continue;
+  const kinds = lineKinds(lines);
+  lines.forEach((text, i) => {
+    // Only an unindented line of a top-level paragraph: a line straight after a list item or quote belongs to it.
+    if (kinds[i] !== "text" || /^\s/.test(text) || inGallery.has(i)) return;
     for (const span of findEmbedSpans(text)) {
       if (text[span.from - 1] === "[" && text.startsWith("](", span.to)) continue;
       const { params } = span.embed;
@@ -157,7 +149,7 @@ export function findFloatablePictures(lines: readonly string[], defaultWidth: nu
       const caption = singleCaptionOf(params);
       out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth), ...(crop ? { crop } : {}), ...(caption ? { caption } : {}) });
     }
-  }
+  });
   return out;
 }
 

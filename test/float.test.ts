@@ -334,3 +334,29 @@ test("noFloatSelector: one selector naming every place a picture may not float, 
   assert.deepEqual([...NO_FLOAT_PLACES], ["list", "quote", "callout", "table", "link", "gallery", "collage"]);
   assert.equal(noFloatSelector({ list: "li", quote: "blockquote", callout: ".callout", table: "table", link: "a", gallery: ".g", collage: ".c" }), "li, blockquote, .callout, table, a, .g, .c");
 });
+
+test("pictures in indented code or under a list item: neither a gallery nor floatable (PAT-222)", () => {
+  const ON = { sameLine: true };
+  const notes = [
+    ["Text", "", "    ![[a.jpg]]", "    ![[b.jpg]]"],
+    ["- item", "  ![[a.jpg]]", "  ![[b.jpg]]"],
+    ["1. item", "", "    ![[a.jpg|pw:float=left]]", "    ![[b.jpg]]"],
+    ["- item", "", "\t![[a.jpg]]"],
+  ];
+  for (const lines of notes) {
+    assert.deepEqual(findImageRuns(lines, true), [], lines.join("|"));
+    assert.deepEqual(findFloatablePictures(lines, 40, ON), [], lines.join("|"));
+    assert.deepEqual(findFloatablePictures(lines, 40, null), [], lines.join("|"));
+    assert.equal(alignChoicesAt(lines, lines.length - 1, 0, 40, ON), null, lines.join("|"));
+  }
+});
+
+test("findFloatablePictures: an unindented line straight after a list item or quote belongs to it; a code block ends it", () => {
+  const at = (lines: string[]) => findFloatablePictures(lines, 40, null).map((p) => p.line);
+  assert.deepEqual(at(["- item", "![[a.jpg]]", "more ![[b.jpg]]", "", "![[c.jpg]]"]), [4]);
+  assert.deepEqual(at(["> quote", "![[a.jpg]]", "## Title", "![[b.jpg]]"]), [3]);
+  assert.deepEqual(at(["- item", "  under", "![[a.jpg]]"]), []);
+  assert.deepEqual(at(["> quote", "```", "![[x.jpg]]", "```", "![[a.jpg]]"]), [4]);
+  // An indented line of a top-level paragraph is left alone, as Live Preview may draw it as code.
+  assert.deepEqual(at(["Text", " ![[a.jpg]]", "![[b.jpg]]"]), [2]);
+});

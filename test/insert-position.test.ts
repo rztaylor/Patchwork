@@ -148,3 +148,18 @@ test("a code fence right under a table ends the table, even with a pipe in its l
   // The table itself still ends at its last row.
   assert.deepEqual(safeInsertPosition([...table, "| 1 | 2 |", "~~~|", "x", "~~~"], { line: 2, ch: 3 }), { line: 2, ch: 9 });
 });
+
+test("indented code that holds a fence is not a fenced block (PAT-222)", () => {
+  assert.equal(moved("text\n\n    ```\nmo^re\n"), "text\n\n    ```\nmo^re\n");
+  // Up to three spaces in, it is a fence.
+  assert.equal(moved("text\n\n   ```\nco^de\n   ```\n"), "text\n\n   ```\ncode\n   ```^\n");
+});
+
+test("a first line of --- that nothing closes hides no code block or table below it", () => {
+  assert.equal(moved("---\n```\nco^de\n```\n"), "---\n```\ncode\n```^\n");
+  assert.equal(moved("---\n| a | b |\n|---|---|\n| 1 |^ 2 |\n```|\nx\n```"), "---\n| a | b |\n|---|---|\n| 1 | 2 |^\n```|\nx\n```");
+});
+
+test("a cursor in a code block that never closes, on the note's first line, goes before it", () => {
+  assert.equal(moved("```\nco^de"), "^```\ncode");
+});

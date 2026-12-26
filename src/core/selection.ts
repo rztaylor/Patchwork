@@ -3,7 +3,8 @@
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { collageAt } from "./block.ts";
-import { FENCE_LINE, fenceTracker, findEmbedSpans, parseImageLine } from "./params.ts";
+import { fenceTracker, lineKinds } from "./noteStructure.ts";
+import { findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -94,28 +95,28 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   const endOf = (line: number): Position => ({ line, ch: lines[line].length });
   const { line, ch } = pos;
 
+  // Properties as Reading view reads them: a first line of `---` that nothing closes is a divider there.
   const close = frontmatterClose(lines);
   if (close > 0 && line <= close) return endOf(close);
-  const body = close + 1; // first line after the frontmatter
 
-  const fence = fenceTracker();
+  const kinds = lineKinds(lines, close + 1);
   let open = -1;
-  for (let i = body; i < lines.length; i++) {
-    if (!fence.line(lines[i])) continue;
-    if (fence.open) { open = i; continue; }
+  for (let i = 0; i < lines.length; i++) {
+    if (kinds[i] !== "fence") continue;
+    if (open < 0) { open = i; continue; }
     const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));
     if (inside) return endOf(i);
     open = -1;
   }
-  if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };
+  if (open >= 0 && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };
 
   const quote = quoteBlockAround(lines, line);
   if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);
 
   // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
   // (whose label may hold a pipe: it starts a code block, not another row).
-  const piped = (i: number) => (lines[i] ?? "").includes("|") && !FENCE_LINE.test(lines[i]);
-  for (let i = body + 1; i < lines.length; i++) {
+  const piped = (i: number) => (lines[i] ?? "").includes("|") && kinds[i] !== "fence";
+  for (let i = 1; i < lines.length; i++) {
     if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;
     let end = i;

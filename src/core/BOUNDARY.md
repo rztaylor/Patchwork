@@ -11,6 +11,7 @@ Reading a note:
 - `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
 - `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), code fences and which lines are code or properties (`codeLines`), and finding auto-gallery runs.
 - `block.ts`: block kinds (`BlockKind`), which collage (`collageAt`, the one place that finds a collage's extent) or gallery a line is in, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
+- `followPictures.ts`: where each picture of an open block is after the note changed from outside the dialog, or that it cannot be told for certain.
 - `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
 - `overrides.ts`: a collage's own settings in its header.
 - `selection.ts`: what Insert collage may take from a selection, and where a new block may go without cutting something in two.
@@ -34,7 +35,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 Layout and styling:
 - `rows.ts`: justified row layout. `galleryPlan.ts`: one gallery's plan at a width (rows, cells, captions, height). `layoutLoop.ts`: when a gallery lays itself out (a frame after a size report, and again if it had no width then).
 - `templates.ts`: collage templates, validation, scoring and selection, a collage's geometry (`collageGeometry`, which the page and the editor preview both draw from), its bands for print, its height-adjusted shape and the layout a picked template means.
-- `focus.ts`: focal-point maths, the arrow-key steps of a focus point and its readout text (one rule for both dialogs), and the shared `clamp` and `Point`. `pendingSave.ts`: a save that waits a moment after the last key press, or until a drag ends, and can be written early or dropped. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
+- `focus.ts`: focal-point maths, the arrow-key steps of a focus point and its readout text (one rule for both dialogs), and the shared `clamp` and `Point`. `pendingSave.ts`: a save that waits a moment after the last key press, or until a drag or typing ends, and can be written early or dropped. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
 - `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.
 - `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`. `settingsCatalog.ts`: every option in the settings tab as data, with its text.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.

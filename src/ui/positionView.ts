@@ -4,7 +4,6 @@
 // window changes. One drag is one undo step; a run of key presses is saved a moment after the last,
 // through the dialog's pending save, so Undo, Redo and leaving write it first.
 import { dragPosition, focusReadout, focusToPosition, focusToWrite, formatFocus, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
-import type { PendingSave } from "../core/pendingSave";
 import { setParamOnEmbed } from "../core/embedEdit";
 import type { PanelContext } from "./panelContext";
 import { markInverted } from "../obsidian";
@@ -18,13 +17,13 @@ export interface PositionOptions {
   cellAspect: number;
   /** Back to the dialog's main view. */
   leave: () => void;
-  /** The dialog's pending save: where a move by the arrow keys, or a drag under way, waits to be written. */
-  pending: PendingSave;
 }
 
 /** The view's head, main area and footer, and the frame to focus once they are shown. */
 export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HTMLElement[]; focus: HTMLElement } {
   const i = o.index;
+  // Where a move by the arrow keys, or a drag under way, waits to be written.
+  const { pending } = ctx;
   const span = o.block.spans[i];
   const src = ctx.source.imageSrc(span);
   const ca = o.cellAspect;
@@ -74,7 +73,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
     // Not moved, or moved back: a focus point past what the crop can show is kept as it was written.
     if (!Number.isFinite(a) || !drawn || (pos.x === drawn.x && pos.y === drawn.y)) return;
     const value = focusToWrite(positionToFocus(pos, a, ca), current);
-    if (value !== undefined) ctx.edit((t) => setParamOnEmbed(t, i, "focus", value));
+    if (value !== undefined) ctx.editPicture(i, (t, at) => setParamOnEmbed(t, at, "focus", value));
   };
 
   // Dragging
@@ -83,13 +82,13 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
     if (e.button !== 0 || !drawn) return;
     frame.setPointerCapture(e.pointerId);
     start = { x: e.clientX, y: e.clientY, p: { ...pos } };
-    o.pending.hold(commit);
+    pending.hold(commit);
     frame.classList.add("is-dragging");
   });
   frame.addEventListener("pointermove", (e) => {
     if (!start) return;
     const ov = overflow();
-    o.pending.hold(commit);
+    pending.hold(commit);
     pos = { x: dragPosition(start.p.x, e.clientX - start.x, ov.x), y: dragPosition(start.p.y, e.clientY - start.y, ov.y) };
     show();
   });
@@ -98,28 +97,26 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
     start = null;
     frame.classList.remove("is-dragging");
     if (frame.hasPointerCapture(e.pointerId)) frame.releasePointerCapture(e.pointerId);
-    o.pending.flush();
+    pending.flush();
   };
   frame.addEventListener("pointerup", end);
   frame.addEventListener("pointercancel", end);
 
-  // Arrow keys move the focus point; the result is saved a moment after the last key press.
+  // Arrow keys move the focus point; the result is saved a moment after the last key press. While the
+  // pointer drags the picture they do nothing: their save would write the drag before it has ended.
   frame.addEventListener("keydown", (e) => {
     const next = nudgePosition(pos, e.key, e.shiftKey, ia(), ca);
     if (!next) return;
     // An arrow key is the frame's even when nothing can move: Alt+arrow would reach the dialog, which moves the image in the block.
     e.preventDefault(); e.stopPropagation();
-    if (!drawn || (next.x === pos.x && next.y === pos.y)) return;
+    if (start || !drawn || (next.x === pos.x && next.y === pos.y)) return;
     pos = next;
     show();
-    o.pending.set(commit);
+    pending.set(commit);
   });
-  // A view that is redrawn or left never writes afterwards; the dialog flushes first where it should.
-  ctx.addCleanup(() => o.pending.cancel());
-
   const reset = () => {
-    o.pending.cancel();
-    if (current) ctx.edit((t) => setParamOnEmbed(t, i, "focus", null)); else { pos = { x: 50, y: 50 }; show(); }
+    pending.cancel();
+    if (current) ctx.editPicture(i, (t, at) => setParamOnEmbed(t, at, "focus", null)); else { pos = { x: 50, y: 50 }; show(); }
   };
   frame.addEventListener("dblclick", reset);
 

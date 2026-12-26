@@ -69,7 +69,8 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
     value: b.spans[i].embed.params.caption ?? "",
     placeholder: single ? "Add a caption" : `Caption for image ${i + 1} (shown in the lightbox)`,
     label: `Caption for image ${i + 1}`,
-    save: (next) => ctx.edit((t) => setCaptionOnEmbed(t, i, next)),
+    save: (next) => ctx.editPicture(i, (t, at) => setCaptionOnEmbed(t, at, next)),
+    pending: ctx.pending,
   });
 }
 
@@ -97,6 +98,6 @@ function shapeSelect(row: HTMLElement, ctx: PanelContext, i: number, crop: CropR
   select.value = chosen.value;
   select.addEventListener("change", () => {
     const next = select.value || null;
-    ctx.edit((t) => setParamOnEmbed(t, i, "crop", next));
+    ctx.editPicture(i, (t, at) => setParamOnEmbed(t, at, "crop", next));
   });
 }

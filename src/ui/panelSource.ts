@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { blockAt, followChange, startAfterReplace, type BlockInfo } from "../core/block";
 import { ensureEmbed } from "../core/collage";
+import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
 import type { EmbedSpan } from "../core/params";
@@ -116,9 +117,14 @@ export class NoteSource implements PanelSource {
     return this.view.dom.isConnected && this.view.dom.offsetParent !== null && this.sameNote();
   }
 
-  /** Keep our position pinned to the block as text above it changes. */
-  onUpdate(u: ViewUpdate): void {
+  /**
+   * Keep our position pinned to the block as text above it changes. Returns where each of the block's
+   * pictures is now, null for one that cannot be told for certain (followPictures).
+   */
+  onUpdate(u: ViewUpdate): (number | null)[] {
+    const was = this.locate(u.startState);
     this.pos = followUpdate(u, this.pos, this.getSettings().sameLine);
+    return was ? followPictures(u.startState.doc.toString(), was, u.state.doc.toString(), this.locate(u.state)) : [];
   }
 
   private locate(state: EditorState = this.view.state): (Block & { from: number; to: number }) | null {

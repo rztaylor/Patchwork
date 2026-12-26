@@ -1,6 +1,6 @@
 // A save that waits: the focus point moved by the arrow keys is written a moment after the last key
-// press, so a run of presses is one undo step, and a drag is written when it ends. Whoever is about to
-// do something that must come after the save (Undo, Redo, another change, closing) flushes it first.
+// press, so a run of presses is one undo step; a drag, or a caption being typed, when it ends. Whoever is
+// about to do something that must come after the save (Undo, Redo, another change, closing) flushes it first.
 // Pure: the clock is handed in.
 
 export interface SaveClock {

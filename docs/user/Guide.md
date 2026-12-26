@@ -146,7 +146,7 @@ The editor shows the block's pictures on one side and its options on the other. 
 
 ![The image actions for a gallery picture: Shape, set to Original, then Replace, Move out, Split here and Remove, with the picture's caption below, beside Convert to collage and Done](../media/guide/gallery-actions.jpg)
 
-The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
+The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out. If the note changes while you type, for example through a sync, your caption stays with its picture. If the editor can no longer tell which picture that is, it says so and saves nothing.
 
 **Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys: each press moves the focus point by 1%, or by 10% with Shift. Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
 

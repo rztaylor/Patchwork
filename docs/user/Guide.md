@@ -289,7 +289,8 @@ Turn on **Limit the height of single pictures** in Settings, and a single pictur
 ![The same note side by side. With the limit off, a portrait photo of a waterfall fills the page width and runs off the bottom of the window. With it on, the photo is a third of the size and the text after it is in view](../media/guide/height-limit.jpg)
 
 - Nothing is written to your notes. Change the height and every open note follows at once. The limit applies on paper too.
-- A picture you have given a size, such as `![[photo.jpg|300]]`, is shown at that size, as are pictures sized by other plugins.
+- A picture you have given a size, such as `![[photo.jpg|300]]`, is shown at that size, as are images sized by a theme, a snippet or another plugin, such as emoji and avatars.
+- The limit applies to notes open in a tab and on paper, not to hover previews or canvas cards.
 - Galleries, collages and floated pictures aren't affected, nor are notes with `patchwork: false`. A centred picture is limited too, and stays centred.
 
 ## Gaps, corners, frames and height

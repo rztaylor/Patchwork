@@ -29,3 +29,9 @@ Text beside the floated picture. The height limit never touches a floated pictur
 ## Portrait in a callout: capped
 > [!note] A note callout
 > ![[cuba-palacio.jpg]]
+
+## Small image with only a height of its own (20 px): unchanged
+<img alt="A green bar" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='1200'%3E%3Crect width='300' height='1200' fill='%232e7d32'/%3E%3C/svg%3E">
+
+## Hover preview: not limited
+Hover over [[Cropped single pictures]] (hold Cmd or Ctrl in the editor): its pictures are as wide as the preview, whatever the limit.

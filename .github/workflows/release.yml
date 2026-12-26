@@ -16,7 +16,8 @@ jobs:
 
   # Builds, signs and publishes, and nothing else: the checks and the lint tools they install run in
   # verify, which cannot sign or publish. The only install here is the build's own, from the project's
-  # lockfile with install scripts off.
+  # lockfile with install scripts off, and without the npm cache: verify saves that cache after running
+  # third-party code, so restoring it here would let the checks reach the job that signs.
   release:
     needs: verify
     runs-on: ubuntu-latest
@@ -29,7 +30,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
       - name: Release notes from the changelog
         run: |
           awk -v head="## [$GITHUB_REF_NAME]" '/^## /{on = index($0, head) == 1; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"

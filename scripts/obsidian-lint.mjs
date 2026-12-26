@@ -10,7 +10,7 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
 const root = resolve(import.meta.dirname, "..");
 const lintProject = join(import.meta.dirname, "obsidian-lint");
@@ -45,9 +45,14 @@ try {
   for (const f of ["src", "tsconfig.json", "manifest.json", "LICENSE"]) cpSync(join(root, f), join(dir, f), { recursive: true });
   for (const f of ["package.json", "package-lock.json", "eslint.config.mjs"]) cpSync(join(lintProject, f), join(dir, f));
   console.log(`Installing the lint tools in ${dir} …`);
-  execFileSync(npm, ["ci", "--ignore-scripts", "--silent", "--no-audit", "--no-fund"], { cwd: dir, stdio: "inherit" });
-  const run = spawnSync(join(dir, "node_modules", ".bin", "eslint"), ["src"], { cwd: dir, stdio: "inherit" });
-  process.exitCode = run.status ?? 1;
+  const install = spawnSync(npm, ["ci", "--ignore-scripts", "--loglevel=error", "--no-audit", "--no-fund"], { cwd: dir, stdio: "inherit" });
+  if (install.status === 0) {
+    const run = spawnSync(join(dir, "node_modules", ".bin", "eslint"), ["src"], { cwd: dir, stdio: "inherit" });
+    process.exitCode = run.status ?? 1;
+  } else {
+    console.error("The lint tools did not install, so nothing was linted. If npm says package.json and the lockfile are not in sync, scripts/obsidian-lint/package.json was changed without its package-lock.json: regenerate it as .agents/facts/testing.md says.");
+    process.exitCode = 1;
+  }
 } finally {
   if (keep) console.log(`Scratch folder kept: ${dir}`);
   else rmSync(dir, { recursive: true, force: true });

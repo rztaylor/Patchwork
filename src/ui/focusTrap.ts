@@ -29,8 +29,9 @@ export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, red
   const inside = !!was && area.contains(was);
   redraw();
   if (!inside || !was) return;
-  const own = findAgain?.(was);
-  if (own) { own.focus({ preventScroll: true }); return; }
+  /** Focus `n`; false if it cannot take it (switched off, say). */
+  const land = (n: HTMLElement | null | undefined): boolean => { n?.focus({ preventScroll: true }); return !!n && area.ownerDocument.activeElement === n; };
+  if (land(findAgain?.(was))) return;
   const selectors: string[] = [];
   const key = was.dataset.key;
   if (key) {
@@ -42,8 +43,7 @@ export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, red
   if (label) selectors.push(`[aria-label="${CSS.escape(label)}"]`);
   if (was.classList.length) selectors.push(`.${CSS.escape(was.classList[0])}`);
   for (const selector of selectors) {
-    const next = area.querySelector<HTMLElement>(selector);
-    if (next) { next.focus({ preventScroll: true }); return; }
+    if (land(area.querySelector<HTMLElement>(selector))) return;
   }
   fallback.focus({ preventScroll: true });
 }

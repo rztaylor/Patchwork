@@ -4,22 +4,23 @@
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { canInsertDraft, convertDraft, draftHint } from "../core/draft";
-import { altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, dropSide, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, removePicture, replacing, tapSlot, trayDrop, type LayoutLock, type Place, type Rearrange } from "../core/arrange";
+import { altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, dropSide, layoutLockFor, MIN_IMAGES, placeEmbeds, removePicture, replacing, trayDrop, type LayoutLock, type Place, type Rearrange } from "../core/arrange";
+import { dialogStep, openDialog, type DialogEvent, type DialogState } from "../core/dialogState";
 import { applyPictureAction } from "../core/regroup";
 import { pictureInBlock } from "../core/noteLines";
-import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
+import { blankAfter, collageToGallery, convertPadding, galleryToCollage, splitCollage } from "../core/convert";
 import { isImageFile, type TrayOrder } from "../core/files";
 import { drawnPictures } from "../core/drawnPictures";
-import { followPictures } from "../core/followPictures";
+import { followPictures, selectedAfterUndo } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
-import { DialogShell } from "./dialogShell";
+import { DialogShell, LEAVE, NOTE_LEFT } from "./dialogShell";
 import { imageActions } from "./imageActions";
-import { buildTray, newTrayState, watchTray } from "./imageTray";
+import { buildTray, newTrayState, watchTray, type TrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
 import type { PanelContext } from "./panelContext";
 import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from "./panelSource";
@@ -40,29 +41,25 @@ export class EditPanel {
   private draft: DraftPanelSource | null;
   /** Keeps Obsidian's hotkeys away from the note while a new block is open. */
   private scope: Scope | null = null;
+  /** What the dialog is doing: its view, whether it is busy and whether it must be redrawn. Changed only by `move`. */
+  private state: DialogState;
+  /** The question whether to throw a draft away, while the state is `asking`. */
   private confirm: Modal | null = null;
-  private saving = false;
-  private selected: number | null = null;
   private cleanups: (() => void)[] = [];
-  private mode: { index: number } | null = null; // set while positioning one image
-  /** The image tray's filter, search, focus and place in the list, kept across redraws. */
-  private tray = newTrayState();
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
+  /** The frame the next redraw is asked for. */
   private raf = 0;
-  private closed = false;
   /** Where each picture drawn is in the block now, as the note may change before a redraw. */
   private drawn = drawnPictures();
   /** A press in the dialog: a redraw would end its drag, or lose its click. */
   private press: PressWatch;
-  /** A redraw came while the dialog was in use, and runs once it is not. */
-  private waiting = false;
-  /** The next redraw does not wait: what is drawn no longer stands for the block. */
-  private overdue = false;
-  /** A change of the dialog's own being written, and whether the pictures keep their places in it. */
-  private writing: "inPlace" | "moves" | null = null;
-  /** The body is being replaced: a field taken off the page may report a change nobody made. */
-  private swapping = false;
+  /**
+   * What the dialog itself is in the middle of, for the events that sets off: a change of its own, in which
+   * the pictures keep their places or not, or putting a new drawing on the page, where a field taken off it
+   * may report a change nobody made.
+   */
+  private doing: "inPlace" | "moves" | "swapping" | null = null;
   private stopWatchingTray: () => void;
   /** What the dialog's parts (tray, previews, Position view, side controls) work through. */
   private ctx: PanelContext;
@@ -73,16 +70,16 @@ export class EditPanel {
     private getSettings: () => PatchworkSettings,
     setTrayOrder: (order: TrayOrder) => void,
     private onClosed: () => void,
+    /** The image tray's filter, search, focus and place in the list, kept across redraws. */
+    readonly tray: TrayState = newTrayState(),
   ) {
     this.note = source.kind === "note" ? (source as NoteSource) : null;
     this.draft = source.kind === "note" ? null : (source as DraftPanelSource);
-    this.selected = this.draft?.initialSelected ?? null;
-    const isSaving = (): boolean => this.saving;
+    this.state = openDialog(this.draft?.initialSelected ?? null);
     const shell = (): DialogShell => this.shell;
     this.ctx = {
       app, source, templates, getSettings, setTrayOrder,
       isDraft: this.draft !== null,
-      get saving() { return isSaving(); },
       aspects: this.aspects,
       edit: (fn) => this.editInPlace(fn),
       editPicture: (i, fn) => { const at = this.placeOf(i); if (at !== null) this.editInPlace((t) => fn(t, at)); },
@@ -100,7 +97,7 @@ export class EditPanel {
     this.shell = new DialogShell({
       doc, cover: source.cover, nameId: "patchwork-panel-name",
       onOutside: () => this.requestClose(),
-      onEscape: () => { if (this.mode) this.leavePosition(); else this.requestClose(); },
+      onEscape: () => { if (this.state.view.name === "position") this.leavePosition(); else this.requestClose(); },
       history: (kind) => this.history(kind),
       onTab: (e) => this.keepFocusInside(e),
       onKey: (e) => this.onKey(e),
@@ -116,7 +113,7 @@ export class EditPanel {
     this.body = this.el.createDiv({ cls: "patchwork-panel-body" });
     doc.addEventListener("paste", this.onPaste, true);
     // A redraw that waited runs when a press ends, a key is let go or a field is left.
-    const settle = () => { if (this.waiting) this.scheduleRender(); };
+    const settle = () => { if (this.state.redraw !== "none") this.scheduleRender(); };
     this.press = watchPresses(this.el, doc, settle);
     this.el.addEventListener("focusout", settle);
     this.el.addEventListener("keyup", settle);
@@ -130,13 +127,12 @@ export class EditPanel {
     (search ?? this.el).focus({ preventScroll: true });
   }
 
-  /** Re-point the panel at another block in the same editor. */
-  retarget(pos: number): void {
-    if (this.note) this.note.pos = pos;
-    this.drawn.forget();
-    this.selected = null;
-    this.render();
-  }
+  /** Take the state on by one event: the only place it changes. */
+  private move(e: DialogEvent): void { this.state = dialogStep(this.state, e); }
+
+  private get closed(): boolean { return this.state.phase === "closed"; }
+  /** Images are being saved: nothing may change the block until they are. */
+  private get saving(): boolean { return this.state.phase === "saving"; }
 
   isFor(view: EditorView): boolean { return this.note?.view === view; }
   isClosed(): boolean { return this.closed; }
@@ -155,10 +151,11 @@ export class EditPanel {
    */
   private requestClose(): void {
     if (!this.draft) { this.close(); return; }
-    if (this.saving || this.confirm) return;
+    if (this.state.phase !== "open") return;
     if (!this.draft.askBeforeDiscard || !this.draft.read().spans.length) { this.close(); return; }
     const modal = new Modal(this.app);
     this.confirm = modal;
+    this.move({ type: "ask" });
     const noun = this.draft.noun();
     modal.titleEl.setText(`Discard ${noun === "images" ? "these" : "this"} ${noun}?`);
     modal.contentEl.createEl("p", { text: `${noun === "images" ? "They have" : "It has"} not been inserted into the note.` });
@@ -167,6 +164,7 @@ export class EditPanel {
     row.createEl("button", { text: "Discard", cls: "mod-warning" }).addEventListener("click", () => this.close());
     modal.onClose = () => {
       this.confirm = null;
+      this.move({ type: "keep" });
       if (!this.closed) this.el.focus({ preventScroll: true });
     };
     modal.open();
@@ -174,7 +172,7 @@ export class EditPanel {
 
   close(): void {
     if (this.closed) return;
-    this.closed = true;
+    this.move({ type: "close" });
     this.confirm?.close();
     this.shell.pending.flush();
     this.cleanups.forEach((fn) => fn());
@@ -193,30 +191,55 @@ export class EditPanel {
   private async insert(): Promise<void> {
     const draft = this.draft;
     if (!draft || this.saving || !this.canInsert(draft.read())) return;
-    this.shell.pending.flush();
-    this.saving = true;
-    this.render();
-    const done = await draft.commit(() => { this.closeIfLeft(); return !this.closed; });
-    this.saving = false;
+    const done = await this.whileSaving(() => {
+      this.render(); // the button says "Saving…"
+      return draft.commit(() => { this.closeIfLeft(); return !this.closed; });
+    });
     if (done) this.close();
     else this.render();
   }
 
   private canInsert(b: Block): boolean { return canInsertDraft(b.kind, b.spans.length); }
 
+  /** Do `work`, which saves images, with everything that changes the block switched off. */
+  private async whileSaving<T>(work: () => Promise<T>): Promise<T> {
+    const was = this.el.ownerDocument.activeElement as HTMLElement | null;
+    this.shell.pending.flush();
+    this.move({ type: "save" });
+    this.lock();
+    // Focus stays in the dialog, so its keys (Escape) still work.
+    if (was?.closest("[inert]")) this.el.focus({ preventScroll: true });
+    try {
+      return await work();
+    } finally {
+      this.move({ type: "saved" });
+      this.lock();
+      if (was?.isConnected && this.el.contains(was)) was.focus({ preventScroll: true });
+    }
+  }
+
+  /**
+   * Switch the drawn controls off while images are being saved, and on again after. A block in the note can
+   * still be closed meanwhile; a draft being inserted cannot.
+   */
+  private lock(): void {
+    const controls = ".patchwork-panel-main, .patchwork-panel-head button, .patchwork-panel-footer :is(button, input, select)";
+    this.body.querySelectorAll<HTMLElement>(controls).forEach((n) => { n.inert = this.saving && (this.draft !== null || !n.hasClass(LEAVE)); });
+  }
+
   /** Redraw on the next frame (once, however many images report in), or when the dialog is no longer in use. */
-  private scheduleRender(): void {
+  private scheduleRender(when: "may-wait" | "now" = "may-wait"): void {
+    this.move({ type: "redraw", when });
     if (!this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.redraw(); });
   }
 
   /** Whether a redraw would take something out of the user's hands: a press or drag, or a caption being typed. */
-  private inUse(): boolean { return this.press.down || (!this.mode && this.shell.pending.pending); }
+  private inUse(): boolean { return this.press.down || (this.state.view.name === "main" && this.shell.pending.pending); }
 
   private redraw(): void {
     if (!this.sameNote()) { this.closeIfLeft(); return; }
-    if (!this.overdue) {
-      this.waiting = this.inUse();
-      if (this.waiting) return;
+    if (this.state.redraw !== "now") {
+      if (this.inUse()) return;
       this.shell.pending.flush(); // a focus point moved by the arrow keys
     }
     this.render();
@@ -228,8 +251,8 @@ export class EditPanel {
     // With another note in the editor there is no block to follow: the redraw closes the dialog.
     if (this.sameNote()) {
       const now = this.note.onUpdate(u);
-      if (!this.writing) this.follow(now);
-      else if (this.writing === "moves") this.drawn.follow(now);
+      if (!this.doing) this.follow(now);
+      else if (this.doing === "moves") this.drawn.follow(now);
     }
     this.scheduleRender();
   }
@@ -240,18 +263,17 @@ export class EditPanel {
    * waiting for it is dropped, so nothing is written to another one.
    */
   private follow(now: (number | null)[]): void {
-    const to = (i: number | null) => (i === null ? null : now[i] ?? null);
     this.drawn.follow(now);
-    const held = this.mode?.index ?? this.selected;
-    const at = to(held);
-    const lost = held !== null && at === null;
-    this.selected = to(this.selected);
-    if (this.mode) this.mode = at === null ? null : { index: at };
-    if (lost && this.shell.pending.pending) {
-      this.shell.pending.cancel();
-      new Notice(LOST);
+    const { picture } = this.state.view;
+    if (picture !== null) {
+      const at = now[picture] ?? null;
+      this.move({ type: "followed", picture: at });
+      if (at === null && this.shell.pending.pending) {
+        this.shell.pending.cancel();
+        new Notice(LOST);
+      }
     }
-    if (lost || this.drawn.lost) this.overdue = true;
+    if (this.drawn.lost) this.move({ type: "redraw", when: "now" });
   }
 
   /** Where the picture drawn as number `i` is in the block now, for a change to it; null, saying so, if that cannot be told. */
@@ -275,32 +297,47 @@ export class EditPanel {
     return this.read();
   }
 
-  /** Apply a rewrite of the block's text as one undo step. The pictures may move, so the redraw does not wait. */
-  private edit(fn: (text: string) => string): void {
-    if (this.saving || !this.sameNote()) return;
+  /** Whether the block may be changed now, saying so if not. */
+  private canWrite(): boolean {
+    const refusal = this.saving ? SAVING : this.sameNote() ? null : NOTE_LEFT;
+    if (refusal) new Notice(refusal);
+    return !refusal;
+  }
+
+  /**
+   * Apply a rewrite of the block's text as one undo step, after which picture `selected` is selected, or none.
+   * The pictures may move, so the redraw does not wait.
+   */
+  private edit(fn: (text: string) => string, selected: number | null = null): void {
+    if (!this.canWrite()) return;
     this.shell.pending.flush(); // a waiting focus point or caption is its own undo step, before this one
     this.write("moves", () => this.source.edit(fn));
+    this.move({ type: "rewrote", picture: selected });
   }
 
   /** Apply a rewrite that leaves the pictures in their places, from what the dialog drew: its redraw can wait. */
   private editInPlace(fn: (text: string) => string): void {
-    if (this.saving || this.swapping || !this.sameNote()) return;
+    if (this.doing === "swapping" || !this.canWrite()) return;
     this.shell.pending.flush();
     // The block drawn is gone from the note, and another may be where it was.
     if (this.drawn.lost) return;
     this.write("inPlace", () => this.source.edit(fn));
   }
 
+  /** Undo or Redo; the picture selected or being positioned stays so, wherever it goes. */
   private history(kind: "undo" | "redo"): void {
-    if (this.saving) return;
+    if (!this.canWrite()) return;
+    const { picture } = this.state.view, before = this.read();
+    const now = this.drawn.hold(picture);
     this.write("moves", () => this.source.history(kind));
+    const after = this.read();
+    if (picture !== null && before && after) this.move({ type: "followed", picture: selectedAfterUndo(picture, now(), before.spans, after.spans) });
   }
 
   /** Make a change of the dialog's own, and redraw for it: without waiting if the pictures may have moved. */
   private write(what: "inPlace" | "moves", change: () => void): void {
     const was = this.draft?.read().text;
-    this.writing = what;
-    try { change(); } finally { this.writing = null; }
+    this.during(what, change);
     if (what === "moves") {
       // The note reports its own changes through onUpdate; a draft has nothing that would.
       if (this.draft && was !== undefined) {
@@ -308,17 +345,21 @@ export class EditPanel {
         this.drawn.follow(followPictures(was, { from: 0, to: was.length }, now, { from: 0, to: now.length }));
       }
       this.drawn.outdate();
-      this.overdue = true;
     }
-    this.scheduleRender();
+    this.scheduleRender(what === "moves" ? "now" : "may-wait");
+  }
+
+  private during(what: "inPlace" | "moves" | "swapping", act: () => void): void {
+    this.doing = what;
+    try { act(); } finally { this.doing = null; }
   }
 
   // --- actions ----------------------------------------------------------------------------
 
   /** Swap or move pictures as one undo step (an Auto collage is locked in the same edit). */
-  private rearrange(r: Rearrange): void {
+  private rearrange(r: Rearrange, selected: number | null = null): void {
     const lock = this.layoutLock();
-    this.edit((t) => applyRearrange(t, r, lock));
+    this.edit((t) => applyRearrange(t, r, lock), selected);
   }
 
   /** The layout an Auto collage is showing now, to lock it to before its pictures change (see layoutLockFor). */
@@ -338,7 +379,6 @@ export class EditPanel {
     if (i === null) return;
     if (!b || !canRemove(b.spans.length, this.draft !== null)) { new Notice(`A ${kindInfo(b?.kind ?? "gallery").noun} needs at least ${MIN_IMAGES} images.`); return; }
     this.edit((t) => removePicture(t, i, this.countOf)); // one undo step, header included
-    this.selected = null;
   }
 
   // --- adding and replacing images ----------------------------------------------------------
@@ -347,17 +387,27 @@ export class EditPanel {
   private applyEmbeds(embeds: string[], place: Place | null): void {
     const lock = this.layoutLock();
     this.edit((text) => placeEmbeds(text, embeds, place, this.countOf, lock));
-    this.selected = null;
   }
 
-  /** Add images from disk, paste or drop at `place` (the end, with none). */
-  private async addNewFiles(files: File[], place: Place | null): Promise<void> {
-    if (this.saving) return;
+  /**
+   * Add images from disk, paste or drop: where `place` says for the block's picture `picture`, or at the end
+   * with none. That picture is held on to while the files are saved, as the note may change meanwhile.
+   */
+  private async addNewFiles(files: File[], picture: number | null, place: (at: number) => Place | null = replacing): Promise<void> {
     const images = files.filter(isImageFile);
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
-    const embeds = await this.source.takeFiles(images, () => { this.closeIfLeft(); return !this.closed; });
+    if (this.closed) { new Notice(notAdded(DIALOG_GONE)); return; }
+    if (!this.canWrite()) return;
+    const now = this.drawn.hold(picture);
+    const cancel = (): string | null => {
+      this.closeIfLeft();
+      if (this.closed) return notAdded(this.source.stillShown() ? DIALOG_GONE : "its note was closed");
+      return picture !== null && now() === null ? notAdded("the note changed, and it is no longer certain where it was to go") : null;
+    };
+    const embeds = await this.whileSaving(() => this.source.takeFiles(images, cancel));
     if (!embeds) return;
-    this.applyEmbeds(embeds, place);
+    const at = now();
+    this.applyEmbeds(embeds, at === null ? null : place(at));
     // Images pasted or dropped while the search box has focus: Undo should now take them out, not undo typing.
     if (this.el.ownerDocument.activeElement?.hasClass("patchwork-search")) this.el.focus({ preventScroll: true });
   }
@@ -366,7 +416,7 @@ export class EditPanel {
   private trayPick(file: TFile): void {
     const b = this.read();
     if (!b) return;
-    this.applyEmbeds([this.source.linkFor(file)], replacing(this.selected));
+    this.applyEmbeds([this.source.linkFor(file)], replacing(this.state.view.picture));
   }
 
   private handlePaste(e: ClipboardEvent): void {
@@ -377,7 +427,7 @@ export class EditPanel {
     if (target !== this.el.ownerDocument.body && !this.el.contains(target)) return;
     e.preventDefault();
     e.stopPropagation();
-    void this.addNewFiles(files, replacing(this.selected));
+    void this.addNewFiles(files, this.state.view.picture);
   }
 
   private handleFileDrop(e: DragEvent): void {
@@ -390,7 +440,8 @@ export class EditPanel {
     const slot = b ? dropTargetAt(this.el.ownerDocument, "[data-slot]", e.clientX, e.clientY, b.kind === "gallery") : null;
     if (!slot || !b || !this.el.contains(slot)) { void this.addNewFiles(files, null); return; }
     const at = this.placeOf(Number(slot.dataset.slot));
-    if (at !== null) void this.addNewFiles(files, trayDrop(b.kind, at, dropSide(e.clientX, slot.getBoundingClientRect())));
+    const side = dropSide(e.clientX, slot.getBoundingClientRect());
+    if (at !== null) void this.addNewFiles(files, at, (i) => trayDrop(b.kind, i, side));
   }
 
   /**
@@ -403,11 +454,7 @@ export class EditPanel {
     // A gallery would not display as one, so a draft is not turned into it (a block in the note still is),
     // unless the draft was opened to insert images however they show.
     if (this.draft && !this.draft.forImages && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
-    if (this.draft) {
-      this.edit(convertDraft);
-      this.selected = null;
-      return;
-    }
+    if (this.draft) { this.edit(convertDraft); return; }
     const note = this.note;
     if (!note) return;
     const { prev, next } = note.neighbours();
@@ -416,7 +463,6 @@ export class EditPanel {
     if (into === "gallery" && !gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
     const { pre, post } = convertPadding(into, prev, next);
     this.edit((t) => pre + (gallery ?? galleryToCollage(t)) + post); // the note then points past the blank line
-    this.selected = null;
   }
 
   /** Split the block in two before the picture drawn as number `drawn`, in one edit, so it is one undo step. */
@@ -429,7 +475,6 @@ export class EditPanel {
     if (!split) { new Notice("This collage can't be split: it needs one image per line, with nothing else between the images."); return; }
     if (!this.note) return;
     this.edit(() => split + blankAfter(this.note!.neighbours().next));
-    this.selected = null;
     new Notice("Split into 2 collages");
   }
 
@@ -458,15 +503,14 @@ export class EditPanel {
   private openPosition(drawn: number): void {
     this.shell.pending.flush();
     const i = this.drawn.at(drawn);
-    if (i !== null) this.mode = { index: i };
+    if (i !== null) this.move({ type: "position", picture: i });
     this.render();
   }
 
   /** Back from the Position view with nothing selected. */
   private leavePosition(): void {
     this.shell.pending.flush();
-    this.mode = null;
-    this.selected = null;
+    this.move({ type: "main" });
     this.render();
   }
 
@@ -474,7 +518,7 @@ export class EditPanel {
   private tap(drawn: number): void {
     this.shell.pending.flush();
     const i = this.drawn.at(drawn);
-    if (i !== null) this.selected = tapSlot(this.selected, i);
+    if (i !== null) this.move({ type: "tap", picture: i });
     this.render();
   }
 
@@ -484,7 +528,6 @@ export class EditPanel {
     const from = this.placeOf(drawnFrom);
     const to = from === null ? null : this.placeOf(drawnTo);
     if (!b || from === null || to === null) return;
-    this.selected = null;
     const change = dropRearrange(b.kind, from, to, side, b.spans.length);
     if (change) this.rearrange(change);
   }
@@ -504,9 +547,9 @@ export class EditPanel {
     let picture = (): number | null => null;
     const input = this.shell.fileInput(false, (files) => {
       const i = this.orSayLost(picture());
-      if (i !== null) void this.addNewFiles(files, replacing(i));
+      if (i !== null) void this.addNewFiles(files, i);
     });
-    input.addEventListener("click", () => { picture = this.drawn.hold(drawn); });
+    input.addEventListener("click", () => { picture = this.drawn.hold(this.drawn.at(drawn)); });
     return input;
   }
 
@@ -520,13 +563,13 @@ export class EditPanel {
 
   /** Keys of this dialog's own; Tab, Escape, Undo and Redo are the shell's (dialogShell.ts). */
   private onKey(e: KeyboardEvent): void {
-    if (e.altKey && this.selected !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    const { picture } = this.state.view;
+    if (e.altKey && picture !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       const b = this.read();
-      const step = b ? altArrow(b.kind, this.selected, e.key === "ArrowLeft" ? -1 : 1, b.spans.length) : null;
+      const step = b ? altArrow(b.kind, picture, e.key === "ArrowLeft" ? -1 : 1, b.spans.length) : null;
       if (!step) return;
       e.preventDefault();
-      this.selected = step.selected;
-      this.rearrange(step.change);
+      this.rearrange(step.change, step.selected);
     }
   }
 
@@ -538,30 +581,20 @@ export class EditPanel {
     this.cleanups = [];
     // What waited was typed or moved in the view being replaced: whoever wants it kept writes it first.
     this.shell.pending.cancel();
-    let b = this.read();
-    if (b?.kind === "collage") {
-      // Collage headers left inside by joining two collages are removed quietly (one undo step), and the
-      // panel carries on with the cleaned block.
-      const clean = removeStrayCollageHeaders(b.text);
-      if (clean !== b.text) {
-        this.edit(() => clean);
-        b = this.read();
-      }
-    }
+    const b = this.read();
     if (!b) { this.close(); return; }
     if (this.raf) { window.cancelAnimationFrame(this.raf); this.raf = 0; }
     this.drawn.draw(b.spans.length);
-    this.waiting = this.overdue = false;
-    this.selected = keepIndex(this.selected, b.spans.length);
-    if (this.mode && keepIndex(this.mode.index, b.spans.length) === null) this.mode = null;
-    if (this.mode) {
-      const i = this.mode.index;
+    this.move({ type: "drawn", count: b.spans.length });
+    const { name: shown, picture: selected } = this.state.view;
+    if (shown === "position" && selected !== null) {
+      const i = selected;
       const view = positionView(this.ctx, {
         block: b, index: i, cellAspect: cellAspectFor(this.ctx, b, i),
         leave: () => this.leavePosition(),
       });
       this.showView(...view.nodes);
-      view.focus.focus({ preventScroll: true });
+      (this.saving ? this.el : view.focus).focus({ preventScroll: true });
       return;
     }
 
@@ -579,7 +612,7 @@ export class EditPanel {
       close: () => this.requestClose(),
     });
 
-    const slots = { selected: this.selected, tap: (i: number) => this.tap(i), remove: (i: number) => { this.remove(i); this.render(); } };
+    const slots = { selected, tap: (i: number) => this.tap(i), remove: (i: number) => { this.remove(i); this.render(); } };
     const schematic = kindInfo(b.kind).schematic(this.ctx, b, slots);
     // Collage slots are dragged onto each other; gallery slots between each other. Tray images (wired
     // below) go onto a collage slot or between gallery slots the same way.
@@ -598,8 +631,8 @@ export class EditPanel {
     const actions = createDiv();
     actions.className = "patchwork-panel-actions";
     let captionActions: HTMLElement | null = null;
-    if (this.selected !== null) {
-      const i = this.selected;
+    if (selected !== null) {
+      const i = selected;
       actions.addClass("is-wide");
       captionActions = createDiv();
       captionActions.className = "patchwork-panel-actions";
@@ -645,25 +678,24 @@ export class EditPanel {
       appendTypeIcon(conv, target);
       conv.createSpan({ text: `Convert to ${target}` });
       const tooFew = this.draft !== null && target === "collage" && !canInsertDraft(target, b.spans.length);
-      conv.disabled = this.saving || tooFew;
+      conv.disabled = tooFew;
       conv.title = tooFew ? `A collage needs at least ${MIN_IMAGES} images` : this.draft ? kindInfo(b.kind).convertHint.draft : kindInfo(b.kind).convertHint.note;
       conv.addEventListener("click", () => this.convert());
     }
     if (this.draft) {
       const cancel = block.createEl("button", { text: "Cancel" });
-      cancel.disabled = this.saving;
       cancel.addEventListener("click", () => this.requestClose());
       const insert = block.createEl("button", { text: this.saving ? "Saving…" : this.draft.commitLabel, cls: "mod-cta patchwork-insert" });
-      insert.disabled = this.saving || !this.canInsert(b);
+      insert.disabled = !this.canInsert(b);
       insert.addEventListener("click", () => void this.insert());
     } else {
-      const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
+      const done = block.createEl("button", { text: "Done", cls: `mod-cta ${LEAVE}` });
       done.addEventListener("click", () => this.close());
     }
     // A moved image stays focused, as Alt+arrow changes which slot is selected; a tray image's name changes
     // once it is used ("… (already used)"), so it is found by its place.
     redrawKeepingFocus(this.body, this.el, () => this.showView(head, main, footer), (was) => {
-      const selector = was.dataset.slot !== undefined ? `[data-slot="${this.selected ?? was.dataset.slot}"]`
+      const selector = was.dataset.slot !== undefined ? `[data-slot="${selected ?? was.dataset.slot}"]`
         : was.dataset.tile !== undefined ? `[data-tile="${this.tray.focus}"]` : null;
       return selector ? this.body.querySelector<HTMLElement>(selector) : null;
     });
@@ -672,8 +704,8 @@ export class EditPanel {
 
   /** Put a newly drawn view in the dialog, in place of the one there. */
   private showView(...nodes: HTMLElement[]): void {
-    this.swapping = true;
-    try { this.body.replaceChildren(...nodes); } finally { this.swapping = false; }
+    this.during("swapping", () => this.body.replaceChildren(...nodes));
+    this.lock();
   }
 
   /**
@@ -695,6 +727,9 @@ export class EditPanel {
 }
 
 const LOST = "The note changed, and it is no longer certain which picture this was, so your change was not saved.";
+const SAVING = "Your images are still being saved. Try again in a moment.";
+const DIALOG_GONE = "its gallery or collage was no longer open in the editor";
+const notAdded = (why: string): string => `The image was not added: ${why}.`;
 const GALLERIES_OFF = 'Galleries are turned off, so these images would not show as one. Turn on "Lay out consecutive images" in Patchwork\'s settings.';
 
 /** Owns the single open panel. */
@@ -702,11 +737,13 @@ export class EditPanelController {
   private panel: EditPanel | null = null;
   constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => PatchworkSettings, private setTrayOrder: (order: TrayOrder) => void) {}
 
+  /** Open the editor on the block at `pos`: afresh, but in the same editor the image tray stays as it was. */
   open(view: EditorView, pos: number): void {
-    if (this.panel?.isFor(view)) { this.panel.retarget(pos); return; }
+    const tray = this.panel?.isFor(view) ? this.panel.tray : undefined;
+    const line = view.state.doc.lineAt(pos).number;
+    // Closing writes a caption or focus point that was waiting. That may lengthen a line above, but adds none.
     this.panel?.close();
-    this.panel = null;
-    this.show(new NoteSource(this.app, view, pos, this.getSettings));
+    this.show(new NoteSource(this.app, view, view.state.doc.line(line).from, this.getSettings), tray);
   }
 
   /** The editor on a draft of the collage a picture was dropped onto, with the picture added (PAT-156). */
@@ -725,8 +762,8 @@ export class EditPanelController {
     this.show(new DraftSource(this.app, editor, view, what, () => this.getSettings().enabled));
   }
 
-  private show(source: PanelSource): void {
-    const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, this.setTrayOrder, () => { this.panel = null; });
+  private show(source: PanelSource, tray?: TrayState): void {
+    const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, this.setTrayOrder, () => { this.panel = null; }, tray);
     // It can close itself while opening (no block to edit); a dead panel must not be kept.
     if (!panel.isClosed()) this.panel = panel;
   }

@@ -84,7 +84,7 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
     const btn = row.createEl("button", { cls: "patchwork-fit-btn" });
     setIcon(btn.createSpan({ cls: "patchwork-fit-icon" }), "scan");
     btn.createSpan({ text: "Fit to pictures" });
-    btn.disabled = state === "best" || ctx.saving;
+    btn.disabled = state === "best";
     btn.title = state === "best"
       ? "This layout's own shape already crops these pictures least"
       : "Give this layout the shape that crops these pictures least (height goes back to 1)";
@@ -92,7 +92,6 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   }
   if (kept !== undefined) {
     const back = row.createEl("button", { cls: "patchwork-fit-undo", text: "Use layout's shape" });
-    back.disabled = ctx.saving;
     back.title = "Go back to the shape this layout was designed with (height stays as it is)";
     back.addEventListener("click", () => ctx.edit(useLayoutShape));
   }

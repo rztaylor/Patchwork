@@ -5,6 +5,7 @@
 // through the dialog's pending save, so Undo, Redo and leaving write it first.
 import { dragPosition, focusReadout, focusToPosition, focusToWrite, formatFocus, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
 import { setParamOnEmbed } from "../core/embedEdit";
+import { LEAVE } from "./dialogShell";
 import type { PanelContext } from "./panelContext";
 import { markInverted } from "../obsidian";
 import type { Block } from "./panelSource";
@@ -127,7 +128,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   resetBtn.disabled = !current;
   resetBtn.addEventListener("click", reset);
   footer.createDiv({ cls: "patchwork-spacer" });
-  const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
+  const done = footer.createEl("button", { text: "Done", cls: `mod-cta ${LEAVE}` });
   done.addEventListener("click", o.leave);
 
   return { nodes: [head, main, footer], focus: frame };

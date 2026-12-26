@@ -34,6 +34,18 @@ export function followPictures(before: string, was: TextRange, after: string, no
   });
 }
 
+/**
+ * Where the selected picture `i` is after the dialog's own Undo or Redo. Where followPictures cannot tell
+ * (`sure` is null), it is still picture `i` if every other picture is where it was: then only this one's
+ * settings or file changed, as when a Replace is undone. Good enough for what is selected, which the user
+ * sees, and never for a change.
+ */
+export function selectedAfterUndo(i: number, sure: number | null, before: EmbedSpan[], after: EmbedSpan[]): number | null {
+  if (sure !== null) return sure;
+  const same = (s: EmbedSpan, j: number) => j === i || targetFile(s.embed.target) === targetFile(after[j].embed.target);
+  return before.length === after.length && before.every(same) ? i : null;
+}
+
 /** A link's file name alone, in lower case: links that differ in the rest may lead to the same file. */
 const fileName = (s: EmbedSpan): string => targetFile(s.embed.target).toLowerCase().replace(/^.*\//, "");
 

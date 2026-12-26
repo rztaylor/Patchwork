@@ -19,7 +19,7 @@ Dialogs:
 - `focusTrap.ts`: keeping Tab inside a dialog, and keeping focus across a redraw (both dialogs and the settings popover).
 - `captionField.ts`: a picture's caption field, in both dialogs; in the editor dialog what is typed waits in the pending save.
 - `pressWatch.ts`: whether a button, finger or pen is down in the editor dialog.
-- `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter, search, list and place in it). It decides when a redraw nobody asked for may run (not during a press or while a caption is typed), and follows the drawn pictures through outside changes: the parts name a picture by the number it was drawn with, and `editPicture` finds where it is now:
+- `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter, search, list and place in it). It decides when a redraw nobody asked for may run (not during a press or while a caption is typed), switches its controls off while images are saved, and follows the drawn pictures through outside changes: the parts name a picture by the number it was drawn with, and `editPicture` finds where it is now. What it is doing is one value, changed only through `core/dialogState.ts`; pointed at another block, it is closed and opened afresh:
   - `schematic.ts`: the previews.
   - `imageTray.ts`: the image tray.
   - `positionView.ts`: the Position view.

@@ -11,8 +11,9 @@ Reading a note:
 - `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
 - `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), code fences and which lines are code or properties (`codeLines`), and finding auto-gallery runs.
 - `block.ts`: block kinds (`BlockKind`), which collage (`collageAt`, the one place that finds a collage's extent) or gallery a line is in, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
-- `drawnPictures.ts`: which of the block's pictures each one the editor dialog drew is now, and one held on to across redraws.
-- `followPictures.ts`: where each picture of an open block is after the note changed from outside the dialog, or that it cannot be told for certain.
+- `dialogState.ts`: what the editor dialog is doing (its view and the picture it is on, whether it is saving, asking or closed, and whether a redraw is due), and the one function that takes it from one state to the next.
+- `drawnPictures.ts`: which of the block's pictures each one the editor dialog drew is now, and one held on to across redraws or while a file is saved.
+- `followPictures.ts`: where each picture of an open block is after the note changed from outside the dialog, or that it cannot be told for certain; and what stays selected after the dialog's own Undo.
 - `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
 - `overrides.ts`: a collage's own settings in its header.
 - `selection.ts`: what Insert collage may take from a selection, and where a new block may go without cutting something in two.

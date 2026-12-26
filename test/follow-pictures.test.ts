@@ -2,7 +2,8 @@
 // that is certain, so a waiting change is never written to another picture.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { followPictures } from "../src/core/followPictures.ts";
+import { followPictures, selectedAfterUndo } from "../src/core/followPictures.ts";
+import { findEmbedSpans } from "../src/core/params.ts";
 import { setParamOnEmbed } from "../src/core/embedEdit.ts";
 
 const [a, b, c, x] = ["a", "b", "c", "x"].map((n) => `![[${n}.jpg]]`);
@@ -107,4 +108,15 @@ test("the settings of what is between two copies count, not only its file: they 
   const [one, two] = ["![[b.jpg|One]]", "![[b.jpg|Two]]"];
   // The same files in the same order, but the first copy of a is now the last.
   assert.deepEqual(follow(gallery(a, one, a, two, a), gallery(a, two, a, one, a)), [null, null, null, null, null]);
+});
+
+test("after Undo the selected picture stays selected where it went, or in its place if only it changed", () => {
+  const after = (i: number, sure: number | null, was: string, now: string) => selectedAfterUndo(i, sure, findEmbedSpans(was), findEmbedSpans(now));
+  assert.equal(after(1, 2, gallery(a, b), gallery(c, a, b)), 2);
+  assert.equal(after(1, 0, gallery(a, b), gallery(b, a)), 0);
+  assert.equal(after(1, null, gallery(a, "![[a.jpg|Two]]"), gallery("![[a.jpg#invert]]", a)), 1); // a caption on one of two copies
+  assert.equal(after(1, null, gallery(a, b, c), gallery(a, x, c)), 1); // a Replace undone
+  assert.equal(after(1, null, gallery(a, b, c), gallery(c, x, a)), null);
+  assert.equal(after(1, null, gallery(a, b), gallery(a)), null);
+  assert.equal(after(0, null, gallery(a, b), gallery(x, a, b)), null);
 });

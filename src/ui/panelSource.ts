@@ -3,8 +3,9 @@
 import { App, MarkdownView, Notice, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { blockAt, followChange, startAfterReplace, type BlockInfo } from "../core/block";
+import { blockAt, describeBlock, followChange, startAfterReplace, type BlockInfo } from "../core/block";
 import { ensureEmbed } from "../core/collage";
+import { removeStrayCollageHeaders } from "../core/convert";
 import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
@@ -38,10 +39,10 @@ export interface PanelSource {
   fileFor(span: EmbedSpan): TFile | null;
   imageSrc(span: EmbedSpan): string | null;
   /**
-   * Embeds for images from disk, paste or drop, or null if they could not be taken. `stillOpen`
-   * is asked after anything slow, so nothing is written for a dialog that has gone.
+   * Embeds for images from disk, paste or drop, or null if they could not be taken. `cancel` is asked after
+   * anything slow: a reason not to go on (the dialog has gone, say) is shown, and nothing is left in the vault.
    */
-  takeFiles(images: File[], stillOpen: () => boolean): Promise<string[] | null>;
+  takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null>;
   /** Whether the note this belongs to is still the one on screen. */
   stillShown(): boolean;
   dispose(): void;
@@ -98,7 +99,7 @@ export class NoteSource implements PanelSource {
   constructor(
     private app: App,
     readonly view: EditorView,
-    public pos: number,
+    private pos: number,
     private getSettings: () => PatchworkSettings,
   ) {
     this.doc = view.dom.ownerDocument;
@@ -127,12 +128,18 @@ export class NoteSource implements PanelSource {
     return was ? followPictures(u.startState.doc.toString(), was, u.state.doc.toString(), this.locate(u.state)) : [];
   }
 
+  /**
+   * The block at our position. Collage headers left inside by joining two collages are left out of its text,
+   * so they go with the first change made to the block, and reading it changes nothing.
+   */
   private locate(state: EditorState = this.view.state): (Block & { from: number; to: number }) | null {
     const doc = state.doc;
     const line = doc.lineAt(Math.min(this.pos, doc.length));
     const b = blockAt(doc.toString().split("\n"), line.number - 1, this.getSettings().sameLine);
     if (!b) return null;
-    const { startLine, endLine, ...block } = b;
+    const { startLine, endLine, ...found } = b;
+    const text = removeStrayCollageHeaders(found.text);
+    const block = text === found.text ? found : describeBlock(found.kind, text);
     return { ...block, from: doc.line(startLine + 1).from, to: doc.line(endLine + 1).to };
   }
 
@@ -178,7 +185,7 @@ export class NoteSource implements PanelSource {
   }
 
   /** Save the images into the vault at once. */
-  async takeFiles(images: File[], stillOpen: () => boolean): Promise<string[] | null> {
+  async takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> {
     const sourcePath = this.sourcePath();
     const now = new Date();
     const created: TFile[] = [];
@@ -189,10 +196,11 @@ export class NoteSource implements PanelSource {
       new Notice(`Could not save an image: ${(err as Error).message}`);
       return null;
     }
-    // Saving takes a moment: never edit if the editor was closed or the note changed meanwhile.
-    if (!stillOpen()) {
+    // Saving takes a moment: the dialog may have closed, or the note changed, meanwhile.
+    const reason = cancel();
+    if (reason !== null) {
       await discardImages(this.app, created);
-      new Notice("The image was not added: its note was closed.");
+      new Notice(reason);
       return null;
     }
     return created.map((f) => this.linkFor(f));

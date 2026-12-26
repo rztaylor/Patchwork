@@ -9,7 +9,7 @@ import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { changePicture, cropFrame, focusAt, pictureState, type PictureChange, type PictureState } from "../core/picture";
 import { focusReadout, focusWhere, nudgeFocus, type Point } from "../core/focus";
 import type { PatchworkSettings } from "../core/settings";
-import { DialogShell, pictureIcon } from "./dialogShell";
+import { DialogShell, NOTE_LEFT, pictureIcon } from "./dialogShell";
 import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
@@ -84,14 +84,14 @@ export class PictureDialog {
   onUpdate(u: ViewUpdate): void {
     if (u.view !== this.source.view) return;
     this.source.onUpdate(u);
-    if (u.docChanged && !this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.render(); });
+    if (u.docChanged && !this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.closeIfLeft(); this.render(); });
   }
 
   closeIfLeft(): void { if (!this.closed && !this.source.stillShown()) this.close(); }
 
   close(): void {
     if (this.closed) return;
-    if (this.source.sameNote()) this.shell.pending.flush();
+    this.shell.pending.flush();
     this.closed = true;
     if (this.raf) window.cancelAnimationFrame(this.raf);
     this.shell.close();
@@ -100,6 +100,7 @@ export class PictureDialog {
 
   private change(c: PictureChange): void {
     this.shell.pending.flush(); // a waiting focus point is its own undo step, before this one
+    if (!this.source.sameNote()) { new Notice(NOTE_LEFT); return; }
     const width = this.getSettings().floatWidth;
     this.source.edit((embed) => changePicture(embed, c, width));
   }
@@ -132,7 +133,8 @@ export class PictureDialog {
   };
 
   private async replaceWith(file: File): Promise<void> {
-    const embeds = await this.source.takeFiles([file], () => !this.closed && this.source.stillShown());
+    const embeds = await this.source.takeFiles([file], () =>
+      !this.source.stillShown() ? "The image was not added: its note was closed." : this.closed ? "The image was not added: the Picture dialog was closed." : null);
     if (!embeds?.length || this.closed) return;
     this.endDrag();
     this.change({ kind: "replace", embed: embeds[0] });

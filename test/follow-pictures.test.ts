@@ -93,3 +93,18 @@ test("a waiting focus point goes to the picture it was moved on, or nowhere", ()
   assert.equal(write(gallery(a, b), gallery(x, a, b), 1), gallery(x, a, "![[b.jpg|pw:focus=20,30]]"));
   assert.equal(write(gallery(a, a, b), gallery(a, a, a, b), 1), gallery(a, a, a, b));
 });
+
+test("two links that may name one file count as copies: one may have been rewritten to the other", () => {
+  // The second was taken out and the first got its full path: the one left is the first.
+  assert.deepEqual(follow(gallery("![[a.jpg|One]]", "![[img/a.jpg|Two]]"), gallery("![[img/a.jpg|One]]", b)), [null, null]);
+  assert.deepEqual(follow(gallery("![[A.jpg|One]]", "![[a.jpg|Two]]"), gallery("![[a.jpg|One]]", b)), [null, null]);
+  // Files of one name in two folders are still told apart while nothing about them changed.
+  assert.deepEqual(follow(gallery("![[x/a.jpg]]", "![[y/a.jpg]]"), gallery(b, "![[x/a.jpg]]", "![[y/a.jpg]]")), [1, 2]);
+  assert.deepEqual(follow(gallery("![[x/a.jpg]]", b), gallery("![[y/a.jpg]]", b)), [null, 1]);
+});
+
+test("the settings of what is between two copies count, not only its file: they show a turned-round gallery", () => {
+  const [one, two] = ["![[b.jpg|One]]", "![[b.jpg|Two]]"];
+  // The same files in the same order, but the first copy of a is now the last.
+  assert.deepEqual(follow(gallery(a, one, a, two, a), gallery(a, two, a, one, a)), [null, null, null, null, null]);
+});

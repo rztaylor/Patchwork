@@ -97,6 +97,7 @@ function shapeSelect(row: HTMLElement, ctx: PanelContext, i: number, crop: CropR
   }
   select.value = chosen.value;
   select.addEventListener("change", () => {
+    if (!select.isConnected) return; // redrawn with its menu open: `i` was this drawing's number
     const next = select.value || null;
     ctx.editPicture(i, (t, at) => setParamOnEmbed(t, at, "crop", next));
   });

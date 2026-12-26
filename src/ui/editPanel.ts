@@ -9,6 +9,8 @@ import { applyPictureAction } from "../core/regroup";
 import { pictureInBlock } from "../core/noteLines";
 import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
 import { isImageFile, type TrayOrder } from "../core/files";
+import { drawnPictures } from "../core/drawnPictures";
+import { followPictures } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
@@ -49,16 +51,16 @@ export class EditPanel {
   private aspects = new Map<string, number>();
   private raf = 0;
   private closed = false;
-  /** Where each picture drawn is in the block now (null: it cannot be told), as the note may change before a redraw. */
-  private places: (number | null)[] = [];
+  /** Where each picture drawn is in the block now, as the note may change before a redraw. */
+  private drawn = drawnPictures();
   /** A press in the dialog: a redraw would end its drag, or lose its click. */
   private press: PressWatch;
   /** A redraw came while the dialog was in use, and runs once it is not. */
   private waiting = false;
   /** The next redraw does not wait: what is drawn no longer stands for the block. */
   private overdue = false;
-  /** A change of the dialog's own is being written, so the pictures need not be followed through it. */
-  private writing = false;
+  /** A change of the dialog's own being written, and whether the pictures keep their places in it. */
+  private writing: "inPlace" | "moves" | null = null;
   /** The body is being replaced: a field taken off the page may report a change nobody made. */
   private swapping = false;
   private stopWatchingTray: () => void;
@@ -115,7 +117,7 @@ export class EditPanel {
     doc.addEventListener("paste", this.onPaste, true);
     // A redraw that waited runs when a press ends, a key is let go or a field is left.
     const settle = () => { if (this.waiting) this.scheduleRender(); };
-    this.press = watchPresses(this.el, settle);
+    this.press = watchPresses(this.el, doc, settle);
     this.el.addEventListener("focusout", settle);
     this.el.addEventListener("keyup", settle);
     this.stopWatchingTray = watchTray(app, this.tray, () => source.sourcePath());
@@ -129,7 +131,12 @@ export class EditPanel {
   }
 
   /** Re-point the panel at another block in the same editor. */
-  retarget(pos: number): void { if (this.note) this.note.pos = pos; this.selected = null; this.render(); }
+  retarget(pos: number): void {
+    if (this.note) this.note.pos = pos;
+    this.drawn.forget();
+    this.selected = null;
+    this.render();
+  }
 
   isFor(view: EditorView): boolean { return this.note?.view === view; }
   isClosed(): boolean { return this.closed; }
@@ -222,6 +229,7 @@ export class EditPanel {
     if (this.sameNote()) {
       const now = this.note.onUpdate(u);
       if (!this.writing) this.follow(now);
+      else if (this.writing === "moves") this.drawn.follow(now);
     }
     this.scheduleRender();
   }
@@ -233,7 +241,7 @@ export class EditPanel {
    */
   private follow(now: (number | null)[]): void {
     const to = (i: number | null) => (i === null ? null : now[i] ?? null);
-    this.places = this.places.map(to);
+    this.drawn.follow(now);
     const held = this.mode?.index ?? this.selected;
     const at = to(held);
     const lost = held !== null && at === null;
@@ -243,12 +251,13 @@ export class EditPanel {
       this.shell.pending.cancel();
       new Notice(LOST);
     }
-    if (lost || this.places.every((p) => p === null)) this.overdue = true;
+    if (lost || this.drawn.lost) this.overdue = true;
   }
 
-  /** Where the picture drawn as number `i` is in the block now; null, saying so, if that cannot be told. */
-  private placeOf(i: number): number | null {
-    const at = this.places[i] ?? null;
+  /** Where the picture drawn as number `i` is in the block now, for a change to it; null, saying so, if that cannot be told. */
+  private placeOf(i: number): number | null { return this.orSayLost(this.drawn.at(i)); }
+
+  private orSayLost(at: number | null): number | null {
     if (at === null) new Notice(LOST);
     return at;
   }
@@ -270,7 +279,7 @@ export class EditPanel {
   private edit(fn: (text: string) => string): void {
     if (this.saving || !this.sameNote()) return;
     this.shell.pending.flush(); // a waiting focus point or caption is its own undo step, before this one
-    this.write(() => this.source.edit(fn), true);
+    this.write("moves", () => this.source.edit(fn));
   }
 
   /** Apply a rewrite that leaves the pictures in their places, from what the dialog drew: its redraw can wait. */
@@ -278,20 +287,29 @@ export class EditPanel {
     if (this.saving || this.swapping || !this.sameNote()) return;
     this.shell.pending.flush();
     // The block drawn is gone from the note, and another may be where it was.
-    if (this.places.length && this.places.every((p) => p === null)) return;
-    this.write(() => this.source.edit(fn), false);
+    if (this.drawn.lost) return;
+    this.write("inPlace", () => this.source.edit(fn));
   }
 
   private history(kind: "undo" | "redo"): void {
     if (this.saving) return;
-    this.write(() => this.source.history(kind), true);
+    this.write("moves", () => this.source.history(kind));
   }
 
   /** Make a change of the dialog's own, and redraw for it: without waiting if the pictures may have moved. */
-  private write(change: () => void, moves: boolean): void {
-    this.writing = true;
-    try { change(); } finally { this.writing = false; }
-    if (moves) { this.places = this.places.map(() => null); this.overdue = true; }
+  private write(what: "inPlace" | "moves", change: () => void): void {
+    const was = this.draft?.read().text;
+    this.writing = what;
+    try { change(); } finally { this.writing = null; }
+    if (what === "moves") {
+      // The note reports its own changes through onUpdate; a draft has nothing that would.
+      if (this.draft && was !== undefined) {
+        const now = this.draft.read().text;
+        this.drawn.follow(followPictures(was, { from: 0, to: was.length }, now, { from: 0, to: now.length }));
+      }
+      this.drawn.outdate();
+      this.overdue = true;
+    }
     this.scheduleRender();
   }
 
@@ -370,9 +388,9 @@ export class EditPanel {
     // would; anywhere else, at the end.
     const b = this.read();
     const slot = b ? dropTargetAt(this.el.ownerDocument, "[data-slot]", e.clientX, e.clientY, b.kind === "gallery") : null;
-    const at = slot && this.el.contains(slot) ? this.places[Number(slot.dataset.slot)] ?? null : null;
-    const place = slot && b && at !== null ? trayDrop(b.kind, at, dropSide(e.clientX, slot.getBoundingClientRect())) : null;
-    void this.addNewFiles(files, place);
+    if (!slot || !b || !this.el.contains(slot)) { void this.addNewFiles(files, null); return; }
+    const at = this.placeOf(Number(slot.dataset.slot));
+    if (at !== null) void this.addNewFiles(files, trayDrop(b.kind, at, dropSide(e.clientX, slot.getBoundingClientRect())));
   }
 
   /**
@@ -439,7 +457,7 @@ export class EditPanel {
   /** The Position view for the picture drawn as number `drawn`. */
   private openPosition(drawn: number): void {
     this.shell.pending.flush();
-    const i = this.placeOf(drawn);
+    const i = this.drawn.at(drawn);
     if (i !== null) this.mode = { index: i };
     this.render();
   }
@@ -455,7 +473,7 @@ export class EditPanel {
   /** The slot drawn as number `drawn` clicked, or chosen with the keyboard. */
   private tap(drawn: number): void {
     this.shell.pending.flush();
-    const i = this.placeOf(drawn);
+    const i = this.drawn.at(drawn);
     if (i !== null) this.selected = tapSlot(this.selected, i);
     this.render();
   }
@@ -478,10 +496,18 @@ export class EditPanel {
     if (b && slot !== null) this.applyEmbeds([this.source.linkFor(file)], trayDrop(b.kind, slot, side));
   }
 
-  /** A file picked with Replace for the picture drawn as number `drawn`. */
-  private replaceWith(files: File[], drawn: number): void {
-    const i = this.placeOf(drawn);
-    if (i !== null) void this.addNewFiles(files, replacing(i));
+  /**
+   * The hidden file picker behind Replace, for the picture drawn as number `drawn`. The dialog may be
+   * redrawn while the picker is open, so the picture is held on to from the moment it opens.
+   */
+  private replaceInput(drawn: number): HTMLInputElement {
+    let picture = (): number | null => null;
+    const input = this.shell.fileInput(false, (files) => {
+      const i = this.orSayLost(picture());
+      if (i !== null) void this.addNewFiles(files, replacing(i));
+    });
+    input.addEventListener("click", () => { picture = this.drawn.hold(drawn); });
+    return input;
   }
 
   /** In a gallery every drag drops between pictures; a drop next to the dragged slot itself would change nothing. */
@@ -524,7 +550,7 @@ export class EditPanel {
     }
     if (!b) { this.close(); return; }
     if (this.raf) { window.cancelAnimationFrame(this.raf); this.raf = 0; }
-    this.places = b.spans.map((_, i) => i);
+    this.drawn.draw(b.spans.length);
     this.waiting = this.overdue = false;
     this.selected = keepIndex(this.selected, b.spans.length);
     if (this.mode && keepIndex(this.mode.index, b.spans.length) === null) this.mode = null;
@@ -581,7 +607,7 @@ export class EditPanel {
         captionParent: captionActions,
         block: b, index: i,
         position: () => this.openPosition(i),
-        replaceInput: this.shell.fileInput(false, (files) => this.replaceWith(files, i)),
+        replaceInput: this.replaceInput(i),
         split: () => this.split(i),
         takeOut: () => this.takeOut(i),
         remove: () => this.remove(i),
@@ -647,8 +673,7 @@ export class EditPanel {
   /** Put a newly drawn view in the dialog, in place of the one there. */
   private showView(...nodes: HTMLElement[]): void {
     this.swapping = true;
-    this.body.replaceChildren(...nodes);
-    this.swapping = false;
+    try { this.body.replaceChildren(...nodes); } finally { this.swapping = false; }
   }
 
   /**

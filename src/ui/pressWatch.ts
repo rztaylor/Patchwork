@@ -7,9 +7,11 @@ export interface PressWatch {
   stop(): void;
 }
 
-/** Watch presses that start inside `el`; `onEnd` is called as each ends, wherever it is let go. */
-export function watchPresses(el: HTMLElement, onEnd: () => void): PressWatch {
-  const doc = el.ownerDocument;
+/**
+ * Watch presses that start inside `el`; `onEnd` is called as each ends, wherever in `doc` it is let go. `doc`
+ * is the document `el` is shown in: an element not on the page yet may belong to another window's.
+ */
+export function watchPresses(el: HTMLElement, doc: Document, onEnd: () => void): PressWatch {
   const pressed = new Set<number>();
   const down = (e: PointerEvent) => { pressed.add(e.pointerId); };
   const up = (e: PointerEvent) => { if (pressed.delete(e.pointerId)) onEnd(); };

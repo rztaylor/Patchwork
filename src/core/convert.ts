@@ -1,9 +1,9 @@
 // Pure: turning a collage into a gallery and back, splitting a collage, and the blank lines a
 // rewritten block needs around it. No DOM, no Obsidian imports.
 import { type BlockKind } from "./block.ts";
-import { collageBody, collageHeaderLine, isCollageHeader, isQuoted } from "./header.ts";
+import { collageBody, collageHeaderLine, isCollageHeader, isQuoted, parseCollageHeader } from "./header.ts";
 import { setTemplateId } from "./layoutEdit.ts";
-import { formatCollageMetadata, headerOverrides, setHeaderAspect } from "./overrides.ts";
+import { setHeaderAspect } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine } from "./params.ts";
 
 /**
@@ -44,7 +44,7 @@ export function convertPadding(into: BlockKind, prev: string | undefined, next: 
 /**
  * Split one collage callout into several, in order, with the given numbers of images (each at least 1,
  * adding up to the collage's image count; a part with one image just shows that image). The first keeps the header's title, fold marker and own
- * settings; the others get a plain header with the same own settings. Every collage is Auto, since
+ * settings; the others get a plain header with the same words after the bar. Every collage is Auto, since
  * a named template no longer matches the new counts. Blocks are separated by a blank line. Returns
  * null when the sizes do not fit, or when the callout holds anything but one image per line (text
  * would be lost), so nothing is ever dropped.
@@ -55,12 +55,13 @@ export function splitCollage(text: string, sizes: number[]): string | null {
   if (!parsed || parsed.some(({ line }) => !parseImageLine(line, true) || findEmbedSpans(line).length !== 1)) return null;
   const body = parsed.map(({ raw }) => raw);
   if (sizes.length < 2 || sizes.some((s) => s < 1) || sizes.reduce((a, b) => a + b, 0) !== body.length) return null;
-  const meta = formatCollageMetadata({ ...headerOverrides(lines[0]), aspect: undefined });
-  const plainHeader = collageHeaderLine(null, meta);
+  const firstHeader = setHeaderAspect(setTemplateId(lines[0], null), null);
+  // The same words after the bar as written, so one the plugin does not know is in every part.
+  const plainHeader = collageHeaderLine(null, parseCollageHeader(firstHeader)?.meta);
   const out: string[] = [];
   let at = 0;
   sizes.forEach((size, i) => {
-    out.push([i === 0 ? setHeaderAspect(setTemplateId(lines[0], null), null) : plainHeader, ...body.slice(at, at + size)].join("\n"));
+    out.push([i === 0 ? firstHeader : plainHeader, ...body.slice(at, at + size)].join("\n"));
     at += size;
   });
   return out.join("\n\n");

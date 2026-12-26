@@ -127,9 +127,9 @@
   },
   {
     "file": "overrides.ts",
-    "op": "drop .trim()",
-    "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
-    "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
+    "op": "< → <=",
+    "text": "for (let i = 0; i < parts.length; i += 2) {",
+    "reason": "a split that keeps its separators has an odd number of parts, so the even index never equals the length"
   },
   {
     "file": "params.ts",

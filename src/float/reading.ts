@@ -30,13 +30,18 @@ const NOT_HERE = noFloatSelector({
 /** Process one rendered section. Never throws; on any problem the default rendering stays. */
 export function processFloats(el: HTMLElement, ctx: FloatContext): void {
   try {
+    // Where a text wrap ends (styles.css, only in a view that holds a floated picture): a table's box, which
+    // scrolls on its own, and any paragraph with a picture in it, floated or not, in a list or callout too.
+    el.querySelectorAll("table").forEach((table) => { if (table.parentElement?.tagName === "DIV") table.parentElement.addClass("patchwork-table-box"); });
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
+      if (p.querySelector(":scope > :is(.internal-embed, img)")) p.addClass("patchwork-picture-para");
       if (p.closest(NOT_HERE)) return;
       for (const node of Array.from(p.children)) {
         if (!isHTMLElement(node) || !isImageEmbed(node) || node.querySelector("a")) continue;
         const params = embedParams(node);
         if (params.float) {
           setFloat(node, { side: params.float, width: floatWidth(params, ctx.settings.floatWidth), radius: ctx.settings.radius }, p);
+          p.addClass("patchwork-picture-para");
           ctx.addCleanup(node, () => clearFloat(node));
         } else if (params.center) {
           setCenter(node);

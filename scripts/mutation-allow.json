@@ -447,13 +447,13 @@
     "file": "drop.ts",
     "op": "=== → !==",
     "text": "&& (t.kind === \"line\" || (t.kind === \"gap\" && target.kind === \"gap\" && t.gap === target.gap) || (t.kind === \"picture\" && target.kind === \"picture\" && t.after === target.after)));",
-    "reason": "only the gap and after comparisons survive: a gallery always offers other gaps and a picture both sides, so the target stays known, and drop refuses a gap the gallery does not have"
+    "reason": "only the t.after comparison survives: both sides of a picture are always offered, so the target stays known"
   },
   {
     "file": "drop.ts",
     "op": "&& → ||",
     "text": "&& (t.kind === \"line\" || (t.kind === \"gap\" && target.kind === \"gap\" && t.gap === target.gap) || (t.kind === \"picture\" && target.kind === \"picture\" && t.after === target.after)));",
-    "reason": "only those inside the brackets survive: t.kind equals target.kind already, both sides of a picture are always offered, and drop refuses a gap the gallery does not have"
+    "reason": "only the bracket for pictures survives: t.kind equals target.kind already, and both sides of a picture are always offered"
   },
   {
     "file": "drop.ts",

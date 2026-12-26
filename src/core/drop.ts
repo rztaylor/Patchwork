@@ -4,7 +4,7 @@
 import { collageAt, readBlockLines } from "./block.ts";
 import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { blank, chunks, cutPicture, type Galleries, keepDivider, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
+import { blank, chunks, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
 import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
 
 /** Where a dragged picture can land: before a line of the note, in a gap of a gallery, or beside a single picture. */
@@ -38,7 +38,7 @@ function singleTarget(lines: readonly string[], line: number, g: Galleries): boo
   return dragSource(lines, { line, index: 0 }, g)?.kind === "single";
 }
 
-/** Every place to try: before each block and heading, after the last block, each gap of each gallery and each single picture. */
+/** Every place to try: before each block and heading, after the last block, each gap of each gallery but the dragged picture's own place, and each single picture. */
 export function candidates(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource): DropTarget[] {
   const starts = new Set<number>();
   const fence = fenceTracker();
@@ -54,8 +54,11 @@ export function candidates(lines: readonly string[], at: PictureRef, g: Gallerie
   const out: DropTarget[] = [...starts].sort((a, b) => a - b).map((line) => ({ kind: "line", line }));
   // A picture that stands alone (floated, centred, pw:solo) joins as an ordinary one, losing what kept it apart (PAT-184).
   if (g) {
+    // Just before and just after the dragged picture in its own gallery is where it is already (PAT-214).
+    const own = src.kind === "gallery" ? { line: src.run.startLine, index: indexInBlock(lines, src.run.startLine, at) } : null;
+    const stays = (line: number, gap: number) => own?.line === line && (gap === own.index || gap === own.index + 1);
     for (const run of findImageRuns(lines, g.sameLine)) {
-      for (let gap = 0; gap <= run.embeds.length; gap++) out.push({ kind: "gap", line: run.startLine, gap });
+      for (let gap = 0; gap <= run.embeds.length; gap++) if (!stays(run.startLine, gap)) out.push({ kind: "gap", line: run.startLine, gap });
     }
     for (let i = editorBodyStart(lines); i < lines.length; i++) {
       if (i !== at.line && singleTarget(lines, i, g)) out.push({ kind: "picture", line: i, after: false }, { kind: "picture", line: i, after: true });

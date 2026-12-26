@@ -27,11 +27,21 @@ interface CursorBlock {
   text: string;
 }
 
-/** The gallery or collage at the cursor, in a note Patchwork is on for; null if there is none. */
-function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, view: unknown): CursorBlock | null {
-  if (!(view instanceof MarkdownView) || !view.file) return null;
+/**
+ * The note a command at the cursor would act in, as its view and lines; null in any other kind of view
+ * and in a note Patchwork may not act in. Every command at the cursor starts here.
+ */
+function noteAtCursor(editor: Editor, view: unknown): { view: MarkdownView; lines: string[] } | null {
+  if (!(view instanceof MarkdownView)) return null;
   const lines = editor.getValue().split("\n");
-  if (!mayActIn(lines)) return null;
+  return mayActIn(lines) ? { view, lines } : null;
+}
+
+/** The gallery or collage at the cursor, in a note Patchwork is on for; null if there is none. */
+function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, v: unknown): CursorBlock | null {
+  const note = noteAtCursor(editor, v);
+  if (!note || !note.view.file) return null;
+  const { view, lines } = note;
   const b = blockAt(lines, editor.getCursor().line, plugin.settings.sameLine);
   if (!b || (b.kind === "gallery" && !plugin.settings.enabled)) return null;
   return { view, kind: b.kind, from: editor.posToOffset({ line: b.startLine, ch: 0 }), text: b.text };
@@ -72,9 +82,8 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     plugin.addCommand({
       ...ALIGN_ACTIONS[value].command,
       editorCheckCallback: (checking, editor, view) => {
-        if (!(view instanceof MarkdownView)) return false;
-        const lines = editor.getValue().split("\n");
-        if (!mayActIn(lines)) return false;
+        const lines = noteAtCursor(editor, view)?.lines;
+        if (!lines) return false;
         const s = plugin.settings;
         const cursor = editor.getCursor();
         const edit = alignEditAt(lines, cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
@@ -91,9 +100,8 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     plugin.addCommand({
       ...REGROUP_ACTIONS[action].command,
       editorCheckCallback: (checking, editor, view) => {
-        if (!(view instanceof MarkdownView)) return false;
-        const lines = editor.getValue().split("\n");
-        if (!mayActIn(lines)) return false;
+        const lines = noteAtCursor(editor, view)?.lines;
+        if (!lines) return false;
         const cursor = editor.getCursor();
         const at = pictureAtCursor(lines, cursor.line, cursor.ch);
         if (!at) return false;
@@ -125,10 +133,9 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
   plugin.addCommand({
     ...EDIT_PICTURE.command,
     editorCheckCallback: (checking, editor, view) => {
-      if (!(view instanceof MarkdownView)) return false;
       const cm = editorView(editor);
-      const lines = editor.getValue().split("\n");
-      if (!cm || !mayActIn(lines)) return false;
+      const lines = noteAtCursor(editor, view)?.lines;
+      if (!cm || !lines) return false;
       const cursor = editor.getCursor();
       const at = pictureAtCursor(lines, cursor.line, cursor.ch);
       // Only a single picture: one that can be aligned (not in a gallery, list, quote or table).

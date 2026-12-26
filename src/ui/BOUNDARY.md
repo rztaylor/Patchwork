@@ -11,8 +11,8 @@ Entry points:
 - `commands.ts`: the plugin's commands, most acting on the picture, gallery or collage at the cursor.
 - `editBridge.ts`: where renderers ask for the editor dialog, the Picture dialog, the settings popover or a collage drop without importing them. `toolbar.ts`: the Edit, Source and Settings toolbar on each block.
 - `floatControls.ts`: the Patchwork button and hint on a picture that can float or be centred. `pictureMenu.ts`: the picture menu, on right-click and from that button.
-- `pictureActions.ts`: what each action on a picture is called: its menu item, its command and its choice in the Picture dialog. The menu, the commands and the Picture dialog take their wording and icons from it and from nowhere else. It does not decide which actions apply (`core/`) or the order each place shows them in.
-- A menu item, a command at the cursor or a dialog acts only where `mayActIn` (`noteOff.ts`) says Patchwork may. Inserting a new block and the note's own on/off switch are not held back by it.
+- `pictureActions.ts`: the one place a picture action's menu title, command name, icon and Picture dialog button are written. Not which actions apply (`core/`), nor their order.
+- The menu, the commands at the cursor and the dialogs act only where `mayActIn` (`noteOff.ts`) allows.
 - `icons.ts`: Patchwork's own icons. `typeIcons.ts`: the collage and gallery icons in the dialog.
 
 Dialogs:

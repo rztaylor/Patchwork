@@ -4,7 +4,7 @@
 import { appendEmbed, moveEmbed, moveToGap, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
 import { fitTemplateToCount, pinLayout } from "./layoutEdit.ts";
 
-/** The fewest images a gallery or collage in the note keeps. */
+/** The fewest images a gallery or collage in the note keeps, and a new collage needs (canInsertDraft, draft.ts). */
 export const MIN_IMAGES = 2;
 
 import type { BlockKind } from "./block.ts";

@@ -112,7 +112,7 @@ Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do
 2. The install steps from inside Obsidian in one short paragraph, pointing to Manual install near the end (PAT-190).
 3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
 4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; dragging pictures in the note; single pictures (floating, centred, cropped, captions and the Picture dialog, the height limit); settings; captions; the lightbox; works without the plugin (on and off side by side); narrow panes.
-5. Quick start: the controls first, since most people use them (the Insert gallery and Insert collage commands, the toolbar on hover, the four-way arrow and Patchwork button on a single picture, the right-click Patchwork menu), then the markdown (a gallery, a collage), then the link to the user guide.
+5. Quick start: the controls first, since most people use them (the Insert images and Insert collage commands, the toolbar on hover, the four-way arrow and Patchwork button on a single picture, the right-click Patchwork menu), then the markdown (a gallery, a collage), then the link to the user guide.
 6. A short syntax table and the known limits. The link to the user guide (absolute URL) closes Quick start.
 7. Manual install: copying the three release files by hand, linked from the install paragraph (absolute URL, so it works on the plugin page too).
 8. Licence.

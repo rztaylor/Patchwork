@@ -6,6 +6,7 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { blockAt, followChange, startAfterReplace, type BlockInfo } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { nameForNewImage } from "../core/files";
+import type { DraftNoun } from "../core/draft";
 import type { EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT } from "../core/textChange";
@@ -46,14 +47,18 @@ export interface PanelSource {
 }
 
 /**
- * A block the dialog edits as a draft, written into the note only on commit: a new collage or gallery
- * (draftSource.ts), or a collage a picture was dropped onto (collageDropSource.ts, PAT-156).
+ * A block the dialog edits as a draft, written into the note only on commit: a new collage, gallery or single
+ * image (draftSource.ts), or a collage a picture was dropped onto (collageDropSource.ts, PAT-156).
  */
 export interface DraftPanelSource extends PanelSource {
   read(): Block;
   /** The footer's commit button, and what it says while saving. */
   readonly commitLabel: string;
-  /** The footer's hint while no image is selected; null for the usual one. */
+  /** What committing writes now: the dialog's title follows it. */
+  noun(): DraftNoun;
+  /** Opened by Insert images, so it may be a gallery draft while galleries are turned off. */
+  readonly forImages: boolean;
+  /** A note shown under the preview whatever is selected; null for none. */
   readonly hint: string | null;
   /** Whether the draft can be turned into a gallery or collage. */
   readonly canConvert: boolean;

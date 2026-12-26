@@ -3,8 +3,8 @@
 // menu, a drop onto a collage, commands) goes through here, which closes the other first.
 import type { Editor, MarkdownView } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
-import type { Block } from "./panelSource";
 import type { CollageDrop } from "./collageDropSource";
+import type { NewBlock } from "./draftSource";
 import type { EditPanelController } from "./editPanel";
 import type { PictureDialogController } from "./pictureDialog";
 
@@ -17,8 +17,8 @@ export class Dialogs {
   /** Edit the single picture at `pos`. */
   editPicture(view: EditorView, pos: number): void { this.panel.close(); this.pictures.open(view, pos); }
 
-  /** Start a new gallery or collage in the editor dialog. */
-  newBlock(editor: Editor, view: MarkdownView, kind: Block["kind"]): void { this.pictures.close(); this.panel.openDraft(editor, view, kind); }
+  /** Start new images, a gallery or a collage in the editor dialog. */
+  newBlock(editor: Editor, view: MarkdownView, what: NewBlock): void { this.pictures.close(); this.panel.openDraft(editor, view, what); }
 
   /** Open the editor dialog on a collage a picture was dropped onto. */
   collageDrop(drop: CollageDrop): void { this.pictures.close(); this.panel.openCollageDrop(drop); }

@@ -1,5 +1,6 @@
-// A new collage or gallery before it is inserted: its text, its own undo history, and the stand-ins for images
-// that are not in the vault yet. Pure, no DOM or Obsidian imports.
+// A new collage, gallery or single image before it is inserted: its text, what it goes in as, its own undo
+// history, and the stand-ins for images that are not in the vault yet. Pure, no DOM or Obsidian imports.
+import { MIN_IMAGES } from "./arrange.ts";
 import { buildCollageBlock, ensureEmbed } from "./collage.ts";
 import { collageToGallery, galleryToCollage } from "./convert.ts";
 import { setEmbedParam } from "./embedEdit.ts";
@@ -30,6 +31,32 @@ export function buildGalleryBlock(embeds: string[]): string {
 export function convertDraft(text: string): string {
   if (draftKind(text) === "gallery") return text ? galleryToCollage(text) : buildCollageBlock(null, []);
   return collageToGallery(text) ?? EMPTY_GALLERY;
+}
+
+/** What Insert writes for a draft. "images" are separate pictures: an empty draft, or several with galleries turned off. */
+export type DraftNoun = "image" | "images" | BlockKind;
+
+/** Whether a draft with this many images can be inserted: one is enough for a gallery draft (a single image line). */
+export function canInsertDraft(kind: BlockKind, count: number): boolean {
+  return count >= (kind === "collage" ? MIN_IMAGES : 1);
+}
+
+/** What a draft with this many images goes in as. `images`: it was opened by Insert images, which only matters while it is empty. */
+export function draftNoun(kind: BlockKind, count: number, o: { galleries: boolean; images: boolean }): DraftNoun {
+  if (kind === "collage") return "collage";
+  if (count === 1) return "image";
+  return !o.galleries || (count === 0 && o.images) ? "images" : "gallery";
+}
+
+/** What the dialog says about inserting a draft with this many images: what it goes in as, or what it still needs. */
+export function draftHint(kind: BlockKind, count: number, galleries: boolean): string | null {
+  if (kind === "collage") {
+    if (count >= MIN_IMAGES) return null;
+    return count ? "Add one more image to insert the collage." : `Add at least ${MIN_IMAGES} images to make a collage.`;
+  }
+  if (count === 0) return galleries ? "Add an image. Two or more make a gallery." : "Add one or more images.";
+  if (count === 1) return `This goes in as a single image. ${galleries ? "Add another to make a gallery. " : ""}A collage needs at least ${MIN_IMAGES} images.`;
+  return galleries ? "These go in as one gallery." : "These go in as separate images, because galleries are turned off in settings.";
 }
 
 export interface History {

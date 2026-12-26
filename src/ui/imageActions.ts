@@ -37,7 +37,9 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
     btn.addEventListener("click", onClick);
   };
   const crop = b.spans[i].embed.params.crop;
-  if (b.kind === "gallery") shapeSelect(row, ctx, i, crop);
+  // A gallery draft's only image goes in as a single image: no lightbox, and its caption shows as a picture's does.
+  const single = ctx.isDraft && b.kind === "gallery" && b.spans.length === 1;
+  if (b.kind === "gallery") shapeSelect(row, ctx, i, crop, single);
   // Gallery rows show whole pictures, so only an image given a shape has something to position.
   if (b.kind === "collage" || crop) {
     textBtn("Position", "Choose which part of the picture stays visible when it is cropped", o.position);
@@ -60,12 +62,12 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   // The divider and Remove wrap together on narrow screens.
   const end = row.createSpan({ cls: "patchwork-actions-end" });
   end.createSpan({ cls: "patchwork-actions-divider" });
-  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note (the file stays in your vault)",
+  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? "Remove this image" : "Remove from this note (the file stays in your vault)",
     o.remove, { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
   const capRow = (o.captionParent ?? actions).createDiv({ cls: "patchwork-actions-row" });
   captionField(capRow, {
     value: b.spans[i].embed.params.caption ?? "",
-    placeholder: `Caption for image ${i + 1} (shown in the lightbox)`,
+    placeholder: single ? "Add a caption" : `Caption for image ${i + 1} (shown in the lightbox)`,
     label: `Caption for image ${i + 1}`,
     save: (next) => ctx.edit((t) => setCaptionOnEmbed(t, i, next)),
   });
@@ -75,11 +77,11 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
  * The "Shape" menu for a gallery image: its own shape, or one of a few fixed crops (`pw:crop`).
  * A ratio written by hand that is not on the list is shown as custom and kept until another is picked.
  */
-function shapeSelect(row: HTMLElement, ctx: PanelContext, i: number, crop: CropRatio | undefined): void {
+function shapeSelect(row: HTMLElement, ctx: PanelContext, i: number, crop: CropRatio | undefined, single: boolean): void {
   const label = row.createEl("label", { cls: "patchwork-shape" });
   label.createSpan({ text: "Shape" });
   const select = label.createEl("select", { cls: "dropdown" });
-  select.title = "Crop this picture to a fixed shape in the gallery. The lightbox still shows all of it.";
+  select.title = single ? "Crop this picture to a fixed shape. The image file is not changed." : "Crop this picture to a fixed shape in the gallery. The lightbox still shows all of it.";
   select.createEl("option", { value: "", text: "Original" });
   const chosen = cropChoice(crop);
   if (chosen.custom) select.createEl("option", { value: chosen.value, text: `${chosen.value} (custom)` });

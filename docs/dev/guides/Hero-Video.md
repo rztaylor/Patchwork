@@ -72,7 +72,7 @@ You should see: the title, a paragraph, an empty line, and a second paragraph.
 5. Click **Add from your device…**. In the file window, press Shift+Cmd+G, type the path of `recording/from-device` in this repository and press Enter. Select both pictures and click Open. The collage now has five pictures. The edit cuts the file window out.
 6. Under **Layout**, click three different layouts, pausing a second on each. Finish on the one you like best.
 7. Drag one picture onto another to swap them.
-8. Click **Insert**.
+8. Click **Insert** (it says **Insert collage** or **Insert gallery** since PAT-202; the video was recorded before).
 
 End on: the collage in the note, between the two paragraphs.
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { draftSelectionRange, planDraftInsert, rangeText } from "../src/core/insertPlan.ts";
-import { findEmbedSpans } from "../src/core/params.ts";
+import { findEmbedSpans, findImageRuns } from "../src/core/params.ts";
 import { selectedEmbeds, type Position } from "../src/core/selection.ts";
 
 /** A note with « » around the selection, or ^ at a bare cursor. */
@@ -111,4 +111,38 @@ test("a cursor mid-line splits the line with blank lines around the block", () =
 test("a selection inside a collage takes the whole collage", () => {
   const note = `Intro\n\n> [!collage]\n> ![[a.jpg]]\n> «![[b.jpg]]»\n\nOutro`;
   assert.equal(insert(note, "![[a.jpg]]\n![[b.jpg]]"), `Intro\n\n${GAB}\n\nOutro`);
+});
+
+// A single image goes in by the same rules as a block (PAT-202).
+const ONE = "![[new.jpg|Hi]]";
+
+test("a single image is one line, apart from the text, gallery or picture it is put next to", () => {
+  assert.equal(insert("^", ONE), ONE);
+  assert.equal(insert("Intro\n\n^\n\nOutro", ONE), `Intro\n\n${ONE}\n\nOutro`);
+  assert.equal(insert("one ^two", ONE), `one \n\n${ONE}\n\ntwo`);
+  assert.equal(insert(`${GAB}\n^`, ONE), `${GAB}\n\n${ONE}`);
+  assert.equal(insert(`^${GAB}`, ONE), `${ONE}\n\n${GAB}`);
+  assert.equal(insert("![[a.jpg]]^", ONE), `![[a.jpg]]\n\n${ONE}`);
+  assert.equal(insert("![[a.j^pg]]\nText", ONE), `![[a.jpg]]\n\n${ONE}\n\nText`);
+});
+
+test("a single image never joins a neighbouring gallery, with either same-line setting", () => {
+  for (const note of [`${GAB}\n^`, `^${GAB}`, `${GAB}\n^\n${GAB}`, "![[a.jpg]]^"]) {
+    const lines = insert(note, ONE).split("\n");
+    for (const sameLine of [false, true]) {
+      const line = lines.indexOf(ONE);
+      assert.ok(!findImageRuns(lines, sameLine).some((r) => r.startLine <= line && line <= r.endLine), note);
+    }
+  }
+});
+
+test("a single image is put after a collage, table, code block or the properties, not inside", () => {
+  assert.equal(insert("> [!collage]\n> ![[a.jpg]]\n> ![[b^.jpg]]\nafter", ONE), `${AB}\n\n${ONE}\n\nafter`);
+  assert.equal(insert("| a | b |\n| --- | --- |\n| 1 ^| 2 |", ONE), `| a | b |\n| --- | --- |\n| 1 | 2 |\n\n${ONE}`);
+  assert.equal(insert("```\nco^de\n```", ONE), `\`\`\`\ncode\n\`\`\`\n\n${ONE}`);
+  assert.equal(insert("---\ntags^: x\n---\nText", ONE), `---\ntags: x\n---\n\n${ONE}\n\nText`);
+});
+
+test("one selected image that stays in the draft is written back once, where it was", () => {
+  assert.equal(insert("Intro\n\n«![[a.jpg|Hi]]»\n\nOutro", "![[a.jpg|Hello]]"), "Intro\n\n![[a.jpg|Hello]]\n\nOutro");
 });

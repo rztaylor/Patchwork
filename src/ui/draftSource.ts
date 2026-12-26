@@ -1,8 +1,8 @@
-// A new collage or gallery in the editor dialog. The note and the vault are untouched until insert(): changes
-// go to a draft with its own undo history, and images from outside the vault are held in memory.
+// A new collage, gallery or single image in the editor dialog. The note and the vault are untouched until
+// commit(): changes go to a draft with its own undo history, and images from outside the vault are held in memory.
 import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
-import { buildGalleryBlock, draftKind, EMPTY_GALLERY, newHistory, type Placed } from "../core/draft";
+import { buildGalleryBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
@@ -11,9 +11,11 @@ import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
 
+/** What an insert command starts: "images" is a gallery draft that is named for the images in it. */
+export type NewBlock = Block["kind"] | "images";
+
 export class DraftSource extends DraftBase implements DraftPanelSource {
   readonly kind = "new";
-  readonly commitLabel = "Insert";
   readonly hint = null;
   readonly canConvert = true;
   readonly askBeforeDiscard = true;
@@ -21,12 +23,15 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   // The whole window, so the note cannot be left or changed by a stray click.
   readonly cover = null;
   readonly doc: Document;
+  /** Opened by Insert images: its images can go in even with galleries turned off. */
+  readonly forImages: boolean;
   /** The image embeds selected when the dialog opened, in order. */
   private sources: Placed[] = [];
   private selection = "";
 
-  constructor(app: App, private editor: Editor, private view: MarkdownView, kind: Block["kind"]) {
+  constructor(app: App, private editor: Editor, private view: MarkdownView, what: NewBlock, private galleriesOn: () => boolean) {
     super(app, view.file);
+    this.forImages = what === "images";
     this.doc = view.containerEl.ownerDocument;
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
@@ -40,7 +45,14 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
         if (file) embeds.push(e.text);
       }
     }
-    this.draft = newHistory(kind === "collage" ? buildCollageBlock(null, embeds) : embeds.length ? buildGalleryBlock(embeds) : EMPTY_GALLERY);
+    this.draft = newHistory(what === "collage" ? buildCollageBlock(null, embeds) : embeds.length ? buildGalleryBlock(embeds) : EMPTY_GALLERY);
+  }
+
+  get commitLabel(): string { return `Insert ${this.noun()}`; }
+
+  noun(): DraftNoun {
+    const b = this.read();
+    return draftNoun(b.kind, b.spans.length, { galleries: this.galleriesOn(), images: this.forImages });
   }
 
   /** The selected range, widened to whole collages where it touches one. */
@@ -67,8 +79,9 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   }
 
   discardedNotice(): string | null {
-    const b = this.read();
-    return b.spans.length ? `The new ${b.kind} was discarded: its note was closed.` : null;
+    if (!this.read().spans.length) return null;
+    const noun = this.noun();
+    return `The new ${noun} ${wasWere(noun)} discarded: its note was closed.`;
   }
 
   /**
@@ -77,7 +90,8 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
    */
   async commit(stillOpen: () => boolean): Promise<boolean> {
     const { kind, text, spans } = this.read();
-    const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${kind} was not inserted: its note was closed.`));
+    const noun = this.noun();
+    const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${noun} ${wasWere(noun)} not inserted: its note was closed.`));
     if (block === null) return false;
     this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
     return true;
@@ -101,3 +115,5 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
 
   focusNote(): void { this.editor.focus(); }
 }
+
+const wasWere = (noun: DraftNoun): string => (noun === "images" ? "were" : "was");

@@ -80,17 +80,24 @@ Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's sh
 
 ## Making and editing blocks
 
-### Inserting a gallery or collage
+### Inserting pictures
 
-Run **Insert gallery** or **Insert collage** from the command palette. The editor opens on a new, empty block. Nothing in your note or vault changes until you press **Insert**, which needs at least two pictures. Cancel, Escape or clicking outside throws the draft away, and asks first if you have added pictures.
+Run **Insert images** from the command palette. The editor opens empty, with thumbnails of the pictures in your vault and the cursor in the search box, so you can type part of a file name straight away. Click the pictures you want, or add some from your device. With the keyboard, press Tab to reach the pictures, the arrow keys to move between them and Enter to add one. What goes in depends on how many you add, and the editor's title and its Insert button say which:
 
-![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert button at the bottom](../media/guide/insert.jpg)
+- **One picture** goes in on its own, as an ordinary image line.
+- **Two or more** go in as one gallery. If you have turned galleries off in Settings (**Lay out consecutive images**), they go in on consecutive lines and show as separate pictures.
 
-If you select some image links before running the command, they fill the new block with their captions and settings. The ones you keep move into the block when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+**Insert gallery** opens the same editor and works the same way, except that it isn't available while galleries are turned off. **Insert collage** starts a collage, which needs at least two pictures. **Convert to collage** and **Convert to gallery** switch between the two before you insert; a collage is only offered once you have added two pictures.
 
-The new block goes at the cursor, with blank lines around it, and never cuts something in two:
+Nothing in your note or vault changes until you press the Insert button. Cancel, Escape or clicking outside throws the draft away, and asks first if you have added pictures.
 
-| If the cursor is in | The new block goes |
+![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert gallery button at the bottom](../media/guide/insert.jpg)
+
+If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+
+What you insert goes at the cursor, with blank lines around it so it never joins a gallery next to it, and never cuts one of these in two:
+
+| If the cursor is in | It goes |
 | --- | --- |
 | a collage, callout or quote | after the whole block (before it, if the cursor is at its very start) |
 | a table | after the table (before it, if the cursor is at its very start) |
@@ -391,7 +398,8 @@ Run these from the command palette, where they start with "Patchwork:". None has
 
 | Command | What it does |
 | --- | --- |
-| Insert gallery | Opens the editor on a new gallery at the cursor |
+| Insert images | Opens the editor to add one picture, or several as a gallery, at the cursor |
+| Insert gallery | Opens the editor on a new gallery at the cursor; one picture goes in on its own |
 | Insert collage | Opens the editor on a new collage at the cursor |
 | Edit the gallery or collage at the cursor | Opens the editor for the block the cursor is in |
 | Edit the picture at the cursor | Opens the Picture dialog for the single picture the cursor is on |

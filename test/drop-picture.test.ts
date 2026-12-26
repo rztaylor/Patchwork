@@ -339,10 +339,10 @@ test("gallery picture: moves to an earlier place on the line it shares", () => {
   assert.equal(into("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", [0, 2], 0, 1), "![[a.jpg]] ![[c.jpg]] ![[b.jpg]]");
 });
 
-test("gallery picture: dropped next to itself on a shared line changes nothing, the spaces after it included", () => {
-  const t = "![[a.jpg]]  ![[b.jpg]]";
-  assert.equal(into(t, [0, 0], 0, 1), null);
-  assert.ok(!gaps(t, 0, 0).includes("0:1"));
+test("drop itself: next to the dragged picture on a shared line changes nothing, the spaces after it included", () => {
+  const lines = note("![[a.jpg]]  ![[b.jpg]]");
+  const at = { line: 0, index: 0 };
+  assert.equal(dropAt(lines, at, ON, dragSource(lines, at, ON)!, { kind: "gap", line: 0, gap: 1 }), null);
 });
 
 test("drop: null for a picture that cannot be dragged", () => {
@@ -428,4 +428,28 @@ test("onto a picture: every place offered makes a gallery holding the dropped pi
       assert.ok(r.lines[r.line].includes("x.jpg"), text);
     }
   }
+});
+
+// PAT-214: the two places beside the dragged gallery picture are its own place, however its lines are written.
+
+test("gallery picture: never offered its own place on a line it shares", () => {
+  const t = "![[a.jpg]] ![[b.jpg]] ![[c.jpg]]";
+  assert.deepEqual(gaps(t, 0, 0), ["0:2", "0:3"]);
+  assert.deepEqual(gaps(t, 0, 1), ["0:0", "0:3"]);
+  assert.deepEqual(gaps(t, 0, 2), ["0:0", "0:1"]);
+  for (const [index, gap] of [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3]]) assert.equal(into(t, [0, index], 0, gap), null, `${index} at ${gap}`);
+});
+
+test("gallery picture: its own place is counted across lines, and spaces make no difference", () => {
+  const t = "Text.\n\n![[a.jpg]] ![[b.jpg]]\n![[c.jpg]] ![[d.jpg]]";
+  assert.deepEqual(gaps(t, 2, 1), ["2:0", "2:3", "2:4"]);
+  assert.deepEqual(gaps(t, 3, 0), ["2:0", "2:1", "2:4"]);
+  assert.deepEqual(gaps("![[a.jpg]]  ![[b.jpg]]", 0, 1), ["0:0"]);
+  assert.deepEqual(gaps("![[a.jpg]]\n  ![[b.jpg]]", 1), ["0:0"]);
+  // Another gallery offers every place.
+  assert.deepEqual(gaps("![[a.jpg]] ![[b.jpg]]\n\n![[c.jpg]] ![[d.jpg]]", 0), ["0:2", "2:0", "2:1", "2:2"]);
+});
+
+test("gallery picture: past a copy of itself nothing would change, so that place is not offered", () => {
+  assert.deepEqual(gaps("![[a.jpg]]\n![[a.jpg]]\n![[b.jpg]]", 0), ["0:3"]);
 });

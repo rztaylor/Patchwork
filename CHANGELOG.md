@@ -13,6 +13,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - **Moving the first picture from above a divider no longer hides the note.** When a note starts with a picture and a `---` divider, moving the picture down, by dragging or with a command, left `---` as the note's first line. Obsidian then took the text below for the note's properties and showed it as plain text without pictures. The note now keeps a blank line above the divider, so it stays a divider.
+- **A gallery picture is no longer offered the place it is already in.** With several pictures written on one line, dragging the first or last one showed a marker right beside it. Dropping there changed how the line was written and nothing else. Only places that move the picture are offered now.
 
 ## [1.2.1] - 2026-12-24
 

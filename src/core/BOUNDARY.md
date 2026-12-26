@@ -39,8 +39,8 @@ Layout and styling:
 - `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`. `settingsCatalog.ts`: every option in the settings tab as data, with its text.
 - Each family of setting has one table that its defaults, reading, writing and checking come from. Adding a setting needs its type, one row and, where it has a control, its text:
   - plugin setting: `PatchworkSettings`, a row in `SETTING_SPECS` (`settings.ts`), a row in `settingsCatalog.ts`;
-  - a collage's own: `CollageOverrides`, a row in `SPECS` (`overrides.ts`), a field in the popover (`ui/popoverTarget.ts`);
-  - a note's own: `NoteGalleryOverrides`, a row in `SPECS` (`noteSettings.ts`), a field in the popover.
-  A missing row does not compile; `test/setting-tables.test.ts` checks every row is kept, read and written.
+  - a collage's own: `CollageOverrides`, a row in `SPECS` (`overrides.ts`), a sample value in `test/setting-tables.test.ts`, a field in the popover (`COLLAGE_FIELDS` in `ui/popoverTarget.ts`). The row's kind decides how the popover saves it (`isOverrideKey`);
+  - a note's own: `NoteGalleryOverrides`, a row in `SPECS` (`noteSettings.ts`), a sample value in the same test, a field in the popover (`NOTE_FIELDS`).
+  A popover field names the plugin setting it falls back to, so that one comes first (a choice's is also listed in `ChoiceSetting` there). A missing row in a table or sample value does not compile, a missing catalog row fails `test/settingsCatalog.test.ts`, and `test/setting-tables.test.ts` checks every row is kept, read and written. A missing popover field is not caught: the setting works when written by hand but has no control. Showing a collage slider's value while it is dragged is separate (`preview` in `ui/popoverTarget.ts`); without it the value shows once saved.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.
 - `files.ts`: naming new images, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

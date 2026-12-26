@@ -50,6 +50,10 @@ export type ChoiceKey = KeyOfKind<"choice">;
 export type ChoiceValue<K extends ChoiceKey> = NonNullable<CollageOverrides[K]>;
 
 const KEYS = Object.keys(SPECS) as Key[];
+/** Whether a setting is a numeric one, written with `setCollageOverride`; one chosen from a list goes through `setCollageChoice`. */
+export const isOverrideKey = (key: Key): key is OverrideKey => SPECS[key].kind === "number";
+/** The numeric overrides, in the table's order. */
+export const OVERRIDE_KEYS: readonly OverrideKey[] = KEYS.filter(isOverrideKey);
 const KEY_OF_NAME = new Map<string, Key>(KEYS.map((key) => [SPECS[key].name, key]));
 /** The names "Reset to plugin defaults" removes. */
 const SETTING_NAMES: readonly string[] = KEYS.filter((key) => SPECS[key].kind !== "shape").map((key) => SPECS[key].name);

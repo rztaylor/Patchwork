@@ -1,6 +1,6 @@
 // What the editor dialog is editing: a block in the open note (here) or a new collage that is not in
 // the note yet (draftSource.ts). The dialog reads and rewrites block text only through this.
-import { App, MarkdownView, Notice, TFile } from "obsidian";
+import { App, MarkdownView, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { blockAt, describeBlock, followChange, startAfterReplace, type BlockInfo } from "../core/block";
@@ -12,7 +12,7 @@ import type { DraftNoun } from "../core/draft";
 import type { EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT } from "../core/textChange";
-import { discardImages, saveNewImage } from "./attachments";
+import { discardImages, saveNewImage, type SavedImage } from "./attachments";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
 /** The block the dialog edits, as core reads it. */
@@ -40,7 +40,7 @@ export interface PanelSource {
   imageSrc(span: EmbedSpan): string | null;
   /**
    * Embeds for images from disk, paste or drop, or null if they could not be taken. `cancel` is asked after
-   * anything slow: a reason not to go on (the dialog has gone, say) is shown, and nothing is left in the vault.
+   * anything slow: a reason not to go on (the dialog has gone, say) is shown, and the images are taken out of the vault again.
    */
   takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null>;
   /** Whether the note this belongs to is still the one on screen. */
@@ -188,22 +188,20 @@ export class NoteSource implements PanelSource {
   async takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> {
     const sourcePath = this.sourcePath();
     const now = new Date();
-    const created: TFile[] = [];
+    const created: SavedImage[] = [];
     try {
       for (const f of images) created.push(await saveNewImage(this.app, nameForNewImage(f, now), f, sourcePath));
     } catch (err) {
-      await discardImages(this.app, created);
-      new Notice(`Could not save an image: ${(err as Error).message}`);
+      await discardImages(this.app, created, `Could not save an image: ${(err as Error).message}`);
       return null;
     }
     // Saving takes a moment: the dialog may have closed, or the note changed, meanwhile.
     const reason = cancel();
     if (reason !== null) {
-      await discardImages(this.app, created);
-      new Notice(reason);
+      await discardImages(this.app, created, reason);
       return null;
     }
-    return created.map((f) => this.linkFor(f));
+    return created.map(({ file }) => this.linkFor(file));
   }
 
   dispose(): void {}

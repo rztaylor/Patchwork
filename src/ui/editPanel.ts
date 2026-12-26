@@ -190,7 +190,7 @@ export class EditPanel {
 
   private async insert(): Promise<void> {
     const draft = this.draft;
-    if (!draft || this.saving || !this.canInsert(draft.read())) return;
+    if (!draft || this.state.phase !== "open" || !this.canInsert(draft.read())) return;
     const done = await this.whileSaving(() => {
       this.render(); // the button says "Saving…"
       return draft.commit(() => { this.closeIfLeft(); return !this.closed; });
@@ -201,8 +201,15 @@ export class EditPanel {
 
   private canInsert(b: Block): boolean { return canInsertDraft(b.kind, b.spans.length); }
 
-  /** Do `work`, which saves images, with everything that changes the block switched off. */
-  private async whileSaving<T>(work: () => Promise<T>): Promise<T> {
+  /** Whether focus is the dialog's to place: in it, or nowhere. The user may be typing in another pane. */
+  private hasFocus(): boolean {
+    const { activeElement, body } = this.el.ownerDocument;
+    return !activeElement || activeElement === body || this.el.contains(activeElement);
+  }
+
+  /** Do `work`, which saves images, with everything that changes the block switched off; null if the dialog is busy. */
+  private async whileSaving<T>(work: () => Promise<T>): Promise<T | null> {
+    if (this.state.phase !== "open") return null;
     const was = this.el.ownerDocument.activeElement as HTMLElement | null;
     this.shell.pending.flush();
     this.move({ type: "save" });
@@ -214,7 +221,7 @@ export class EditPanel {
     } finally {
       this.move({ type: "saved" });
       this.lock();
-      if (was?.isConnected && this.el.contains(was)) was.focus({ preventScroll: true });
+      if (was && this.el.contains(was) && this.hasFocus()) was.focus({ preventScroll: true });
     }
   }
 
@@ -223,6 +230,7 @@ export class EditPanel {
    * still be closed meanwhile; a draft being inserted cannot.
    */
   private lock(): void {
+    this.el.setAttribute("aria-busy", String(this.saving));
     const controls = ".patchwork-panel-main, .patchwork-panel-head button, .patchwork-panel-footer :is(button, input, select)";
     this.body.querySelectorAll<HTMLElement>(controls).forEach((n) => { n.inert = this.saving && (this.draft !== null || !n.hasClass(LEAVE)); });
   }
@@ -398,11 +406,14 @@ export class EditPanel {
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
     if (this.closed) { new Notice(notAdded(DIALOG_GONE)); return; }
     if (!this.canWrite()) return;
-    const now = this.drawn.hold(picture);
+    const held = (this.read()?.spans ?? []).map((_, i) => this.drawn.hold(i));
+    const now = (): number | null => (picture === null ? null : held[picture]?.() ?? null);
+    // With no picture to go by, the block is still ours while any of its pictures can be told.
+    const lost = (): boolean => !this.read() || (picture === null ? held.length > 0 && held.every((at) => at() === null) : now() === null);
     const cancel = (): string | null => {
       this.closeIfLeft();
       if (this.closed) return notAdded(this.source.stillShown() ? DIALOG_GONE : "its note was closed");
-      return picture !== null && now() === null ? notAdded("the note changed, and it is no longer certain where it was to go") : null;
+      return lost() ? notAdded("the note changed, and it is no longer certain where it was to go") : null;
     };
     const embeds = await this.whileSaving(() => this.source.takeFiles(images, cancel));
     if (!embeds) return;
@@ -594,7 +605,7 @@ export class EditPanel {
         leave: () => this.leavePosition(),
       });
       this.showView(...view.nodes);
-      (this.saving ? this.el : view.focus).focus({ preventScroll: true });
+      if (this.hasFocus()) (this.saving ? this.el : view.focus).focus({ preventScroll: true });
       return;
     }
 
@@ -737,13 +748,13 @@ export class EditPanelController {
   private panel: EditPanel | null = null;
   constructor(private app: App, private getTemplates: () => Template[], private getSettings: () => PatchworkSettings, private setTrayOrder: (order: TrayOrder) => void) {}
 
-  /** Open the editor on the block at `pos`: afresh, but in the same editor the image tray stays as it was. */
-  open(view: EditorView, pos: number): void {
-    const tray = this.panel?.isFor(view) ? this.panel.tray : undefined;
-    const line = view.state.doc.lineAt(pos).number;
-    // Closing writes a caption or focus point that was waiting. That may lengthen a line above, but adds none.
-    this.panel?.close();
-    this.show(new NoteSource(this.app, view, view.state.doc.line(line).from, this.getSettings), tray);
+  /** The image tray of the dialog open on a block in `view`, for the next one opened there. */
+  trayIn(view: EditorView): TrayState | undefined { return this.panel?.isFor(view) ? this.panel.tray : undefined; }
+
+  /** The editor on the block at `pos`. No dialog is open: Dialogs closes them first. */
+  open(view: EditorView, pos: number, tray?: TrayState): void {
+    this.show(new NoteSource(this.app, view, pos, this.getSettings), tray);
+    if (!this.panel) new Notice("There is no gallery or collage there any more, so the editor did not open.");
   }
 
   /** The editor on a draft of the collage a picture was dropped onto, with the picture added (PAT-156). */

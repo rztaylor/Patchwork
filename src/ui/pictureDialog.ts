@@ -234,10 +234,8 @@ export class PictureDialogController {
   private dialog: PictureDialog | null = null;
   constructor(private app: App, private getSettings: () => PatchworkSettings) {}
 
-  /** Open the dialog on the picture whose embed starts at `pos`. */
+  /** Open the dialog on the picture whose embed starts at `pos`. None is open: Dialogs closes them first. */
   open(view: EditorView, pos: number): void {
-    this.dialog?.close();
-    this.dialog = null;
     // It can close itself while opening (no picture there); a closed dialog is not kept.
     const dialog = new PictureDialog(new PictureSource(this.app, view, pos, this.getSettings), this.getSettings, () => {
       if (this.dialog && this.dialog.isClosed()) this.dialog = null;

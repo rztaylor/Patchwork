@@ -97,6 +97,7 @@ export class PictureDialog {
   }
 
   private change(c: PictureChange): void {
+    this.shell.pending.flush(); // a waiting focus point is its own undo step, before this one
     const width = this.getSettings().floatWidth;
     this.source.edit((embed) => changePicture(embed, c, width));
   }
@@ -146,7 +147,7 @@ export class PictureDialog {
       this.panelHost.empty();
       picturePanel(this.panelHost, {
         state, defaultWidth: this.getSettings().floatWidth,
-        change: (c) => { this.shell.pending.flush(); this.change(c); },
+        change: (c) => this.change(c),
         replace: () => this.fileInput.click(),
       });
     });

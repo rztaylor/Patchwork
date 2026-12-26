@@ -15,7 +15,7 @@ Entry points:
 
 Dialogs:
 - `dialogs.ts`: only one of the two dialogs is open at a time; the bridge and the commands open either through it.
-- `dialogShell.ts`: the frame both are built in: overlay, name, title row, file pickers, and the keys they share (Tab, Escape, Undo and Redo). It holds the dialog's one waiting save (`pending`, from `core/pendingSave.ts`): a focus point moved by the arrow keys or mid-drag. The shell writes it before Undo and Redo and drops it on close; each dialog writes it before its other changes and before closing.
+- `dialogShell.ts`: the frame both are built in: overlay, name, title row, file pickers, and the keys they share (Tab, Escape, Undo and Redo). It holds the dialog's one waiting save (`pending`, from `core/pendingSave.ts`): a focus point moved by the arrow keys or mid-drag. The shell writes it before Undo and Redo and drops it on close; each dialog writes it before its other changes and before closing, except that Reset to centre drops it, since it replaces the move.
 - `focusTrap.ts`: keeping Tab inside a dialog, and keeping focus across a redraw (both dialogs and the settings popover).
 - `captionField.ts`: a picture's caption field, in both dialogs.
 - `editPanel.ts`: the editor dialog for a gallery or collage, or a new one. Its parts reach it only through `PanelContext` (`panelContext.ts`), and keep no state between redraws except what it hands them (the tray's filter, search and place in the list):

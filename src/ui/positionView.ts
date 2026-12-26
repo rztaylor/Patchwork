@@ -3,7 +3,7 @@
 // picture point at the frame's centre), so it still works if the template, the image count or the
 // window changes. One drag is one undo step; a run of key presses is saved a moment after the last,
 // through the dialog's pending save, so Undo, Redo and leaving write it first.
-import { dragPosition, focusReadout, focusToPosition, focusToWrite, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
+import { dragPosition, focusReadout, focusToPosition, focusToWrite, formatFocus, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
 import type { PendingSave } from "../core/pendingSave";
 import { setParamOnEmbed } from "../core/embedEdit";
 import type { PanelContext } from "./panelContext";
@@ -56,7 +56,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
     const a = ia();
     if (!Number.isFinite(a)) { readout.setText(""); return; }
     const f = positionToFocus(pos, a, ca);
-    readout.setText(focusReadout(f) + (current ? "" : " (centred)"));
+    readout.setText(focusReadout(f) + (formatFocus(f) === "50,50" ? " (centred)" : ""));
   };
   const init = () => {
     const a = ia();

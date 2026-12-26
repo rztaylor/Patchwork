@@ -60,7 +60,7 @@ export class DialogShell {
   /**
    * The focus point the dialog shows but has not written yet. Undo and Redo write it first. The dialog
    * writes it before its other changes and before closing (where the note is still the one it edits);
-   * closing drops what is left.
+   * Reset to centre drops it, since it replaces the move, and closing drops what is left.
    */
   readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
   private nameEl: HTMLElement;

@@ -66,8 +66,8 @@ export class DialogShell {
   readonly el: HTMLElement;
   /**
    * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
-   * Redo write it first. The dialog writes it before its other changes and before closing (where the note
-   * is still the one it edits); Reset to centre drops it, since it replaces the move, and closing drops
+   * Redo write it first. The dialog writes it before its other changes and before closing (or says that it
+   * came too late, if its tab shows another note by then); Reset to centre drops it, since it replaces the move, and closing drops
    * what is left.
    */
   readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });

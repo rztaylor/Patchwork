@@ -4,7 +4,7 @@
 import { collageAt, readBlockLines } from "./block.ts";
 import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { blank, chunks, cutPicture, type Galleries, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
+import { blank, chunks, cutPicture, type Galleries, keepDivider, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
 import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
 
 /** Where a dragged picture can land: before a line of the note, in a gap of a gallery, or beside a single picture. */
@@ -114,7 +114,7 @@ export function drop(lines: readonly string[], at: PictureRef, g: Galleries, src
   }
   if (src.kind === "single") {
     const { rest, map } = liftLine(added, from, g);
-    out = { lines: rest, line: line > from.line ? map(line) : line };
+    out = keepDivider(lines, { lines: rest, line: line > from.line ? map(line) : line });
   } else {
     const own = runAt(added, from.line, g);
     if (!own) return null;
@@ -142,19 +142,14 @@ export function dropTargets(lines: readonly string[], at: PictureRef, g: Galleri
   const src = dragSource(lines, at, g);
   if (!src) return [];
   // Worked out without trying every drop in full (PAT-168): taking the picture out is the same for every
-  // line target, so it is done once; and joining another gallery always changes the note, as that gallery
-  // gains a picture. Only gaps of the picture's own gallery are tried as a drop.
+  // line target, so it is done once; and joining another gallery or a single picture always changes the
+  // note, as that gallery gains a picture or the two become one. Only gaps of the picture's own gallery are tried as a drop.
   const lifted = src.kind === "single" ? liftLine(lines, at, g) : cutPicture(lines, at, src.run);
   const span = findEmbedSpans(lines[at.line])[at.index];
   const text = src.kind === "single" ? lines[at.line] : lines[at.line].slice(span.from, span.to);
   return candidates(lines, at, g, src).filter((t) => {
     if (t.kind === "line") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);
     if (src.kind === "gallery" && t.kind === "gap" && t.line === src.run.startLine) return drop(lines, at, g, src, t) !== null;
-    if (t.kind === "picture") {
-      // Offered only where the two really become a gallery.
-      const r = drop(lines, at, g, src, t);
-      return r !== null && runAt(r.lines, r.line, g) !== null;
-    }
     return true;
   });
 }
@@ -210,6 +205,7 @@ export function moveIntoCollage(lines: readonly string[], at: PictureRef, g: Gal
   const lift = (from: readonly string[]) => (src.kind === "single" ? liftLine(from, at, g).rest : cutPicture(from, at, src.run).rest);
   const write = (from: readonly string[]) => replaceLines(from, collage.startLine, collage.endLine, collageText.split("\n"));
   // The later of the two is changed first, so the earlier one's lines stay where they were.
-  const out = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));
+  const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));
+  const out = keepDivider(lines, { lines: moved, line: 0 }).lines;
   return same(out, lines) ? null : out;
 }

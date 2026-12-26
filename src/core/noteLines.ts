@@ -153,13 +153,22 @@ export function setDown(rest: readonly string[], at: number, text: string): { li
 export const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((l, i) => l === b[i]);
 
 /**
+ * The note `after` a picture left it, with a blank first line if the picture was all that stood above a
+ * divider: `---` on the first line would start the note's properties, hiding what follows it (PAT-213).
+ */
+export function keepDivider(before: readonly string[], after: { lines: string[]; line: number }): { lines: string[]; line: number } {
+  if (editorBodyStart(before) > 0 || editorBodyStart(after.lines) === 0) return after;
+  return { lines: ["", ...after.lines], line: after.line + 1 };
+}
+
+/**
  * The picture's line moved to just before line `to` of the note as it is now (`to` may be the line
  * count: the end). It lands with a blank line on each side, so it joins nothing, and where it was the
  * lines left behind are kept apart if they would otherwise become one gallery. Null when nothing changes.
  */
 export function moveLine(lines: readonly string[], at: PictureRef, g: Galleries, to: number): { lines: string[]; line: number } | null {
   const { rest, map } = liftLine(lines, at, g);
-  const out = setDown(rest, to > at.line ? map(to) : to, lines[at.line]);
+  const out = keepDivider(lines, setDown(rest, to > at.line ? map(to) : to, lines[at.line]));
   return same(out.lines, lines) ? null : out;
 }
 

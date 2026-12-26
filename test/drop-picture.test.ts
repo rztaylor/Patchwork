@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { canDragPicture, collageDropTargets, dragSource, drop as dropAt, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
 import { embedForCollage } from "../src/core/embedEdit.ts";
+import { runAt } from "../src/core/noteLines.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -376,4 +377,55 @@ test("drop itself: null when the picture is no longer in the gallery it was drag
   assert.equal(src.kind, "gallery");
   // The note changed since: the other picture of that gallery is gone.
   assert.equal(dropAt(note("![[x.jpg]]\n\n![[a.jpg]]"), { line: 0, index: 0 }, ON, src, { kind: "picture", line: 2, after: true }), null);
+});
+
+// PAT-213: the note's first picture leaving from above a divider must not leave `---` as the first line.
+
+const ONE = "![[x.jpg]]\n\n---\n\n![[a.jpg]]\n\nText.";
+const TWO = "![[x.jpg]]\n\n---\n\n![[a.jpg]]\n\n---\n\nEnd.";
+
+test("above a divider: the first picture dropped between blocks leaves the divider a divider", () => {
+  assert.equal(drop(ONE, 0, 6), "\n---\n\n![[a.jpg]]\n\n![[x.jpg]]\n\nText.");
+  assert.equal(drop(TWO, 0, 9), "\n---\n\n![[a.jpg]]\n\n---\n\nEnd.\n\n![[x.jpg]]");
+  // The line it is on, for the cursor, counts the blank line added at the top.
+  assert.equal(dropPicture(note(ONE), { line: 0, index: 0 }, ON, { kind: "line", line: 6 })?.line, 5);
+  // Its own place is still not offered.
+  assert.deepEqual(dropSlots(note(ONE), { line: 0, index: 0 }, ON), [4, 6, 7]);
+});
+
+test("above a divider: the first picture dropped onto another makes a gallery of the two", () => {
+  assert.deepEqual(ontos(ONE, 0), ["4:before", "4:after"]);
+  assert.equal(onto(ONE, [0, 0], 4, true), "\n---\n\n![[a.jpg]]\n![[x.jpg]]\n\nText.");
+  assert.equal(onto(TWO, [0, 0], 4, false), "\n---\n\n![[x.jpg]]\n![[a.jpg]]\n\n---\n\nEnd.");
+  assert.equal(dropPicture(note(TWO), { line: 0, index: 0 }, ON, { kind: "picture", line: 4, after: true })?.line, 4);
+});
+
+test("above a divider: the first picture dropped into a gallery or a collage leaves the divider a divider", () => {
+  assert.equal(into("![[x.jpg]]\n\n---\n\n![[a.jpg]]\n![[b.jpg]]", [0, 0], 4, 2), "\n---\n\n![[a.jpg]]\n![[b.jpg]]\n![[x.jpg]]");
+  const lines = note("![[x.jpg]]\n\n---\n\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
+  const draft = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[x.jpg]]";
+  assert.equal(moveIntoCollage(lines, { line: 0, index: 0 }, ON, { startLine: 4, endLine: 6 }, draft, "![[x.jpg]]")?.join("\n"), `\n---\n\n${draft}`);
+});
+
+test("above a divider: a divider right under the picture, or with spaces, is kept too, and properties stay as they are", () => {
+  assert.equal(drop("![[x.jpg]]\n---\n\nText.", 0, 4), "\n---\n\nText.\n\n![[x.jpg]]");
+  assert.equal(drop("![[x.jpg]]\n\n---  \n\nText.", 0, 5), "\n---  \n\nText.\n\n![[x.jpg]]");
+  // Real properties at the top: no line is added above them.
+  assert.equal(drop("---\na: 1\n---\n![[x.jpg]]\n\nText.", 3, 6), "---\na: 1\n---\nText.\n\n![[x.jpg]]");
+});
+
+test("onto a picture: every place offered makes a gallery holding the dropped picture (PAT-213)", () => {
+  const notes = [ONE, TWO, "![[x.jpg]]\n---\n![[a.jpg]]", "Intro.\n![[a.jpg]]\nMore.\n\n![[x.jpg]]", "---\na: 1\n---\n![[a.jpg]]\n\n![[x.jpg|pw:center]]",
+    "![[a.jpg]]\n![[x.jpg|pw:solo]]\n![[b.jpg]]", "# H\n![[a.jpg]]\n- item\n\n![[x.jpg]]\n![[y.jpg]]", "  ![[a.jpg]]\n\n> Quote\n\n![[x.jpg]]"];
+  for (const text of notes) {
+    const lines = note(text);
+    const at = { line: lines.findIndex((l) => l.includes("x.jpg")), index: 0 };
+    const targets = dropTargets(lines, at, ON).filter((t) => t.kind === "picture");
+    assert.ok(targets.length > 0, text);
+    for (const t of targets) {
+      const r = dropPicture(lines, at, ON, t)!;
+      assert.equal(runAt(r.lines, r.line, ON)?.embeds.length, 2, text);
+      assert.ok(r.lines[r.line].includes("x.jpg"), text);
+    }
+  }
 });

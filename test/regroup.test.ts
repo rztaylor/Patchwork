@@ -244,3 +244,13 @@ test("actions leave a collage shown in code unchanged (PAT-158)", () => {
   const props = "---\nx: >\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n---";
   assert.equal(run(props, 4, 0, "split"), null);
 });
+
+test("move down: the first picture passing a divider leaves it a divider, and Move up brings the picture back (PAT-213)", () => {
+  const one = "![[x.jpg]]\n\n---\n\nText.";
+  const two = "![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.";
+  assert.equal(run(one, 0, 0, "moveDown"), "\n---\n\n![[x.jpg]]\n\nText.");
+  assert.equal(run(two, 0, 0, "moveDown"), "\n---\n\n![[x.jpg]]\n\nText.\n\n---\n\nEnd.");
+  const down = movePicture(note(two), { line: 0, index: 0 }, ON, 1)!;
+  assert.equal(down.line, 3);
+  assert.equal(movePicture(down.lines, { line: down.line, index: 0 }, ON, -1)?.lines.join("\n"), "\n![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.");
+});

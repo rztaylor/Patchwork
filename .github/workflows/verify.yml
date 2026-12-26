@@ -1,0 +1,35 @@
+# The checks a change must pass, in one place: CI calls this for pull requests and pushes to main,
+# and the release workflow calls it for a tag before anything is built to publish.
+# It holds no write permission, so nothing it installs or runs can sign or publish.
+name: Verify
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag the version files must equal. Empty checks only that they agree with each other.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: manifest.json, package.json and versions.json must agree, and equal the tag on a release
+        env:
+          TAG: ${{ inputs.tag }}
+        run: node scripts/check-version.mjs "$TAG"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      # Obsidian's lint rules, as the community directory's scan runs them (about 20 seconds).
+      - name: Obsidian lint
+        run: node scripts/obsidian-lint.mjs

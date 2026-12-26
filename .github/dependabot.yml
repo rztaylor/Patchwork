@@ -9,6 +9,19 @@ updates:
     ignore:
       - dependency-name: "@codemirror/state"
       - dependency-name: "@codemirror/view"
+  # The tools scripts/obsidian-lint.mjs installs. Its obsidian and CodeMirror versions follow the plugin's,
+  # by hand (the script refuses to run when they differ), and typescript-eslint cannot run on TypeScript 7.
+  - package-ecosystem: npm
+    directory: /scripts/obsidian-lint
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: obsidian
+      - dependency-name: "@codemirror/state"
+      - dependency-name: "@codemirror/view"
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

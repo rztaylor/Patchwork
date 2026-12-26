@@ -110,13 +110,19 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   let open = -1;
   for (let i = 0; i < lines.length; i++) {
     // A fence a list item leaves open runs into the next one: nothing between them is outside code.
-    if (kinds[i] === "fenceOpen" && open < 0) open = i;
+    if ((kinds[i] === "fenceOpen" || kinds[i] === "itemFence") && open < 0) open = i;
     if (kinds[i] !== "fenceClose") continue;
     const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));
     if (inside) return endOf(i);
     open = -1;
   }
   if (open >= 0 && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };
+
+  // Below its own indentation, the block would be more of the indented code.
+  if (kinds[line] === "code" && !lines[line].slice(0, ch).trim()) return { line, ch: 0 };
+
+  // Cut in two, a line that starts with inline code of three backticks would open a fence above the block.
+  if (!isCode(kinds[line]) && isCode(writingKinds([...lines.slice(0, line), lines[line].slice(0, ch)])[line])) return endOf(line);
 
   const quote = quoteBlockAround(lines, line);
   if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);

@@ -500,13 +500,13 @@
   {
     "file": "noteStructure.ts",
     "op": "?? → ||",
-    "text": "fenceIn = within[within.length - 1] ?? 0;",
+    "text": "const own = starts[starts.length - 1] ?? 0;",
     "reason": "the text of an item never starts at 0, as its marker comes first, so only a missing item gives 0"
   },
   {
-    "file": "selection.ts",
-    "op": "< → <=",
-    "text": "if (kinds[i] === \"fenceOpen\" && open < 0) open = i;",
-    "reason": "a fence open since line 0 is in no list item, so no other opens before it closes"
+    "file": "noteStructure.ts",
+    "op": "?? → ||",
+    "text": "const opening = item?.text ?? text;",
+    "reason": "the text of an item is never empty, as its markers are kept as spaces"
   }
 ]

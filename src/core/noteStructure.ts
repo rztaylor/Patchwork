@@ -10,7 +10,8 @@ import { isQuoted } from "./header.ts";
  * - `fenceOpen`, `fenceClose`: the lines around fenced code. `code`: a line inside fenced code, or indented
  *   code (four columns or more, outside a list, where no paragraph is there for it to continue).
  * - `blank`: an empty line, or one of only spaces, outside fenced code.
- * - `item`: a line that starts a list item outside any other.
+ * - `item`: a line that starts a list item outside any other. `itemFence`: such a line whose text opens
+ *   fenced code (`` - ``` ``).
  * - `under`: a line indented under a list item, so part of it: straight after its text by any amount,
  *   otherwise (after a blank line, say) at least as far as that text. `nested`: such a line that starts
  *   something of its own there: an item, quote, heading, rule or table row.
@@ -20,11 +21,11 @@ import { isQuoted } from "./header.ts";
  * - `heading`. `break`: a rule or a table row, which end a paragraph as a heading does.
  * - `text`: a line of a top-level paragraph.
  */
-export type LineKind = "properties" | "fenceOpen" | "fenceClose" | "code" | "blank" | "item" | "under" | "nested" | "quote"
+export type LineKind = "properties" | "fenceOpen" | "fenceClose" | "code" | "blank" | "item" | "itemFence" | "under" | "nested" | "quote"
   | "lazy" | "heading" | "break" | "text";
 
-/** A line that opens or closes a fenced code block (three or more backticks or tildes). */
-const FENCE_LINE = /^\s*(`{3,}|~{3,})(.*)$/;
+/** A line that opens or closes a fenced code block: three or more backticks or tildes, with no backtick after backticks (inline code). */
+const FENCE_LINE = /^\s*(`{3,}(?!.*`)|~{3,})(.*)$/;
 
 /**
  * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
@@ -56,17 +57,26 @@ function indentOf(text: string): number {
   return col;
 }
 
-/** A list item: its marker, then the space before its text. */
-const LIST_ITEM = /^(\s*(?:[-*+]|\d+[.)]))\s/;
+/** A list item: its marker, then the space before its text, or nothing. */
+const LIST_ITEM = /^(\s*(?:[-*+]|\d+[.)]))(\s|$)/;
 
 /**
- * How far in the text of a list item starts: lines at least that far in belong to it, also after a blank
- * line. Text five columns or more from its marker is code in the item, whose own text starts at one.
+ * How far in the text of each list item a line starts begins (`- - a` starts two), and that text, its markers
+ * made spaces. Lines at least that far in belong to the item, also after a blank line. Text five columns or
+ * more from its marker is code in the item, whose own text then starts at one.
  */
-function itemIndent(text: string, marker: string): number {
-  const end = indentOf(text) + marker.trim().length;
-  const at = indentOf(" ".repeat(end) + text.slice(marker.length));
-  return at > end + 4 ? end + 1 : at;
+function itemStarts(line: string): { starts: number[]; text: string } {
+  const starts: number[] = [];
+  let text = line;
+  for (let item = LIST_ITEM.exec(text); item && !RULE_OR_ROW.test(text); item = LIST_ITEM.exec(text)) {
+    const end = indentOf(text) + item[1].trim().length;
+    text = " ".repeat(end) + text.slice(item[1].length);
+    const at = indentOf(text);
+    const deep = at > end + 4 || !text.trim();
+    starts.push(deep ? end + 1 : at);
+    if (deep) break;
+  }
+  return { starts, text };
 }
 
 const HEADING = /^\s*#{1,6}(\s|$)/;
@@ -86,6 +96,8 @@ export function lineKinds(lines: readonly string[], body = editorBodyStart(lines
   let items: number[] = [];
   /** A paragraph is being read, so an indented line continues it and is not code. */
   let inParagraph = false;
+  /** The last line is quoted, or goes on with a quoted one, so a quoted line goes on with it at any indentation. */
+  let inQuote = false;
   /** That paragraph belongs to a list item or quote, so an unindented line continues it too. */
   let held = false;
   lines.forEach((text, i) => {
@@ -97,31 +109,36 @@ export function lineKinds(lines: readonly string[], body = editorBodyStart(lines
       // An item's fence ends with the item: a line outside it that looks like its end opens another.
       fence = fenceTracker();
     }
-    if (text.trim() === "") { out.push("blank"); inParagraph = held = false; return; }
+    if (text.trim() === "") { out.push("blank"); inParagraph = held = inQuote = false; return; }
     const within = items.filter((start) => start <= indent);
     // Deeper in what it belongs to, a line continues the paragraph above it or is code.
     const shallow = indent - (within[within.length - 1] ?? 0) < 4;
     const ends = !shallow ? null : HEADING.test(text) ? "heading" : RULE_OR_ROW.test(text) ? "break" : null;
-    const item = shallow && !ends ? LIST_ITEM.exec(text) : null;
-    const fenced = shallow && FENCE_LINE.test(text);
+    // A marker with no text does not end a paragraph.
+    const item = shallow && !ends && !(inParagraph && !held && LIST_ITEM.exec(text)?.[2] === "") && LIST_ITEM.test(text) ? itemStarts(text) : null;
+    const starts = item ? [...within, ...item.starts] : within;
+    const own = starts[starts.length - 1] ?? 0;
+    const opening = item?.text ?? text;
+    const fenced = shallow && indentOf(opening) - own < 4 && FENCE_LINE.test(opening);
+    const quoted = isQuoted(text) && (shallow || inQuote);
     // Only plain text continues an item's paragraph without reaching the item's own text.
-    const continues = held && items.length > 0 && indent > 0 && !item && !ends && !fenced;
+    const continues = held && items.length > 0 && indent > 0 && !item && !ends && !fenced && !quoted;
     const under = within.length > 0 || continues;
     if (!continues) {
       if (under) items = within;
-      else if (!held || ends || item || fenced) items = [];
+      else if (!held || ends || item || fenced || quoted) items = [];
     }
-    if (!under && !inParagraph && indent >= 4) { out.push("code"); items = []; held = false; return; }
+    if (item) items.push(...item.starts);
+    inQuote = quoted || (inQuote && !item && !ends && !fenced);
+    if (!under && !quoted && !inParagraph && indent >= 4) { out.push("code"); items = []; held = inQuote = false; return; }
     if (fenced) {
-      fence.line(text);
-      fenceIn = within[within.length - 1] ?? 0;
-      out.push("fenceOpen");
+      fence.line(opening);
+      fenceIn = own;
+      out.push(item && !under ? "itemFence" : "fenceOpen");
       inParagraph = held = false;
       return;
     }
-    const quoted = shallow && isQuoted(text);
     if (under || item) {
-      if (item) items.push(itemIndent(text, item[1]));
       out.push(!under ? "item" : item || ends || quoted ? "nested" : "under");
       inParagraph = held = true;
       return;
@@ -153,7 +170,7 @@ export function isParagraphLine(kind: LineKind | undefined): boolean {
 
 /** Whether a line of this kind is code or properties, not the note's own text. */
 export function isCode(kind: LineKind | undefined): boolean {
-  return kind === "properties" || kind === "fenceOpen" || kind === "code" || kind === "fenceClose";
+  return kind === "properties" || kind === "itemFence" || kind === "fenceOpen" || kind === "code" || kind === "fenceClose";
 }
 
 /** Which lines are code or properties. Patchwork never treats such lines as one of its blocks (PAT-158). */

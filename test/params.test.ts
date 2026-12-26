@@ -338,3 +338,12 @@ test("findImageRuns: pictures indented under a list item are never a gallery (PA
   const runs = findImageRuns(["- item", "  ![[a.jpg]]", "", "Text", "", "![[c.jpg]]", "![[d.jpg]]"]);
   assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[5, 6]]);
 });
+
+test("findImageRuns: pictures below a list item that starts with code, or below a deeply indented quote line (PAT-222)", () => {
+  const runs = (text: string) => findImageRuns(`${text}\n![[a.jpg]]\n![[b.jpg]]`.split("\n"), true).length;
+  assert.equal(runs("1. ```bash\n   npm install\n   ```\n\nText\n"), 1);
+  assert.equal(runs("- - ```\n    x\n    ```\n"), 1);
+  assert.equal(runs("- ```npm i```\n"), 1);
+  assert.equal(runs("1. ```bash\n   npm install"), 0);
+  assert.equal(findImageRuns(["-", "  ![[a.jpg]]", "  ![[b.jpg]]"], true).length, 0);
+});

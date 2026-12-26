@@ -235,3 +235,16 @@ test("a block made from pictures under a list item never lands in a code fence (
   // The same with the fence in the selection.
   assert.equal(insert("- item\n«  ![[a.jpg]]\n  ![[b.jpg]]\n  ```\n  co»de\n```\n\nEnd", AB), `- item\n\n${AB}\n\n  \`\`\`\n  code\n\`\`\`\n\nEnd`);
 });
+
+test("a code fence on a list marker's own line takes nothing from the pictures around it (PAT-222)", () => {
+  const steps = "1. ```bash\n   npm install\n   ```\n";
+  assert.equal(insert(`${steps}\nText\n\n«![[a.jpg]]\n![[b.jpg]]»\n\nEnd`, AB), `${steps}\nText\n\n${AB}\n\nEnd`);
+  assert.equal(insert("- ```\n  x\n  ```\n«  ![[a.jpg]]\n  ![[b.jpg]]»\n  more\n- z", AB), `- \`\`\`\n  x\n  \`\`\`\n  more\n\n${AB}\n\n- z`);
+  // Code nested in the item is part of it; a sibling item that starts with code is not.
+  assert.equal(insert("- a\n«  ![[a.jpg]]\n  ![[b.jpg]]»\n  - ```\n    x\n    ```\n  more\n\nEnd", AB), `- a\n  - \`\`\`\n    x\n    \`\`\`\n  more\n\n${AB}\n\nEnd`);
+  assert.equal(insert(" - a\n«   ![[a.jpg]]\n   ![[b.jpg]]»\n - ```\n   x\n   ```\n\nEnd", AB), ` - a\n\n${AB}\n\n - \`\`\`\n   x\n   \`\`\`\n\nEnd`);
+  // A cursor in the code, or in its first line, puts the block after it.
+  for (const at of ["1. ```ba^sh\n   npm\n   ```", "1. ```bash\n   n^pm\n   ```"]) {
+    assert.equal(insert(`${at}\n\nText`, AB), `1. \`\`\`bash\n   npm\n   \`\`\`\n\n${AB}\n\nText`);
+  }
+});

@@ -2,9 +2,9 @@
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
 import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
-import type { Align } from "../core/float";
 import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
+import { ALIGN_ACTIONS, alignValue, type AlignValue } from "./pictureActions";
 
 export interface PicturePanelOptions {
   state: PictureState;
@@ -15,12 +15,9 @@ export interface PicturePanelOptions {
   replace: () => void;
 }
 
-const ALIGN_CHOICES: Choice<string>[] = [
-  { value: "none", label: "None", title: "In line with the text, as Obsidian shows it" },
-  { value: "left", label: "Left", title: "Float left: the text wraps on its right" },
-  { value: "center", label: "Centre", title: "Centred in the column" },
-  { value: "right", label: "Right", title: "Float right: the text wraps on its left" },
-];
+/** The Alignment row's buttons, in the order it shows them. */
+const ALIGN_ORDER: readonly AlignValue[] = ["none", "left", "center", "right"];
+const ALIGN_CHOICES: Choice<AlignValue>[] = ALIGN_ORDER.map((value) => ({ value, ...ALIGN_ACTIONS[value].choice }));
 
 /** The shapes offered, as two rows (Original goes first in the top one). Every one is a crop preset. */
 const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
@@ -46,8 +43,8 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     const { s, labelId } = section("Alignment", "align");
     choiceButtons(s, {
-      label: "Alignment", labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: o.state.align ?? "none",
-      onPick: (v) => o.change({ kind: "align", value: v === "none" ? null : (v as Align) }),
+      label: "Alignment", labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: alignValue(o.state.align),
+      onPick: (v) => o.change({ kind: "align", value: v === "none" ? null : v }),
     }).addClass("patchwork-segmented");
   }
 

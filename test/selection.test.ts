@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { placeCollage, selectedEmbeds, widenToCollages } from "../src/core/selection.ts";
+import { lineKinds } from "../src/core/noteStructure.ts";
+import * as core from "../src/core/selection.ts";
+import { widenToCollages } from "../src/core/selection.ts";
+
+/** The selection as a note of its own, unless the test says what its lines are in their note. */
+const own = (selection: string) => lineKinds(selection.split("\n"), 0);
+const selectedEmbeds = (selection: string, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) => core.selectedEmbeds(selection, kinds);
+const placeCollage = (selection: string, block: string, used: Set<number>, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) =>
+  core.placeCollage(selection, block, used, kinds);
 
 const B = "> [!collage]\n> ![[x.jpg]]\n> ![[y.jpg]]";
 

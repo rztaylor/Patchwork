@@ -217,6 +217,21 @@ test("pictures under a list item are taken, and the block goes after the item so
   assert.equal(insert("- item\n  te^xt\n  more", AB), `- item\n  te\n\n${AB}\n\nxt\n  more`);
   // None of them used: the item is left alone.
   assert.equal(insert("- item\n«  ![[a.jpg]]»\n\n  more", "![[x.jpg]]"), "- item\n  ![[a.jpg]]\n\n![[x.jpg]]\n\n  more");
+  // Nested items belong to the outermost item, and the block goes after all of it; items beside it do not, however far in.
+  assert.equal(insert("- a\n  - b\n«    ![[a.jpg]]\n    ![[b.jpg]]»\n  - c\n    more\n- d", AB), `- a\n  - b\n  - c\n    more\n\n${AB}\n\n- d`);
+  assert.equal(insert(" - a\n«   ![[a.jpg]]\n   ![[b.jpg]]»\n - b\n - c\n\nEnd", AB), ` - a\n\n${AB}\n\n - b\n - c\n\nEnd`);
   // Text of the item above them in the selection stays above.
   assert.equal(insert("«- item\n  text\n  ![[a.jpg]]\n  ![[b.jpg]]»\n\nEnd", AB), `- item\n  text\n\n${AB}\n\nEnd`);
+});
+
+test("a block made from pictures under a list item never lands in a code fence (PAT-222)", () => {
+  const item = "- item\n«  ![[a.jpg]]\n  ![[b.jpg]]»\n";
+  // Closed in the item: after it.
+  assert.equal(insert(`${item}  \`\`\`\n  code\n  \`\`\`\n  more\n\nEnd`, AB), `- item\n  \`\`\`\n  code\n  \`\`\`\n  more\n\n${AB}\n\nEnd`);
+  // Obsidian reads an unindented closing line as a new fence, with all below it as code: the block goes above.
+  assert.equal(insert(`${item}  \`\`\`\n  code\n\`\`\`\n\nEnd`, AB), `- item\n\n${AB}\n\n  \`\`\`\n  code\n\`\`\`\n\nEnd`);
+  // Never closed: above it, not at the end of the note.
+  assert.equal(insert(`${item}  text\n  \`\`\`\n  code\nEnd\n\nmore`, AB), `- item\n  text\n\n${AB}\n\n  \`\`\`\n  code\nEnd\n\nmore`);
+  // The same with the fence in the selection.
+  assert.equal(insert("- item\n«  ![[a.jpg]]\n  ![[b.jpg]]\n  ```\n  co»de\n```\n\nEnd", AB), `- item\n\n${AB}\n\n  \`\`\`\n  code\n\`\`\`\n\nEnd`);
 });

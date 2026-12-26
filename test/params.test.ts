@@ -326,11 +326,14 @@ test("findImageRuns: pictures indented under a list item are never a gallery (PA
   assert.deepEqual(findImageRuns(["- item", "  ![[a.jpg]]", "![[b.jpg]]", "![[c.jpg]]"]), []);
   // Straight after the item's first line, Live Preview draws them on their own.
   assert.equal(findImageRuns(["- item", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["- item", "\t- nested", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
   // After the item's own code block, and after a line continuing the item.
   assert.deepEqual(findImageRuns(["- item", "  ```", "  x", "  ```", "  ![[a.jpg]]", "  ![[b.jpg]]"]), []);
   assert.deepEqual(findImageRuns(["- item", "more", "", "  ![[a.jpg]]", "  ![[b.jpg]]"]), []);
   // Not as far in as the item's text, after a blank line, they are outside the list.
   assert.equal(findImageRuns(["1. item", "", "  ![[a.jpg]]", "  ![[b.jpg]]"]).length, 1);
+  // A rule written with spaces starts no list.
+  for (const rule of ["* * *", "- - -", "_ _ _"]) assert.equal(findImageRuns([rule, "", "  ![[a.jpg]]", "  ![[b.jpg]]"]).length, 1, rule);
   // Once an unindented line ends the list, pictures are a gallery again.
   const runs = findImageRuns(["- item", "  ![[a.jpg]]", "", "Text", "", "![[c.jpg]]", "![[d.jpg]]"]);
   assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[5, 6]]);

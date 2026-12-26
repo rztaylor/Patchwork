@@ -3,7 +3,7 @@
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { collageAt } from "./block.ts";
-import { fenceTracker, isCode, itemEnd, type LineKind, lineKinds } from "./noteStructure.ts";
+import { fenceTracker, isCode, itemEnd, type LineKind, writingKinds } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
@@ -23,16 +23,14 @@ interface Line {
 /**
  * Only image-only lines count: plain ones, and those in a collage whose header is in the selection. Never
  * code, a plain quote or another callout, even when the selection starts below that block's first line.
- * `kinds` is what the selected lines are in their note; left out, the selection is read as a whole note.
+ * `kinds` is what the selected lines are in their note: the selection alone cannot tell.
  */
-function scan(selection: string, kinds?: readonly LineKind[]): Line[] {
-  const rows = selection.split("\n");
-  const inNote = kinds ?? lineKinds(rows, 0);
+function scan(selection: string, kinds: readonly LineKind[]): Line[] {
   // The note's kinds say which lines are fenced code, but not which are inside a quote.
   let fence = fenceTracker();
   let header: number | null = null;
-  return rows.map((raw, i) => {
-    const code = isCode(inNote[i]);
+  return selection.split("\n").map((raw, i) => {
+    const code = isCode(kinds[i]);
     const quoted = isQuoted(raw) && !code;
     if (!quoted) { header = null; fence = fenceTracker(); }
     if (code) return { raw, embeds: [], header };
@@ -46,7 +44,7 @@ function scan(selection: string, kinds?: readonly LineKind[]): Line[] {
 }
 
 /** The images a new block may take from the selected text; `kinds` as `scan` takes them. */
-export function selectedEmbeds(selection: string, kinds?: readonly LineKind[]): SelectedEmbed[] {
+export function selectedEmbeds(selection: string, kinds: readonly LineKind[]): SelectedEmbed[] {
   return scan(selection, kinds).flatMap((l) => l.embeds);
 }
 
@@ -57,7 +55,7 @@ export function selectedEmbeds(selection: string, kinds?: readonly LineKind[]): 
  * From under a list item, the block goes after the item: below the block, the rest of the item would no
  * longer belong to it, and deep enough in would turn into code.
  */
-export function placeCollage(selection: string, block: string, used: Set<number>, kinds?: readonly LineKind[]): string {
+export function placeCollage(selection: string, block: string, used: Set<number>, kinds: readonly LineKind[]): string {
   const lines = scan(selection, kinds);
   let n = 0;
   let at = -1;
@@ -78,9 +76,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
   });
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");
-  const rows = lines.map((line) => line.raw);
-  const inNote = kinds ?? lineKinds(rows, 0);
-  const split = at < 0 ? lines.length : inNote[at] === "under" ? itemEnd(rows, inNote, at) + 1 : at;
+  const split = at < 0 ? lines.length : kinds[at] === "under" ? itemEnd(lines.map((line) => line.raw), kinds, at) + 1 : at;
   return [join(kept.slice(0, split)), block, join(kept.slice(split))].filter(Boolean).join("\n\n");
 }
 
@@ -110,11 +106,12 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   const close = frontmatterClose(lines);
   if (close > 0 && line <= close) return endOf(close);
 
-  const kinds = lineKinds(lines, close + 1);
+  const kinds = writingKinds(lines);
   let open = -1;
   for (let i = 0; i < lines.length; i++) {
-    if (kinds[i] !== "fence") continue;
-    if (open < 0) { open = i; continue; }
+    // A fence a list item leaves open runs into the next one: nothing between them is outside code.
+    if (kinds[i] === "fenceOpen" && open < 0) open = i;
+    if (kinds[i] !== "fenceClose") continue;
     const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));
     if (inside) return endOf(i);
     open = -1;
@@ -126,7 +123,7 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
 
   // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
   // (whose label may hold a pipe: it starts a code block, not another row).
-  const piped = (i: number) => (lines[i] ?? "").includes("|") && kinds[i] !== "fence";
+  const piped = (i: number) => (lines[i] ?? "").includes("|") && kinds[i] !== "fenceOpen";
   for (let i = 1; i < lines.length; i++) {
     if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;

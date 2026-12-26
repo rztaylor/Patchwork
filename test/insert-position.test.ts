@@ -155,6 +155,13 @@ test("indented code that holds a fence is not a fenced block (PAT-222)", () => {
   assert.equal(moved("text\n\n   ```\nco^de\n   ```\n"), "text\n\n   ```\ncode\n   ```^\n");
 });
 
+test("a fence in a list item, closed by an unindented line, goes on as code: the block goes above it (PAT-222)", () => {
+  assert.equal(moved("- item\n  ```\n  co^de\n```\n\nEnd"), "- item\n^  ```\n  code\n```\n\nEnd");
+  assert.equal(moved("- item\n  ```\n  code\n```\n\nEn^d"), "- item\n^  ```\n  code\n```\n\nEnd");
+  assert.equal(moved("- item\n  ```\n  co^de\n```\nx\n```\nEnd"), "- item\n  ```\n  code\n```\nx\n```^\nEnd");
+  assert.equal(moved("- item\n  ```\n  co^de\n  ```\nEnd"), "- item\n  ```\n  code\n  ```^\nEnd");
+});
+
 test("a first line of --- that nothing closes hides no code block or table below it", () => {
   assert.equal(moved("---\n```\nco^de\n```\n"), "---\n```\ncode\n```^\n");
   assert.equal(moved("---\n| a | b |\n|---|---|\n| 1 |^ 2 |\n```|\nx\n```"), "---\n| a | b |\n|---|---|\n| 1 | 2 |^\n```|\nx\n```");

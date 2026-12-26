@@ -4,9 +4,8 @@
 import { padBlock } from "./collage.ts";
 import { usedSources, type Placed } from "./draft.ts";
 import { placeCollage, safeInsertPosition, selectedEmbeds, type SelectedEmbed, widenToCollages, type Position } from "./selection.ts";
-import { frontmatterClose } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
-import { itemEnd, type LineKind, lineKinds } from "./noteStructure.ts";
+import { itemEnd, writingKinds } from "./noteStructure.ts";
 
 /** The text between two positions in a note's lines, as an editor's getRange gives it. */
 export function rangeText(lines: readonly string[], from: Position, to: Position): string {
@@ -38,13 +37,10 @@ function meetsEdge(rows: readonly string[], line: string): boolean {
   return at >= 0 && rows.slice(0, at + 1).every((row) => row !== "");
 }
 
-/** What the note's lines are, its properties as Reading view reads them, as `safeInsertPosition` does. */
-const kindsOf = (lines: readonly string[]): LineKind[] => lineKinds(lines, frontmatterClose(lines) + 1);
-
 /** The text of a range `draftSelectionRange` gave, and the images in it a new block may take, as the whole note reads them. */
 export function draftSelection(lines: readonly string[], from: Position, to: Position): { text: string; embeds: SelectedEmbed[] } {
   const text = rangeText(lines, from, to);
-  return { text, embeds: selectedEmbeds(text, kindsOf(lines).slice(from.line, to.line + 1)) };
+  return { text, embeds: selectedEmbeds(text, writingKinds(lines).slice(from.line, to.line + 1)) };
 }
 
 export interface DraftInsertInput {
@@ -93,7 +89,7 @@ export function planDraftInsert(o: DraftInsertInput): DraftInsertPlan {
     const at = o.selected ? { line: to.line, ch: lines[to.line].length } : from;
     from = to = safeInsertPosition([...lines], at);
   }
-  const kinds = kindsOf(lines);
+  const kinds = writingKinds(lines);
   const under = kinds.slice(from.line, to.line + 1).lastIndexOf("under");
   if (used.size && under >= 0) {
     // Images under a list item: take in the rest of the item, for the block to go after it.

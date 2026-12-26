@@ -117,6 +117,8 @@ test("drop places: before a heading as the note reads it, never a line of code t
   // Indented up to three spaces, or with nothing after the marks, it is still a heading.
   assert.deepEqual(slots("![[x.jpg]]\n\nText.\n  ## Sub\nMore.\n###\nEnd."), [3, 5, 7]);
   assert.deepEqual(slots("![[x.jpg]]\n\nText.\n#tag\nMore."), [5]);
+  // A tab is four columns, so this goes on with the paragraph.
+  assert.deepEqual(slots("![[x.jpg]]\n\nText.\n\t# not\nMore."), [5]);
   // Indented code after a blank line, also when it holds a fence: one block, nothing offered inside it.
   assert.deepEqual(slots("![[x.jpg]]\n\n    ```\n    # not a heading\n\nEnd.\n# Real"), [5, 6, 7]);
   // A heading in a list item is the item's, as a heading in the properties is theirs.

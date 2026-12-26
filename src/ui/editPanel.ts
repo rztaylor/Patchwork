@@ -3,7 +3,7 @@
 // panel redraws from that text afterwards.
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { convertDraft } from "../core/draft";
+import { canInsertDraft, convertDraft, draftHint } from "../core/draft";
 import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
 import { applyPictureAction } from "../core/regroup";
 import { pictureInBlock } from "../core/noteLines";
@@ -13,7 +13,7 @@ import { isImageFile, type TrayOrder } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
-import { DraftSource } from "./draftSource";
+import { DraftSource, type NewBlock } from "./draftSource";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { DialogShell } from "./dialogShell";
@@ -25,7 +25,7 @@ import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from 
 import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
 import { cellAspectFor } from "./schematic";
-import { kindInfo } from "./blockKinds";
+import { dialogTitle, kindInfo } from "./blockKinds";
 import { appendTypeIcon } from "./typeIcons";
 
 export class EditPanel {
@@ -130,8 +130,9 @@ export class EditPanel {
     if (!this.draft.askBeforeDiscard || !this.draft.read().spans.length) { this.close(); return; }
     const modal = new Modal(this.app);
     this.confirm = modal;
-    modal.titleEl.setText(`Discard this ${this.draft.read().kind}?`);
-    modal.contentEl.createEl("p", { text: "It has not been inserted into the note." });
+    const noun = this.draft.noun();
+    modal.titleEl.setText(`Discard ${noun === "images" ? "these" : "this"} ${noun}?`);
+    modal.contentEl.createEl("p", { text: `${noun === "images" ? "They have" : "It has"} not been inserted into the note.` });
     const row = modal.contentEl.createDiv({ cls: "modal-button-container" });
     row.createEl("button", { text: "Keep editing" }).addEventListener("click", () => modal.close());
     row.createEl("button", { text: "Discard", cls: "mod-warning" }).addEventListener("click", () => this.close());
@@ -160,7 +161,7 @@ export class EditPanel {
 
   private async insert(): Promise<void> {
     const draft = this.draft;
-    if (!draft || this.saving || draft.read().spans.length < MIN_IMAGES) return;
+    if (!draft || this.saving || !this.canInsert(draft.read())) return;
     this.saving = true;
     this.render();
     const done = await draft.commit(() => { this.closeIfLeft(); return !this.closed; });
@@ -168,6 +169,8 @@ export class EditPanel {
     if (done) this.close();
     else this.render();
   }
+
+  private canInsert(b: Block): boolean { return canInsertDraft(b.kind, b.spans.length); }
 
   /** Redraw on the next frame (once, however many images report in). */
   private scheduleRender(): void {
@@ -278,8 +281,9 @@ export class EditPanel {
    */
   private convert(b: Block): void {
     if (this.draft && !this.draft.canConvert) return;
-    // A gallery would not display as one, so a draft is not turned into it (a block in the note still is).
-    if (this.draft && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
+    // A gallery would not display as one, so a draft is not turned into it (a block in the note still is),
+    // unless the draft was opened to insert images however they show.
+    if (this.draft && !this.draft.forImages && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
     if (this.draft) {
       this.edit(convertDraft);
       this.selected = null;
@@ -400,15 +404,17 @@ export class EditPanel {
       return;
     }
 
-    const name = `${this.source.kind === "new" ? "New" : "Edit"} ${b.kind}`;
+    // What the draft goes in as now: a gallery draft with one image is a single image (PAT-202).
+    const noun = this.draft?.noun() ?? b.kind;
+    const name = `${this.source.kind === "new" ? "New" : "Edit"} ${noun}`;
     this.shell.setName(this.draft ? name : "Edit images");
     // Titled like the Picture dialog: the type's icon in its own colour, then its name. The icon and word carry
     // the type; the colour only supports them. A new block is told apart by its Insert and Cancel buttons, so
     // the title needs no "New" or "Edit".
     const { head } = this.shell.head({
-      icon: { draw: (span) => appendTypeIcon(span, b.kind), cls: `is-${b.kind}` },
-      title: kindInfo(b.kind).title,
-      count: `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}`,
+      ...dialogTitle(noun),
+      // Left out where it would only repeat the title: "Image", and "Images" with none added yet.
+      count: noun === "image" || (noun === "images" && !b.spans.length) ? undefined : `${b.spans.length} image${b.spans.length === 1 ? "" : "s"}`,
       close: () => this.requestClose(),
     });
 
@@ -445,10 +451,10 @@ export class EditPanel {
         takeOut: () => this.regroupGallery(b, i, "takeOut"),
         remove: () => this.remove(i),
       });
-    } else if (this.draft && b.spans.length < MIN_IMAGES) {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: b.spans.length ? `Add one more image to insert the ${kindInfo(b.kind).noun}.` : `Add at least ${MIN_IMAGES} images to make a ${kindInfo(b.kind).noun}.` });
     } else {
-      actions.createSpan({ cls: "patchwork-panel-hint", text: `Select an image to edit it. ${kindInfo(b.kind).dragHint}` });
+      const inserting = this.draft ? draftHint(b.kind, b.spans.length, this.getSettings().enabled) : null;
+      const editing = b.spans.length >= MIN_IMAGES ? `Select an image to edit it. ${kindInfo(b.kind).dragHint}` : null;
+      actions.createSpan({ cls: "patchwork-panel-hint", text: [inserting, editing].filter(Boolean).join(" ") });
     }
 
     const main = createDiv();
@@ -482,8 +488,9 @@ export class EditPanel {
       const conv = block.createEl("button", { cls: "patchwork-convert-btn" });
       appendTypeIcon(conv, target);
       conv.createSpan({ text: `Convert to ${target}` });
-      conv.disabled = this.saving;
-      conv.title = this.draft ? kindInfo(b.kind).convertHint.draft : kindInfo(b.kind).convertHint.note;
+      const tooFew = this.draft !== null && target === "collage" && !canInsertDraft(target, b.spans.length);
+      conv.disabled = this.saving || tooFew;
+      conv.title = tooFew ? `A collage needs at least ${MIN_IMAGES} images` : this.draft ? kindInfo(b.kind).convertHint.draft : kindInfo(b.kind).convertHint.note;
       conv.addEventListener("click", () => this.convert(b));
     }
     if (this.draft) {
@@ -491,7 +498,7 @@ export class EditPanel {
       cancel.disabled = this.saving;
       cancel.addEventListener("click", () => this.requestClose());
       const insert = block.createEl("button", { text: this.saving ? "Saving…" : this.draft.commitLabel, cls: "mod-cta patchwork-insert" });
-      insert.disabled = this.saving || b.spans.length < MIN_IMAGES;
+      insert.disabled = this.saving || !this.canInsert(b);
       insert.addEventListener("click", () => void this.insert());
     } else {
       const done = block.createEl("button", { text: "Done", cls: "mod-cta" });
@@ -548,11 +555,11 @@ export class EditPanelController {
   /** The most pictures any collage layout holds. */
   maxCollageCount(): number { return Math.max(0, ...this.getTemplates().map((t) => t.count)); }
 
-  /** A new collage or gallery at the cursor (or in place of the selected images). */
-  openDraft(editor: Editor, view: MarkdownView, kind: Block["kind"]): void {
-    if (kind === "gallery" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
+  /** A new collage, gallery or single image at the cursor (or in place of the selected images). */
+  openDraft(editor: Editor, view: MarkdownView, what: NewBlock): void {
+    if (what === "gallery" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
     this.panel?.close();
-    this.show(new DraftSource(this.app, editor, view, kind));
+    this.show(new DraftSource(this.app, editor, view, what, () => this.getSettings().enabled));
   }
 
   private show(source: PanelSource): void {

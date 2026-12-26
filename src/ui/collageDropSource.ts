@@ -30,6 +30,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
   readonly commitLabel = "Add to collage";
   readonly hint = "The picture moves here when you add it. Cancel leaves it where it was.";
   readonly canConvert = false;
+  readonly forImages = false;
   readonly askBeforeDiscard = false;
   readonly initialSelected: number;
   readonly cover: HTMLElement | null;
@@ -53,6 +54,8 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
     this.draft = newHistory(addEmbeds(text, [this.embed], null, countOf, null));
     this.initialSelected = this.read().spans.length - 1;
   }
+
+  noun(): "collage" { return "collage"; }
 
   read(): Block { return describeBlock("collage", this.draft.present); }
 

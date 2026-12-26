@@ -114,12 +114,12 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
   regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");
   regroupCommand("move-down-at-cursor", "Move the picture at the cursor down", "moveDown");
 
-  for (const kind of BLOCK_KINDS) {
+  for (const what of ["images", ...BLOCK_KINDS] as const) {
     plugin.addCommand({
-      id: `insert-${kind}`,
-      name: `Insert ${kind}`,
+      id: `insert-${what}`,
+      name: `Insert ${what}`,
       editorCallback: (editor, view) => {
-        if (view instanceof MarkdownView) dialogs.newBlock(editor, view, kind);
+        if (view instanceof MarkdownView) dialogs.newBlock(editor, view, what);
       },
     });
   }

@@ -60,7 +60,7 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
   // The divider and Remove wrap together on narrow screens.
   const end = row.createSpan({ cls: "patchwork-actions-end" });
   end.createSpan({ cls: "patchwork-actions-divider" });
-  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? `Remove from this ${b.kind}` : "Remove from this note (the file stays in your vault)",
+  textBtn("Remove", tooFew ? `Needs at least ${MIN_IMAGES} images` : ctx.isDraft ? "Remove this image" : "Remove from this note (the file stays in your vault)",
     o.remove, { disabled: tooFew, cls: "patchwork-remove-btn", parent: end });
   const capRow = (o.captionParent ?? actions).createDiv({ cls: "patchwork-actions-row" });
   captionField(capRow, {

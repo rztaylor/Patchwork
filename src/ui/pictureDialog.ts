@@ -7,7 +7,7 @@
 import { type App, Notice } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { changePicture, cropFrame, focusAt, pictureState, type PictureChange, type PictureState } from "../core/picture";
-import type { Point } from "../core/focus";
+import { focusReadout, focusWhere, nudgeFocus, type Point } from "../core/focus";
 import type { PatchworkSettings } from "../core/settings";
 import { DialogShell, pictureIcon } from "./dialogShell";
 import { redrawKeepingFocus } from "./focusTrap";
@@ -15,8 +15,6 @@ import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
 import { markInverted } from "../obsidian";
 import { targetFile } from "../core/params";
-
-const NUDGE_SAVE_MS = 400;
 
 export class PictureDialog {
   private shell: DialogShell;
@@ -32,9 +30,8 @@ export class PictureDialog {
   private fileEl: HTMLElement;
   private shownSrc: string | null = null;
   private state: PictureState | null = null;
-  /** The focus point shown while dragging or nudging, before it is written. */
+  /** The focus point shown while dragging or nudging, before it is written (the shell's pending save). */
   private pending: Point | null = null;
-  private saveTimer = 0;
   private raf = 0;
   private closed = false;
 
@@ -43,7 +40,7 @@ export class PictureDialog {
       doc: source.doc, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
       onOutside: () => this.close(),
       onEscape: () => this.close(),
-      history: (kind) => { this.flush(); this.source.history(kind); },
+      history: (kind) => this.source.history(kind),
       onResize: () => this.showFrame(),
     });
     this.el = this.shell.el;
@@ -92,9 +89,8 @@ export class PictureDialog {
 
   close(): void {
     if (this.closed) return;
-    if (this.source.sameNote()) this.flush();
+    if (this.source.sameNote()) this.shell.pending.flush();
     this.closed = true;
-    window.clearTimeout(this.saveTimer);
     if (this.raf) window.cancelAnimationFrame(this.raf);
     this.shell.close();
     this.onClosed();
@@ -105,14 +101,19 @@ export class PictureDialog {
     this.source.edit((embed) => changePicture(embed, c, width));
   }
 
-  /** Write a focus point still waiting after a drag or a run of key presses. */
-  private flush(): void {
-    window.clearTimeout(this.saveTimer);
-    this.saveTimer = 0;
+  /** Show the focus point at `p` before it is written: once the key presses stop (`set`), or the drag ends (`hold`). */
+  private moveFocus(p: Point, save: "set" | "hold"): void {
+    this.pending = p;
+    this.shell.pending[save](this.saveFocus);
+    this.showFrame();
+  }
+
+  /** Write the focus point shown: what the shell's pending save does when its time comes. */
+  private saveFocus = (): void => {
     const p = this.pending;
     this.pending = null;
     if (p) this.change({ kind: "focus", value: p });
-  }
+  };
 
   private async replaceWith(file: File): Promise<void> {
     const embeds = await this.source.takeFiles([file], () => !this.closed && this.source.stillShown());
@@ -145,7 +146,7 @@ export class PictureDialog {
       this.panelHost.empty();
       picturePanel(this.panelHost, {
         state, defaultWidth: this.getSettings().floatWidth,
-        change: (c) => { this.flush(); this.change(c); },
+        change: (c) => { this.shell.pending.flush(); this.change(c); },
         replace: () => this.fileInput.click(),
       });
     });
@@ -169,12 +170,12 @@ export class PictureDialog {
     const f = cropFrame(focus, ia, s.shapeAspect);
     Object.assign(this.frame.style, { left: `${f.left}%`, top: `${f.top}%`, width: `${f.width}%`, height: `${f.height}%` });
     Object.assign(this.dot.style, { left: `${focus.x}%`, top: `${focus.y}%` });
-    const where = `${Math.round(focus.x)}% across, ${Math.round(focus.y)}% down`;
+    const where = focusWhere(focus);
     this.picture.setAttribute("aria-label", "Focus point");
     this.picture.setAttribute("aria-valuetext", where);
     this.hint.setText(f.width >= 100 && f.height >= 100
       ? "The shape matches the picture, so all of it shows."
-      : `Drag on the picture, or use the arrow keys, to choose what stays in view. Focus point: ${where}.`);
+      : `Drag on the picture, or use the arrow keys, to choose what stays in view. ${focusReadout(focus)}.`);
   }
 
   /** Dragging on the picture, or the arrow keys on it, move the focus point. */
@@ -191,34 +192,26 @@ export class PictureDialog {
       this.picture.setPointerCapture(e.pointerId);
       this.picture.addClass("is-dragging");
       this.picture.focus({ preventScroll: true });
-      this.pending = at(e);
-      this.showFrame();
+      this.moveFocus(at(e), "hold");
     });
     this.picture.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      this.pending = at(e);
-      this.showFrame();
+      if (dragging) this.moveFocus(at(e), "hold");
     });
     const end = () => {
       if (!dragging) return;
       dragging = false;
       this.picture.removeClass("is-dragging");
-      this.flush();
+      this.shell.pending.flush();
     };
     this.picture.addEventListener("pointerup", end);
     this.picture.addEventListener("pointercancel", end);
     this.picture.addEventListener("keydown", (e) => {
-      const step = e.shiftKey ? 10 : 1;
-      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (!d || !this.picture.hasClass("is-cropped") || !this.state) return;
+      if (!this.picture.hasClass("is-cropped") || !this.state) return;
+      const next = nudgeFocus(this.pending ?? this.state.focus, e.key, e.shiftKey);
+      if (!next) return;
       e.preventDefault();
       e.stopPropagation();
-      const from = this.pending ?? this.state.focus;
-      const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
-      this.pending = { x: clamp(from.x + d[0]), y: clamp(from.y + d[1]) };
-      this.showFrame();
-      window.clearTimeout(this.saveTimer);
-      this.saveTimer = window.setTimeout(() => this.flush(), NUDGE_SAVE_MS);
+      this.moveFocus(next, "set");
     });
   }
 }

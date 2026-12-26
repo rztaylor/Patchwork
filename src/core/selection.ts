@@ -109,8 +109,7 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   const kinds = writingKinds(lines);
   let open = -1;
   for (let i = 0; i < lines.length; i++) {
-    // A fence a list item leaves open runs into the next one: nothing between them is outside code.
-    if ((kinds[i] === "fenceOpen" || kinds[i] === "itemFence") && open < 0) open = i;
+    if (kinds[i] === "fenceOpen" || kinds[i] === "itemFence") open = i;
     if (kinds[i] !== "fenceClose") continue;
     const inside = (line > open || (line === open && ch > 0)) && (line < i || (line === i && ch < lines[i].length));
     if (inside) return endOf(i);
@@ -129,7 +128,7 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
 
   // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
   // (whose label may hold a pipe: it starts a code block, not another row).
-  const piped = (i: number) => (lines[i] ?? "").includes("|") && kinds[i] !== "fenceOpen";
+  const piped = (i: number) => (lines[i] ?? "").includes("|") && !isCode(kinds[i]);
   for (let i = 1; i < lines.length; i++) {
     if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;

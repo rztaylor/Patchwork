@@ -239,6 +239,10 @@ test("a block made from pictures under a list item never lands in a code fence (
 test("a code fence on a list marker's own line takes nothing from the pictures around it (PAT-222)", () => {
   const steps = "1. ```bash\n   npm install\n   ```\n";
   assert.equal(insert(`${steps}\nText\n\n«![[a.jpg]]\n![[b.jpg]]»\n\nEnd`, AB), `${steps}\nText\n\n${AB}\n\nEnd`);
+  // Also in a task, and with the closing line at the marker's own indentation.
+  for (const code of ["- [ ] ```bash\n  npm i\n  ```\n", "- [x] ```\n  npm i\n  ```\n- [ ] next\n", "1. ```bash\nnpm i\n```\n"]) {
+    assert.equal(insert(`${code}\nText\n\n«![[a.jpg]]\n![[b.jpg]]»\n\nEnd`, AB), `${code}\nText\n\n${AB}\n\nEnd`);
+  }
   assert.equal(insert("- ```\n  x\n  ```\n«  ![[a.jpg]]\n  ![[b.jpg]]»\n  more\n- z", AB), `- \`\`\`\n  x\n  \`\`\`\n  more\n\n${AB}\n\n- z`);
   // Code nested in the item is part of it; a sibling item that starts with code is not.
   assert.equal(insert("- a\n«  ![[a.jpg]]\n  ![[b.jpg]]»\n  - ```\n    x\n    ```\n  more\n\nEnd", AB), `- a\n  - \`\`\`\n    x\n    \`\`\`\n  more\n\n${AB}\n\nEnd`);

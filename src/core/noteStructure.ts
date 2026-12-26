@@ -8,7 +8,7 @@ import { isQuoted } from "./header.ts";
  * What a line of the note is:
  * - `properties`: the frontmatter.
  * - `fenceOpen`, `fenceClose`: the lines around fenced code. `code`: a line inside fenced code, or indented
- *   code (four columns or more, outside a list, where no paragraph is there for it to continue).
+ *   code (four columns or more into what it is in, where no paragraph is there for it to continue).
  * - `blank`: an empty line, or one of only spaces, outside fenced code.
  * - `item`: a line that starts a list item outside any other. `itemFence`: such a line whose text opens
  *   fenced code (`` - ``` ``).
@@ -24,8 +24,13 @@ import { isQuoted } from "./header.ts";
 export type LineKind = "properties" | "fenceOpen" | "fenceClose" | "code" | "blank" | "item" | "itemFence" | "under" | "nested" | "quote"
   | "lazy" | "heading" | "break" | "text";
 
-/** A line that opens or closes a fenced code block: three or more backticks or tildes, with no backtick after backticks (inline code). */
-const FENCE_LINE = /^\s*(`{3,}(?!.*`)|~{3,})(.*)$/;
+/** Text that opens a code fence: three or more backticks or tildes, then a label with no backtick (inline code has one). */
+const FENCE = /^(`{3,}|~{3,})[^`]*$/;
+
+/** Whether the text closes a fence opened with `mark`: the same character, at least as many, and nothing else. */
+function closes(mark: string, text: string): boolean {
+  return text.length >= mark.length && text === mark[0].repeat(text.length);
+}
 
 /**
  * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
@@ -33,15 +38,15 @@ const FENCE_LINE = /^\s*(`{3,}(?!.*`)|~{3,})(.*)$/;
  * For a whole note ask `lineKinds`; this is for a piece of one, such as a selection.
  */
 export function fenceTracker(): { line(text: string): boolean; readonly open: boolean } {
-  let fence: string | null = null;
+  let mark: string | undefined;
   return {
-    get open() { return fence !== null; },
-    line(text) {
-      const m = FENCE_LINE.exec(text);
-      if (!m) return false;
-      if (fence === null) { fence = m[1]; return true; }
-      if (m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) { fence = null; return true; }
-      return false;
+    get open() { return mark !== undefined; },
+    line(line) {
+      const text = line.trim();
+      if (mark === undefined) { mark = FENCE.exec(text)?.[1]; return mark !== undefined; }
+      if (!closes(mark, text)) return false;
+      mark = undefined;
+      return true;
     },
   };
 }
@@ -57,97 +62,87 @@ function indentOf(text: string): number {
   return col;
 }
 
-/** A list item: its marker, then the space before its text, or nothing. */
-const LIST_ITEM = /^(\s*(?:[-*+]|\d+[.)]))(\s|$)/;
+const HEADING = /^#{1,6}(\s|$)/;
+/** A rule (three or more of `-`, `*` or `_`, with or without spaces between) or a table row. */
+const RULE_OR_ROW = /^(([-*_])\s*(\2\s*){2,}$|\|)/;
+/** A list marker, with the spaces after it and a task's box. A tab stays with the text: no fence opens after one. */
+const MARKER = /^([-*+]|\d+[.)])(?=\s)( +(\[.\]\s)?)?/;
 
 /**
- * How far in the text of each list item a line starts begins (`- - a` starts two), and that text, its markers
- * made spaces. Lines at least that far in belong to the item, also after a blank line. Text five columns or
- * more from its marker is code in the item, whose own text then starts at one.
+ * A line without what it is in and its own first list marker and task box: `text` is what is left. `items` and
+ * `within` say how far in the text of each list item starts, outermost first: those open above the line, and
+ * those it is in; `item` the same for the item it starts itself. `deep`: four columns or more into what it is
+ * in, so code or more of the paragraph above, and never a start of anything.
  */
-function itemStarts(line: string): { starts: number[]; text: string } {
-  const starts: number[] = [];
-  let text = line;
-  for (let item = LIST_ITEM.exec(text); item && !RULE_OR_ROW.test(text); item = LIST_ITEM.exec(text)) {
-    const end = indentOf(text) + item[1].trim().length;
-    text = " ".repeat(end) + text.slice(item[1].length);
-    const at = indentOf(text);
-    const deep = at > end + 4 || !text.trim();
-    starts.push(deep ? end + 1 : at);
-    if (deep) break;
-  }
-  return { starts, text };
+function peel(line: string, items: readonly number[]): { indent: number; within: number[]; deep: boolean; item: number | null; text: string } {
+  const indent = indentOf(line);
+  const within = items.filter((start) => start <= indent);
+  const deep = indent - (within[within.length - 1] ?? 0) >= 4;
+  const text = line.trim();
+  const marker = deep || RULE_OR_ROW.test(text) ? null : MARKER.exec(line.trimStart());
+  if (!marker) return { indent, within, deep, item: null, text };
+  const end = indent + marker[1].length;
+  const start = indentOf(" ".repeat(end) + line.trimStart().slice(marker[1].length));
+  // Text five columns or more from its marker is code in the item, whose own text then starts at one.
+  return { indent, within, deep, item: start > end + 4 ? end + 1 : start, text: line.trimStart().slice(marker[0].length).trimEnd() };
 }
 
-const HEADING = /^\s*#{1,6}(\s|$)/;
-/** A rule (three or more of `-`, `*` or `_`, with or without spaces between) or a table row. */
-const RULE_OR_ROW = /^\s*(([-*_])\s*(\2\s*){2,}$|\|)/;
+/** After such a line (or at the start) a line four columns in is code; after any other it goes on with the paragraph. */
+const CODE_MAY_FOLLOW: readonly (LineKind | undefined)[] = [undefined, "properties", "blank", "heading", "fenceClose", "code"];
 
 /**
  * The kind of every line of the note, in one pass. `body` is the note's first line after its properties,
  * as the editor reads them unless given.
+ *
+ * What is code is what Live Preview marks as code, also where Reading view reads the note another way:
+ * - A fence runs on until a line closes it, whatever ends before that. Only a line indented as the opening one
+ *   does; for a fence on a list marker's own line, any from the marker's indentation to four columns a list level.
+ * - A line has one list marker at most, so `` - - ``` `` opens nothing.
+ * - An unindented line, or a quote outside the item, ends a list.
  */
 export function lineKinds(lines: readonly string[], body = editorBodyStart(lines)): LineKind[] {
   const out: LineKind[] = [];
-  let fence = fenceTracker();
-  /** How far in the text of the item the open fence is in starts; 0 for a fence outside a list. */
-  let fenceIn = 0;
-  /** How far in the text of each list item being read starts, outermost first; empty outside a list. */
+  /** The open fence, and the indentation, from and to, of a line that may close it. */
+  let fence: { mark: string; from: number; to: number } | null = null;
   let items: number[] = [];
-  /** A paragraph is being read, so an indented line continues it and is not code. */
-  let inParagraph = false;
-  /** The last line is quoted, or goes on with a quoted one, so a quoted line goes on with it at any indentation. */
-  let inQuote = false;
-  /** That paragraph belongs to a list item or quote, so an unindented line continues it too. */
-  let held = false;
-  lines.forEach((text, i) => {
+  /** The paragraph a plain line would go on with, if it is a list item's or a quote's. */
+  let held: "item" | "quote" | null = null;
+  lines.forEach((line, i) => {
     if (i < body) { out.push("properties"); return; }
-    const indent = indentOf(text);
-    if (fence.open) {
-      if (indent - fenceIn >= 4 || !fence.line(text)) { out.push("code"); return; }
-      if (indent >= fenceIn) { out.push("fenceClose"); return; }
-      // An item's fence ends with the item: a line outside it that looks like its end opens another.
-      fence = fenceTracker();
-    }
-    if (text.trim() === "") { out.push("blank"); inParagraph = held = inQuote = false; return; }
-    const within = items.filter((start) => start <= indent);
-    // Deeper in what it belongs to, a line continues the paragraph above it or is code.
-    const shallow = indent - (within[within.length - 1] ?? 0) < 4;
-    const ends = !shallow ? null : HEADING.test(text) ? "heading" : RULE_OR_ROW.test(text) ? "break" : null;
-    // A marker with no text does not end a paragraph.
-    const item = shallow && !ends && !(inParagraph && !held && LIST_ITEM.exec(text)?.[2] === "") && LIST_ITEM.test(text) ? itemStarts(text) : null;
-    const starts = item ? [...within, ...item.starts] : within;
-    const own = starts[starts.length - 1] ?? 0;
-    const opening = item?.text ?? text;
-    const fenced = shallow && indentOf(opening) - own < 4 && FENCE_LINE.test(opening);
-    const quoted = isQuoted(text) && (shallow || inQuote);
-    // Only plain text continues an item's paragraph without reaching the item's own text.
-    const continues = held && items.length > 0 && indent > 0 && !item && !ends && !fenced && !quoted;
-    const under = within.length > 0 || continues;
-    if (!continues) {
-      if (under) items = within;
-      else if (!held || ends || item || fenced || quoted) items = [];
-    }
-    if (item) items.push(...item.starts);
-    inQuote = quoted || (inQuote && !item && !ends && !fenced);
-    if (!under && !quoted && !inParagraph && indent >= 4) { out.push("code"); items = []; held = inQuote = false; return; }
-    if (fenced) {
-      fence.line(opening);
-      fenceIn = own;
-      out.push(item && !under ? "itemFence" : "fenceOpen");
-      inParagraph = held = false;
+    if (fence) {
+      const indent = indentOf(line);
+      const closed = indent >= fence.from && indent <= fence.to && closes(fence.mark, line.trim());
+      if (closed) fence = null;
+      out.push(closed ? "fenceClose" : "code");
       return;
     }
-    if (under || item) {
-      out.push(!under ? "item" : item || ends || quoted ? "nested" : "under");
-      inParagraph = held = true;
-      return;
+    // An unindented line that goes on with an item ends the list, but for another item straight after it.
+    const over = out[i - 1] === "lazy" && !MARKER.test(line.trim());
+    if (line.trim() === "") { out.push("blank"); held = null; if (over) items = []; return; }
+    const { indent, within, deep, item, text } = peel(line, over ? [] : items);
+    const quoted = isQuoted(line) && (!deep || held !== null);
+    if (deep && !quoted && CODE_MAY_FOLLOW.includes(out[i - 1])) { out.push("code"); items = within; return; }
+    const mark = deep ? undefined : FENCE.exec(text)?.[1];
+    const ends = deep || item !== null ? null : HEADING.test(text) ? "heading" : RULE_OR_ROW.test(text) ? "break" : null;
+    const starts = item !== null || mark !== undefined || ends !== null || quoted;
+    // Straight after an item's text, plain text belongs to it at any indentation.
+    const under = within.length > 0 || (held === "item" && indent > 0 && !starts);
+    const inside = item === null ? within : [...within, item];
+    if (mark) {
+      fence = { mark, from: indent, to: item === null ? indent : 4 * inside.length };
+      out.push(item !== null && !under ? "itemFence" : "fenceOpen");
+      held = null;
+    } else if (under || item !== null) {
+      out.push(!under ? "item" : starts ? "nested" : "under");
+      held = "item";
+    } else if (ends) {
+      out.push(ends);
+      held = null;
+    } else {
+      out.push(quoted ? "quote" : held ? "lazy" : "text");
+      if (quoted || held) held = "quote";
     }
-    if (ends) { out.push(ends); inParagraph = held = false; return; }
-    // Obsidian reads a line indented as code below a quote line as code, not as more of the quote.
-    if (quoted) { out.push("quote"); inParagraph = false; held = true; return; }
-    out.push(held ? "lazy" : "text");
-    inParagraph = !held;
+    if (out[i] !== "lazy") items = inside;
   });
   return out;
 }
@@ -190,7 +185,7 @@ export function itemEnd(lines: readonly string[], kinds: readonly LineKind[], at
     if (kind === "fenceOpen" && /^\s/.test(lines[i])) {
       do i++; while (kinds[i] === "code");
       if (kinds[i] !== "fenceClose") break;
-    } else if (kind !== "under" && kind !== "nested" && kind !== "lazy") break;
+    } else if (kind !== "under" && kind !== "nested" && kind !== "lazy" && kind !== "code") break;
     end = i;
   }
   return end;

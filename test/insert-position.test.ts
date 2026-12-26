@@ -158,7 +158,7 @@ test("indented code that holds a fence is not a fenced block (PAT-222)", () => {
 test("a fence in a list item, closed by an unindented line, goes on as code: the block goes above it (PAT-222)", () => {
   assert.equal(moved("- item\n  ```\n  co^de\n```\n\nEnd"), "- item\n^  ```\n  code\n```\n\nEnd");
   assert.equal(moved("- item\n  ```\n  code\n```\n\nEn^d"), "- item\n^  ```\n  code\n```\n\nEnd");
-  assert.equal(moved("- item\n  ```\n  co^de\n```\nx\n```\nEnd"), "- item\n  ```\n  code\n```\nx\n```^\nEnd");
+  assert.equal(moved("- item\n  ```\n  co^de\n```\nx\n```\nEnd"), "- item\n^  ```\n  code\n```\nx\n```\nEnd");
   assert.equal(moved("- item\n  ```\n  co^de\n  ```\nEnd"), "- item\n  ```\n  code\n  ```^\nEnd");
 });
 
@@ -187,7 +187,13 @@ test("safeInsertPosition: in the indentation of indented code, the block goes ab
   assert.deepEqual(safeInsertPosition(["- a", "  b"], { line: 1, ch: 2 }), { line: 1, ch: 2 });
 });
 
-test("safeInsertPosition: in a list item's code that runs into another fence, the block goes above the item (PAT-222)", () => {
-  assert.deepEqual(safeInsertPosition(["- ```", "  x", "```", "y"], { line: 1, ch: 2 }), { line: 0, ch: 0 });
-  assert.deepEqual(safeInsertPosition(["- ```", "  x", "```", "y"], { line: 3, ch: 1 }), { line: 0, ch: 0 });
+test("a cursor in code that starts on a list marker's own line goes below it, or above the item if it never closes (PAT-222)", () => {
+  assert.equal(moved("- ```\n  co^de\n```\ny"), "- ```\n  code\n```^\ny");
+  assert.equal(moved("- [ ] ```bash\n  co^de\n  ```\ny"), "- [ ] ```bash\n  code\n  ```^\ny");
+  assert.equal(moved("- ```\n  co^de\n\ny"), "^- ```\n  code\n\ny");
+  assert.equal(moved("- ```\n  code\n```\ny^"), "- ```\n  code\n```\ny^");
+});
+
+test("a list item right below a table, whose code has a label with a pipe, is no row of it (PAT-222)", () => {
+  assert.equal(moved("| a | b |\n|---|---|\n| 1 |^ 2 |\n- ```a|b\n  x\n  ```"), "| a | b |\n|---|---|\n| 1 | 2 |^\n- ```a|b\n  x\n  ```");
 });

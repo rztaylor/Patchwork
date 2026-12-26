@@ -34,12 +34,12 @@ test("lineKinds: indented code is four columns or more, outside a list and not c
   assert.deepEqual(kinds("\n    a\n\n    b\nc"), ["blank", "code", "blank", "code", "text"]);
   // A fence indented that far after a blank line is code itself, and opens nothing.
   assert.deepEqual(kinds("\n    ```\ntext"), ["blank", "code", "text"]);
-  // No blank line is needed where there is no paragraph to continue: after a fence, a heading, a rule or a table.
+  // No blank line is needed after a fence or a heading.
   assert.deepEqual(kinds("- x\n```\n```\n    y\n\n    z"), ["item", "fenceOpen", "fenceClose", "code", "blank", "code"]);
-  assert.deepEqual(kinds("# H\n    y\n***\n    y\n| a |\n    y"), ["heading", "code", "break", "code", "break", "code"]);
-  // Nor after a quote, as Obsidian reads it, also with a line continuing the quote between; less far in, it continues the quote.
-  assert.deepEqual(kinds("> q\n    y\nend"), ["quote", "code", "text"]);
-  assert.deepEqual(kinds("> q\n   on\n    y"), ["quote", "lazy", "code"]);
+  assert.deepEqual(kinds("# H\n    y\n    z"), ["heading", "code", "code"]);
+  // After a rule, a table or a quote one is, in Live Preview.
+  assert.deepEqual(kinds("***\n    y\n| a |\n    y"), ["break", "text", "break", "text"]);
+  assert.deepEqual(kinds("> q\n    y\nend"), ["quote", "lazy", "lazy"]);
 });
 
 test("lineKinds: a list item, a quote, and what is indented under an item", () => {
@@ -72,10 +72,11 @@ test("lineKinds: after a blank line, a line belongs to a list item only as far i
   assert.deepEqual(kinds("- a\n  - b\n\n  in"), ["item", "nested", "blank", "under"]);
 });
 
-test("lineKinds: a list goes on past its own code block and a line continuing it", () => {
+test("lineKinds: a list goes on past its own code block, not past an unindented line", () => {
   assert.deepEqual(kinds("- item\n  ```\n  x\n  ```\n  in\n\n    in"), ["item", "fenceOpen", "code", "fenceClose", "under", "blank", "under"]);
-  assert.deepEqual(kinds("- item\nlazy\n\n  in"), ["item", "lazy", "blank", "under"]);
-  assert.deepEqual(kinds("- item\nlazy\n  in"), ["item", "lazy", "under"]);
+  assert.deepEqual(kinds("- item\nlazy\n\n  out"), ["item", "lazy", "blank", "text"]);
+  // An unindented line ends the list all the same.
+  assert.deepEqual(kinds("- item\nlazy\n  in"), ["item", "lazy", "lazy"]);
   // A heading, or a quote after a blank line, ends it.
   assert.deepEqual(kinds("- item\n# H\n  out"), ["item", "heading", "text"]);
   assert.deepEqual(kinds("- item\n\n> quote\n\n  out"), ["item", "blank", "quote", "blank", "text"]);
@@ -94,26 +95,32 @@ test("lineKinds: an unindented line straight after a list or quote line is lazy,
   assert.deepEqual(kinds("- item\n  under\nlazy\n   \ntext"), ["item", "under", "lazy", "blank", "text"]);
 });
 
-test("lineKinds: a list item's fence is closed only by a line in the item", () => {
-  assert.deepEqual(kinds("- item\n  ```\n  x\n```\ny\n```\nz"), ["item", "fenceOpen", "code", "fenceOpen", "code", "fenceClose", "text"]);
-  assert.deepEqual(kinds("1. item\n   ```\n   x\n  ```\n   y"), ["item", "fenceOpen", "code", "fenceOpen", "code"]);
-  // Any other line below the item is still code: Live Preview shows it so.
+test("lineKinds: a fence is closed only by a line indented as the one that opened it", () => {
+  assert.deepEqual(kinds("- item\n  ```\n  x\n```\ny\n  ```\nz"), ["item", "fenceOpen", "code", "code", "code", "fenceClose", "text"]);
+  assert.deepEqual(kinds("1. item\n   ```\n   x\n  ```\n   y"), ["item", "fenceOpen", "code", "code", "code"]);
   assert.deepEqual(kinds("- item\n  ```\ny\n  ```\n  in"), ["item", "fenceOpen", "code", "fenceClose", "under"]);
-  // A fence outside a list may be closed at any depth.
-  assert.deepEqual(kinds("   ```\nx\n```\ny"), ["fenceOpen", "code", "fenceClose", "text"]);
   assert.deepEqual(kinds("- item\n```\nx\n```\ny"), ["item", "fenceOpen", "code", "fenceClose", "text"]);
+  assert.deepEqual(kinds("   ```\nx\n```\n   ```\ny"), ["fenceOpen", "code", "code", "fenceClose", "text"]);
+  // A tab counts as the columns it covers.
+  assert.deepEqual(kinds("- item\n\t```\n\tx\n    ```\n\tin"), ["item", "fenceOpen", "code", "fenceClose", "under"]);
+});
+
+test("lineKinds: a fence on a marker's own line is closed from the marker's indentation to four columns a list level", () => {
+  const closed = (open: string, close: string) => kinds(`${open}\n${close}`).pop() === "fenceClose";
+  assert.deepEqual([0, 4, 5].map((n) => closed("- ```", `${" ".repeat(n)}\`\`\``)), [true, true, false]);
+  assert.deepEqual([1, 2, 4, 5].map((n) => closed("  - ```", `${" ".repeat(n)}\`\`\``)), [false, true, true, false]);
+  assert.deepEqual([1, 2, 8, 9].map((n) => closed("- a\n  - ```", `${" ".repeat(n)}\`\`\``)), [false, true, true, false]);
 });
 
 test("lineKinds: four columns further in than what it is in, a fence line opens and closes nothing", () => {
-  assert.deepEqual(kinds("```\nx\n\t```\n   ```\ny"), ["fenceOpen", "code", "code", "fenceClose", "text"]);
+  assert.deepEqual(kinds("```\nx\n\t```\n```\ny"), ["fenceOpen", "code", "code", "fenceClose", "text"]);
   assert.deepEqual(kinds("Text.\n    ```\nmore"), ["text", "text", "text"]);
   assert.deepEqual(kinds("- item\n\n\t```\n\tx\n\t```\n\ty"), ["item", "blank", "fenceOpen", "code", "fenceClose", "under"]);
-  assert.deepEqual(kinds("- item\n  ```\n      ```\n  ```\n\n      ```\nend"), ["item", "fenceOpen", "code", "fenceClose", "blank", "under", "lazy"]);
-  // Counted from the innermost item, whose own fence ends with it.
+  assert.deepEqual(kinds("- item\n  ```\n      ```\n  ```\n\n      ```\nend"), ["item", "fenceOpen", "code", "fenceClose", "blank", "code", "text"]);
+  // Counted from the innermost item.
   assert.deepEqual(kinds("- a\n\t- b\n\t\t- c\n\t\t  ```\n\t\t  x\n\t\t  ```"), ["item", "nested", "nested", "fenceOpen", "code", "fenceClose"]);
-  assert.deepEqual(kinds("- a\n  - b\n    ```\n    x\n  ```\n  y\n  ```\n  z"), ["item", "nested", "fenceOpen", "code", "fenceOpen", "code", "fenceClose", "under"]);
   // Back in the outer item, the inner one is over.
-  assert.deepEqual(kinds("- a\n  - b\n\n  text\n\n      ```\n  z"), ["item", "nested", "blank", "under", "blank", "under", "under"]);
+  assert.deepEqual(kinds("- a\n  - b\n\n  text\n\n      ```\n  z"), ["item", "nested", "blank", "under", "blank", "code", "under"]);
 });
 
 test("lineKinds: text five columns or more from its marker is code in the item, whose text starts at one", () => {
@@ -155,7 +162,7 @@ test("lineKinds: four columns in or more, a marker starts nothing", () => {
 });
 
 test("isParagraphLine: only text and lazy lines", () => {
-  const all = ["properties", "fenceOpen", "fenceClose", "code", "blank", "item", "under", "nested", "quote", "lazy", "heading", "break", "text"] as const;
+  const all = ["properties", "fenceOpen", "fenceClose", "code", "blank", "item", "itemFence", "under", "nested", "quote", "lazy", "heading", "break", "text"] as const;
   assert.deepEqual(all.filter(isParagraphLine), ["lazy", "text"]);
   assert.equal(isParagraphLine(undefined), false);
 });
@@ -167,27 +174,27 @@ test("codeLines: properties, fence lines and code, nothing else", () => {
 test("lineKinds: a list item whose text is a code fence opens it (PAT-222)", () => {
   assert.deepEqual(kinds("1. ```bash\n   npm install\n   ```\n\nText"), ["itemFence", "code", "fenceClose", "blank", "text"]);
   assert.deepEqual(kinds("- ~~~\n  x\n  ~~~\n  in\n- b"), ["itemFence", "code", "fenceClose", "under", "item"]);
-  assert.deepEqual(kinds("-\t```\n\tx\n\t```\ny"), ["itemFence", "code", "fenceClose", "text"]);
-  // After several markers the fence is in the innermost item.
-  assert.deepEqual(kinds("- - ```\n    x\n    ```\n  in\n\nText"), ["itemFence", "code", "fenceClose", "under", "blank", "text"]);
+  // Also after a task's box, with any one character in it, but not after a tab, two boxes, or a second marker.
+  for (const box of ["[ ]", "[x]", "[-]", "[/]"]) {
+    assert.deepEqual(kinds(`- ${box} \`\`\`js\n  x\n  \`\`\`\n  in\n\nText`), ["itemFence", "code", "fenceClose", "under", "blank", "text"], box);
+  }
+  for (const start of ["-\t", "- []", "- [ab] ", "- [ ]", "- [ ]  ", "- [ ] [ ] ", "- - ", "- text "]) {
+    assert.deepEqual(kinds(`${start}\`\`\`\n  in\n\nText`), ["item", "under", "blank", "text"], start);
+  }
   assert.deepEqual(kinds("- a\n  1. ```\n     x\n     ```\n  in"), ["item", "fenceOpen", "code", "fenceClose", "under"]);
   // Inline code is no fence, on a marker's line or its own.
   assert.deepEqual(kinds("- ```npm i```\n  in\n\nText"), ["item", "under", "blank", "text"]);
   assert.deepEqual(kinds("```npm i```\nText"), ["text", "text"]);
-  // Five columns or more from its marker, the fence is indented code of the item.
-  assert.deepEqual(kinds("-      ```\n\nText"), ["item", "blank", "text"]);
-  assert.deepEqual(kinds("-     ```\n\nText"), ["item", "blank", "text"]);
+  // However far from the marker, where the item's text then starts one column after it.
+  assert.deepEqual(kinds("-      ```\n  x\n  ```\n\n  in"), ["itemFence", "code", "fenceClose", "blank", "under"]);
 });
 
-test("lineKinds: a line may start several list items, each with its own indentation", () => {
-  assert.deepEqual(kinds("- - a\n\n  outer\n\n    outer\n\nText"), ["item", "blank", "under", "blank", "under", "blank", "text"]);
-  assert.deepEqual(kinds("- - a\n\n        x\n    ```\n    y\n    ```"), ["item", "blank", "under", "fenceOpen", "code", "fenceClose"]);
+test("lineKinds: only a line's first marker counts", () => {
+  assert.deepEqual(kinds("- - a\n\n  in\n\n    in\n\n      code\n\nText"), ["item", "blank", "under", "blank", "under", "blank", "code", "blank", "text"]);
 });
 
-test("lineKinds: a marker with no text starts an item, but not in a paragraph", () => {
-  assert.deepEqual(kinds("-\n  in\n\n1.\n   in"), ["item", "under", "blank", "item", "under"]);
-  // Its text starts one column after the marker.
-  assert.deepEqual(kinds("1.\n\n  out"), ["item", "blank", "text"]);
+test("lineKinds: a marker with no text starts an item only with a space after it", () => {
+  assert.deepEqual(kinds("- \n  in\n\n1. \n   in"), ["item", "under", "blank", "item", "under"]);
   assert.deepEqual(kinds("Text\n-\n  more"), ["text", "text", "text"]);
 });
 
@@ -195,7 +202,7 @@ test("lineKinds: a quoted line goes on with the quote above it at any indentatio
   assert.deepEqual(kinds("> q\n    > x\nlazy"), ["quote", "quote", "lazy"]);
   assert.deepEqual(kinds("> > q\n\t> x\n\t\t> y"), ["quote", "quote", "quote"]);
   assert.deepEqual(kinds("> q\nlazy\n    > x"), ["quote", "lazy", "quote"]);
-  assert.deepEqual(kinds("> q\n    x\n    > y"), ["quote", "code", "code"]);
+  assert.deepEqual(kinds("> q\n    x\n    > y"), ["quote", "lazy", "quote"]);
   assert.deepEqual(kinds("> q\n\n    > x"), ["quote", "blank", "code"]);
   assert.deepEqual(kinds("Text\n    > x"), ["text", "text"]);
   // A quote that is not in the item ends the list, so what follows goes on with the quote.

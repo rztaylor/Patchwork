@@ -595,11 +595,13 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
    alone: a size in the embed (Obsidian's width attribute) or an attribute or inline size from elsewhere,
    pictures in galleries, collages and floats, and notes with patchwork: false.
    Only a note in its own tab or on paper (.print is Obsidian's PDF export): not hover previews, canvas
-   cards or other plugins' views. It sets nothing but the cap, inside :where() so it has no specificity
-   and any theme, snippet or plugin rule that sizes an image (an emoji, an avatar) wins over it. */
+   cards or other plugins' views. It never sets a width or a height, and sits inside :where() so it has
+   no specificity: any theme, snippet or plugin rule that sizes an image (an emoji, an avatar) wins over
+   it. Where such a rule makes a picture taller than the limit, its box is capped and object-fit shows the
+   whole picture inside the box instead of squashing it. */
 :where(body.patchwork-limit-height :is(.workspace-leaf-content[data-type="markdown"], .print) :is(.markdown-rendered, .markdown-source-view.is-live-preview)
   img:not([width], [height], [style*="width"], [style*="height"], .patchwork-gallery img, .patchwork-collage img, .callout[data-callout^="collage"] img, .patchwork-float img, .patchwork-off img)) {
-  max-height: var(--patchwork-max-height, 500px);
+  max-height: var(--patchwork-max-height, 500px); object-fit: contain;
 }
 
 /* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside

@@ -6,7 +6,7 @@ import { PictureDialogController } from "./ui/pictureDialog";
 import { Dialogs } from "./ui/dialogs";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
-import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
+import { Collages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
 import { cursorBesidePicture } from "./livePreview/lightboxCursor";
 import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
@@ -34,6 +34,8 @@ export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
 
   templates: Template[] = [];
+
+  private collages = new Collages(() => this.templates, () => this.settings);
 
   /** Every open Live Preview editor, so a settings change can rebuild its galleries. */
   private editors = new Set<EditorView>();
@@ -80,7 +82,7 @@ export default class PatchworkPlugin extends Plugin {
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
     rerenderReadingViews(this.app);
-    refreshAllCollages(this.documents(), this.templates, () => this.settings);
+    for (const doc of this.documents()) this.collages.redrawIn(doc);
   }
 
   /** The main window's document and any popout windows'. */
@@ -123,13 +125,13 @@ export default class PatchworkPlugin extends Plugin {
     // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
     // Preview puts its widgets back after the extensions change, so redraw them on the next frame.
     const registry = this.editors;
-    const templates = () => this.templates;
-    const settings = () => this.settings;
+    const collages = this.collages;
+    this.register(() => collages.dispose());
     this.registerEditorExtension(ViewPlugin.fromClass(class {
       constructor(private view: EditorView) {
         registry.add(view);
         const win = view.dom.ownerDocument.defaultView ?? window;
-        win.requestAnimationFrame(() => redrawCollagesIn(view.dom, templates(), settings));
+        win.requestAnimationFrame(() => collages.redrawIn(view.dom));
       }
       destroy() { registry.delete(this.view); }
     }));
@@ -151,7 +153,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEditorExtension(noteSwitchAttributes);
     // Live Preview keeps a collage's callout while its text is unchanged: when the note is turned off or
     // on, put its collages back as plain callouts or draw them again.
-    this.registerEditorExtension(noteSwitchWatcher((view) => redrawCollagesIn(view.dom, this.templates, () => this.settings)));
+    this.registerEditorExtension(noteSwitchWatcher((view) => collages.redrawIn(view.dom)));
     // Reading view keeps how an unchanged section was drawn: redraw a note's when it is turned off or on.
     watchNoteSwitches(this);
     // Collage callouts and Reading view galleries share Obsidian's renderer, which also builds
@@ -159,7 +161,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>(COLLAGE_CALLOUT).forEach((callout) => {
-        cleanupWith(ctx)(callout, attachCollage(callout, this.templates, () => this.settings));
+        cleanupWith(ctx)(callout, collages.attach(callout));
       });
     });
     this.registerMarkdownPostProcessor((el, ctx) => {

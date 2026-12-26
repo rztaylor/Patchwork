@@ -104,8 +104,6 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     const cell = createDiv();
     cell.className = "patchwork-cell";
     cell.appendChild(u.host);
-    // Focusable only while the lightbox is on: with it off, Enter would do nothing.
-    if (ctx.settings.lightbox) makeOpenable(cell, embedName(u.host));
     const wire = (img: HTMLImageElement) => {
       const caption = shownCaption(u.params.caption);
       if (caption) img.dataset.patchworkCaption = caption;
@@ -125,6 +123,8 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     return cell;
   });
 
+  // Focusable only while the lightbox is on: with it off, Enter would do nothing.
+  let named = !ctx.settings.lightbox;
   const mounted = mountRows(wrap, {
     settings: ctx.settings,
     cells,
@@ -133,6 +133,12 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     getFocus: (i) => units[i].params.focus,
     getCaption: (i) => embedCaption(units[i].host),
     hideUntilLaidOut: true,
+    // Laid out only once it has a width, so it is in the page and known to be in an editor or not.
+    onLayout: () => {
+      if (named) return;
+      named = true;
+      if (!wrap.closest(".cm-editor")) cells.forEach((cell, i) => makeOpenable(cell, embedName(units[i].host)));
+    },
   });
   mountedRef.relayout = mounted.relayout;
   ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((w) => w.disconnect()); });

@@ -32,6 +32,8 @@ export class PictureDialog {
   private state: PictureState | null = null;
   /** The focus point shown while dragging or nudging, before it is written (the shell's pending save). */
   private pending: Point | null = null;
+  /** The pointer dragging the focus point, while one is. */
+  private dragPointer: number | null = null;
   private raf = 0;
   private closed = false;
 
@@ -40,7 +42,7 @@ export class PictureDialog {
       doc: source.doc, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
       onOutside: () => this.close(),
       onEscape: () => this.close(),
-      history: (kind) => this.source.history(kind),
+      history: (kind) => { this.endDrag(); this.source.history(kind); },
       onResize: () => this.showFrame(),
     });
     this.el = this.shell.el;
@@ -109,6 +111,19 @@ export class PictureDialog {
     this.showFrame();
   }
 
+  /**
+   * End a drag under way and write where it got to: when the pointer lets go, and before Undo, Redo and
+   * Replace, so moving on after them does not write a new position over what they did.
+   */
+  private endDrag(): void {
+    const pointer = this.dragPointer;
+    if (pointer === null) return;
+    this.dragPointer = null;
+    this.picture.removeClass("is-dragging");
+    if (this.picture.hasPointerCapture(pointer)) this.picture.releasePointerCapture(pointer);
+    this.shell.pending.flush();
+  }
+
   /** Write the focus point shown: what the shell's pending save does when its time comes. */
   private saveFocus = (): void => {
     const p = this.pending;
@@ -119,6 +134,7 @@ export class PictureDialog {
   private async replaceWith(file: File): Promise<void> {
     const embeds = await this.source.takeFiles([file], () => !this.closed && this.source.stillShown());
     if (!embeds?.length || this.closed) return;
+    this.endDrag();
     this.change({ kind: "replace", embed: embeds[0] });
   }
 
@@ -185,25 +201,19 @@ export class PictureDialog {
       const r = this.img.getBoundingClientRect();
       return focusAt(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
     };
-    let dragging = false;
     this.picture.addEventListener("pointerdown", (e) => {
       if (!this.picture.hasClass("is-cropped") || e.button !== 0) return;
       e.preventDefault();
-      dragging = true;
+      this.dragPointer = e.pointerId;
       this.picture.setPointerCapture(e.pointerId);
       this.picture.addClass("is-dragging");
       this.picture.focus({ preventScroll: true });
       this.moveFocus(at(e), "hold");
     });
     this.picture.addEventListener("pointermove", (e) => {
-      if (dragging) this.moveFocus(at(e), "hold");
+      if (this.dragPointer !== null) this.moveFocus(at(e), "hold");
     });
-    const end = () => {
-      if (!dragging) return;
-      dragging = false;
-      this.picture.removeClass("is-dragging");
-      this.shell.pending.flush();
-    };
+    const end = () => this.endDrag();
     this.picture.addEventListener("pointerup", end);
     this.picture.addEventListener("pointercancel", end);
     this.picture.addEventListener("keydown", (e) => {

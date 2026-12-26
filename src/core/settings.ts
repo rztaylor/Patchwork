@@ -78,6 +78,20 @@ export type FrameStyle = (typeof FRAME_STYLES)[number];
 export const FRAME_COLORS = ["auto", "white", "black", "grey", "accent"] as const;
 export type FrameColor = (typeof FRAME_COLORS)[number];
 
+/** The settings a gallery's rows are drawn from. A note can set its own for all but `maxPerRow`. */
+const GALLERY_KEYS = ["maxPerRow", "rowHeight", "gap", "radius", "frame", "frameColor", "galleryCaptions"] as const;
+export type GallerySettings = Pick<PatchworkSettings, (typeof GALLERY_KEYS)[number]>;
+
+/**
+ * Those settings alone, taken out of the plugin's (or a note's). What draws a gallery is given only these,
+ * so that what it remembers a drawn gallery by is everything the drawing can depend on.
+ */
+export function gallerySettings(s: GallerySettings): GallerySettings {
+  const out: Partial<Record<keyof GallerySettings, unknown>> = {};
+  for (const key of GALLERY_KEYS) out[key] = s[key];
+  return out as GallerySettings;
+}
+
 /**
  * The settings version this build saves. 2 (PAT-132): "Also images on one line" became on by default,
  * and settings saved before it (no version) are switched on once, whatever they held.

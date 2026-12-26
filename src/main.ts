@@ -20,7 +20,7 @@ import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from
 import { registerCommands } from "./ui/commands";
 import { registerIcons } from "./ui/icons";
 import { registerPictureMenu } from "./ui/pictureMenu";
-import { galleryField, refreshGalleries } from "./livePreview/gallery";
+import { galleryField, redrawWaitingGalleries, refreshGalleries } from "./livePreview/gallery";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
@@ -200,6 +200,9 @@ export default class PatchworkPlugin extends Plugin {
     this.register(() => watched.forEach((doc) => this.removeVariables(doc)));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
+    // A gallery drawn before one of its pictures' files was in the vault (attachments synced after the
+    // note, a file created later) is drawn again once Obsidian has matched links to files anew.
+    this.registerEvent(this.app.metadataCache.on("resolved", () => this.editors.forEach(redrawWaitingGalleries)));
 
     // The editor dialog and the Picture dialog: the toolbar, picture menu and drops ask the bridge, the
     // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update

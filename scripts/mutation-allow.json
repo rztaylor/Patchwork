@@ -382,5 +382,125 @@
     "op": "?? → ||",
     "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
     "reason": "no choice list holds an empty string"
+  },
+  {
+    "file": "drop.ts",
+    "op": "&& → ||",
+    "text": "return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end) ? { kind: \"single\" } : null;",
+    "reason": "a movable picture's line is never blank and is in the note's body, so it is always in a chunk: the range check inside some() cannot fail"
+  },
+  {
+    "file": "drop.ts",
+    "op": "true → false",
+    "text": "const own = parseImageLine(lines[line], true);",
+    "reason": "a line with several pictures gives null instead of a longer list, and both are refused"
+  },
+  {
+    "file": "drop.ts",
+    "op": "return → undefined",
+    "text": "if (own?.length !== 1 || standsAlone(own[0].params)) return false;",
+    "reason": "singleTarget is private and its result is only tested for truth"
+  },
+  {
+    "file": "drop.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0; i < lines.length; i++) {",
+    "reason": "the extra turn reads undefined past the last line, which is no fence and no heading"
+  },
+  {
+    "file": "drop.ts",
+    "op": ">= → >",
+    "text": "if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\\s/.test(lines[i])) starts.add(i);",
+    "reason": "a heading on the body's first line starts a chunk, so it is in starts already"
+  },
+  {
+    "file": "drop.ts",
+    "op": "> → >=",
+    "text": "out = setDown(rest, target.line > at.line ? map(target.line) : target.line, embed);",
+    "reason": "map leaves the picture's own line as it is"
+  },
+  {
+    "file": "drop.ts",
+    "op": "< → <=",
+    "text": "const before = target.gap < run.embeds.length ? pictureInBlock(lines, run.startLine, run.endLine, target.gap) : null;",
+    "reason": "pictureInBlock gives null for the picture after the gallery's last"
+  },
+  {
+    "file": "drop.ts",
+    "op": "> → >=",
+    "text": "out = { lines: rest, line: line > from.line ? map(line) : line };",
+    "reason": "map leaves the picture's own line as it is (both places in drop with this line)"
+  },
+  {
+    "file": "drop.ts",
+    "op": "> → >=",
+    "text": "if (t.kind === \"line\") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);",
+    "reason": "map leaves the picture's own line as it is"
+  },
+  {
+    "file": "drop.ts",
+    "op": "=== → !==",
+    "text": "if (t.kind === \"picture\") {",
+    "reason": "runAt gives undefined, never null, so the gallery check in this branch rejects nothing: a bug, PAT-213, whose fix should remove this entry"
+  },
+  {
+    "file": "drop.ts",
+    "op": "&& → ||",
+    "text": "return r !== null && runAt(r.lines, r.line, g) !== null;",
+    "reason": "runAt gives undefined, never null, so its half is always true, and drop is never null for a picture target: a bug, PAT-213, whose fix should remove this entry"
+  },
+  {
+    "file": "drop.ts",
+    "op": "=== → !==",
+    "text": "&& (t.kind === \"line\" || (t.kind === \"gap\" && target.kind === \"gap\" && t.gap === target.gap) || (t.kind === \"picture\" && target.kind === \"picture\" && t.after === target.after)));",
+    "reason": "only the gap and after comparisons survive: a gallery always offers other gaps and a picture both sides, so the target stays known, and drop refuses a gap the gallery does not have"
+  },
+  {
+    "file": "drop.ts",
+    "op": "&& → ||",
+    "text": "&& (t.kind === \"line\" || (t.kind === \"gap\" && target.kind === \"gap\" && t.gap === target.gap) || (t.kind === \"picture\" && target.kind === \"picture\" && t.after === target.after)));",
+    "reason": "only those inside the brackets survive: t.kind equals target.kind already, both sides of a picture are always offered, and drop refuses a gap the gallery does not have"
+  },
+  {
+    "file": "drop.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0; i < lines.length; i++) {",
+    "reason": "collageAt gives null past the last line"
+  },
+  {
+    "file": "drop.ts",
+    "op": "?? → ||",
+    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "reason": "sameLine is a boolean or undefined, and the fallback is false"
+  },
+  {
+    "file": "drop.ts",
+    "op": "false → true",
+    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "reason": "sameLine only decides galleries, and a block that is no collage is refused either way"
+  },
+  {
+    "file": "drop.ts",
+    "op": "<= → <",
+    "text": "if (at.line >= collage.startLine && at.line <= collage.endLine) return null;",
+    "reason": "a picture inside a collage is quoted, so dragSource has refused it already"
+  },
+  {
+    "file": "drop.ts",
+    "op": ">= → >",
+    "text": "if (at.line >= collage.startLine && at.line <= collage.endLine) return null;",
+    "reason": "a collage's first line is its header, which holds no picture"
+  },
+  {
+    "file": "drop.ts",
+    "op": "return → undefined",
+    "text": "if (at.line >= collage.startLine && at.line <= collage.endLine) return null;",
+    "reason": "a picture inside a collage is quoted, so dragSource has refused it already"
+  },
+  {
+    "file": "drop.ts",
+    "op": "> → >=",
+    "text": "const out = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
+    "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
   }
 ]

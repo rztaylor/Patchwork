@@ -159,6 +159,20 @@ test("clearCollageOverrides removes only Patchwork's own settings", () => {
   );
 });
 
+test("reset removes an earlier version's fit setting with or without a value, and keeps a plain fit", () => {
+  assert.equal(clearCollageOverrides("> [!collage|pw:fit=false pw:gap=2]"), "> [!collage]");
+  assert.equal(clearCollageOverrides("> [!collage|wide pw:fit=1 pw:nofit=x PW:NoFit pw:fit]"), "> [!collage|wide]");
+  assert.equal(clearCollageOverrides("> [!collage|fit fit=2 nofit=1 pw:gap=2]"), "> [!collage|fit fit=2 nofit=1]");
+});
+
+test("formatCollageMetadata writes every setting under its header name, in one order", () => {
+  assert.equal(
+    formatCollageMetadata({ aspect: 1.23456, captions: "overlay", frameColor: "white", frame: "thick", height: 1.2, radius: 12, gap: 2 }),
+    "pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white pw:captions=overlay pw:aspect=1.235",
+  );
+  assert.equal(formatCollageMetadata({ gap: 0, radius: undefined }), "pw:gap=0");
+});
+
 test("picking, pinning and fitting a layout keep words Patchwork does not know", () => {
   const auto = "> [!collage|wide pw:gap=2 pw:future=1]\n> ![[a.jpg]]\n> ![[b.jpg]]";
   const pinned = pinLayout(auto, "2a", 1.5);

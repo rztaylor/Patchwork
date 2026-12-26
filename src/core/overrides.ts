@@ -70,17 +70,18 @@ export function parseCollageMetadata(meta: string): CollageOverrides {
 /** The kept shape as it is written, to three decimal places. */
 const roundAspect = (aspect: number): number => Math.round(aspect * 1000) / 1000;
 
-/** The metadata string for a set of overrides (empty when there are none). */
+/** One setting as the word that writes it in the header. */
+const settingToken = (key: keyof CollageOverrides, value: string | number): string => `pw:${TOKEN_NAME[key]}=${value}`;
+
+/**
+ * A set of overrides in one canonical form, for telling whether two sets are the same (empty when
+ * there are none). It is never written to a note: a header is changed one word at a time, below.
+ */
 export function formatCollageMetadata(o: CollageOverrides): string {
-  const parts: string[] = [];
-  if (o.gap !== undefined) parts.push(`pw:gap=${o.gap}`);
-  if (o.radius !== undefined) parts.push(`pw:radius=${o.radius}`);
-  if (o.height !== undefined) parts.push(`pw:height=${o.height}`);
-  if (o.frame !== undefined) parts.push(`pw:frame=${o.frame}`);
-  if (o.frameColor !== undefined) parts.push(`pw:frame-color=${o.frameColor}`);
-  if (o.captions !== undefined) parts.push(`pw:captions=${o.captions}`);
-  if (o.aspect !== undefined) parts.push(`pw:aspect=${roundAspect(o.aspect)}`);
-  return parts.join(" ");
+  const shown: CollageOverrides = o.aspect === undefined ? o : { ...o, aspect: roundAspect(o.aspect) };
+  return (Object.keys(TOKEN_NAME) as (keyof CollageOverrides)[])
+    .flatMap((key) => { const value = shown[key]; return value === undefined ? [] : [settingToken(key, value)]; })
+    .join(" ");
 }
 
 /** The overrides written in a collage's header line. */
@@ -99,10 +100,15 @@ function settingName(token: string): string | null {
   return m && m[3] !== undefined ? m[2].toLowerCase() : null;
 }
 
-/** True for a word "Reset to plugin defaults" removes: a setting, or one an earlier version left, such as `pw:fit`. */
+/**
+ * True for a word "Reset to plugin defaults" removes: a setting with its value, or a word an earlier
+ * version left (`pw:fit`, `pw:fit=false`), which needs its `pw:` because `fit` alone may be the user's.
+ */
 function isResettable(token: string): boolean {
   const m = TOKEN.exec(token);
-  return !!m && (m[3] !== undefined ? SETTING_NAMES : m[1] !== undefined ? RETIRED_NAMES : []).includes(m[2].toLowerCase());
+  const isSetting = !!m && m[3] !== undefined && SETTING_NAMES.includes(m[2].toLowerCase());
+  const isRetired = !!m && m[1] !== undefined && RETIRED_NAMES.includes(m[2].toLowerCase());
+  return isSetting || isRetired;
 }
 
 /**
@@ -151,8 +157,7 @@ function withMetadata(h: CollageHeader, meta: string): string {
 function withSetting(headerLine: string, key: keyof CollageOverrides, value: string | number | null): string {
   const h = parseCollageHeader(headerLine);
   if (!h) return headerLine;
-  const name = TOKEN_NAME[key];
-  return withMetadata(h, withToken(h.meta, name, value === null ? null : `pw:${name}=${value}`));
+  return withMetadata(h, withToken(h.meta, TOKEN_NAME[key], value === null ? null : settingToken(key, value)));
 }
 
 /**

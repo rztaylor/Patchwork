@@ -3,10 +3,11 @@
 // so the note stays plain markdown. No DOM, no Obsidian imports.
 import { removePicture, type TemplateCount } from "./arrange.ts";
 import { type BlockKind, readBlockLines } from "./block.ts";
-import { blankAfter, splitCollage } from "./convert.ts";
+import { blankAfter, convertPadding, splitCollage } from "./convert.ts";
 import { editorBodyStart } from "./frontmatter.ts";
+import { collageBody, collageTitle } from "./header.ts";
 import { blank, chunks, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
-import { findEmbedSpans } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./params.ts";
 
 export type PictureAction = "split" | "takeOut" | "moveToStart" | "moveToEnd" | "joinAbove" | "joinBelow" | "moveUp" | "moveDown";
 
@@ -98,10 +99,21 @@ function move(lines: string[], at: PictureRef, g: Galleries, dir: -1 | 1): { lin
 }
 
 /**
+ * The one picture a collage holds, when it holds nothing else: no other text and no title, on its header
+ * or on a header left inside by joining. Null otherwise, so taking it out of the callout drops nothing.
+ */
+function onlyPicture(collage: string): string | null {
+  const body = collageBody(collage);
+  if (body?.length !== 1 || !parseImageLine(body[0].line)) return null;
+  return collage.split("\n").some((line) => collageTitle(line)) ? null : body[0].line.trim();
+}
+
+/**
  * The note's lines with the picture `at` removed from its gallery or collage; null for a single picture.
  * Only the embed goes, never the file. A gallery left with one picture is that picture alone. A collage
- * whose layout no longer fits switches to Auto, as the editor's Remove does, and a collage left with
- * one picture becomes that picture, out of the callout (PAT-141).
+ * whose layout no longer fits switches to Auto, as the editor's Remove does. A collage left with one
+ * picture and nothing else becomes that picture, out of the callout (PAT-141), with a blank line between
+ * it and text beside it; one with a title or other text stays a collage, so no words go (PAT-216).
  */
 export function removeFromBlock(lines: readonly string[], at: PictureRef, galleries: Galleries, countOf: TemplateCount): string[] | null {
   const copy = [...lines];
@@ -111,9 +123,10 @@ export function removeFromBlock(lines: readonly string[], at: PictureRef, galler
   if (block?.kind === "collage") {
     const text = copy.slice(block.startLine, block.endLine + 1).join("\n");
     const after = removePicture(text, indexInBlock(copy, block.startLine, at), countOf);
-    const left = findEmbedSpans(after);
-    const by = left.length === 1 ? [after.slice(left[0].from, left[0].to)] : after.split("\n");
-    return replaceLines(copy, block.startLine, block.endLine, by);
+    const picture = onlyPicture(after);
+    const { pre, post } = convertPadding("gallery", copy[block.startLine - 1], copy[block.endLine + 1]);
+    const by = picture === null ? after : pre + picture + post;
+    return replaceLines(copy, block.startLine, block.endLine, by.split("\n"));
   }
   const run = runAt(copy, at.line, galleries);
   if (!run) return null;

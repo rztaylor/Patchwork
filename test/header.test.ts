@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  calloutTypeOf, collageHeaderLine, formatCollageHeader, isCollageHeader, mapHeader, parseCalloutType,
+  calloutTypeOf, collageHeaderLine, collageTitle, formatCollageHeader, isCollageHeader, mapHeader, parseCalloutType,
   parseCollageHeader, splitHeader, startsWithCollageHeader,
 } from "../src/core/header.ts";
 import { readBlockLines } from "../src/core/block.ts";
@@ -74,4 +74,15 @@ test("every feature agrees on upper case, fold markers, titles and metadata", ()
   // pinLayout only locks an Auto collage.
   assert.equal(pinLayout(block.join("\n"), "3a", 1.5), block.join("\n"));
   assert.equal(pinLayout("> [!Collage]+\n> ![[a.jpg]]", "1a", 1.5), "> [!collage-1a|pw:aspect=1.5]+\n> ![[a.jpg]]");
+});
+
+test("collageTitle: the words after the header's bracket and fold marker", () => {
+  assert.equal(collageTitle("> [!collage] My title"), "My title");
+  assert.equal(collageTitle("> [!collage-3b|pw:gap=4]- Trip "), "Trip");
+  assert.equal(collageTitle("> [!collage]"), "");
+  assert.equal(collageTitle("> [!collage|pw:gap=4]+ "), "");
+  // A title may start with what looks like a second fold marker: only the first is one.
+  assert.equal(collageTitle("> [!collage]+- x"), "- x");
+  assert.equal(collageTitle("> [!note] Not a collage"), "");
+  assert.equal(collageTitle("> ![[a.png]]"), "");
 });

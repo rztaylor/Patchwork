@@ -209,6 +209,35 @@ test("remove: a collage picture goes; a layout that no longer fits switches to A
   assert.equal(remove("Text\n\n> [!collage-2a]\n> ![[a.jpg|Sea]]\n> ![[b.jpg]]\n\nMore", 4), "Text\n\n![[a.jpg|Sea]]\n\nMore");
 });
 
+test("remove: a collage left with one picture keeps its title and its text (PAT-216)", () => {
+  // Words written inside the collage stay, and so does its title: the collage is kept with one picture.
+  assert.equal(
+    remove("> [!collage] My title\n> ![[a.png]]\n> Some words I wrote\n> ![[b.png]]\n\nafter", 1),
+    "> [!collage] My title\n> Some words I wrote\n> ![[b.png]]\n\nafter",
+  );
+  // A title alone keeps the callout, whatever fold marker comes before it; so does text alone.
+  assert.equal(remove("> [!collage-2a] My title\n> ![[a.png]]\n> ![[b.png]]", 2), "> [!collage] My title\n> ![[a.png]]");
+  assert.equal(remove("> [!collage]- My title\n> ![[a.png]]\n> ![[b.png]]", 2), "> [!collage]- My title\n> ![[a.png]]");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]]\n> Words", 1), "> [!collage]\n> ![[b.png]]\n> Words");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]] and words", 1), "> [!collage]\n> ![[b.png]] and words");
+  // A fold marker or own settings are not a title: nothing the user wrote is lost with the callout.
+  assert.equal(remove("> [!collage]+\n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  assert.equal(remove("> [!collage|pw:gap=4] \n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  // A header left inside by joining two collages counts too, if it has a title.
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> [!collage] Second\n> ![[b.png]]", 1), "> [!collage]\n> [!collage] Second\n> ![[b.png]]");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> [!collage]\n> ![[b.png]]", 1), "![[b.png]]");
+});
+
+test("remove: the picture a collage becomes is kept apart from the text around it (PAT-216)", () => {
+  assert.equal(remove("before\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]\nafter", 2), "before\n\n![[b.png]]\n\nafter");
+  // Pictures above would take it into their gallery; blank lines already there are not doubled.
+  assert.equal(remove("![[x.png]]\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]", 2), "![[x.png]]\n\n![[b.png]]");
+  assert.equal(remove("before\n\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]\n\nafter", 3), "before\n\n![[b.png]]\n\nafter");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  // Spaces around it in the callout do not come out with it: four before it would make it code.
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n>     ![[b.png]] ", 1), "![[b.png]]");
+});
+
 test("remove: a single picture, or no picture, is not offered", () => {
   assert.equal(remove("Text\n\n![[a.jpg]]\n\nText", 2), null);
   assert.equal(remove("Text", 0), null);

@@ -175,7 +175,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Edit gallery…** or **Edit collage…**: opens the editor.
-- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own.
+- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own. A collage with a title, or with text written inside it, stays a collage, so your words are kept.
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 

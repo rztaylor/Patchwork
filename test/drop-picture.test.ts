@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDragPicture, collageDropTargets, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
+import { canDragPicture, collageDropTargets, dragSource, drop as dropAt, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
 import { embedForCollage } from "../src/core/embedEdit.ts";
 
 const ON = { sameLine: true };
@@ -314,4 +314,66 @@ test("onto a picture: never a floated, centred or solo picture, itself, or with 
 
 test("onto a picture: a floated picture dropped between blocks stays floated", () => {
   assert.equal(drop("![[x.jpg|pw:float=left,40]]\n\n![[a.jpg]]\n\nText.", 0, 4), "![[a.jpg]]\n\n![[x.jpg|pw:float=left,40]]\n\nText.");
+});
+
+// PAT-195: cases the mutation check found no test for.
+
+test("can drag: not a picture number the line does not have", () => {
+  const t = note("![[a.jpg]]\n![[b.jpg]]");
+  assert.equal(canDragPicture(t, { line: 0, index: 0 }, ON), true);
+  assert.equal(canDragPicture(t, { line: 0, index: 1 }, ON), false);
+  assert.equal(canDragPicture(t, { line: 0, index: -1 }, ON), false);
+});
+
+test("drop slots: none next to a picture whose line ends in spaces", () => {
+  assert.deepEqual(dropSlots(note("Intro.\n\n![[x.jpg]]  \n\nEnd."), { line: 2, index: 0 }, ON), [0, 5]);
+});
+
+test("onto a picture: from the line right below it, the dragged copy is the one that goes", () => {
+  // A floated picture stands alone, so the two lines are not a gallery yet.
+  assert.equal(onto("![[a.jpg]]\n![[x.jpg|pw:float=left,40]]\n\nText.", [1, 0], 0, true), "![[a.jpg]]\n![[x.jpg]]\n\nText.");
+});
+
+test("gallery picture: moves to an earlier place on the line it shares", () => {
+  assert.equal(into("![[a.jpg]] ![[b.jpg]] ![[c.jpg]]", [0, 2], 0, 1), "![[a.jpg]] ![[c.jpg]] ![[b.jpg]]");
+});
+
+test("gallery picture: dropped next to itself on a shared line changes nothing, the spaces after it included", () => {
+  const t = "![[a.jpg]]  ![[b.jpg]]";
+  assert.equal(into(t, [0, 0], 0, 1), null);
+  assert.ok(!gaps(t, 0, 0).includes("0:1"));
+});
+
+test("drop: null for a picture that cannot be dragged", () => {
+  assert.equal(dropPicture(note("Text ![[x.jpg]] more.\n\nEnd."), { line: 0, index: 0 }, ON, { kind: "line", line: 3 }), null);
+});
+
+// `drop` itself, which dropPicture calls only with a place it knows: it refuses the others too.
+
+test("drop itself: onto a picture, null outside the note, on the dragged picture and with galleries off", () => {
+  const lines = note("![[a.jpg]]\n\n![[x.jpg|pw:float=left,40]]");
+  const at = { line: 2, index: 0 };
+  const to = (line: number, g: G = ON) => dropAt(lines, at, g, { kind: "single" }, { kind: "picture", line, after: false });
+  assert.deepEqual(to(0), { lines: ["![[x.jpg]]", "![[a.jpg]]"], line: 0 });
+  assert.equal(to(-1), null);
+  assert.equal(to(lines.length), null);
+  assert.equal(to(at.line), null);
+  assert.equal(to(0, null), null);
+});
+
+test("drop itself: into a gallery, null for a gap it does not have and for a line that starts no gallery", () => {
+  const lines = note("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]");
+  const to = (line: number, gap: number, g: G = ON) => dropAt(lines, { line: 3, index: 0 }, g, { kind: "single" }, { kind: "gap", line, gap });
+  assert.deepEqual(to(0, 2), { lines: ["![[a.jpg]]", "![[b.jpg]]", "![[x.jpg]]"], line: 2 });
+  assert.equal(to(0, -1), null);
+  assert.equal(to(0, 3), null);
+  assert.equal(to(1, 1), null);
+  assert.equal(to(0, 1, null), null);
+});
+
+test("drop itself: null when the picture is no longer in the gallery it was dragged from", () => {
+  const src = dragSource(note("![[x.jpg]]\n![[y.jpg]]\n\n![[a.jpg]]"), { line: 0, index: 0 }, ON)!;
+  assert.equal(src.kind, "gallery");
+  // The note changed since: the other picture of that gallery is gone.
+  assert.equal(dropAt(note("![[x.jpg]]\n\n![[a.jpg]]"), { line: 0, index: 0 }, ON, src, { kind: "picture", line: 2, after: true }), null);
 });

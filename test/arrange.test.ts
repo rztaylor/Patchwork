@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, gapOf, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, removePicture, replacing, tapSlot, trayDrop,
+  addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, GAP_REACH, gapOf, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, probePoints, removePicture, replacing, tapSlot, trayDrop,
   type Side,
 } from "../src/core/arrange.ts";
 import { findEmbedSpans } from "../src/core/params.ts";
@@ -166,8 +166,18 @@ test("a picture dropped on a gallery picture is added in the gap and never repla
     assert.equal(findEmbedSpans(after).length, 5);
     for (let i = 0; i < 3; i++) assert.ok(after.includes(`![[p${i}.jpg]]`), `p${i} kept at ${slot} ${side}`);
   }
+  // A gap before the first is the first: the files keep their order.
+  assert.equal(placeEmbeds(gallery(2), ["![[x.jpg]]", "![[y.jpg]]"], { op: "insert", gap: -3 }, countOf, null), "![[x.jpg]]\n![[y.jpg]]\n![[p0.jpg]]\n![[p1.jpg]]");
   // Nothing to add: unchanged.
   assert.equal(placeEmbeds(gallery(3), [], trayDrop("gallery", 1, "before"), countOf, null), gallery(3));
+});
+
+test("a drop looks for a picture at the pointer first, then a gap's reach to each side", () => {
+  assert.deepEqual(probePoints(100, 50, GAP_REACH), [[100, 50], [100 - GAP_REACH, 50], [100 + GAP_REACH, 50], [100, 50 - GAP_REACH], [100, 50 + GAP_REACH]]);
+  assert.deepEqual(probePoints(100, 50, 5), [[100, 50], [95, 50], [105, 50], [100, 45], [100, 55]]);
+  // A collage's cells are dropped onto, so only the point itself counts.
+  assert.deepEqual(probePoints(100, 50, 0), [[100, 50]]);
+  assert.deepEqual(probePoints(100, 50, -1), [[100, 50]]);
 });
 
 test("a picture dropped on a collage cell replaces it; dropped beside the pictures it is added at the end", () => {

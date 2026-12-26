@@ -27,7 +27,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `collage.ts`: writing a new collage block.
 - `draft.ts`: a new block's draft, what it goes in as for the number of images in it, its undo history and the stand-ins for images not saved yet.
 - `insertPlan.ts`: where the editor dialog writes a new block and what it replaces.
-- `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, removing, where a new picture goes (dropped from the tray or as a file, clicked or pasted: `trayDrop`, `placeEmbeds`), and when an Auto collage's layout is locked.
+- `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, where a drop in a gap looks for its picture (`probePoints`), removing, where a new picture goes (dropped from the tray or as a file, clicked or pasted: `trayDrop`, `placeEmbeds`), and when an Auto collage's layout is locked.
 - `float.ts`: which pictures can float or be centred and which do, the readable-line rule, the Live Preview wrap hint's width, whether galleries are drawn alongside floats, the alignment edits, and a single picture's caption in the note (`singleCaptionOf`).
 - `picture.ts`: a single picture as the Picture dialog reads and changes it, and where its crop frame sits.
 

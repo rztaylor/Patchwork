@@ -138,7 +138,8 @@ export function addEmbeds(text: string, embeds: string[], replaceIndex: number |
  */
 export function placeEmbeds(text: string, embeds: string[], place: Place | null, countOf: TemplateCount, lock: LayoutLock): string {
   if (place?.op !== "insert") return addEmbeds(text, embeds, place ? place.index : null, countOf, lock);
-  return fitTemplateToCount(embeds.reduce((out, embed, k) => insertEmbed(out, place.gap + k, embed), text), countOf);
+  const gap = Math.max(0, place.gap);
+  return fitTemplateToCount(embeds.reduce((out, embed, k) => insertEmbed(out, gap + k, embed), text), countOf);
 }
 
 /** An element's box on screen (a DOMRect), as far as dropping needs it. */
@@ -147,6 +148,19 @@ export interface Box { left: number; right: number; top: number; width: number; 
 /** Which side of a gallery picture a drop at `x` goes: before it on its left half, after it on its right. */
 export function dropSide(x: number, target: Box): Side {
   return x < target.left + target.width / 2 ? "before" : "after";
+}
+
+/** How far from the pointer a drop between gallery pictures looks for a picture: the gaps are thinner than this. */
+export const GAP_REACH = 14;
+
+/**
+ * The points to look for a picture at, in order, for a drop at (x, y): the point itself, then `reach` px
+ * to its left, right, above and below, so a drop in the gap between two pictures finds one of them. The
+ * first point with a picture decides. With no reach, only the point itself.
+ */
+export function probePoints(x: number, y: number, reach: number): [number, number][] {
+  if (reach <= 0) return [[x, y]];
+  return [[x, y], [x - reach, y], [x + reach, y], [x, y - reach], [x, y + reach]];
 }
 
 /** Whether a neighbouring picture is in the same row as `target` (their tops less than half a row apart). */

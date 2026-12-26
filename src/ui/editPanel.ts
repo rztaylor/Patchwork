@@ -13,7 +13,7 @@ import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { DraftSource, type NewBlock } from "./draftSource";
-import { enableDrag, type DragOptions, type Side } from "./dragSwap";
+import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { DialogShell } from "./dialogShell";
 import { imageActions } from "./imageActions";
@@ -271,10 +271,11 @@ export class EditPanel {
     const files = Array.from(e.dataTransfer?.files ?? []);
     if (!files.length) return;
     e.preventDefault();
-    // On a picture, a file goes where a tray picture dropped there would; anywhere else, at the end.
-    const slot = (e.target as HTMLElement).closest?.<HTMLElement>("[data-slot]") ?? null;
+    // On a picture, or in the gap beside a gallery picture, a file goes where a tray picture dropped there
+    // would; anywhere else, at the end.
     const b = this.read();
-    const place = slot && b ? trayDrop(b.kind, Number(slot.dataset.slot), dropSide(e.clientX, slot.getBoundingClientRect())) : null;
+    const slot = b ? dropTargetAt(this.el.ownerDocument, "[data-slot]", e.clientX, e.clientY, b.kind === "gallery") : null;
+    const place = slot && b && this.el.contains(slot) ? trayDrop(b.kind, Number(slot.dataset.slot), dropSide(e.clientX, slot.getBoundingClientRect())) : null;
     void this.addNewFiles(files, place);
   }
 

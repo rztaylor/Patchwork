@@ -4,16 +4,22 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+This release makes adding pictures quicker. A new command lets you choose pictures from thumbnails or bring in new ones from your device, and the editor is ready for you to type a file name the moment it opens.
+
+Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 and are listed below.
+
 ### Added
-- **Insert images: add one picture, or several, from thumbnails.** A new command opens the editor on the pictures in your vault, or takes files from your device. One picture goes in on its own as an ordinary image line; two or more go in as a gallery. It works with galleries turned off too.
-- **Type to find a picture as soon as the editor opens.** Insert images, Insert gallery and Insert collage start with the cursor in the search box.
+- **Insert images: choose pictures from thumbnails.** The new **Insert images** command shows thumbnails of the pictures already in your vault. Click the ones you want, or bring in new ones from your device. One picture goes into the note on its own; two or more go in as a gallery. It works when you have turned galleries off in Settings too: the pictures then go in one under another.
+- **Start typing to find a picture.** Insert images, Insert gallery and Insert collage open with the cursor in the search box, so you can type part of a file name straight away.
 
 ### Changed
-- **Insert gallery accepts a single picture.** It used to need two. The editor's title, hint and Insert button now say what will go into the note: an image, a gallery or a collage. A collage still needs two pictures.
+- **Insert gallery works with a single picture.** It used to need at least two. A single picture now goes into the note on its own. The editor's title and its Insert button tell you what you are about to add: an image, a gallery or a collage. A collage still needs at least two pictures.
 
 ### Fixed
-- **Moving the first picture from above a divider no longer hides the note.** When a note starts with a picture and a `---` divider, moving the picture down, by dragging or with a command, left `---` as the note's first line. Obsidian then took the text below for the note's properties and showed it as plain text without pictures. The note now keeps a blank line above the divider, so it stays a divider.
-- **A gallery picture is no longer offered the place it is already in.** With several pictures written on one line, dragging the first or last one showed a marker right beside it. Dropping there changed how the line was written and nothing else. Only places that move the picture are offered now.
+- **Moving the first picture in a note no longer hides the rest of it.** If a note began with a picture followed by a divider line (`---`), moving that picture further down left the divider as the note's first line. Obsidian then mistook the text below it for the note's properties and showed it as plain text, without pictures. The divider now stays a divider, and the note looks as it should.
+- **Dragging a gallery picture no longer offers the place it is already in.** In a gallery whose pictures share one line of the note, dragging the first or last picture could show the drop marker right beside the picture itself. Dropping there moved nothing. The marker now appears only where dropping moves the picture.
 
 ## [1.2.1] - 2026-12-24
 

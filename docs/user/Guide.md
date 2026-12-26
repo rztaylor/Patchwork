@@ -82,7 +82,7 @@ Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's sh
 
 ### Inserting pictures
 
-Run **Insert images** from the command palette. The editor opens empty, with thumbnails of the pictures in your vault. Click the ones you want, or add some from your device. What goes in depends on how many you add, and the editor's title and its Insert button say which:
+Run **Insert images** from the command palette. The editor opens empty, with thumbnails of the pictures in your vault and the cursor in the search box, so you can type part of a file name straight away. Click the pictures you want, or add some from your device. With the keyboard, press Tab to reach the pictures, the arrow keys to move between them and Enter to add one. What goes in depends on how many you add, and the editor's title and its Insert button say which:
 
 - **One picture** goes in on its own, as an ordinary image line.
 - **Two or more** go in as one gallery. If you have turned galleries off in Settings (**Lay out consecutive images**), they go in on consecutive lines and show as separate pictures.

@@ -278,7 +278,7 @@ Where each action lives (PAT-137):
 - In Live Preview a click opens the lightbox, so each auto-gallery has a small `</>` button (shown on hover, always on touch) that reveals the source for editing.
 
 ### 6.2 Insert images, Insert gallery and Insert collage commands
-- Command palette: "Insert images", "Insert gallery" and "Insert collage". Each opens the editor dialog (6.3) on a new, empty draft: a gallery draft for the first two, a collage draft for the third. There is no separate insert window.
+- Command palette: "Insert images", "Insert gallery" and "Insert collage". Each opens the editor dialog (6.3) on a new, empty draft: a gallery draft for the first two, a collage draft for the third. There is no separate insert window. Focus starts in the image list's search box, so a name can be typed at once; a block already in the note opens with focus on the dialog, as before.
 - Nothing is written to the note or the vault until Insert. The footer is Cancel and Insert. Insert writes at the cursor, as one undo step.
 - What Insert writes follows the number of images (PAT-202, `draftNoun` and `canInsertDraft` in `core/draft.ts`). A gallery draft with one image, whichever command opened it, writes a single image line; with two or more, one gallery. A collage needs 2 images.
 - The dialog says what will be inserted: its title and icon, the footer's hint and the Insert button read Image, Gallery or Collage for the current images ("Insert image", "Insert gallery"). An empty draft goes by its command: Images, Gallery or Collage.

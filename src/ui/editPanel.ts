@@ -103,7 +103,9 @@ export class EditPanel {
     this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
     this.shell.show();
     this.render();
-    this.el.focus({ preventScroll: true });
+    // A new block starts with picking images, so typing searches for one straight away.
+    const search = source.kind === "new" ? this.body.querySelector<HTMLElement>(".patchwork-search") : null;
+    (search ?? this.el).focus({ preventScroll: true });
   }
 
   /** Re-point the panel at another block in the same editor. */
@@ -246,7 +248,10 @@ export class EditPanel {
     const images = files.filter(isImageFile);
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
     const embeds = await this.source.takeFiles(images, () => { this.closeIfLeft(); return !this.closed; });
-    if (embeds) this.applyEmbeds(embeds, replaceIndex);
+    if (!embeds) return;
+    this.applyEmbeds(embeds, replaceIndex);
+    // Images pasted or dropped while the search box has focus: Undo should now take them out, not undo typing.
+    if (this.el.ownerDocument.activeElement?.hasClass("patchwork-search")) this.el.focus({ preventScroll: true });
   }
 
   /** Clicking a tray image replaces the selected slot, or adds to the end if none is selected. */

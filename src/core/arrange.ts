@@ -1,7 +1,7 @@
 // The editor dialog's rearranging rules: where a dragged or tapped picture goes, what Alt+Arrow does,
 // when a picture may be removed, how new images go in, and when an Auto collage's layout is locked so it
 // does not jump. The dialog asks these and applies the answer; the text rewrites are in `edit.ts` and `layoutEdit.ts`. Pure.
-import { appendEmbed, moveEmbed, moveToGap, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
+import { appendEmbed, insertEmbed, moveEmbed, moveToGap, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
 import { fitTemplateToCount, pinLayout } from "./layoutEdit.ts";
 
 /** The fewest images a gallery or collage in the note keeps, and a new collage needs (canInsertDraft, draft.ts). */
@@ -44,9 +44,21 @@ export function dropAccepted(from: number | undefined, slot: number, side: Side,
   return from === undefined || dropRearrange("gallery", from, slot, side, count) !== null;
 }
 
-/** What dropping a tray image on `slot` does: a collage cell is replaced; in a gallery it goes into the gap. */
-export function trayDrop(kind: BlockKind, slot: number, side: Side | undefined): { op: "replace"; index: number } | { op: "insert"; gap: number } {
+/** Where new pictures go in a block: over picture `index`, or into gap `gap`. With no place (null) they go at the end. */
+export type Place = { op: "replace"; index: number } | { op: "insert"; gap: number };
+
+/**
+ * Where a picture new to the block goes when it is dropped on `slot`, whether dragged from the tray or a
+ * file from outside Obsidian: a collage cell is replaced; in a gallery it goes into the gap on `side`, so
+ * dragging never replaces a gallery picture.
+ */
+export function trayDrop(kind: BlockKind, slot: number, side: Side | undefined): Place {
   return kind === "collage" ? { op: "replace", index: slot } : { op: "insert", gap: gapOf(slot, side) };
+}
+
+/** The place that replaces the selected picture (a tray click, a paste, Replace…); none with nothing selected. */
+export function replacing(selected: number | null): Place | null {
+  return selected === null ? null : { op: "replace", index: selected };
 }
 
 /**
@@ -117,6 +129,16 @@ export function addEmbeds(text: string, embeds: string[], replaceIndex: number |
   if (replaceIndex !== null) out = replaceEmbed(locked(out, lock), replaceIndex, queue.shift()!);
   for (const embed of queue) out = appendEmbed(out, embed);
   return fitTemplateToCount(out, countOf);
+}
+
+/**
+ * Put new image embeds into a block at `place` in one rewrite: into a gap they go in together, in order;
+ * over a picture or with no place they go in as `addEmbeds` puts them. A collage whose template no longer
+ * fits the count switches to Auto.
+ */
+export function placeEmbeds(text: string, embeds: string[], place: Place | null, countOf: TemplateCount, lock: LayoutLock): string {
+  if (place?.op !== "insert") return addEmbeds(text, embeds, place ? place.index : null, countOf, lock);
+  return fitTemplateToCount(embeds.reduce((out, embed, k) => insertEmbed(out, place.gap + k, embed), text), countOf);
 }
 
 /** An element's box on screen (a DOMRect), as far as dropping needs it. */

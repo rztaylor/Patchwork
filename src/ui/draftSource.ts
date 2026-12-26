@@ -1,5 +1,5 @@
-// A new collage, gallery or single image in the editor dialog. The note and the vault are untouched until insert(): changes
-// go to a draft with its own undo history, and images from outside the vault are held in memory.
+// A new collage, gallery or single image in the editor dialog. The note and the vault are untouched until
+// commit(): changes go to a draft with its own undo history, and images from outside the vault are held in memory.
 import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
 import { buildGalleryBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";

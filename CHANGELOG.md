@@ -4,6 +4,12 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- **Insert images: add one picture, or several, from thumbnails.** A new command opens the editor on the pictures in your vault, or takes files from your device. One picture goes in on its own as an ordinary image line; two or more go in as a gallery. It works with galleries turned off too.
+
+### Changed
+- **Insert gallery accepts a single picture.** It used to need two. The editor's title, hint and Insert button now say what will go into the note: an image, a gallery or a collage. A collage still needs two pictures.
+
 ## [1.2.1] - 2026-12-24
 
 ### Fixed

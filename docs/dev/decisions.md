@@ -2,6 +2,12 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-26: One picture is inserted through the gallery editor, not a picker of its own (PAT-202)
+
+- Decision: a new command, Insert images, opens the editor on an empty gallery draft. One image is inserted as an ordinary image line, two or more as a gallery, and the dialog names what will go in. Insert gallery accepts one image too. Collages keep their minimum of two. With galleries turned off, Insert images still works and says the images will show separately. Agreed with the user on 2026-12-23.
+- Why: Obsidian has no way to pick one image already in the vault from thumbnails, and the editor's image list already did everything but insert fewer than two. A gallery of one is already just an image line in a note.
+- Rules out: a lighter picker for one image, which would be cramped for several; renaming files or choosing folders while inserting, because Patchwork is not an attachment manager.
+
 ## 2026-12-12: Patchwork 1.1.0 needs Obsidian 1.13 or later (PAT-187)
 
 - Decision: `minAppVersion` goes from `1.6.6` to `1.13.0` with 1.1.0. The settings tab only gives Obsidian setting definitions, so Settings search finds Patchwork's settings (PAT-95). The hand-drawn fallback for older versions is removed.

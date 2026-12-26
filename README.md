@@ -101,7 +101,7 @@ In a sidebar, a split pane or a small window, rows hold fewer pictures so they n
 
 ## Quick start
 
-The quickest way in is the command palette. Run **Patchwork: Insert gallery** or **Patchwork: Insert collage**, pick your pictures, and press **Insert**.
+The quickest way in is the command palette. Run **Patchwork: Insert images**, pick from thumbnails of the pictures in your vault or add some from your device, and press the **Insert** button. One picture goes in on its own; two or more go in as a gallery. **Patchwork: Insert collage** makes a collage instead.
 
 From there, everything is a hover away in Live Preview:
 

@@ -21,7 +21,7 @@ import { registerCommands } from "./ui/commands";
 import { registerIcons } from "./ui/icons";
 import { registerPictureMenu } from "./ui/pictureMenu";
 import { galleryField, refreshGalleries, rereadGalleries } from "./livePreview/gallery";
-import { isImageTarget } from "./core/params";
+import { isImagePath } from "./core/files";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
@@ -206,7 +206,7 @@ export default class PatchworkPlugin extends Plugin {
     // matches links to files anew ("resolved"), or its file is replaced ("modify", with no "resolved").
     const reread = () => this.editors.forEach(rereadGalleries);
     this.registerEvent(this.app.metadataCache.on("resolved", reread));
-    this.registerEvent(this.app.vault.on("modify", (file) => { if (isImageTarget(file.path)) reread(); }));
+    this.registerEvent(this.app.vault.on("modify", (file) => { if (isImagePath(file.path)) reread(); }));
 
     // The editor dialog and the Picture dialog: the toolbar, picture menu and drops ask the bridge, the
     // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update

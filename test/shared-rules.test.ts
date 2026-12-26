@@ -192,13 +192,14 @@ test("the image tray narrows pictures by filter, then sorts by search score or t
   assert.deepEqual(run("folder", "zzz"), []);
 });
 
-test("the image tray offers pictures from folders with #, ^ or ? in their name", () => {
-  const files = [trayFile("Trip #1/a.jpg", 1), trayFile("a^b/c.png", 2), trayFile("what?/d.webp", 3), trayFile("Trip #1/Day 1.md", 4)];
-  const run = (filter: TrayFilter) => trayPictures(files, {
-    filter, order: "modified-old", sourcePath: "Trip #1/Day 1.md", query: "", linked: () => false, score: () => () => null,
+test("the image tray leaves out pictures with #, ^ or ? in their path: the link written for one may not load", () => {
+  const files = [trayFile("Trip #1/a.jpg", 1), trayFile("a^b/c.png", 2), trayFile("what?/d.webp", 3), trayFile("holiday #1.jpg", 4), trayFile("Trip 1/e.jpg", 5)];
+  const run = (filter: TrayFilter, sourcePath: string) => trayPictures(files, {
+    filter, order: "modified-old", sourcePath, query: "", linked: () => true, score: () => () => null,
   }).map((x) => x.path);
-  assert.deepEqual(run("all"), ["Trip #1/a.jpg", "a^b/c.png", "what?/d.webp"]);
-  assert.deepEqual(run("folder"), ["Trip #1/a.jpg"]);
+  assert.deepEqual(run("all", "Note.md"), ["Trip 1/e.jpg"]);
+  assert.deepEqual(run("note", "Note.md"), ["Trip 1/e.jpg"]);
+  assert.deepEqual(run("folder", "Trip #1/Day 1.md"), []);
 });
 
 test("the image tray's six orders: file name, modified time and created time, each both ways (PAT-203)", () => {

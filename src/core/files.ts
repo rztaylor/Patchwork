@@ -106,7 +106,8 @@ export function trayPictures<F extends TrayCandidate>(
   files: readonly F[],
   o: { filter: TrayFilter; order: TrayOrder; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
 ): F[] {
-  let list = files.filter((f) => isImagePath(f.path));
+  // Not `isImagePath`: a picture with #, ^ or ? in its path is left out, as the link written for it may not load.
+  let list = files.filter((f) => isImageTarget(f.path));
   if (o.filter === "note") list = list.filter((f) => o.linked(f.path));
   else if (o.filter === "folder") list = list.filter((f) => folderOf(f.path) === folderOf(o.sourcePath));
   list = inOrder(list, o.order);

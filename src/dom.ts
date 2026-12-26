@@ -13,8 +13,8 @@ export function isHTMLElement(n: unknown): n is HTMLElement {
 }
 
 /**
- * A div made in the document that shows `near`. Pictures are only ever moved into one of these: a picture
- * put in an element of another window's document, even for a moment, is fetched again.
+ * A div made in the document that shows `near`, for anything a picture is moved into: a picture put in an
+ * element of another window's document, even for a moment, is loaded again.
  */
 export function divIn(near: Node): HTMLDivElement {
   return (near.ownerDocument?.defaultView ?? window).createDiv();

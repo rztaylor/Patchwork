@@ -7,7 +7,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
-import { isHTMLElement } from "../dom";
+import { divIn, isHTMLElement } from "../dom";
 
 // Image src -> aspect ratio, kept for the pictures most recently seen.
 const aspectCache = new BoundedCache<string, number>(2000);
@@ -83,7 +83,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
 }
 
 function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
-  const wrap = createDiv();
+  const wrap = divIn(units[0].host);
   wrap.className = "patchwork-gallery";
 
   const watchers: MutationObserver[] = [];
@@ -101,7 +101,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   };
 
   const cells = units.map((u) => {
-    const cell = createDiv();
+    const cell = divIn(wrap);
     cell.className = "patchwork-cell";
     cell.appendChild(u.host);
     const wire = (img: HTMLImageElement) => {

@@ -19,10 +19,22 @@ import { divIn } from "../dom";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
 
-/** A picture's place in its collage's note order, as far as it is known. */
-type PlaceOf = (host: HTMLElement) => number | undefined;
+/**
+ * Write each picture's place in the note on it, while the callout still holds them in that order. Embeds
+ * without a picture count too: a missing file can arrive later, and belongs in its own place. On the element,
+ * so that a copy of the plugin loaded later finds it.
+ */
+function markPlaces(content: HTMLElement): void {
+  content.querySelectorAll<HTMLElement>(`span${EMBED}, img`).forEach((el, i) => { el.dataset.patchworkPlace = String(i); });
+}
 
-function collectItems(content: HTMLElement, placeOf: PlaceOf): Item[] {
+/** A drawn collage holds its pictures band by band, which is not always note order; each keeps its place. */
+function placeOf(host: HTMLElement): number | undefined {
+  const place = host.dataset.patchworkPlace;
+  return place === undefined ? notePlace(host) : Number(place);
+}
+
+function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
   content.querySelectorAll("img").forEach((img) => {
     const host = embedHost(img);
@@ -53,10 +65,10 @@ function collageSettled(content: HTMLElement): boolean {
  * Put a drawn collage back as Obsidian draws a callout: its pictures stacked in order, in one paragraph
  * as the note's lines make them. Used when its note turns Patchwork off (`patchwork: false`).
  */
-function unrenderCollage(callout: HTMLElement, content: HTMLElement, placeOf: PlaceOf): void {
+function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
   if (!callout.classList.contains("patchwork-collage-callout")) return;
   callout.classList.remove("patchwork-collage-callout");
-  const items = collectItems(content, placeOf);
+  const items = collectItems(content);
   content.querySelectorAll(":scope > .patchwork-collage, :scope > .patchwork-extras").forEach((n) => n.remove());
   if (items.length === 0) return;
   const p = divIn(callout).createEl("p");
@@ -95,7 +107,7 @@ function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], 
   if (!t) {
     // Fewer than 2 images (or no templates yet): leave the plain stack, putting back any pictures the
     // removed grid held, so they are never lost.
-    items.forEach(({ host }) => { if (!host.isConnected || !content.contains(host)) content.append(host); });
+    items.forEach(({ host }) => { if (!content.contains(host)) content.append(host); });
     return null;
   }
 
@@ -232,17 +244,12 @@ class CollageOwner {
   private arrival: ResizeObserver | null = null;
   private embeds: MutationObserver | null = null;
   private settled = false;
-  /** Each picture's place in the note, read before the first draw; null for a collage found already drawn. */
-  private places: WeakMap<HTMLElement, number> | null = null;
 
   constructor(private callout: HTMLElement, private source: CollageSource) {
     // Loads do not bubble, so this listens on the way down. It covers every picture the callout ever holds.
     callout.addEventListener("load", this.request, true);
-    if (!callout.querySelector(".patchwork-collage")) {
-      const places = this.places = new WeakMap<HTMLElement, number>();
-      // Embeds without a picture count too: a missing file can arrive later, and belongs in its own place.
-      this.content()?.querySelectorAll<HTMLElement>(`span${EMBED}, img`).forEach((el, i) => places.set(el, i));
-    }
+    const content = this.content();
+    if (content && !content.querySelector("[data-patchwork-place], .patchwork-collage")) markPlaces(content);
     this.watch();
   }
 
@@ -286,22 +293,21 @@ class CollageOwner {
     const content = this.content();
     if (!parsed || !content) return;
     // A note with patchwork: false (its editor or Reading view section is marked) shows plain callouts.
-    if (callout.closest(`.${NOTE_OFF_CLASS}`)) { this.forget(); unrenderCollage(callout, content, this.placeOf); return; }
+    if (callout.closest(`.${NOTE_OFF_CLASS}`)) { this.forget(); unrenderCollage(callout, content); return; }
     hideStrayHeaders(content);
-    const items = collectItems(content, this.placeOf);
+    const items = collectItems(content);
     if (items.length === 0) return;
     if (!this.settled && collageSettled(content)) { this.settled = true; this.embeds?.disconnect(); }
 
     const inputs = collageInputs(readCollage(callout, parsed.templateId, items), this.source.templates(), this.source.settings());
     const key = collageKey(inputs);
-    if (this.key === key && content.querySelector(":scope > .patchwork-collage")) return;
+    // Without a template there is no grid to look for. Drawing it again each time would answer the changes
+    // it makes itself, for as long as an embed that never gets a picture (a video) keeps it waiting.
+    if (this.key === key && (!inputs.geometry.template || content.querySelector(":scope > .patchwork-collage"))) return;
     this.forget();
     this.key = key;
     this.extras = drawCollage(callout, content, items, inputs);
   }
-
-  /** A drawn collage holds its pictures band by band, which is not always note order; each cell keeps its place. */
-  private placeOf = (host: HTMLElement): number | undefined => (this.places ? this.places.get(host) : notePlace(host));
 
   private content(): HTMLElement | null { return this.callout.querySelector<HTMLElement>(":scope > .callout-content"); }
 

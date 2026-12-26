@@ -429,25 +429,19 @@
     "file": "drop.ts",
     "op": "> → >=",
     "text": "out = { lines: rest, line: line > from.line ? map(line) : line };",
-    "reason": "map leaves the picture's own line as it is (both places in drop with this line)"
+    "reason": "map leaves the picture's own line as it is"
+  },
+  {
+    "file": "drop.ts",
+    "op": "> → >=",
+    "text": "out = keepDivider(lines, { lines: rest, line: line > from.line ? map(line) : line });",
+    "reason": "map leaves the picture's own line as it is"
   },
   {
     "file": "drop.ts",
     "op": "> → >=",
     "text": "if (t.kind === \"line\") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);",
     "reason": "map leaves the picture's own line as it is"
-  },
-  {
-    "file": "drop.ts",
-    "op": "=== → !==",
-    "text": "if (t.kind === \"picture\") {",
-    "reason": "runAt gives undefined, never null, so the gallery check in this branch rejects nothing: a bug, PAT-213, whose fix should remove this entry"
-  },
-  {
-    "file": "drop.ts",
-    "op": "&& → ||",
-    "text": "return r !== null && runAt(r.lines, r.line, g) !== null;",
-    "reason": "runAt gives undefined, never null, so its half is always true, and drop is never null for a picture target: a bug, PAT-213, whose fix should remove this entry"
   },
   {
     "file": "drop.ts",
@@ -500,7 +494,7 @@
   {
     "file": "drop.ts",
     "op": "> → >=",
-    "text": "const out = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
+    "text": "const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
     "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
   }
 ]

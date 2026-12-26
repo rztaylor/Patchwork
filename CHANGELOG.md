@@ -11,6 +11,9 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 ### Changed
 - **Insert gallery accepts a single picture.** It used to need two. The editor's title, hint and Insert button now say what will go into the note: an image, a gallery or a collage. A collage still needs two pictures.
 
+### Fixed
+- **Moving the first picture from above a divider no longer hides the note.** When a note starts with a picture and a `---` divider, moving the picture down, by dragging or with a command, left `---` as the note's first line. Obsidian then took the text below for the note's properties and showed it as plain text without pictures. The note now keeps a blank line above the divider, so it stays a divider.
+
 ## [1.2.1] - 2026-12-24
 
 ### Fixed

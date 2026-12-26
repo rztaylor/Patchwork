@@ -133,3 +133,15 @@ test("a collage placed over a selection mixing a plain quote and a collage takes
   const block = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
   assert.equal(placeCollage(sel, block, new Set([0, 1])), `> A quote with ![[q.jpg]]\n> ![[r.jpg]]\n\n${block}`);
 });
+
+test("with the kinds of its lines in the note, a selection skips code and removes the right pictures (PAT-222)", () => {
+  const sel = "![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n![[b.jpg]]\n![[z.jpg]]";
+  const kinds = ["code", "text", "code", "text", "properties"] as const;
+  assert.deepEqual(selectedEmbeds(sel, kinds).map((e) => e.target), ["a.jpg", "b.jpg"]);
+  assert.equal(placeCollage(sel, B, new Set([0, 1]), kinds), `![[x.jpg]]\n\n${B}\n\n![[y.jpg]]\n![[z.jpg]]`);
+  assert.equal(placeCollage(sel, B, new Set([1]), kinds), `![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n\n${B}\n\n![[z.jpg]]`);
+});
+
+test("a code fence in a quote ends with the quote", () => {
+  assert.deepEqual(selectedEmbeds("> [!collage]\n> ```\n> ![[x.jpg]]\n\n![[a.jpg]]").map((e) => e.target), ["a.jpg"]);
+});

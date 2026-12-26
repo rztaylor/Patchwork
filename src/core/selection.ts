@@ -3,7 +3,7 @@
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { collageAt } from "./block.ts";
-import { fenceTracker, lineKinds } from "./noteStructure.ts";
+import { fenceTracker, isCode, itemEnd, type LineKind, lineKinds } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./params.ts";
 
 export interface SelectedEmbed {
@@ -23,13 +23,19 @@ interface Line {
 /**
  * Only image-only lines count: plain ones, and those in a collage whose header is in the selection. Never
  * code, a plain quote or another callout, even when the selection starts below that block's first line.
+ * `kinds` is what the selected lines are in their note; left out, the selection is read as a whole note.
  */
-function scan(selection: string): Line[] {
-  const fence = fenceTracker();
+function scan(selection: string, kinds?: readonly LineKind[]): Line[] {
+  const rows = selection.split("\n");
+  const inNote = kinds ?? lineKinds(rows, 0);
+  // The note's kinds say which lines are fenced code, but not which are inside a quote.
+  let fence = fenceTracker();
   let header: number | null = null;
-  return selection.split("\n").map((raw, i) => {
-    const quoted = isQuoted(raw);
-    if (!quoted) header = null;
+  return rows.map((raw, i) => {
+    const code = isCode(inNote[i]);
+    const quoted = isQuoted(raw) && !code;
+    if (!quoted) { header = null; fence = fenceTracker(); }
+    if (code) return { raw, embeds: [], header };
     const body = unquote(raw);
     if (fence.line(body)) return { raw, embeds: [], header };
     const callout = quoted ? calloutTypeOf(raw) : null;
@@ -39,17 +45,20 @@ function scan(selection: string): Line[] {
   });
 }
 
-export function selectedEmbeds(selection: string): SelectedEmbed[] {
-  return scan(selection).flatMap((l) => l.embeds);
+/** The images a new block may take from the selected text; `kinds` as `scan` takes them. */
+export function selectedEmbeds(selection: string, kinds?: readonly LineKind[]): SelectedEmbed[] {
+  return scan(selection, kinds).flatMap((l) => l.embeds);
 }
 
 /**
  * The text to put in place of the selection. `used` holds indexes into selectedEmbeds() of the
  * images now in the block: only those leave their old place. The block goes where the first of
- * them was, or after the selection if none was used.
+ * them was, or after the selection if none was used. `kinds` must be what selectedEmbeds() was given.
+ * From under a list item, the block goes after the item: below the block, the rest of the item would no
+ * longer belong to it, and deep enough in would turn into code.
  */
-export function placeCollage(selection: string, block: string, used: Set<number>): string {
-  const lines = scan(selection);
+export function placeCollage(selection: string, block: string, used: Set<number>, kinds?: readonly LineKind[]): string {
+  const lines = scan(selection, kinds);
   let n = 0;
   let at = -1;
   const kept: (string | null)[] = lines.map((line, i) => {
@@ -69,7 +78,9 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
   });
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");
-  const split = at < 0 ? lines.length : at;
+  const rows = lines.map((line) => line.raw);
+  const inNote = kinds ?? lineKinds(rows, 0);
+  const split = at < 0 ? lines.length : inNote[at] === "under" ? itemEnd(rows, inNote, at) + 1 : at;
   return [join(kept.slice(0, split)), block, join(kept.slice(split))].filter(Boolean).join("\n\n");
 }
 

@@ -93,7 +93,7 @@ Nothing in your note or vault changes until you press the Insert button. Cancel,
 
 ![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert gallery button at the bottom](../media/guide/insert.jpg)
 
-If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Image links shown as code are left alone, and what you make from pictures in a list goes after their list item. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
 
 What you insert goes at the cursor, with blank lines around it so it never joins a gallery next to it, and never cuts one of these in two:
 

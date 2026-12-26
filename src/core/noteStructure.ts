@@ -122,10 +122,25 @@ export function isParagraphLine(kind: LineKind | undefined): boolean {
   return kind === "text" || kind === "lazy";
 }
 
-/**
- * Which lines are not the note's own text but code or properties. Patchwork never treats such lines as
- * one of its blocks (PAT-158).
- */
+/** Whether a line of this kind is code or properties, not the note's own text. */
+export function isCode(kind: LineKind | undefined): boolean {
+  return kind === "properties" || kind === "fence" || kind === "code";
+}
+
+/** Which lines are code or properties. Patchwork never treats such lines as one of its blocks (PAT-158). */
 export function codeLines(lines: readonly string[]): boolean[] {
-  return lineKinds(lines).map((kind) => kind === "properties" || kind === "fence" || kind === "code");
+  return lineKinds(lines).map(isCode);
+}
+
+/** The last line of the list item that line `at`, one of kind `under`, belongs to. */
+export function itemEnd(lines: readonly string[], kinds: readonly LineKind[], at: number): number {
+  let end = at;
+  for (let i = at + 1; i < lines.length; i++) {
+    const kind = kinds[i];
+    if (kind === "blank") continue;
+    const indented = /^\s/.test(lines[i]) && (kind === "container" || kind === "fence");
+    if (kind !== "under" && kind !== "lazy" && kind !== "code" && !indented) break;
+    end = i;
+  }
+  return end;
 }

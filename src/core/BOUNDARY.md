@@ -8,13 +8,13 @@ Pure logic: everything that reads or rewrites a note's text, lays pictures out o
 Reading a note:
 - `frontmatter.ts`: where a note's frontmatter ends; the one place that decides it.
 - `header.ts`: the collage header line (`> [!collage-…|…]`), the only place that recognises or takes it apart; quote markers, a quote block's extent and a collage's body lines (`collageBody`).
-- `noteStructure.ts`: what kind of line each line of a note is (`lineKinds`: properties, code, blank, list or quote, heading, rule or table row, paragraph text), the one place that decides it; which lines are code or properties (`codeLines`), and following a code fence in a piece of a note (`fenceTracker`). Not here: what an embed, a collage or a gallery is.
+- `noteStructure.ts`: what kind of line each line of a note is (`lineKinds`: properties, code, blank, list or quote, heading, rule or table row, paragraph text), the one place that decides it; which lines are code or properties (`codeLines`), where a list item ends (`itemEnd`), and following a code fence in a piece of a note (`fenceTracker`). Not here: what an embed, a collage or a gallery is.
 - `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
 - `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), and finding auto-gallery runs in the lines `noteStructure.ts` calls paragraph text.
 - `block.ts`: block kinds (`BlockKind`), which collage (`collageAt`, the one place that finds a collage's extent) or gallery a line is in, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
 - `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
 - `overrides.ts`: a collage's own settings in its header.
-- `selection.ts`: what Insert collage may take from a selection, and where a new block may go without cutting something in two.
+- `selection.ts`: what Insert collage may take from a selection, given what its lines are in the note, and where a new block may go without cutting something in two.
 
 Rewriting a note (each change is plain markdown, applied by the UI as one editor change):
 - `edit.ts`: a block's pictures: swap, move, remove, replace, add.
@@ -27,7 +27,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `textChange.ts`: the smallest change between two versions of a note, for one undo step, and telling Patchwork's own changes from typing.
 - `collage.ts`: writing a new collage block.
 - `draft.ts`: a new block's draft, what it goes in as for the number of images in it, its undo history and the stand-ins for images not saved yet.
-- `insertPlan.ts`: where the editor dialog writes a new block and what it replaces.
+- `insertPlan.ts`: the pictures the editor dialog opens with from a selection (`draftSelection`), where it writes a new block and what it replaces.
 - `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, removing, adding new images, and when an Auto collage's layout is locked.
 - `float.ts`: which pictures can float or be centred and which do, the readable-line rule, the Live Preview wrap hint's width, whether galleries are drawn alongside floats, the alignment edits, and a single picture's caption in the note (`singleCaptionOf`).
 - `picture.ts`: a single picture as the Picture dialog reads and changes it, and where its crop frame sits.

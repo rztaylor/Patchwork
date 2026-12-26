@@ -484,5 +484,17 @@
     "op": "> → >=",
     "text": "const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
     "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "< → <=",
+    "text": "for (let i = at + 1; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, where the kind is undefined, which ends the loop"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const inNote = kinds ?? lineKinds(rows, 0);",
+    "reason": "kinds is an array or undefined, and an array is never falsy, even when empty"
   }
 ]

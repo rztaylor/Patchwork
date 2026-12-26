@@ -80,16 +80,16 @@ export type FrameColor = (typeof FRAME_COLORS)[number];
 
 /** The settings a gallery's rows are drawn from. A note can set its own for all but `maxPerRow`. */
 const GALLERY_KEYS = ["maxPerRow", "rowHeight", "gap", "radius", "frame", "frameColor", "galleryCaptions"] as const;
-export type GallerySettings = Pick<PatchworkSettings, (typeof GALLERY_KEYS)[number]>;
+export type GalleryRowSettings = Pick<PatchworkSettings, (typeof GALLERY_KEYS)[number]>;
 
 /**
  * Those settings alone, taken out of the plugin's (or a note's). What draws a gallery is given only these,
  * so that what it remembers a drawn gallery by is everything the drawing can depend on.
  */
-export function gallerySettings(s: GallerySettings): GallerySettings {
-  const out: Partial<Record<keyof GallerySettings, unknown>> = {};
+export function galleryRowSettings(s: GalleryRowSettings): GalleryRowSettings {
+  const out: Partial<Record<keyof GalleryRowSettings, unknown>> = {};
   for (const key of GALLERY_KEYS) out[key] = s[key];
-  return out as GallerySettings;
+  return out as GalleryRowSettings;
 }
 
 /**

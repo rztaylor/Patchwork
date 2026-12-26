@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, SETTING_RANGES, gallerySettings, sanitizeSettings, type PatchworkSettings } from "../src/core/settings.ts";
+import { DEFAULT_SETTINGS, SETTING_RANGES, galleryRowSettings, sanitizeSettings, type PatchworkSettings } from "../src/core/settings.ts";
 import { NOTE_GALLERY_KEYS } from "../src/core/noteSettings.ts";
 
 test("every setting's default value", () => {
@@ -173,19 +173,19 @@ test("settings saved before version 2 get same-line galleries turned on once", (
 });
 
 test("a gallery's own settings: every one its rows are drawn from, and no other", () => {
-  const own = gallerySettings({ ...DEFAULT_SETTINGS, gap: 3, radius: 5, rowHeight: 200, maxPerRow: 6, frame: "thick", frameColor: "white", galleryCaptions: "under" });
+  const own = galleryRowSettings({ ...DEFAULT_SETTINGS, gap: 3, radius: 5, rowHeight: 200, maxPerRow: 6, frame: "thick", frameColor: "white", galleryCaptions: "under" });
   assert.deepEqual(own, { maxPerRow: 6, rowHeight: 200, gap: 3, radius: 5, frame: "thick", frameColor: "white", galleryCaptions: "under" });
 });
 
 test("a gallery's own settings are the same text whatever else changes, so a redraw key made from them holds", () => {
-  const a = gallerySettings(DEFAULT_SETTINGS);
+  const a = galleryRowSettings(DEFAULT_SETTINGS);
   const other: PatchworkSettings = { ...DEFAULT_SETTINGS, collageGap: 20, lightbox: false, sameLine: false, trayOrder: "name-az" };
-  const b = gallerySettings(other);
+  const b = galleryRowSettings(other);
   assert.equal(JSON.stringify(a), JSON.stringify(b));
-  assert.notEqual(JSON.stringify(a), JSON.stringify(gallerySettings({ ...DEFAULT_SETTINGS, gap: DEFAULT_SETTINGS.gap + 1 })));
+  assert.notEqual(JSON.stringify(a), JSON.stringify(galleryRowSettings({ ...DEFAULT_SETTINGS, gap: DEFAULT_SETTINGS.gap + 1 })));
 });
 
 test("everything a note can set for its galleries is one of a gallery's own settings", () => {
-  const own = Object.keys(gallerySettings(DEFAULT_SETTINGS));
+  const own = Object.keys(galleryRowSettings(DEFAULT_SETTINGS));
   for (const key of NOTE_GALLERY_KEYS) assert.ok(own.includes(key), key);
 });

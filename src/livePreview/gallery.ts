@@ -13,7 +13,7 @@ import { docLines, docRuns } from "./docLines";
 import { BoundedCache } from "../core/boundedCache";
 import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSettings";
 import { shownCaption } from "../core/caption";
-import { gallerySettings, type GallerySettings, type PatchworkSettings } from "../core/settings";
+import { galleryRowSettings, type GalleryRowSettings, type PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
 import { requestEdit, requestSettings } from "../ui/editBridge";
 import { markInverted, resolveImage } from "../obsidian";
@@ -25,15 +25,16 @@ import { addCellGrip } from "./pictureDrag";
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
 export const refreshGalleries = StateEffect.define<null>();
 
-/** Whether an editor draws a gallery picture whose link matches no file in the vault yet. */
-const waitingForFile = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
+/** Whether an editor draws any gallery. */
+const drawsGalleries = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) });
 
 /**
- * The vault's links were worked out again (a file arrived by sync, or was created or renamed): draw this
- * editor's galleries again if one of them is waiting for a picture's file. Other editors are left alone.
+ * The files a gallery's links point at may have changed with no change to the note (a picture arrived by
+ * sync, or was created, moved, deleted or replaced): read this editor's galleries again. One whose files
+ * are as they were keeps its key and is not redrawn; an editor with no gallery is left alone.
  */
-export function redrawWaitingGalleries(view: EditorView): void {
-  if (view.state.facet(waitingForFile)) view.dispatch({ effects: refreshGalleries.of(null) });
+export function rereadGalleries(view: EditorView): void {
+  if (view.state.facet(drawsGalleries)) view.dispatch({ effects: refreshGalleries.of(null) });
 }
 
 /** Show the lines of the gallery at this position, until the cursor leaves it (PAT-142). */
@@ -78,7 +79,7 @@ interface PictureInputs {
  */
 interface GalleryInputs {
   pictures: PictureInputs[];
-  settings: GallerySettings;
+  settings: GalleryRowSettings;
 }
 
 /** A gallery to draw: its inputs with the key made from them. */
@@ -222,7 +223,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
   const galleries = () => galleriesWhenOn(getSettings());
   /**
    * Read the note for galleries and what each is drawn from: once per change of its text, mode, settings,
-   * path or the vault's links, not on a cursor move.
+   * path or the vault's files (`rereadGalleries`), not on a cursor move.
    */
   const scan = (state: EditorState): Scan | null => {
     try {
@@ -231,7 +232,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
       const lines = docLines(state.doc);
       if (isDisabledByFrontmatter(lines)) return null;
       // The note's own gallery settings (its properties), read from its text so an edit shows at once.
-      const settings = gallerySettings(withNoteGallery(plugin, noteGalleryOverridesFromLines(lines)));
+      const settings = galleryRowSettings(withNoteGallery(plugin, noteGalleryOverridesFromLines(lines)));
       const sourcePath = notePath(state);
       const { runs, stacked } = docRuns(state.doc, plugin.sameLine);
       const picture = (e: ImageEmbed): PictureInputs => {
@@ -289,7 +290,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
   });
   return [
     field,
-    waitingForFile.from(field, (v) => v.scan?.galleries.some((g) => g.inputs.pictures.some((p) => p.path === null)) ?? false),
+    drawsGalleries.from(field, (v) => (v.scan?.galleries.length ?? 0) > 0),
     EditorState.transactionFilter.of((tr) => keepDrawn(tr, tr.startState.field(field, false)?.drawn ?? [])),
     Prec.high(keymap.of([{ key: "Enter", run: (view) => editSelected(view, view.state.field(field, false)?.drawn ?? []) }])),
   ];

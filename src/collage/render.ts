@@ -4,14 +4,15 @@
 import { cropAspect } from "../core/params";
 import { NOTE_OFF_CLASS } from "../core/noteSettings";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
-import { focusToPosition, type Point } from "../core/focus";
+import { focusToPosition } from "../core/focus";
 import { inNoteOrder } from "../core/zoom";
 import { frameValues } from "../core/frame";
-import { parseCollageMetadata, type CollageOverrides } from "../core/overrides";
-import { bandCells, cellArea, collageGeometry, gridAreas, templateBands, type CollageGeometry, type Template } from "../core/templates";
+import { parseCollageMetadata } from "../core/overrides";
+import { collageInputs, collageKey, type CollageInputs, type CollageRead } from "../core/collageInputs";
+import { bandCells, cellArea, gridAreas, templateBands, type Template } from "../core/templates";
 import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
-import { gallerySettings, type CollageCaptions, type GallerySettings, type PatchworkSettings } from "../core/settings";
+import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
 import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
 
@@ -76,58 +77,16 @@ function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
   content.prepend(p);
 }
 
-/** One picture of a collage, as it is drawn. */
-interface PictureInputs {
-  /** Shape (width / height); NaN until the picture has loaded. */
-  aspect: number;
-  focus?: Point;
-  /** Shape forced on its cell where it is shown in the gallery after the collage. */
-  crop?: number;
-  caption?: string;
-  /** Its name for screen readers. */
-  name: string;
-}
-
-/**
- * Everything a collage is drawn from. `renderCollage` draws again when this object, as text, differs from
- * the last draw's, and `drawCollage` is given nothing else to read the header or the settings from, so
- * whatever the drawing depends on is in the key: add to it here, never beside it.
- */
-interface CollageInputs {
-  /** The layout the header names (null for Auto), also shown in the badge when another is used. */
-  templateId: string | null;
-  /** This collage's own settings (callout metadata), which win over the plugin defaults. */
-  own: CollageOverrides;
-  /** The template in use, the overall shape and each cell's shape, after the height setting. */
-  geometry: CollageGeometry;
-  inEditor: boolean;
-  captions: CollageCaptions;
-  /** Pictures open the lightbox from the keyboard (Reading view, with the lightbox on). */
-  openable: boolean;
-  pictures: PictureInputs[];
-  /** Settings of the gallery that shows the pictures past the template's last cell; null when there are none. */
-  extras: GallerySettings | null;
-}
-
-function collageInputs(callout: HTMLElement, templateId: string | null, items: Item[], templates: Template[], settings: PatchworkSettings): CollageInputs {
-  const own = parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? "");
-  const pictures = items.map(({ host, img }): PictureInputs => {
-    const params = embedParams(host);
-    return { aspect: naturalAspect(img), focus: params.focus, crop: cropAspect(params.crop), caption: embedCaption(host), name: embedName(host) };
-  });
-  // Auto picks the overall shape that crops these images least; an explicit template keeps its own.
-  // The height multiplier (the collage's own, else the plugin default) then scales the height.
-  const geometry = collageGeometry(templateId, pictures.map((p) => p.aspect), templates, own, settings.collageHeight);
-  const inEditor = !!callout.closest(".cm-editor");
+/** What a collage's callout says and holds now: the part of its inputs that is read from the page. */
+function readCollage(callout: HTMLElement, templateId: string | null, items: Item[]): CollageRead {
   return {
     templateId,
-    own,
-    geometry,
-    inEditor,
-    captions: own.captions ?? settings.collageCaptions,
-    openable: !inEditor && settings.lightbox,
-    pictures,
-    extras: geometry.template && items.length > geometry.template.count ? gallerySettings(settings) : null,
+    own: parseCollageMetadata(callout.getAttribute("data-callout-metadata") ?? ""),
+    pictures: items.map(({ host, img }) => {
+      const params = embedParams(host);
+      return { aspect: naturalAspect(img), focus: params.focus, crop: cropAspect(params.crop), caption: embedCaption(host), name: embedName(host) };
+    }),
+    inEditor: !!callout.closest(".cm-editor"),
   };
 }
 
@@ -156,8 +115,8 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
       if (!img.complete || img.naturalWidth === 0) img.addEventListener("load", onNeedsRerender, { once: true });
     });
 
-    const inputs = collageInputs(callout, parsed.templateId, items, templates, getSettings());
-    const key = JSON.stringify(inputs);
+    const inputs = collageInputs(readCollage(callout, parsed.templateId, items), templates, getSettings());
+    const key = collageKey(inputs);
     if (lastKey.get(callout) === key && content.querySelector(":scope > .patchwork-collage")) return;
     lastKey.set(callout, key);
     drawCollage(callout, content, items, inputs);
@@ -166,7 +125,11 @@ export function renderCollage(callout: HTMLElement, templates: Template[], onNee
   }
 }
 
-/** Draw a collage from its inputs, moving its pictures (`items`, in note order) into the grid. */
+/**
+ * Draw a collage from its inputs, moving its pictures (`items`, in note order) into the grid. The header,
+ * the pictures' parameters and the settings reach it only through `d`; `callout` is where it draws, and
+ * what the toolbar's buttons find the collage's lines by.
+ */
 function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], d: CollageInputs): void {
   const { own, geometry, captions, pictures } = d;
   callout.classList.add("patchwork-collage-callout");

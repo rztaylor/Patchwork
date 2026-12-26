@@ -20,7 +20,8 @@ import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from
 import { registerCommands } from "./ui/commands";
 import { registerIcons } from "./ui/icons";
 import { registerPictureMenu } from "./ui/pictureMenu";
-import { galleryField, redrawWaitingGalleries, refreshGalleries } from "./livePreview/gallery";
+import { galleryField, refreshGalleries, rereadGalleries } from "./livePreview/gallery";
+import { isImageTarget } from "./core/params";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
@@ -200,9 +201,12 @@ export default class PatchworkPlugin extends Plugin {
     this.register(() => watched.forEach((doc) => this.removeVariables(doc)));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
-    // A gallery drawn before one of its pictures' files was in the vault (attachments synced after the
-    // note, a file created later) is drawn again once Obsidian has matched links to files anew.
-    this.registerEvent(this.app.metadataCache.on("resolved", () => this.editors.forEach(redrawWaitingGalleries)));
+    // A gallery holds the file each picture's link points at, which can change while the note does not:
+    // a picture arrives after the note (sync) or is created, moved or deleted, after which Obsidian
+    // matches links to files anew ("resolved"), or its file is replaced ("modify", with no "resolved").
+    const reread = () => this.editors.forEach(rereadGalleries);
+    this.registerEvent(this.app.metadataCache.on("resolved", reread));
+    this.registerEvent(this.app.vault.on("modify", (file) => { if (isImageTarget(file.path)) reread(); }));
 
     // The editor dialog and the Picture dialog: the toolbar, picture menu and drops ask the bridge, the
     // commands ask `dialogs` directly, and either way only one of the two is open at a time. The update

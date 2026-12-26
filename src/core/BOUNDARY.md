@@ -24,7 +24,7 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove) and which the picture menu offers.
 - `drop.ts`: dragging a picture: where it may drop, between blocks, in a gallery gap or onto a single picture to make a gallery of the two (`dropTargets`, `dropPicture`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
 - `textChange.ts`: the smallest change between two versions of a note, for one undo step, and telling Patchwork's own changes from typing.
-- `collage.ts`: writing a new collage block.
+- `collage.ts`: writing a new collage block. `collageInputs.ts`: everything a collage on the page is drawn from, as one object that is also its redraw key.
 - `draft.ts`: a new block's draft, what it goes in as for the number of images in it, its undo history and the stand-ins for images not saved yet.
 - `insertPlan.ts`: where the editor dialog writes a new block and what it replaces.
 - `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, removing, adding new images, and when an Auto collage's layout is locked.
@@ -36,6 +36,6 @@ Layout and styling:
 - `templates.ts`: collage templates, validation, scoring and selection, a collage's geometry (`collageGeometry`, which the page and the editor preview both draw from), its bands for print, its height-adjusted shape and the layout a picked template means.
 - `focus.ts`: focal-point maths, and the shared `clamp` and `Point`. `zoom.ts`: lightbox zoom, pinch, pan and swipe maths, and which pictures the lightbox steps through from a block.
 - `caption.ts`: lightbox caption placement and styling variables. `frame.ts`: picture frame variables. `pageStyle.ts`: the one list of page-wide style variables and classes set on every window's body.
-- `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`, and the settings a gallery's rows are drawn from on their own (`GallerySettings`, `gallerySettings`). `settingsCatalog.ts`: every option in the settings tab as data, with its text.
+- `settings.ts`: settings, defaults, ranges and validation, with `clampToStep` and `pickChoice`, and the settings a gallery's rows are drawn from on their own (`GalleryRowSettings`, `galleryRowSettings`). `settingsCatalog.ts`: every option in the settings tab as data, with its text.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.
 - `files.ts`: naming new images, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

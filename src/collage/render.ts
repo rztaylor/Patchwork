@@ -82,6 +82,10 @@ function unrenderCollage(callout: HTMLElement, content: HTMLElement): void {
  */
 export function renderCollage(callout: HTMLElement, templates: Template[], onNeedsRerender: () => void, getSettings: () => PatchworkSettings): void {
   try {
+    // Live Preview wraps a callout in a block of its own, with a hover outline and an edit button: mark a
+    // collage's, so styles.css can leave both off. The block exists only once the callout is in the page,
+    // so it is marked here, on every draw, and not when the callout is first found.
+    callout.closest(".cm-embed-block")?.classList.add("patchwork-collage-block");
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = callout.querySelector<HTMLElement>(":scope > .callout-content");
     if (!parsed || !content) return;

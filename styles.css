@@ -39,10 +39,11 @@
   overflow: visible;
 }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-title { display: none; }
-/* Live Preview outlines a callout's block on hover, padding and all; a collage, like a gallery, shows only its toolbar. */
-.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *):hover { box-shadow: none; }
+/* Live Preview outlines a callout's block on hover, padding and all; a collage, like a gallery, shows only its toolbar.
+   The block's class is set where the collage is drawn (src/collage/render.ts). */
+.markdown-source-view.mod-cm6 .cm-embed-block.patchwork-collage-block:not(.patchwork-off *):hover { box-shadow: none; }
 /* Obsidian's own "Edit this block" button repeats the toolbar's Edit source. */
-.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *) .edit-block-button { display: none; }
+.markdown-source-view.mod-cm6 .cm-embed-block.patchwork-collage-block:not(.patchwork-off *) .edit-block-button { display: none; }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
 /* Obsidian 1.16 gives the first thing inside a callout a top margin. A collage takes none, so it keeps
    the same space above it as a gallery (PAT-208). */
@@ -612,14 +613,14 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .markdown-preview-view .patchwork-float { clear: both; }
 .markdown-preview-view .patchwork-float-left { float: left; margin-right: 1em; }
 .markdown-preview-view .patchwork-float-right { float: right; margin-left: 1em; }
-/* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched. */
-.markdown-preview-view:has(.patchwork-float) :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .patchwork-gallery),
-/* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. */
-.markdown-preview-view:has(.patchwork-float) :is(.el-table, .table-wrapper, div:has(> table)),
-.markdown-preview-view:has(.patchwork-float) p:has(> .patchwork-float),
-.markdown-preview-view:has(.patchwork-float) p:has(> :is(.internal-embed, img):not(.patchwork-float)) { clear: both; }
+/* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched.
+   The view's class is set while it holds a floated picture (src/float/apply.ts). */
+.markdown-preview-view.patchwork-has-float :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .patchwork-gallery),
+/* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. And a
+   paragraph with a picture in it, floated or not (both classes are set in src/float/reading.ts). */
+.markdown-preview-view.patchwork-has-float :is(.el-table, .table-wrapper, .patchwork-table-box, .patchwork-picture-para) { clear: both; }
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
-.markdown-preview-view:has(.patchwork-float) :is(ul, ol) { display: flow-root; }
+.markdown-preview-view.patchwork-has-float :is(ul, ol) { display: flow-root; }
 /* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
    Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. While
    Obsidian highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
@@ -699,7 +700,9 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   }
   .patchwork-collage-band + .patchwork-collage-band { margin-top: var(--patchwork-collage-gap, 8px); }
   /* A block's lead-in stays with its first row: the heading or paragraph just above it (not another
-     block), and a heading just above that paragraph. Reading view wraps each top-level block in a div. */
+     block), and a heading just above that paragraph. Reading view wraps each top-level block in a div.
+     :has stays here: the rule is about a block's neighbours, which the plugin does not see when it draws
+     one section, and it is print-only, so it costs nothing on screen. */
   div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
   div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
 }

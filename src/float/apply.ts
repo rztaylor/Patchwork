@@ -1,6 +1,7 @@
 // Floating, centring, cropping or captioning a picture on screen and on paper. A floated picture is styled only while its column leaves a
 // readable line beside it (core/float.ts); otherwise it is left exactly as Obsidian draws it. One
 // ResizeObserver per window re-decides as columns change width (window resize, phone rotation, print).
+// A Reading view is marked while it holds a floated picture, so the CSS can end text wraps there without :has.
 import { cropPosition, floatFits, type SingleCaption, type SingleCrop } from "../core/float";
 import { imageIn, naturalAspect } from "../gallery/embeds";
 
@@ -30,6 +31,35 @@ function observerFor(win: Window): ResizeObserver {
   return ro;
 }
 
+const READING_VIEW = ".markdown-preview-view";
+/** On a Reading view while a floated picture is in it: styles.css ends text wraps only in such views. */
+const VIEW_CLASS = "patchwork-has-float";
+/** The Reading views a floated picture was last seen in: its note's, and those of notes that embed it. */
+const viewsOf = new WeakMap<HTMLElement, HTMLElement[]>();
+/** Views to look at again, once for all the pictures that changed together. */
+const stale = new Set<HTMLElement>();
+
+/**
+ * Note that a picture started or stopped floating, or came into or left the page, so the Reading views
+ * around it are marked exactly while they hold a floated picture. A section is built before it is in
+ * the page and taken out while scrolled away, and the observer calls `decide` at both moments. The
+ * views are checked after the caller has set the picture's classes, and before the next paint. Live
+ * Preview has no such view, so nothing is marked there.
+ */
+function markViews(el: HTMLElement, floated: boolean): void {
+  const now: HTMLElement[] = [];
+  if (floated && el.isConnected) for (let v = el.closest<HTMLElement>(READING_VIEW); v; v = v.parentElement?.closest<HTMLElement>(READING_VIEW) ?? null) now.push(v);
+  const before = viewsOf.get(el);
+  if (!before && now.length === 0) return;
+  if (stale.size === 0) queueMicrotask(() => {
+    for (const v of stale) v.toggleClass(VIEW_CLASS, v.querySelector(".patchwork-float") !== null);
+    stale.clear();
+  });
+  before?.forEach((v) => stale.add(v));
+  now.forEach((v) => stale.add(v));
+  if (now.length) viewsOf.set(el, now); else viewsOf.delete(el);
+}
+
 /** The width text can use inside `host`: its content box. */
 function columnWidth(host: HTMLElement): number {
   const cs = getComputedStyle(host);
@@ -47,6 +77,8 @@ function decide(el: HTMLElement): boolean {
   // so the first paint is already right on a desktop; the observer corrects it once there is a width.
   const fits = width > 0 ? floatFits(width, spec.width, em) : true;
   const drawn = fits ? `${spec.side} ${spec.width} ${spec.radius}` : "off";
+  // Also when nothing changed: the observer calls this as a section comes into the page, which is when its view can be found.
+  markViews(el, fits);
   if (entry.drawn === drawn) return false;
   entry.drawn = drawn;
   el.toggleClass("patchwork-float", fits);
@@ -85,6 +117,7 @@ export function setFloat(el: HTMLElement, spec: FloatSpec, host: HTMLElement): b
 export function clearFloat(el: HTMLElement): void {
   const entry = entries.get(el);
   entries.delete(el);
+  markViews(el, false);
   el.removeClasses(["patchwork-float", "patchwork-float-left", "patchwork-float-right"]);
   el.style.removeProperty("--patchwork-float-width");
   el.style.removeProperty("--patchwork-float-radius");
@@ -108,7 +141,7 @@ function release(host: HTMLElement): void {
 export function pruneFloats(host: HTMLElement): void {
   const set = byHost.get(host);
   if (!set) return;
-  for (const el of set) if (!el.isConnected) { set.delete(el); entries.delete(el); }
+  for (const el of set) if (!el.isConnected) { set.delete(el); entries.delete(el); markViews(el, false); }
   if (set.size === 0) release(host);
 }
 

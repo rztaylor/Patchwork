@@ -7,8 +7,9 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
-// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag), which
-// Undo and Redo write first, so they undo that move and not the change before it.
+// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
+// editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
+// change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
 import { moveTab, tabStops } from "./focusTrap";
@@ -58,9 +59,10 @@ export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
   /**
-   * The focus point the dialog shows but has not written yet. Undo and Redo write it first. The dialog
-   * writes it before its other changes and before closing (where the note is still the one it edits);
-   * Reset to centre drops it, since it replaces the move, and closing drops what is left.
+   * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
+   * Redo write it first. The dialog writes it before its other changes and before closing (where the note
+   * is still the one it edits); Reset to centre drops it, since it replaces the move, and closing drops
+   * what is left.
    */
   readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
   private nameEl: HTMLElement;

@@ -1,7 +1,7 @@
 // The window helpers of dom.ts, on stand-ins for windows and elements: the rest of dom.ts needs a page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { followWindow, nextFrame, watchChildren, windowOf } from "../src/dom.ts";
+import { followWindow, nextFrame, watchChildren, whenFound, windowOf } from "../src/dom.ts";
 
 /** A window that notes its frames and mutation observers, and an element that can be moved to another one. */
 function fakeWindow(name: string) {
@@ -54,6 +54,43 @@ test("nextFrame: is cancelled in the window it was asked of, wherever the elemen
   cancel();
   assert.equal(main.frames.size, 0);
   assert.equal(popout.frames.size, 1);
+});
+
+/** A window whose frames are drawn by hand, each only once; and what `whenFound` said it found. */
+function looking<T>(find: () => T | null, ms: number) {
+  const win = fakeWindow("main");
+  const said: (T | null)[] = [];
+  const stop = whenFound(fakeElement(win).el, find, ms, (found) => { said.push(found); });
+  const draw = () => { const runs = [...win.frames.values()]; win.frames.clear(); runs.forEach((run) => run()); };
+  return { win, said, stop, draw };
+}
+
+test("whenFound: looks again on each frame until it is drawn, then no more", () => {
+  let drawn: string | null = null;
+  const { win, said, draw } = looking(() => drawn, 60_000);
+  draw(); draw(); draw();
+  assert.deepEqual(said, []);
+  drawn = "collage";
+  draw();
+  assert.deepEqual(said, ["collage"]);
+  assert.equal(win.frames.size, 0);
+});
+
+test("whenFound: gives up when the time is over, with none after one look", () => {
+  const { win, said, draw } = looking(() => null, 0);
+  assert.deepEqual(said, []);
+  draw();
+  assert.deepEqual(said, [null]);
+  assert.equal(win.frames.size, 0);
+});
+
+test("whenFound: stopped while it looks, it says nothing", () => {
+  const { win, said, stop, draw } = looking(() => null, 60_000);
+  draw();
+  stop();
+  assert.equal(win.frames.size, 0);
+  draw();
+  assert.deepEqual(said, []);
 });
 
 test("followWindow: stops in the window left before it starts in the next, until it is stopped", () => {

@@ -13,7 +13,7 @@
 import type { BlockKind } from "../core/block";
 import { focusKey } from "../core/focusKey";
 import { kindInfo } from "./blockKinds";
-import { setIcon, type TFile } from "obsidian";
+import { editorLivePreviewField, setIcon, type TFile } from "obsidian";
 import { SETTING_RANGES } from "../core/settings";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
@@ -26,9 +26,13 @@ import { settingSlider } from "./settingSlider";
 import { settingsButton } from "./toolbar";
 import { drawnAt } from "../livePreview/drawnPlace";
 import { openPluginSettings } from "../obsidian";
-import { nextFrame, windowOf } from "../dom";
+import { nextFrame, whenFound, windowOf } from "../dom";
 
-let current: { el: HTMLElement; close: () => void; onUpdate: (u: ViewUpdate) => void } | null = null;
+/** How long the keyboard command waits for a collage to be drawn, in ms: it usually takes three or four frames. */
+const DRAW_WAIT = 500;
+
+/** The open popover, or the one the keyboard command is about to open. */
+let current: { close: () => void; onUpdate: (u: ViewUpdate) => void } | null = null;
 
 /** Keep an open popover pointed at its collage as the note changes above it. */
 export function updateSettingsPopover(u: ViewUpdate): void { current?.onUpdate(u); }
@@ -172,9 +176,11 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   const r = o.at ?? o.anchor.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight;
   const left = Math.max(8, Math.min(r.left, doc.documentElement.clientWidth - w - 8));
-  const top = r.bottom + 6 + h > doc.documentElement.clientHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6;
+  const height = doc.documentElement.clientHeight;
+  const top = r.bottom + 6 + h > height ? r.top - h - 6 : r.bottom + 6;
   el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
+  // The gear can be scrolled out of view when the popover is opened by the command.
+  el.style.top = `${Math.max(8, Math.min(top, height - h))}px`;
   if (o.keyboard) (el.querySelector<HTMLElement>("input") ?? el).focus({ preventScroll: true });
   else el.focus({ preventScroll: true });
   // Tab and Shift+Tab go round the popover's own controls instead of leaving it open behind.
@@ -193,33 +199,44 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     doc.removeEventListener("mousedown", onDown, true);
     doc.removeEventListener("keydown", onKey, true);
     el.remove();
-    if (current?.el === el) current = null;
+    if (current === popover) current = null;
   }
   // The toolbar button that opened us counts as outside; defer so its own click does not close us.
   windowOf(doc).setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
-  current = { el, close, onUpdate: (u) => target?.follow?.(u) };
+  const popover = { close, onUpdate: (u: ViewUpdate) => target?.follow?.(u) };
+  current = popover;
 }
 
 /**
  * Open the popover for the block at the cursor (the keyboard command). The editor shows a block's
  * source while it has focus, and draws it once focus leaves (the popover takes it). Let it draw first,
  * so the popover sits under the block's toolbar Settings button, as after a click, and previews changes
- * on the block. If it is not drawn, place it at the cursor.
+ * on the block. If it is not drawn, place it at the cursor. Only a collage in Live Preview is waited for:
+ * a gallery is drawn at once if at all, and Source mode draws neither.
  */
 export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, block: { kind: BlockKind; from: number; to: number; file: TFile | null }): void {
+  current?.close();
+  // Where the cursor shows now: once focus leaves, the lines it is in may give way to a callout.
+  const cursor = cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
   cm.contentDOM.blur();
-  const open = () => {
-    const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
-      const p = drawnAt(g)?.pos;
-      return p !== undefined && p >= block.from && p <= block.to;
-    });
-    const gear = (drawn && settingsButton(drawn)) ?? undefined;
-    const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
+  let { from, to } = block;
+  const find = () => Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
+    const p = drawnAt(g)?.pos;
+    return p !== undefined && p >= from && p <= to && settingsButton(g);
+  }) ?? null;
+  const open = (drawn: HTMLElement | null) => {
+    const gear = drawn && settingsButton(drawn);
     openSettingsPopover(plugin, {
-      anchor: gear ?? cm.contentDOM, kind: block.kind, view: cm, pos: block.from, blockEl: gear ? drawn : undefined,
-      file: block.file, at, keyboard: true, returnTo: cm.contentDOM,
+      anchor: gear ?? cm.contentDOM, kind: block.kind, view: cm, pos: from, blockEl: drawn ?? undefined,
+      file: block.file, at: gear ? undefined : cursor, keyboard: true, returnTo: cm.contentDOM,
     });
   };
-  nextFrame(cm.dom, () => nextFrame(cm.dom, open));
+  const wait = block.kind === "collage" && cm.state.field(editorLivePreviewField, false) ? DRAW_WAIT : 0;
+  let stop = nextFrame(cm.dom, () => { stop = whenFound(cm.dom, find, wait, open); });
+  const waiting = {
+    close: () => { stop(); if (current === waiting) current = null; },
+    onUpdate: (u: ViewUpdate) => { if (u.view === cm) { from = u.changes.mapPos(from); to = u.changes.mapPos(to); } },
+  };
+  current = waiting;
 }

@@ -1,9 +1,9 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, TFile, requireApiVersion } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, TFile, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { hasInvertFlag, targetFile } from "./core/embed";
+import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
 export function editorView(editor: Editor): EditorView | null {
@@ -56,6 +56,14 @@ export function sectionBeforeDanger(menu: Menu, section: string): void {
 export function resolveImage(app: App, target: string, sourcePath: string): TFile | null {
   const f = app.metadataCache.getFirstLinkpathDest(targetFile(target), sourcePath);
   return f instanceof TFile ? f : null;
+}
+
+/** The address a picture in the note at `sourcePath` loads from: its vault file's, or its own on the web; null for a missing file. */
+export function pictureSrc(app: App, embed: ImageEmbed, sourcePath: string): string | null {
+  const outside = addressOutsideVault(embed, Platform.resourcePathPrefix);
+  if (outside !== null) return outside;
+  const file = resolveImage(app, embed.target, sourcePath);
+  return file ? app.vault.getResourcePath(file) : null;
 }
 
 /** On a picture Patchwork draws itself: Obsidian would invert it in dark mode. styles.css does the inverting. */

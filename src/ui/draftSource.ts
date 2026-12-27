@@ -9,7 +9,7 @@ import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/in
 import { editorIndex } from "../livePreview/docLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
-import { resolveImage } from "../obsidian";
+import { pictureSrc } from "../obsidian";
 
 /** What an insert command starts: "images" is a gallery draft that is named for the images in it. */
 export type NewBlock = Block["kind"] | "images";
@@ -40,10 +40,10 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
       this.selection = text;
       for (const e of selected) {
         const span = findEmbedSpans(e.text)[0];
-        const file = span ? resolveImage(app, span.embed.target, this.sourcePath()) : null;
+        const found = span && pictureSrc(app, span.embed, this.sourcePath()) !== null;
         // An image that cannot be found stays where it is: its key matches nothing in the draft.
-        this.sources.push({ key: file?.path ?? "", text: e.text });
-        if (file) embeds.push(e.text);
+        this.sources.push({ key: found ? this.keyOf(span) : "", text: e.text });
+        if (found) embeds.push(e.text);
       }
     }
     this.draft = newHistory(what === "collage" ? buildCollageBlock(null, embeds) : embeds.length ? buildGalleryBlock(embeds) : EMPTY_GALLERY);
@@ -55,6 +55,9 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
     const b = this.read();
     return draftNoun(b.kind, b.spans.length, { galleries: this.galleriesOn(), images: this.forImages });
   }
+
+  /** What tells an image from others: its vault file, or the address of one from the web. */
+  private keyOf(span: EmbedSpan): string { return this.fileFor(span)?.path ?? span.embed.target; }
 
   /** The selected range, widened to whole collages where it touches one. */
   private selectionRange() {
@@ -109,7 +112,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
       original: this.selection,
       block,
       sources: this.sources,
-      placed: spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })),
+      placed: spans.map((s) => ({ key: this.keyOf(s), text: s.text })),
     });
     e.replaceRange(plan.insert, plan.from, plan.to);
   }

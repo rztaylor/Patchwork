@@ -15,7 +15,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { docIndex } from "../livePreview/docLines";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
-import { markdownViewFor, resolveImage } from "../obsidian";
+import { markdownViewFor, pictureSrc, resolveImage } from "../obsidian";
 
 /** The block the dialog edits, as core reads it. */
 export type Block = BlockInfo;
@@ -38,7 +38,9 @@ export interface PanelSource {
   sourcePath(): string;
   /** The embed to write for a vault image. */
   linkFor(file: TFile): string;
+  /** The picture's vault file; null when it is missing, or not in the vault (from the web, or not saved yet). */
   fileFor(span: EmbedSpan): TFile | null;
+  /** The address the picture loads from; null for a missing file. */
   imageSrc(span: EmbedSpan): string | null;
   /**
    * Embeds for images from disk, paste or drop, or null if they could not be taken. `cancel` is asked after
@@ -204,11 +206,7 @@ export class NoteSource implements NotePanelSource {
   sourcePath(): string { return this.noteFile()?.path ?? ""; }
   linkFor(file: TFile): string { return fileLink(this.app, file, this.sourcePath()); }
   fileFor(span: EmbedSpan): TFile | null { return resolveImage(this.app, span.embed.target, this.sourcePath()); }
-
-  imageSrc(span: EmbedSpan): string | null {
-    const file = this.fileFor(span);
-    return file ? this.app.vault.getResourcePath(file) : null;
-  }
+  imageSrc(span: EmbedSpan): string | null { return pictureSrc(this.app, span.embed, this.sourcePath()); }
 
   /** Save the images into the vault at once. */
   async takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> {

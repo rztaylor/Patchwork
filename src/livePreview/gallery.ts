@@ -51,7 +51,7 @@ class GalleryWidget extends WidgetType {
   constructor(
     private app: App,
     private settings: PatchworkSettings,
-    private embeds: ImageEmbed[],
+    private embeds: readonly ImageEmbed[],
     /** Path of the note this editor shows: links are resolved from there. */
     private sourcePath: string,
     /** The cursor is in it: drawn with an outline. */

@@ -5,8 +5,7 @@ import { buildCollageBlock } from "../core/collage";
 import { buildGalleryBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
-import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
-import { selectedEmbeds } from "../core/selection";
+import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/insertPlan";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
@@ -36,8 +35,9 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();
-      this.selection = editor.getRange(from, to);
-      for (const e of selectedEmbeds(this.selection)) {
+      const { text, embeds: selected } = draftSelection(editor.getValue().split("\n"), from, to);
+      this.selection = text;
+      for (const e of selected) {
         const span = findEmbedSpans(e.text)[0];
         const file = span ? resolveImage(app, span.embed.target, this.sourcePath()) : null;
         // An image that cannot be found stays where it is: its key matches nothing in the draft.

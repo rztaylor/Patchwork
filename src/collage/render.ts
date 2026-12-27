@@ -311,8 +311,10 @@ class CollageOwner {
     const { callout } = this;
     // Live Preview wraps a callout in a block of its own, with a hover outline and an edit button: mark a
     // collage's, so styles.css can leave both off. The block exists only once the callout is in the page,
-    // so it is marked here, on every draw, and not when the callout is first found.
-    callout.closest(".cm-embed-block")?.classList.add("patchwork-collage-block");
+    // so it is marked here, on every draw, and not when the callout is first found. The block is its outermost
+    // callout's: one around the collage, or around a note that holds it, keeps its outline and button.
+    const around = callout.parentElement?.closest(".callout, .internal-embed, .cm-embed-block");
+    if (around?.matches(".cm-embed-block")) around.classList.add("patchwork-collage-block");
     const parsed = parseCalloutType(callout.getAttribute("data-callout") ?? "");
     const content = this.content();
     if (!parsed || !content) return;
@@ -393,9 +395,9 @@ export class Collages {
 
   /**
    * Bring the collages on the page inside `root` up to date: when Patchwork loads, after a setting changed, and
-   * when a note is turned off or on. The first gives an owner to collages an earlier copy drew where there is
-   * no editor (a canvas card). A collage out of the page that has its owner is brought up to date when it
-   * comes back.
+   * when a note is turned off or on. The first gives an owner to collages an earlier copy drew where nothing
+   * draws them again (another plugin's view). A collage out of the page that has its owner is brought up to
+   * date when it comes back.
    */
   redrawIn(root: ParentNode): void { this.found(root).forEach((callout) => this.ownerOf(callout).draw()); }
 

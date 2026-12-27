@@ -9,7 +9,7 @@ import { parseTemplateList, type Template } from "./core/templates";
 import { Collages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
 import { cursorBesidePicture } from "./livePreview/lightboxCursor";
-import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
+import { cleanupWith, markdownViewFor, refreshCanvasCards, rerenderReadingViews, strictLineBreaks, whenStyled } from "./obsidian";
 import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import type { TrayOrder } from "./core/files";
@@ -236,6 +236,7 @@ export default class PatchworkPlugin extends Plugin {
     registerCommands(this, dialogs);
     // Last, because it runs at once when Patchwork is turned on or updated in an open window, and it draws:
     // that needs the templates above, and the mark on the editors of notes that are off.
-    this.app.workspace.onLayoutReady(() => this.applySettings());
+    // Obsidian tells editors and new cards of a plugin, but not the cards a canvas already holds.
+    this.app.workspace.onLayoutReady(() => whenStyled(this, () => { refreshCanvasCards(this.app); this.applySettings(); }));
   }
 }

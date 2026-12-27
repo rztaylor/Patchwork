@@ -6,6 +6,7 @@ import { type App, Notice, type TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addEmbeds, type TemplateCount } from "../core/arrange";
 import { describeBlock } from "../core/block";
+import { removeStrayCollageHeaders } from "../core/convert";
 import { newHistory } from "../core/draft";
 import { embedForCollage } from "../core/embedEdit";
 import { moveIntoCollage, type CollageTarget } from "../core/drop";
@@ -49,7 +50,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
     const lines = this.before.split("\n");
     const span = describeBlock("collage", lines[at.line]).spans[at.index];
     this.embed = embedForCollage(span.text);
-    const text = lines.slice(collage.startLine, collage.endLine + 1).join("\n");
+    const text = removeStrayCollageHeaders(lines.slice(collage.startLine, collage.endLine + 1).join("\n"));
     // Added last; a layout picked by hand that no longer fits the count switches to Auto.
     this.draft = newHistory(addEmbeds(text, [this.embed], null, countOf, null));
     this.initialSelected = this.read().spans.length - 1;

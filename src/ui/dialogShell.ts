@@ -49,6 +49,12 @@ export interface HeadOptions {
   close: () => void;
 }
 
+/** What either dialog says when a change comes too late: its tab shows another note by then. */
+export const NOTE_LEFT = "The note was closed before your last change was saved.";
+
+/** Marks a button that leaves the view or the dialog and changes nothing. */
+export const LEAVE = "patchwork-leave";
+
 let shellCount = 0;
 
 /** Whether `el` is a field the user types text into, which keeps Escape and Undo for itself. */
@@ -60,8 +66,8 @@ export class DialogShell {
   readonly el: HTMLElement;
   /**
    * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
-   * Redo write it first. The dialog writes it before its other changes and before closing (where the note
-   * is still the one it edits); Reset to centre drops it, since it replaces the move, and closing drops
+   * Redo write it first. The dialog writes it before its other changes and before closing (or says that it
+   * came too late, if its tab shows another note by then); Reset to centre drops it, since it replaces the move, and closing drops
    * what is left.
    */
   readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
@@ -104,14 +110,14 @@ export class DialogShell {
    */
   head(o: HeadOptions): { head: HTMLElement; count: HTMLElement | null } {
     const head = createDiv({ cls: "patchwork-panel-head" });
-    if (o.back) iconButton(head, "arrow-left", "Back", o.back);
+    if (o.back) iconButton(head, "arrow-left", "Back", o.back).addClass(LEAVE);
     const title = head.createDiv({ cls: "patchwork-panel-title" });
     if (o.icon) o.icon.draw(title.createSpan({ cls: `patchwork-panel-icon ${o.icon.cls}` }));
     title.createSpan({ text: o.title });
     const count = o.count === undefined ? null : title.createSpan({ cls: "patchwork-panel-count", text: o.count });
     iconButton(head, "undo-2", "Undo", () => this.history("undo"));
     iconButton(head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(head, "x", "Close", o.close);
+    iconButton(head, "x", "Close", o.close).addClass(LEAVE);
     return { head, count };
   }
 

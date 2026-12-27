@@ -13,8 +13,9 @@ Reading a note:
 - `embedSegments.ts`: the `|`-separated segments of an embed, the one grammar for reading and rewriting a picture's settings; the float width range.
 - `params.ts`: embed and image-line parsing (`parseParams` through `embedSegments.ts`), the file a link target names without its `#…` ending (`targetFile`) and Obsidian's `#invert` flag (`hasInvertFlag`), and finding auto-gallery runs in the lines `noteStructure.ts` calls paragraph text.
 - `block.ts`: block kinds (`BlockKind`), the block a line is in, as the views need it, what a block's text says, how the editor dialog and the settings popover follow an open block through changes, and when the cursor shows a block's source.
-- `drawnPictures.ts`: which of the block's pictures each one the editor dialog drew is now, and one held on to across redraws.
-- `followPictures.ts`: where each picture of an open block is after the note changed from outside the dialog, or that it cannot be told for certain.
+- `drawnPictures.ts`: which of the block's pictures each one the editor dialog drew is now, and one held on to across redraws or while a file is saved.
+- `followPictures.ts`: where each picture of an open block is after the note changed from outside the dialog, or that it cannot be told for certain; and what stays selected after the dialog's own Undo.
+- `dialogState.ts`: what the editor dialog is doing (its view and the picture it is on, whether it is saving, asking or closed, and whether a redraw is due), and the one function that takes it from one state to the next.
 - `noteSettings.ts`: a note's own gallery settings from its properties, the edit the gallery popover makes to them, and whether the note turns Patchwork off (one rule for both views).
 - `overrides.ts`: a collage's own settings in its header.
 - `selection.ts`: what Insert collage may take from a selection, given what its lines are in the note, and where a new block may go without cutting something in two.
@@ -47,4 +48,4 @@ Layout and styling:
   - a note's own: `NoteGalleryOverrides`, a row in `SPECS` (`noteSettings.ts`), a sample value in the same test, a field in the popover (`NOTE_FIELDS`).
   A popover field names the plugin setting it falls back to, so that one comes first (a choice's is also listed in `ChoiceSetting` there). A missing row in a table or sample value does not compile, a missing catalog row fails `test/settingsCatalog.test.ts`, and `test/setting-tables.test.ts` checks every row is kept, read and written. A missing popover field is not caught: the setting works when written by hand but has no control. Showing a collage slider's value while it is dragged is separate (`preview` in `ui/popoverTarget.ts`); without it the value shows once saved.
 - `boundedCache.ts`: a cache with a size limit, for picture shapes and laid-out heights.
-- `files.ts`: naming new images, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.
+- `files.ts`: naming new images, whether a note's or canvas's text has a file's name in it however the link is written, and which pictures the editor's image tray offers, in what order and how many are drawn at a time. `keyboard.ts`: grid arrow moves, Tab order, the picture under the cursor and a picture's accessible name.

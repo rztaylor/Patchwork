@@ -22,8 +22,6 @@ export interface PanelContext {
   setTrayOrder(order: TrayOrder): void;
   /** True for a new block that is not in the note yet. */
   readonly isDraft: boolean;
-  /** True while a new block is being inserted: buttons that write are disabled. */
-  readonly saving: boolean;
   /** Each picture's shape (width / height) by link target, filled in as pictures load. */
   readonly aspects: Map<string, number>;
   /** Rewrite the block's text as one undo step, leaving its pictures in their places. */

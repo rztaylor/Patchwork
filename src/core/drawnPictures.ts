@@ -7,30 +7,26 @@ export interface DrawnPictures {
   /** The index now of the picture drawn as number `i`, or null if that cannot be told. */
   at(i: number): number | null;
   /**
-   * Hold on to the picture drawn as number `i` for something that outlives this drawing, such as an open
-   * file picker: the function returned gives its index now, through any number of drawings.
+   * Hold on to the block's picture `at` for something that outlives this drawing, such as an open file
+   * picker or a file being saved: the function returned gives its index now, through any number of drawings.
    */
-  hold(i: number): () => number | null;
+  hold(at: number | null): () => number | null;
   /** The block changed, and its picture `i` is now picture `now[i]`, or null if that cannot be told. */
   follow(now: readonly (number | null)[]): void;
   /** The numbers drawn no longer stand for the block's pictures. Pictures held on to are kept. */
   outdate(): void;
-  /** Another block is being edited: let go of everything. */
-  forget(): void;
   /** Whether pictures were drawn and none of them can be told any more. */
   readonly lost: boolean;
 }
 
 export function drawnPictures(): DrawnPictures {
   let drawn: (number | null)[] = [];
-  let held: { at: number | null }[] = [];
-  const at = (i: number) => drawn[i] ?? null;
-  const outdate = () => { drawn = drawn.map(() => null); };
+  const held: { at: number | null }[] = [];
   return {
     draw(count) { drawn = Array.from({ length: count }, (_, i) => i); },
-    at,
-    hold(i) {
-      const picture = { at: at(i) };
+    at: (i) => drawn[i] ?? null,
+    hold(at) {
+      const picture = { at };
       held.push(picture);
       return () => picture.at;
     },
@@ -39,12 +35,7 @@ export function drawnPictures(): DrawnPictures {
       drawn = drawn.map(to);
       for (const picture of held) picture.at = to(picture.at);
     },
-    outdate,
-    forget() {
-      outdate();
-      for (const picture of held) picture.at = null;
-      held = [];
-    },
+    outdate() { drawn = drawn.map(() => null); },
     get lost() { return drawn.length > 0 && drawn.every((i) => i === null); },
   };
 }

@@ -56,24 +56,29 @@ test("a picture held on to is followed across redraws: Replace with its file pic
   assert.equal(picked(), null);
 });
 
-test("a picture held on to starts from where it is, not from the number it was drawn with", () => {
+test("a picture is held on to by where it is, whatever number it was drawn with", () => {
   const p = drawnPictures();
   p.draw(2);
   p.follow([1, 2]);
-  assert.equal(p.hold(0)(), 1);
-  p.follow([null, null, 0]);
-  assert.equal(p.hold(0)(), null);
+  const second = p.hold(1);
+  p.follow([3, 0, 1]);
+  assert.equal(second(), 0);
+  assert.equal(p.at(0), 0);
 });
 
-test("letting go of the drawing keeps a held picture; letting go of everything does not", () => {
+test("holding on to no picture gives none, through any change", () => {
+  const p = drawnPictures();
+  p.draw(2);
+  const none = p.hold(null);
+  p.follow([1, 0]);
+  assert.equal(none(), null);
+});
+
+test("letting go of the drawing keeps a held picture", () => {
   const p = drawnPictures();
   p.draw(2);
   const picked = p.hold(1);
   p.outdate();
   assert.deepEqual(all(p, 2), [null, null]);
   assert.equal(picked(), 1);
-  p.draw(2);
-  p.forget();
-  assert.equal(p.lost, true);
-  assert.equal(picked(), null);
 });

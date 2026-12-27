@@ -18,6 +18,10 @@ export const MEDIA_EMBEDS = "span.internal-embed.image-embed, span.internal-embe
  * its own rules (styles.css), and must change with it.
  */
 export const COLLAGE_CALLOUT = '.callout[data-callout^="collage"]';
+/** The editor (Live Preview) a drawn element is in, for `closest`; Reading view has none around it. */
+export const EDITOR = ".cm-editor";
+/** Obsidian's hover bar on an image embed in the editor, a child of the embed's element. Not public API. */
+export const EMBED_BAR = ".embed-actions";
 
 /** The element Obsidian draws for an image embed: an `<img>`, or an embed marked as, holding or linking an image. */
 export function isImageEmbed(node: Element): boolean {

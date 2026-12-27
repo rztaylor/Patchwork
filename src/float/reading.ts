@@ -1,6 +1,6 @@
 // Reading view (and print): float the pictures marked pw:float, centre those marked pw:center, crop
 // those marked pw:crop and show the captions of those marked pw:captions, where they stand, inside their own paragraph. Paragraphs are never split, so Obsidian's section list is left alone.
-import { embedParams, isImageEmbed } from "../gallery/embeds";
+import { EMBED, embedParams, isImageEmbed } from "../gallery/embeds";
 import { floatWidth, noFloatSelector, singleCaptionOf, singleCropOf } from "../core/float";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, setCenter, setCrop, setFloat, setSingleCaption } from "./apply";
@@ -34,7 +34,7 @@ export function processFloats(el: HTMLElement, ctx: FloatContext): void {
     // scrolls on its own, and any paragraph with a picture in it, floated or not, in a list or callout too.
     el.querySelectorAll("table").forEach((table) => { if (table.parentElement?.tagName === "DIV") table.parentElement.addClass("patchwork-table-box"); });
     el.querySelectorAll<HTMLElement>("p").forEach((p) => {
-      if (p.querySelector(":scope > :is(.internal-embed, img)")) p.addClass("patchwork-picture-para");
+      if (p.querySelector(`:scope > :is(${EMBED}, img)`)) p.addClass("patchwork-picture-para");
       if (p.closest(NOT_HERE)) return;
       for (const node of Array.from(p.children)) {
         if (!isHTMLElement(node) || !isImageEmbed(node) || node.querySelector("a")) continue;

@@ -7,6 +7,7 @@
 import { setIcon } from "obsidian";
 
 import { floatHintWidth } from "../core/float";
+import { EMBED_BAR } from "../gallery/embeds";
 import { PATCHWORK_ICON } from "./icons";
 
 export type FloatSide = "left" | "right";
@@ -25,8 +26,8 @@ const handlers = new WeakMap<HTMLElement, (button: HTMLElement) => void>();
  */
 export function setPictureButton(embed: HTMLElement, onOpen: (button: HTMLElement) => void): void {
   handlers.set(embed, onOpen);
-  if (!embed.querySelector(":scope > .embed-actions > .patchwork-picture-button")) {
-    const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions") ?? embed.createDiv({ cls: "embed-actions patchwork-own-actions" });
+  if (!embed.querySelector(`:scope > ${EMBED_BAR} > .patchwork-picture-button`)) {
+    const bar = embed.querySelector<HTMLElement>(`:scope > ${EMBED_BAR}`) ?? embed.createDiv({ cls: "embed-actions patchwork-own-actions" });
     // Named by aria-label, which Obsidian shows as a tooltip, like its own buttons in this bar.
     const b = bar.createDiv({ cls: "embed-action patchwork-picture-button", attr: { role: "button", tabindex: "0", "aria-label": "Patchwork: align, size or edit", "aria-haspopup": "menu" } });
     setIcon(b, PATCHWORK_ICON);
@@ -43,7 +44,7 @@ export function setPictureButton(embed: HTMLElement, onOpen: (button: HTMLElemen
 
 /** Take the Patchwork button off a picture, and the bar if Patchwork made it. */
 export function removePictureButton(embed: HTMLElement): void {
-  const button = embed.querySelector<HTMLElement>(":scope > .embed-actions > .patchwork-picture-button");
+  const button = embed.querySelector<HTMLElement>(`:scope > ${EMBED_BAR} > .patchwork-picture-button`);
   const bar = button?.parentElement;
   button?.remove();
   bar?.removeClass("patchwork-has-button");

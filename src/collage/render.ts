@@ -14,7 +14,7 @@ import { refFromCollage, requestEdit, requestSettings, revealSource } from "../u
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, isOwn, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EDITOR, EMBED, embedCaption, embedHost, embedName, embedParams, isOwn, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
 import { divIn, windowOf } from "../dom";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
@@ -100,7 +100,7 @@ function readCollage(callout: HTMLElement, templateId: string | null, items: Ite
       const params = embedParams(host);
       return { aspect: naturalAspect(img), focus: params.focus, crop: cropAspect(params.crop), caption: embedCaption(host), name: embedName(host) };
     }),
-    inEditor: !!callout.closest(".cm-editor"),
+    inEditor: !!callout.closest(EDITOR),
   };
 }
 
@@ -391,7 +391,7 @@ export class Collages {
    */
   redrawIn(root: ParentNode): void {
     if (this.disposed || this.source.templates().length === 0) return; // templates not loaded yet: redrawing would undo the grid
-    root.querySelectorAll<HTMLElement>(`.callout.patchwork-collage-callout, .cm-editor ${COLLAGE_CALLOUT}`).forEach((callout) => this.ownerOf(callout).draw());
+    root.querySelectorAll<HTMLElement>(`.callout.patchwork-collage-callout, ${EDITOR} ${COLLAGE_CALLOUT}`).forEach((callout) => this.ownerOf(callout).draw());
   }
 
   /** Release every collage, on the page or kept out of it, when Patchwork unloads. */

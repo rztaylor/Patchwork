@@ -10,7 +10,7 @@ import { removeStrayCollageHeaders } from "../core/convert";
 import { newHistory } from "../core/draft";
 import { embedForCollage } from "../core/embedEdit";
 import { moveIntoCollage, type CollageTarget } from "../core/drop";
-import { textChange } from "../core/textChange";
+import { PICTURE_DROP, textChange } from "../core/textChange";
 import { type Galleries, type PictureRef } from "../core/noteLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
@@ -91,7 +91,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
     if (collage === null) return changedMeanwhile;
     const after = moveIntoCollage(this.before.split("\n"), this.drop.at, this.drop.galleries, this.drop.collage, collage, this.embed);
     const change = after && textChange(this.before, after.join("\n"));
-    if (change) view.dispatch({ changes: change, userEvent: "move.drop" });
+    if (change) view.dispatch({ changes: change, userEvent: PICTURE_DROP });
     return true;
   }
 

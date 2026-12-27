@@ -11,6 +11,7 @@
 // gallery with no note) only points there. What is shown and where it is saved comes from the block's
 // target (`popoverTarget.ts`); this file draws every field the same way.
 import type { BlockKind } from "../core/block";
+import { focusKey } from "../core/focusKey";
 import { kindInfo } from "./blockKinds";
 import { setIcon, type TFile } from "obsidian";
 import { SETTING_RANGES } from "../core/settings";
@@ -18,9 +19,10 @@ import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type PatchworkPlugin from "../main";
 import { choiceField } from "./choiceField";
 import type { SettingsRequest } from "./editBridge";
-import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
+import { findByFocusKey, moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { collageTarget, fieldValue, noteTarget, type FieldValue, type PopoverField, type PopoverTarget } from "./popoverTarget";
 import { settingSlider } from "./settingSlider";
+import { settingsButton } from "./toolbar";
 import { openPluginSettings } from "../obsidian";
 import { nextFrame, windowOf } from "../dom";
 
@@ -106,7 +108,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       setIcon(btn.createSpan({ cls: "patchwork-pop-revert-icon" }), "rotate-ccw");
       btn.createSpan({ text: label });
       btn.disabled = disabled;
-      btn.dataset.key = "revert";
+      btn.dataset.key = focusKey("revert");
       btn.addEventListener("click", onClick);
     };
     const head = el.createDiv({ cls: "patchwork-popover-head" });
@@ -160,13 +162,8 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     target?.reload();
     // Keep keyboard focus on the control being used (the redraw replaced it). A reset arrow or button
     // that is gone or disabled after its click hands focus to its slider, or the first setting.
-    redrawKeepingFocus(el, el, () => { build(); }, (was) => {
-      const active = was.dataset.key;
-      const find = (k: string) => el.querySelector<HTMLElement>(`[data-key="${CSS.escape(k)}"]:not(:disabled)`);
-      const setting = active?.split(":")[0];
-      return (active && setting ? find(active) ?? find(setting) ?? el.querySelector<HTMLElement>(`[data-key^="${setting}:"].is-active`) : null)
-        ?? el.querySelector<HTMLElement>("input");
-    });
+    redrawKeepingFocus(el, el, () => { build(); }, (was) =>
+      (was.dataset.key ? findByFocusKey(el, was.dataset.key) : null) ?? el.querySelector<HTMLElement>("input"));
   };
 
   build();
@@ -216,7 +213,7 @@ export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, bl
     const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
       try { const p = cm.posAtDOM(g); return p >= block.from && p <= block.to; } catch { return false; }
     });
-    const gear = drawn?.querySelector<HTMLElement>(":scope > .patchwork-toolbar button[aria-label='Settings']") ?? undefined;
+    const gear = (drawn && settingsButton(drawn)) ?? undefined;
     const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;
     openSettingsPopover(plugin, {
       anchor: gear ?? cm.contentDOM, kind: block.kind, view: cm, pos: block.from, blockEl: gear ? drawn : undefined,

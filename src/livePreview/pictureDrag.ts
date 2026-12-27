@@ -14,7 +14,7 @@ import { EditorView } from "@codemirror/view";
 import { collageDropTargets, dropPicture, dropTargets } from "../core/drop";
 import { aimDrop, edgeScroll, markInView, slotLines, type DrawnBox, type DrawnNote, type DropAim } from "../core/dropAim";
 import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLines";
-import { textChange } from "../core/textChange";
+import { PICTURE_DROP, textChange } from "../core/textChange";
 import { startGesture } from "../ui/dragGesture";
 import { docLines } from "./docLines";
 import { COLLAGE_CALLOUT, IMAGE_EMBED } from "../gallery/embeds";
@@ -249,7 +249,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     // otherwise move the note up under the pointer.
     const anchor = moved.lines.slice(0, moved.line).reduce((n, l) => n + l.length + 1, 0);
     const offset = Math.max(0, aim.mark.y - view.scrollDOM.getBoundingClientRect().top - 24);
-    view.dispatch({ changes: change, selection: { anchor }, userEvent: "move.drop", effects: EditorView.scrollIntoView(anchor, { y: "start", yMargin: offset }) });
+    view.dispatch({ changes: change, selection: { anchor }, userEvent: PICTURE_DROP, effects: EditorView.scrollIntoView(anchor, { y: "start", yMargin: offset }) });
     view.focus();
   };
 

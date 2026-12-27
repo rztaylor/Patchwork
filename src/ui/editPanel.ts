@@ -482,6 +482,8 @@ export class EditPanel {
    * the dialog closes, saying what happened.
    */
   private regroup(drawn: number, action: "split" | "takeOut"): void {
+    // Asked first, so what is said below is about this note, and a change that was made.
+    if (!this.canWrite()) return;
     this.shell.pending.flush();
     const at = this.note?.inNote();
     const i = this.placeOf(drawn);

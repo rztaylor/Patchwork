@@ -11,7 +11,9 @@ export interface SavedImage { file: TFile; path: string }
  */
 export async function saveNewImage(app: App, name: string, data: File, sourcePath: string): Promise<SavedImage> {
   const path = await app.fileManager.getAvailablePathForAttachment(name, sourcePath);
-  const file = await app.vault.createBinary(path, await data.arrayBuffer());
+  // Read through a Blob of the main window: one dropped or pasted in a popout is that window's, and reading it
+  // directly never ends once the window has closed (PAT-245).
+  const file = await app.vault.createBinary(path, await new Blob([data]).arrayBuffer());
   return { file, path: file.path };
 }
 

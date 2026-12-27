@@ -7,7 +7,10 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
+// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag), which
+// Undo and Redo write first, so they undo that move and not the change before it.
 import { setIcon } from "obsidian";
+import { pendingSave, type PendingSave } from "../core/pendingSave";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./panelContext";
 
@@ -54,6 +57,12 @@ const isTextField = (el: EventTarget | null): boolean =>
 export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
+  /**
+   * The focus point the dialog shows but has not written yet. Undo and Redo write it first. The dialog
+   * writes it before its other changes and before closing (where the note is still the one it edits);
+   * Reset to centre drops it, since it replaces the move, and closing drops what is left.
+   */
+  readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
   private nameEl: HTMLElement;
   private ro: ResizeObserver | null = null;
   private closed = false;
@@ -120,6 +129,7 @@ export class DialogShell {
   history(kind: "undo" | "redo", refocus?: () => void): void {
     const doc = this.el.ownerDocument;
     const back = doc.activeElement as HTMLElement | null;
+    this.pending.flush();
     this.o.history(kind);
     if (this.closed || this.el.contains(doc.activeElement)) return;
     if (back?.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
@@ -154,6 +164,7 @@ export class DialogShell {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.pending.cancel();
     this.ro?.disconnect();
     this.overlay.remove();
   }

@@ -48,8 +48,6 @@ export class EditPanel {
   private aspects = new Map<string, number>();
   private raf = 0;
   private closed = false;
-  /** Saves a keyboard nudge that is still waiting to be written. */
-  private flush: (() => void) | null = null;
   /** What the dialog's parts (tray, previews, Position view, side controls) work through. */
   private ctx: PanelContext;
   constructor(
@@ -70,7 +68,7 @@ export class EditPanel {
       get saving() { return isSaving(); },
       aspects: this.aspects,
       edit: (fn) => this.edit(fn),
-      history: (kind) => this.history(kind),
+      history: (kind) => this.shell.history(kind),
       requestClose: () => this.requestClose(),
       scheduleRender: () => this.scheduleRender(),
       addCleanup: (fn) => { this.cleanups.push(fn); },
@@ -148,7 +146,7 @@ export class EditPanel {
     if (this.closed) return;
     this.closed = true;
     this.confirm?.close();
-    if (this.note?.sameNote()) this.flush?.(); // never write into another note
+    if (this.note?.sameNote()) this.shell.pending.flush(); // never write into another note
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
     this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
@@ -192,6 +190,7 @@ export class EditPanel {
   /** Apply a rewrite of the block's text as one undo step. */
   private edit(fn: (text: string) => string): void {
     if (this.saving) return;
+    this.shell.pending.flush(); // a waiting focus point is its own undo step, before this one
     this.source.edit(fn);
     // The note reports its own changes through onUpdate; a draft has nothing that would.
     if (this.draft) this.scheduleRender();
@@ -333,7 +332,7 @@ export class EditPanel {
 
   /** Back from the Position view with nothing selected. */
   private leavePosition(): void {
-    this.flush?.();
+    this.shell.pending.flush();
     this.mode = null;
     this.selected = null;
     this.render();
@@ -395,7 +394,7 @@ export class EditPanel {
       const view = positionView(this.ctx, {
         block: b, index: i, cellAspect: cellAspectFor(this.ctx, b, i),
         leave: () => this.leavePosition(),
-        setFlush: (fn) => { this.flush = fn; },
+        pending: this.shell.pending,
       });
       this.body.replaceChildren(...view.nodes);
       view.focus.focus({ preventScroll: true });

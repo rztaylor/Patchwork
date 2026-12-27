@@ -148,7 +148,7 @@ The editor shows the block's pictures on one side and its options on the other. 
 
 The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
 
-**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
+**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys: each press moves the focus point by 1%, or by 10% with Shift. Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
 
 ![Position open on a photo of a palace hall: the photo in a wide frame the shape of its collage cell, with a rule-of-thirds grid and the focus point written under it, and Reset to centre and Done at the bottom](../media/guide/position.jpg)
 
@@ -275,7 +275,7 @@ Choose **Edit picture…** from a single picture's menu, or run **Edit the pictu
 
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
-- **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
+- **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys (1% a press, 10% with Shift), to choose what stays in view.
 - **Caption**: Enter saves it, Escape puts back what was there.
 - **Show caption**: On shows the caption in the note, under the picture or over it as **Single picture captions** in Settings says. Off keeps the caption in the picture's link without showing it.
 - **Replace…**: pick another picture from your device. It keeps the alignment, width and shape.
@@ -419,6 +419,8 @@ Run these from the command palette, where they start with "Patchwork:". None has
 The float, centre, split, move out, join and move commands (including move to start or end) appear only when they would change the note.
 
 In the editor, the lightbox and the settings popover, Tab and Shift+Tab stay inside. In the editor, the image list is a single Tab stop: the arrow keys, Home and End move through it, and Enter adds or replaces.
+
+Where you choose the part of a picture that stays in view (**Position** in the editor, and the picture in the Picture dialog), the arrow keys move the focus point by 1% and Shift with an arrow key by 10%. Several presses in a row are one step for Undo, and Undo straight after a press takes back just that move.
 
 ## Parameters and properties
 

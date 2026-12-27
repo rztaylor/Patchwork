@@ -3,7 +3,8 @@
 //  - every gallery in one note: values written to the note's properties.
 // Each target lists its fields once. The popover draws and saves every field the same way through its
 // target, so adding a setting is one line in a field list (plus the target's own storage, if new). A field
-// names the plugin setting it falls back to, so that one comes first.
+// names the plugin setting it falls back to, so that one comes first. A new collage slider also needs its own
+// code in `preview`: without it, its value shows on the page only once saved, not during the drag.
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import {

@@ -13,9 +13,9 @@ const code = paths.filter((p) => /\.(ts|json)$/.test(p));
 const unitOf = (path: string) => path.replace(/\/.*/, "/");
 const units = [...new Set(code.map(unitOf))].sort();
 
-/** The units and packages a file imports from, its own unit left out. */
+/** The units and packages a file imports from, its own unit left out: every form of import, in double quotes as all of src/ writes them. */
 function importedBy(path: string): string[] {
-  return [...read(path).matchAll(/^(?:import|export|\}).* from "(.+?)";/gm)].map(([, from]) => {
+  return [...read(path).matchAll(/(?:\bfrom |\bimport ?\(?)"(.+?)"/g)].map(([, from]) => {
     if (!from.startsWith(".")) return unitOf(from);
     const target = new URL(from, new URL(path, SRC)).href.slice(SRC.href.length);
     return unitOf(target.includes("/") ? target : target.replace(/(\.ts)?$/, ".ts"));

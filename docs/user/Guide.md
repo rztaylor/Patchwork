@@ -42,7 +42,7 @@ A few rules decide what becomes a gallery:
 - A blank line ends a gallery, and a single picture is never one.
 - A paragraph with any text in it is left alone.
 - To keep one picture out of a gallery, add `pw:solo` to it: `![[photo.jpg|pw:solo]]`. Floated and centred pictures stay out too.
-- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries.
+- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries, so pictures indented under a list item stay separate there. Pictures in a code block are never a gallery.
 
 ## Collages
 
@@ -93,7 +93,7 @@ Nothing in your note or vault changes until you press the Insert button. Cancel,
 
 ![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert gallery button at the bottom](../media/guide/insert.jpg)
 
-If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Image links shown as code are left alone, and what you make from pictures in a list goes after their list item. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
 
 What you insert goes at the cursor, with blank lines around it so it never joins a gallery next to it, and never cuts one of these in two:
 
@@ -146,9 +146,9 @@ The editor shows the block's pictures on one side and its options on the other. 
 
 ![The image actions for a gallery picture: Shape, set to Original, then Replace, Move out, Split here and Remove, with the picture's caption below, beside Convert to collage and Done](../media/guide/gallery-actions.jpg)
 
-The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out.
+The text field below them is the picture's caption. Enter saves it and Escape puts back what was there. Captions can't contain `|`, `[`, `]` or line breaks, so the editor leaves those out. If the note changes while you type, for example through a sync, your caption stays with its picture. If the editor can no longer tell which picture that is, it says so and saves nothing.
 
-**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys (with Shift for bigger steps). Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
+**Position** opens a frame the shape of the picture's cell, with a rule-of-thirds grid. Drag the picture, or use the arrow keys: each press moves the focus point by 1%, or by 10% with Shift. Double-click or **Reset to centre** centres it, and **Done** or Escape takes you back to the editor. It is offered for collage pictures and for gallery pictures with a shape; other gallery pictures are always shown whole.
 
 ![Position open on a photo of a palace hall: the photo in a wide frame the shape of its collage cell, with a rule-of-thirds grid and the focus point written under it, and Reset to centre and Done at the bottom](../media/guide/position.jpg)
 
@@ -159,7 +159,7 @@ The text field below them is the picture's caption. Enter saves it and Escape pu
 - **Fit to pictures** (with a named layout): gives the layout the shape that crops these pictures least, as Auto does (`pw:aspect`). **Use layout's shape** goes back to the layout's own shape.
 - **Captions**: Lightbox only, or Overlaid on the pictures (`pw:captions`).
 
-**Images.** Browse every image in your vault, or only those already in this note or in its folder: more load as you scroll, and a line says how many there are. Search to narrow the list. The **Sort** button beside the search field orders it by file name, modified time or created time, either way round; it starts with the most recently modified, and your choice is remembered. While you search, the best matches come first. Images already in the block are dimmed and ticked. Click an image to add it at the end, or to replace the selected picture. Drag one onto a collage cell to replace that picture, or into a gallery to insert it. **Add from your device** copies files into your attachment folder; you can also paste or drop images.
+**Images.** Browse every image in your vault, or only those already in this note or in its folder: more load as you scroll, and a line says how many there are. Search to narrow the list. The **Sort** button beside the search field orders it by file name, modified time or created time, either way round; it starts with the most recently modified, and your choice is remembered. While you search, the best matches come first. Images already in the block are dimmed and ticked. Click an image to add it at the end, or to replace the selected picture. Drag one onto a collage cell to replace that picture, or into a gallery to insert it. **Add from your device** copies files into your attachment folder; you can also paste or drop images. While they are being saved the editor's controls are dimmed. An image file dropped from your desktop onto a collage cell replaces that picture. Dropped onto a gallery picture, or between two, it is added beside it (before it on its left half, after it on its right); no bar shows where. Dropped anywhere else in the editor, it is added at the end. A pasted image replaces the selected picture, or is added at the end if none is selected.
 
 **Converting.** **Convert to collage** wraps a gallery in a callout with an automatic layout. **Convert to gallery** removes a collage's callout, along with its title if it had one. A collage with text between its pictures can't be converted, because the text would be lost.
 
@@ -175,7 +175,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Edit gallery…** or **Edit collage…**: opens the editor.
-- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own.
+- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own. A collage with a title, or with text written inside it, stays a collage, so your words are kept.
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
@@ -275,7 +275,7 @@ Choose **Edit picture…** from a single picture's menu, or run **Edit the pictu
 
 - **Alignment**: None, Left, Centre or Right.
 - **Width**: 25%, 33%, 40% or 50% of the column, for a picture that floats. For a centred or ordinary picture it is dimmed: those keep their own size.
-- **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys, to choose what stays in view.
+- **Shape**: Original, or a fixed shape such as 1:1 or 16:9. With a shape chosen, a frame on the picture shows the part the page keeps. Drag on the picture, or use the arrow keys (1% a press, 10% with Shift), to choose what stays in view.
 - **Caption**: Enter saves it, Escape puts back what was there.
 - **Show caption**: On shows the caption in the note, under the picture or over it as **Single picture captions** in Settings says. Off keeps the caption in the picture's link without showing it.
 - **Replace…**: pick another picture from your device. It keeps the alignment, width and shape.
@@ -420,6 +420,8 @@ The float, centre, split, move out, join and move commands (including move to st
 
 In the editor, the lightbox and the settings popover, Tab and Shift+Tab stay inside. In the editor, the image list is a single Tab stop: the arrow keys, Home and End move through it, and Enter adds or replaces.
 
+Where you choose the part of a picture that stays in view (**Position** in the editor, and the picture in the Picture dialog), the arrow keys move the focus point by 1% and Shift with an arrow key by 10%. Several presses in a row are one step for Undo, and Undo straight after a press takes back just that move.
+
 ## Parameters and properties
 
 Parameters go after a pipe in an image link, and never change the link itself. Plain text there is the caption.
@@ -436,7 +438,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 
 A link's own ending, after a `#`, belongs to Obsidian and is left as written. From Obsidian 1.16, `![[diagram.png#invert]]` shows a picture with its colours inverted in dark mode, for diagrams drawn black on white. Patchwork shows it the same way in galleries, collages, the editor and the lightbox.
 
-A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there.
+A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there. Any other word you write there, such as one your own CSS snippet uses, is left alone when Patchwork changes a setting.
 
 A note's properties can hold settings for its galleries: `patchwork-gap`, `patchwork-radius` (0 to 24), `patchwork-row-height` (120 to 480), `patchwork-frame`, `patchwork-frame-color`, `patchwork-captions` (`lightbox`, `under`, `overlay`), and `patchwork: false` (or `no`, or `off`) to turn Patchwork off in that note.
 

@@ -51,5 +51,5 @@ export class PictureSource {
   stillShown(): boolean { return this.note.stillShown(); }
   fileFor(span: EmbedSpan): TFile | null { return this.note.fileFor(span); }
   imageSrc(span: EmbedSpan): string | null { return this.note.imageSrc(span); }
-  takeFiles(images: File[], stillOpen: () => boolean): Promise<string[] | null> { return this.note.takeFiles(images, stillOpen); }
+  takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> { return this.note.takeFiles(images, cancel); }
 }

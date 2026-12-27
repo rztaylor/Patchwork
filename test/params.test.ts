@@ -1,4 +1,5 @@
-import { fenceTracker, findEmbedSpans, matchEmbedAt } from "../src/core/params.ts";
+import { fenceTracker } from "../src/core/noteStructure.ts";
+import { findEmbedSpans, matchEmbedAt } from "../src/core/params.ts";
 import { parseCalloutType } from "../src/core/header.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -290,4 +291,67 @@ test("findImageRuns: a line of spaces ends a paragraph like a blank line", () =>
 test("a markdown image whose name has brackets is recognised", () => {
   assert.equal(parseImageLine("![](photo%20(1).jpg)")?.[0].target, "photo%20(1).jpg");
   assert.equal(findEmbedSpans("![a](x(2).png) tail)")[0].text, "![a](x(2).png)");
+});
+
+test("findImageRuns: pictures in indented code or the properties are never a gallery (PAT-222)", () => {
+  assert.deepEqual(findImageRuns(["Text", "", "    ![[a.jpg]]", "    ![[b.jpg]]", "", "after"]), []);
+  assert.deepEqual(findImageRuns(["", "\t![[a.jpg]]", "\t![[b.jpg]]"]), []);
+  assert.deepEqual(findImageRuns(["    ![[a.jpg]] ![[b.jpg]]"], true), []);
+  // A first line of `---` never closed: the editor shows the whole note as properties.
+  assert.deepEqual(findImageRuns(["---", "![[a.jpg]]", "![[b.jpg]]"]), []);
+  // Straight under a heading or a code block it is code without a blank line; under a rule Live Preview draws the pictures.
+  assert.deepEqual(findImageRuns(["# H", "    ![[a.jpg]]", "    ![[b.jpg]]"]), []);
+  assert.equal(findImageRuns(["***", "    ![[a.jpg]]", "    ![[b.jpg]]"]).length, 1);
+  assert.deepEqual(findImageRuns(["```", "```", "    ![[a.jpg]]", "    ![[b.jpg]]"]), []);
+  // No plain stacked pictures are reported from code either.
+  const stacked: number[] = [];
+  findImageRuns(["    ![[a.jpg]]", "    ![[b.jpg]]", "    ![[c.jpg]]"], false, stacked);
+  assert.deepEqual(stacked, []);
+});
+
+test("findImageRuns: a real gallery next to indented code is still found (PAT-222)", () => {
+  const runs = findImageRuns(["    ![[a.jpg]]", "    ![[b.jpg]]", "![[c.jpg]]", "![[d.jpg]]"]);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[2, 3]]);
+  // A little indentation is not code, and a line that far in straight after text continues its paragraph.
+  assert.equal(findImageRuns(["Text", "", "  ![[a.jpg]]", "   ![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["![[a.jpg]]", "    ![[b.jpg]]"]).length, 1);
+});
+
+test("findImageRuns: pictures indented under a list item are never a gallery (PAT-222)", () => {
+  assert.deepEqual(findImageRuns(["- item", "  ![[a.jpg]]", "  ![[b.jpg]]"]), []);
+  assert.deepEqual(findImageRuns(["1. item", "    ![[a.jpg]]", "    ![[b.jpg]]"]), []);
+  // Also after a blank line: still the item's content.
+  assert.deepEqual(findImageRuns(["- item", "", "  ![[a.jpg]]", "  ![[b.jpg]]", "", "\t![[c.jpg]]", "\t![[d.jpg]]"]), []);
+  // Nor are unindented pictures that go on with a paragraph of the item's own text.
+  assert.deepEqual(findImageRuns(["- item", "  text", "![[a.jpg]]", "![[b.jpg]]"]), []);
+  assert.deepEqual(findImageRuns(["- item", "  ![[a.jpg]]", "![[b.jpg]]", "![[c.jpg]]"]), []);
+  // Straight after the item's first line, Live Preview draws them on their own.
+  assert.equal(findImageRuns(["- item", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["- item", "\t- nested", "![[a.jpg]]", "![[b.jpg]]"]).length, 1);
+  assert.equal(findImageRuns(["- item", "![[a.jpg]]", "![[b.jpg]]", "\t- nested"]).length, 1);
+  // Nor after the item's own code block, but an unindented line ends the list.
+  assert.deepEqual(findImageRuns(["- item", "  ```", "  x", "  ```", "  ![[a.jpg]]", "  ![[b.jpg]]"]), []);
+  assert.equal(findImageRuns(["- item", "more", "", "  ![[a.jpg]]", "  ![[b.jpg]]"]).length, 1);
+  // Not as far in as the item's text, after a blank line, they are outside the list.
+  assert.equal(findImageRuns(["1. item", "", "  ![[a.jpg]]", "  ![[b.jpg]]"]).length, 1);
+  // A rule written with spaces starts no list.
+  for (const rule of ["* * *", "- - -", "_ _ _"]) assert.equal(findImageRuns([rule, "", "  ![[a.jpg]]", "  ![[b.jpg]]"]).length, 1, rule);
+  // Once an unindented line ends the list, pictures are a gallery again.
+  const runs = findImageRuns(["- item", "  ![[a.jpg]]", "", "Text", "", "![[c.jpg]]", "![[d.jpg]]"]);
+  assert.deepEqual(runs.map((r) => [r.startLine, r.endLine]), [[5, 6]]);
+});
+
+test("findImageRuns: pictures below a list item that starts with code, or below a deeply indented quote line (PAT-222)", () => {
+  const runs = (text: string) => findImageRuns(`${text}\n![[a.jpg]]\n![[b.jpg]]`.split("\n"), true).length;
+  assert.equal(runs("1. ```bash\n   npm install\n   ```\n\nText\n"), 1);
+  // A task box, any character in it, and a closing line at the marker's own indentation.
+  assert.equal(runs("- [ ] ```bash\n  npm i\n  ```\n\nText\n"), 1);
+  assert.equal(runs("- [x] ```\n  npm i\n  ```\n- [ ] next\n"), 1);
+  assert.equal(runs("1. ```bash\nnpm i\n```\n\nText\n"), 1);
+  // Two markers: no code block opens, so the closing line opens one.
+  assert.equal(runs("- - ```\n    x\n\nText\n"), 1);
+  assert.equal(runs("- - ```\n    x\n    ```\n\nText\n"), 0);
+  assert.equal(runs("- ```npm i```\n"), 1);
+  assert.equal(runs("1. ```bash\n   npm install"), 0);
+  assert.equal(findImageRuns(["- ", "  ![[a.jpg]]", "  ![[b.jpg]]"], true).length, 0);
 });

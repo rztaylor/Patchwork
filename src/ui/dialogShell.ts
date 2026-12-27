@@ -7,7 +7,11 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
+// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
+// editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
+// change before it.
 import { setIcon } from "obsidian";
+import { pendingSave, type PendingSave } from "../core/pendingSave";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./panelContext";
 
@@ -45,6 +49,12 @@ export interface HeadOptions {
   close: () => void;
 }
 
+/** What either dialog says when a change comes too late: its tab shows another note by then. */
+export const NOTE_LEFT = "The note was closed before your last change was saved.";
+
+/** Marks a button that leaves the view or the dialog and changes nothing. */
+export const LEAVE = "patchwork-leave";
+
 let shellCount = 0;
 
 /** Whether `el` is a field the user types text into, which keeps Escape and Undo for itself. */
@@ -54,6 +64,13 @@ const isTextField = (el: EventTarget | null): boolean =>
 export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
+  /**
+   * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
+   * Redo write it first. The dialog writes it before its other changes and before closing (or says that it
+   * came too late, if its tab shows another note by then); Reset to centre drops it, since it replaces the move, and closing drops
+   * what is left.
+   */
+  readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
   private nameEl: HTMLElement;
   private ro: ResizeObserver | null = null;
   private closed = false;
@@ -93,14 +110,14 @@ export class DialogShell {
    */
   head(o: HeadOptions): { head: HTMLElement; count: HTMLElement | null } {
     const head = createDiv({ cls: "patchwork-panel-head" });
-    if (o.back) iconButton(head, "arrow-left", "Back", o.back);
+    if (o.back) iconButton(head, "arrow-left", "Back", o.back).addClass(LEAVE);
     const title = head.createDiv({ cls: "patchwork-panel-title" });
     if (o.icon) o.icon.draw(title.createSpan({ cls: `patchwork-panel-icon ${o.icon.cls}` }));
     title.createSpan({ text: o.title });
     const count = o.count === undefined ? null : title.createSpan({ cls: "patchwork-panel-count", text: o.count });
     iconButton(head, "undo-2", "Undo", () => this.history("undo"));
     iconButton(head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(head, "x", "Close", o.close);
+    iconButton(head, "x", "Close", o.close).addClass(LEAVE);
     return { head, count };
   }
 
@@ -120,6 +137,7 @@ export class DialogShell {
   history(kind: "undo" | "redo", refocus?: () => void): void {
     const doc = this.el.ownerDocument;
     const back = doc.activeElement as HTMLElement | null;
+    this.pending.flush();
     this.o.history(kind);
     if (this.closed || this.el.contains(doc.activeElement)) return;
     if (back?.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
@@ -154,6 +172,7 @@ export class DialogShell {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.pending.cancel();
     this.ro?.disconnect();
     this.overlay.remove();
   }

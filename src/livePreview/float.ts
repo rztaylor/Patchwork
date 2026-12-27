@@ -14,7 +14,7 @@ import { openPictureMenu } from "../ui/pictureMenu";
 import { canDragPicture } from "../core/drop";
 import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
-import { docLines } from "./docLines";
+import { docIndex, docLines } from "./docLines";
 import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
 import { refreshGalleries } from "./gallery";
 
@@ -73,8 +73,8 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const settings = getSettings();
         const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings), settings.singleCaptions]);
         if (doc !== this.doc || key !== this.key) {
-          const lines = docLines(doc);
-          this.pictures = isDisabledByFrontmatter(lines) ? [] : findFloatablePictures(lines, settings.floatWidth, galleriesWhenOn(settings));
+          const index = docIndex(doc);
+          this.pictures = isDisabledByFrontmatter(index.lines) ? [] : findFloatablePictures(index, settings.floatWidth, galleriesWhenOn(settings));
           this.doc = doc;
           this.key = key;
         }
@@ -158,11 +158,11 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       let pos: number;
       try { pos = view.posAtDOM(box); } catch { return null; }
       const line = view.state.doc.lineAt(pos);
-      const lines = docLines(view.state.doc);
-      if (isDisabledByFrontmatter(lines)) return null;
-      const at = pictureAtCursor(lines, line.number - 1, pos - line.from);
+      const index = docIndex(view.state.doc);
+      if (isDisabledByFrontmatter(index.lines)) return null;
+      const at = pictureAtCursor(index.lines, line.number - 1, pos - line.from);
       const galleries = galleriesWhenOn(getSettings());
-      return at && canDragPicture(lines, at, galleries) ? { view, at, galleries } : null;
+      return at && canDragPicture(index, at, galleries) ? { view, at, galleries } : null;
     }
 
     /** The Patchwork button was pressed: open the picture menu for this picture under it. */

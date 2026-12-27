@@ -22,7 +22,10 @@ export interface MountOptions {
   keep?: HTMLElement[];
   /** Focal point of image i (`pw:focus`), if it has one. Applied per cell once the cell's shape is known. */
   getFocus?: (i: number) => Point | undefined;
-  /** What to follow to another window (`followWindow`) in place of the wrapper, which must be given if that can be outlined. */
+  /**
+   * The element to follow to another window (`followWindow`); the wrapper by default. Give one when the
+   * wrapper can have an outline, which would flash: following animates the element's outline colour.
+   */
   follow?: HTMLElement;
   /** Hide the wrapper until the first real layout (avoids a flash of full-size images). */
   hideUntilLaidOut?: boolean;

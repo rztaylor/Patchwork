@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { ChangeSet, type ChangeSpec, Text } from "@codemirror/state";
 import { blockAt, followChange, followHistory, startAfterReplace } from "../src/core/block.ts";
 import { collageToGallery, convertBlock, galleryToCollage } from "../src/core/convert.ts";
+import { type DropTarget, dropPicture, dropTargets } from "../src/core/drop.ts";
 import { applyActionInBlock } from "../src/core/regroup.ts";
 import { textChange } from "../src/core/textChange.ts";
 import { readNote } from "./read-note.ts";
@@ -200,4 +201,66 @@ test("Undo elsewhere in the note, or with no block at the position, only moves t
 test("Undo follows a gallery of pictures sharing a line, with same-line galleries on", () => {
   const was = "![[b.jpg]] ![[a.jpg]]\n\n![[a.jpg]] ![[b.jpg]]", doc = "![[a.jpg]] ![[b.jpg]]\n\n![[a.jpg]] ![[b.jpg]]";
   assert.equal(undo(was, doc, 0, undefined, true), 0);
+});
+
+/** The note after dragging its first picture into the gallery whose line `into` is, or on its own to line `into`: one change over everything it passes. */
+function drag(note: string, picture: string, kind: DropTarget["kind"], into: string): string {
+  const index = readNote(note), g = { sameLine: false };
+  const at = { line: index.lines.indexOf(picture), index: 0 }, line = index.lines.indexOf(into);
+  const target = dropTargets(index, at, g).find((t) => t.kind === kind && t.line === line);
+  assert.ok(target, `${picture} can be dropped at ${into}`);
+  return dropPicture(index, at, g, target)!.lines.join("\n");
+}
+
+const single = "![[p.jpg]]", lower = "![[c.jpg]]\n![[d.jpg]]";
+
+test("Undo of a drag into this gallery from above another one stays on this one", () => {
+  const was = `${single}\n\n${twinGallery}\n\n${lower}\n\nEnd.`;
+  const doc = drag(was, single, "gap", "![[c.jpg]]");
+  assert.equal(undo(was, doc, doc.indexOf(single)), was.indexOf(lower));
+  assert.equal(undo(was, doc, doc.indexOf(twinGallery)), was.indexOf(twinGallery));
+  // Redo puts the picture back in.
+  assert.equal(undo(doc, was, was.indexOf(lower)), doc.indexOf(single));
+  assert.equal(undo(doc, was, was.indexOf(twinGallery)), doc.indexOf(twinGallery));
+});
+
+test("Undo of a drag past two collages of the same pictures keeps to the one with this one's header", () => {
+  const second = twinCollage.replace("collage]", "collage-2b]");
+  // Also two that are alike in full: they keep their order.
+  for (const [a, b] of [[twinCollage, second], [second, twinCollage], [second, second]]) {
+    const was = `${single}\n\n${a}\n\n${b}\n\nEnd.\n\nMore.`, doc = drag(was, single, "line", "More.");
+    assert.equal(undo(was, doc, doc.lastIndexOf(b)), was.lastIndexOf(b));
+    assert.equal(undo(was, doc, doc.indexOf(a)), was.indexOf(a));
+    assert.equal(undo(doc, was, was.lastIndexOf(b)), doc.lastIndexOf(b));
+  }
+});
+
+test("Undo of a drag from one gallery into another stays on the gallery it is open on", () => {
+  const was = `![[p.jpg]]\n${twinGallery}\n\n${lower}\n\nEnd.`, doc = drag(was, single, "gap", "![[c.jpg]]");
+  assert.equal(doc, `${twinGallery}\n\n![[p.jpg]]\n${lower}\n\nEnd.`);
+  assert.equal(undo(was, doc, doc.indexOf(single)), was.indexOf(lower));
+  assert.equal(undo(was, doc, 0), 0);
+  assert.equal(undo(doc, was, was.indexOf(lower)), doc.indexOf(single));
+  assert.equal(undo(doc, was, 0), 0);
+});
+
+test("Undo of a drag between galleries that share pictures goes by their order", () => {
+  const upper = "![[p.jpg]]\n![[a.jpg]]\n![[b.jpg]]", below = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+  const was = `${upper}\n\nText.\n\n${below}`, doc = `![[a.jpg]]\n![[b.jpg]]\n\nText.\n\n![[p.jpg]]\n${below}`;
+  assert.equal(undo(was, doc, doc.indexOf(single)), was.lastIndexOf(below));
+  assert.equal(undo(was, doc, 0), 0);
+});
+
+test("Undo leaves nothing to edit where it cannot be told which of two galleries this one is", () => {
+  // One a.jpg of four is back with the single one: two galleries now hold only pictures this one had.
+  const a = "![[a.jpg]]";
+  assert.equal(undo(`${a}\n${a}\n\n![[c.jpg]]\n${a}\n${a}`, `${a}\n\n![[c.jpg]]\n${a}\n${a}\n${a}`, a.length + 2), null);
+  // The upper gallery looks like the lower one did, but the galleries need not have changed places.
+  const ab = `${a}\n![[b.jpg]]`, between = "![[x.jpg]]\n![[y.jpg]]";
+  assert.equal(undo(`![[d.jpg]]\n${ab}\n\n${between}\n\n${ab}`, `${ab}\n\n${between}\n\n${ab}\n![[d.jpg]]`, 0), null);
+});
+
+test("Undo of replacing a picture stays on the block", () => {
+  const was = "![[a.jpg]]\n![[b.jpg]]", doc = "![[a.jpg]]\n![[c.jpg]]";
+  assert.equal(undo(was, doc, 0, { from: 0, to: was.length, insert: doc }), 0);
 });

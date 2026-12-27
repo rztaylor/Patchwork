@@ -538,5 +538,11 @@
     "op": "< → <=",
     "text": "for (let i = 0, from = 0; i < lines.length; i++) {",
     "reason": "one step past the last line finds no block there"
+  },
+  {
+    "file": "block.ts",
+    "op": "?? → ||",
+    "text": "?? now.find((n) => from < to && n.from <= from && n.to >= to);",
+    "reason": "a block found is an object, always truthy"
   }
 ]

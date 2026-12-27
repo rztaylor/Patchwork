@@ -47,8 +47,7 @@ function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
   content.querySelectorAll("img").forEach((img) => {
     if (!isOwn(content, img)) return;
-    // In a collage that is itself in an embedded note, a web picture's nearest embed is that whole note.
-    const embed = embedHost(img), host = content.contains(embed) ? embed : img;
+    const host = embedHost(img);
     if (!items.some((i) => i.host === host)) items.push({ host, img });
   });
   return inNoteOrder(items, ({ host }) => placeOf(host));
@@ -68,8 +67,9 @@ function hideStrayHeaders(content: HTMLElement): void {
 
 /** True once every embed in a collage has an image (Reading view creates them asynchronously). */
 function collageSettled(content: HTMLElement): boolean {
-  const own = (selector: string) => Array.from(content.querySelectorAll(selector)).filter((el) => isOwn(content, el)).length;
-  return own(MEDIA_EMBEDS) === own(`span${EMBED} img`) && own("img") > 0;
+  const embeds = Array.from(content.querySelectorAll(MEDIA_EMBEDS)).filter((el) => isOwn(content, el));
+  const imgs = Array.from(content.querySelectorAll("img")).filter((img) => isOwn(content, img));
+  return imgs.length > 0 && embeds.length === imgs.filter((img) => embedHost(img) !== img).length;
 }
 
 /**

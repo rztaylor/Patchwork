@@ -31,6 +31,19 @@ export function embedHost(img: HTMLImageElement): HTMLElement {
   return img.closest<HTMLElement>(`span${EMBED}`) ?? img;
 }
 
+/** Embeds that show something with pictures of its own: a note, a canvas or a base. */
+const CONTAINER_EMBEDS = ".markdown-embed, .canvas-embed, .bases-embed";
+
+/**
+ * Whether an element inside `block` (a picture, an embed, or anything else in it) is the block's own, and
+ * not part of a note or the like that the block embeds.
+ */
+export function isOwn(block: Element, el: Element): boolean {
+  let outermost: Element | null = null;
+  for (let n: Element | null = el; n && n !== block; n = n.parentElement) if (n.matches(EMBED)) outermost = n;
+  return !outermost || (outermost === el.closest(EMBED) && !outermost.matches(CONTAINER_EMBEDS));
+}
+
 /** The <img> of a drawn picture, or null until Obsidian has added it. */
 export function imageIn(host: Element): HTMLImageElement | null {
   return host.tagName === "IMG" ? (host as HTMLImageElement) : host.querySelector("img");

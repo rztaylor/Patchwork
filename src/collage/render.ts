@@ -14,18 +14,27 @@ import { refFromCollage, requestEdit, requestSettings, revealSource } from "../u
 import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, isOwn, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
 import { divIn } from "../dom";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
 
+/** Set on a callout whose pictures carry their places. */
+const NUMBERED = "data-patchwork-numbered";
+
 /**
- * Write each picture's place in the note on it, while the callout still holds them in that order. Embeds
- * without a picture count too: a missing file can arrive later, and belongs in its own place. On the element,
- * so that a copy of the plugin loaded later finds it.
+ * Write each picture's place in the note on it, while a new callout still holds them in that order. Embeds
+ * without a picture count too: a missing file can arrive later, and belongs in its own place. Places and mark
+ * are on the elements, so a copy of the plugin loaded later finds them. The mark is the callout's own: after
+ * an edit Obsidian makes a new callout but may put pictures of the old one in it, with their old places.
  */
-function markPlaces(content: HTMLElement): void {
-  content.querySelectorAll<HTMLElement>(`span${EMBED}, img`).forEach((el, i) => { el.dataset.patchworkPlace = String(i); });
+function numberPictures(callout: HTMLElement, content: HTMLElement): void {
+  if (callout.hasAttribute(NUMBERED) || content.querySelector(":scope > .patchwork-collage")) return;
+  callout.setAttribute(NUMBERED, "");
+  // The pictures of a collage inside a collage are the outer one's too, which has numbered them in order.
+  const outer = callout.parentElement?.closest<HTMLElement>(`[${NUMBERED}]`);
+  if (outer && isOwn(outer, callout)) return;
+  content.querySelectorAll<HTMLElement>(`${EMBED}, img`).forEach((el, i) => { if (isOwn(content, el)) el.dataset.patchworkPlace = String(i); });
 }
 
 /** A drawn collage holds its pictures band by band, which is not always note order; each keeps its place. */
@@ -37,7 +46,9 @@ function placeOf(host: HTMLElement): number | undefined {
 function collectItems(content: HTMLElement): Item[] {
   const items: Item[] = [];
   content.querySelectorAll("img").forEach((img) => {
-    const host = embedHost(img);
+    if (!isOwn(content, img)) return;
+    // In a collage that is itself in an embedded note, a web picture's nearest embed is that whole note.
+    const embed = embedHost(img), host = content.contains(embed) ? embed : img;
     if (!items.some((i) => i.host === host)) items.push({ host, img });
   });
   return inNoteOrder(items, ({ host }) => placeOf(host));
@@ -57,8 +68,8 @@ function hideStrayHeaders(content: HTMLElement): void {
 
 /** True once every embed in a collage has an image (Reading view creates them asynchronously). */
 function collageSettled(content: HTMLElement): boolean {
-  const embeds = content.querySelectorAll(MEDIA_EMBEDS);
-  return embeds.length === content.querySelectorAll(`span${EMBED} img`).length && content.querySelector("img") !== null;
+  const own = (selector: string) => Array.from(content.querySelectorAll(selector)).filter((el) => isOwn(content, el)).length;
+  return own(MEDIA_EMBEDS) === own(`span${EMBED} img`) && own("img") > 0;
 }
 
 /**
@@ -247,9 +258,9 @@ class CollageOwner {
 
   constructor(private callout: HTMLElement, private source: CollageSource) {
     // Loads do not bubble, so this listens on the way down. It covers every picture the callout ever holds.
-    callout.addEventListener("load", this.request, true);
+    callout.addEventListener("load", this.loaded, true);
     const content = this.content();
-    if (content && !content.querySelector("[data-patchwork-place], .patchwork-collage")) markPlaces(content);
+    if (content) numberPictures(callout, content);
     this.watch();
   }
 
@@ -261,6 +272,8 @@ class CollageOwner {
     this.cancelFrame();
     this.frame = { win, id: win.requestAnimationFrame(() => { this.frame = null; this.draw(); }) };
   };
+
+  private loaded = (e: Event): void => { if (isOwn(this.callout, e.target as Element)) this.request(); };
 
   /** Draw now, if anything the collage is drawn from changed since the last draw. */
   draw(): void {
@@ -277,7 +290,7 @@ class CollageOwner {
   /** Let go of everything. The callout keeps how it is drawn. */
   release(): void {
     this.released = true;
-    this.callout.removeEventListener("load", this.request, true);
+    this.callout.removeEventListener("load", this.loaded, true);
     this.cancelFrame();
     this.unwatch();
     this.forget();
@@ -331,7 +344,7 @@ class CollageOwner {
     this.arrival.observe(this.callout);
     const content = this.content();
     if (this.settled || !content) return;
-    this.embeds = new win.MutationObserver(this.request);
+    this.embeds = new win.MutationObserver((changes) => { if (changes.some((c) => isOwn(content, c.target as Element))) this.request(); });
     this.embeds.observe(content, { childList: true, subtree: true });
   }
 

@@ -2,6 +2,7 @@
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
 // buttons; zoom with the wheel, pinch, double-click or double-tap; Escape, the close button or a tap on
 // the background closes it.
+import { pointerLeft } from "../dom";
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { EDITOR, embedCaption, embedHost, isOwn, notePlace } from "../gallery/embeds";
@@ -248,9 +249,7 @@ class Lightbox {
   private leaveHover(): void {
     const hovered = this.root.querySelectorAll(":hover");
     const under = hovered[hovered.length - 1];
-    const Pointer = this.doc.defaultView?.PointerEvent;
-    if (!under || !Pointer) return;
-    under.dispatchEvent(new Pointer("pointerout", { bubbles: true, pointerType: "mouse", isPrimary: true }));
+    if (under) pointerLeft(under);
   }
 
   // --- navigation -------------------------------------------------------------------------

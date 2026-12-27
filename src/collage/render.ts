@@ -96,18 +96,17 @@ function readCollage(callout: HTMLElement, templateId: string | null, items: Ite
   };
 }
 
-/** What may be left of a picture that was moved out of a paragraph: line breaks, and the link or emphasis around it. */
-const LEFT_BY_PICTURES = "br, a, em, strong, del, mark, b, i, s, u, span:not([class])";
+/** What shows something without any text: embeds (a video, a sound, a PDF), maths, and media or controls written as HTML. */
+const SHOWN_WITHOUT_TEXT = `${EMBED}, .math, img, video, audio, iframe, object, embed, svg, canvas, hr, input, button, select, textarea, progress, meter`;
 
 /**
- * Clear up a paragraph once its pictures are in the grid: removed if they were all it held. A video, a sound
- * or a PDF has no text and no <img>, and stays below the pictures, so anything not known to be left behind
- * by a picture keeps the paragraph. It loses the line breaks that stood between the pictures; one with text
- * is left as it is.
+ * Clear up a paragraph once its pictures are in the grid: removed if nothing in it shows any more, whatever
+ * tags stood around the pictures. A video, a sound or a PDF stays below the pictures, without the line breaks
+ * that stood between them. A paragraph with text is left as it is.
  */
 function tidyParagraph(p: HTMLElement): void {
   if ((p.textContent ?? "").trim()) return;
-  if (!p.querySelector(`:not(${LEFT_BY_PICTURES})`)) { p.remove(); return; }
+  if (!p.querySelector(SHOWN_WITHOUT_TEXT)) { p.remove(); return; }
   p.querySelectorAll(":scope > br").forEach((br) => {
     const next = br.nextElementSibling;
     if (!br.previousElementSibling || !next || next.tagName === "BR") br.remove();

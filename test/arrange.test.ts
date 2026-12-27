@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, gapOf, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop,
+  addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, GAP_REACH, gapOf, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, probePoints, removePicture, replacing, tapSlot, trayDrop,
   type Side,
 } from "../src/core/arrange.ts";
 import { findEmbedSpans } from "../src/core/params.ts";
@@ -150,6 +150,57 @@ test("new images replace the chosen picture and the rest are appended; with none
   assert.equal(addEmbeds(gallery(2), ["![[x.jpg]]", "![[y.jpg]]"], null, countOf, null), "![[p0.jpg]]\n![[p1.jpg]]\n![[x.jpg]]\n![[y.jpg]]");
   // Nothing to add: unchanged.
   assert.equal(addEmbeds(collage, [], 0, countOf, { id: "3b", aspect: 1.5 }), collage);
+});
+
+test("a picture dropped on a gallery picture is added in the gap and never replaces it, from the tray or as a file", () => {
+  // The second of three, by its left half and by its right half.
+  assert.equal(placeEmbeds(gallery(3), ["![[x.jpg]]"], trayDrop("gallery", 1, "before"), countOf, null), "![[p0.jpg]]\n![[x.jpg]]\n![[p1.jpg]]\n![[p2.jpg]]");
+  assert.equal(placeEmbeds(gallery(3), ["![[x.jpg]]"], trayDrop("gallery", 1, "after"), countOf, null), "![[p0.jpg]]\n![[p1.jpg]]\n![[x.jpg]]\n![[p2.jpg]]");
+  // Several files stay together, in their order.
+  assert.equal(placeEmbeds(gallery(2), ["![[x.jpg]]", "![[y.jpg]]", "![[z.jpg]]"], trayDrop("gallery", 0, "after"), countOf, null),
+    "![[p0.jpg]]\n![[x.jpg]]\n![[y.jpg]]\n![[z.jpg]]\n![[p1.jpg]]");
+  assert.equal(placeEmbeds(gallery(2), ["![[x.jpg]]", "![[y.jpg]]"], trayDrop("gallery", 1, "after"), countOf, null), "![[p0.jpg]]\n![[p1.jpg]]\n![[x.jpg]]\n![[y.jpg]]");
+  // Every picture is still there, wherever the drop was.
+  for (let slot = 0; slot < 3; slot++) for (const side of SIDES) {
+    const after = placeEmbeds(gallery(3), ["![[x.jpg]]", "![[y.jpg]]"], trayDrop("gallery", slot, side), countOf, null);
+    assert.equal(findEmbedSpans(after).length, 5);
+    for (let i = 0; i < 3; i++) assert.ok(after.includes(`![[p${i}.jpg]]`), `p${i} kept at ${slot} ${side}`);
+  }
+  // A gap before the first is the first: the files keep their order.
+  assert.equal(placeEmbeds(gallery(2), ["![[x.jpg]]", "![[y.jpg]]"], { op: "insert", gap: -3 }, countOf, null), "![[x.jpg]]\n![[y.jpg]]\n![[p0.jpg]]\n![[p1.jpg]]");
+  // Nothing to add: unchanged.
+  assert.equal(placeEmbeds(gallery(3), [], trayDrop("gallery", 1, "before"), countOf, null), gallery(3));
+});
+
+test("a drop looks for a picture at the pointer first, then a gap's reach to each side", () => {
+  assert.deepEqual(probePoints(100, 50, GAP_REACH), [[100, 50], [100 - GAP_REACH, 50], [100 + GAP_REACH, 50], [100, 50 - GAP_REACH], [100, 50 + GAP_REACH]]);
+  assert.deepEqual(probePoints(100, 50, 5), [[100, 50], [95, 50], [105, 50], [100, 45], [100, 55]]);
+  // A collage's cells are dropped onto, so only the point itself counts.
+  assert.deepEqual(probePoints(100, 50, 0), [[100, 50]]);
+  assert.deepEqual(probePoints(100, 50, -1), [[100, 50]]);
+});
+
+test("a picture dropped on a collage cell replaces it; dropped beside the pictures it is added at the end", () => {
+  const collage = "> [!collage-3a]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(placeEmbeds(collage, ["![[x.jpg]]"], trayDrop("collage", 1, undefined), countOf, null), "> [!collage-3a]\n> ![[a.jpg]]\n> ![[x.jpg]]\n> ![[c.jpg]]");
+  // Several on one cell: the first takes the cell, the rest go at the end, and the layout no longer fits.
+  assert.equal(placeEmbeds(collage, ["![[x.jpg]]", "![[y.jpg]]"], trayDrop("collage", 0, "after"), countOf, null),
+    "> [!collage]\n> ![[x.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]\n> ![[y.jpg]]");
+  // An Auto collage is locked when a cell is replaced, as with addEmbeds.
+  const auto = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(placeEmbeds(auto, ["![[x.jpg]]"], trayDrop("collage", 1, undefined), countOf, { id: "3b", aspect: 1.25 }),
+    "> [!collage-3b|pw:aspect=1.25]\n> ![[a.jpg]]\n> ![[x.jpg]]\n> ![[c.jpg]]");
+  // No place: at the end, in either kind.
+  assert.equal(placeEmbeds(collage, ["![[x.jpg]]"], null, countOf, null), "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]\n> ![[x.jpg]]");
+  assert.equal(placeEmbeds(gallery(2), ["![[x.jpg]]"], null, countOf, null), "![[p0.jpg]]\n![[p1.jpg]]\n![[x.jpg]]");
+  // A collage whose pictures were put in a gap still fits its layout to the new count.
+  assert.equal(placeEmbeds(collage, ["![[x.jpg]]"], { op: "insert", gap: 1 }, countOf, null), "> [!collage]\n> ![[a.jpg]]\n> ![[x.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]");
+});
+
+test("replacing the selected picture is a place; with none selected there is no place", () => {
+  assert.deepEqual(replacing(2), { op: "replace", index: 2 });
+  assert.deepEqual(replacing(0), { op: "replace", index: 0 });
+  assert.equal(replacing(null), null);
 });
 
 test("an Auto collage is locked only when its shown layout holds exactly its pictures", () => {

@@ -1,6 +1,6 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
 import { FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, readSegment } from "./embedSegments.ts";
-import { editorBodyStart } from "./frontmatter.ts";
+import { isParagraphLine, type LineKind, lineKinds } from "./noteStructure.ts";
 
 export interface EmbedParams {
   caption?: string;
@@ -182,71 +182,7 @@ export interface ImageRun {
   /** Zero-based index of the first and last line of the run. */
   startLine: number;
   endLine: number;
-  embeds: ImageEmbed[];
-}
-
-/** Lines that end a paragraph in Markdown without being blank (headings, lists, quotes, rules, tables). */
-export const BLOCK_BOUNDARY = /^\s{0,3}(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|>|(-{3,}|\*{3,}|_{3,})\s*$|\|)/;
-
-/** A line that opens or closes a fenced code block (three or more backticks or tildes). */
-export const FENCE_LINE = /^\s*(`{3,}|~{3,})(.*)$/;
-
-/**
- * Follow fenced code line by line. A fence is closed only by the same character, at least as long,
- * with nothing after it, so shorter fences inside it are just code. Returns true for fence lines.
- */
-export function fenceTracker(): { line(text: string): boolean; readonly open: boolean } {
-  let fence: string | null = null;
-  return {
-    get open() { return fence !== null; },
-    line(text) {
-      const m = FENCE_LINE.exec(text);
-      if (!m) return false;
-      if (fence === null) { fence = m[1]; return true; }
-      if (m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) { fence = null; return true; }
-      return false;
-    },
-  };
-}
-
-/** A line's indentation in columns, a tab reaching the next multiple of four. */
-function indentOf(text: string): number {
-  let col = 0;
-  for (const ch of text) {
-    if (ch === " ") col++;
-    else if (ch === "\t") col += 4 - (col % 4);
-    else break;
-  }
-  return col;
-}
-
-const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s/;
-
-/**
- * Which lines are not the note's own text but code or properties: the frontmatter (as the editor reads
- * it, `editorBodyStart`), fenced code with its fence lines, and indented code (four columns or more after
- * a blank line, outside a list). Patchwork never treats such lines as one of its blocks (PAT-158).
- */
-export function codeLines(lines: readonly string[]): boolean[] {
-  const out = lines.map(() => false);
-  const body = Math.min(editorBodyStart(lines), lines.length);
-  for (let i = 0; i < body; i++) out[i] = true;
-  const fence = fenceTracker();
-  let prevBlank = true;
-  let indented = false;
-  let inList = false;
-  for (let i = body; i < lines.length; i++) {
-    const text = lines[i];
-    const blank = text.trim() === "";
-    if (fence.open) { fence.line(text); out[i] = true; continue; }
-    if (!blank && indentOf(text) >= 4 && (indented || (prevBlank && !inList))) { out[i] = true; indented = true; prevBlank = false; continue; }
-    if (fence.line(text)) { out[i] = true; indented = false; inList = false; prevBlank = false; continue; }
-    if (blank) { prevBlank = true; continue; }
-    indented = false;
-    inList = LIST_ITEM.test(text) || (inList && indentOf(text) > 0);
-    prevBlank = false;
-  }
-  return out;
+  embeds: readonly ImageEmbed[];
 }
 
 /**
@@ -254,22 +190,24 @@ export function codeLines(lines: readonly string[]): boolean[] {
  * line in it is an image embed; any other text in the paragraph disqualifies all of it.
  * Within a qualifying paragraph, 2+ embeds form a run. Embeds sharing a line join it when sameLine;
  * without it, such a line stays as Obsidian draws it and splits the run, as pw:solo, pw:float and
- * pw:center embeds do. Frontmatter and fenced code are skipped.
+ * pw:center embeds do. Only lines of a paragraph count (`isParagraphLine`): never properties, fenced or
+ * indented code, or a line indented under a list item.
  * If `stacked` is given, it receives the zero-based index of every image line that is not in a run
  * and directly follows another such line, in a paragraph where a run forms, so the editor can space
  * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
  * Reading view leaves it.
+ * `kinds` is what the same lines are, when already worked out: only `NoteIndex` gives it, everything else that
+ * has the note read asks the index for its galleries.
  */
-export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[]): ImageRun[] {
+export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[], kinds: readonly LineKind[] = lineKinds(lines)): ImageRun[] {
   const runs: ImageRun[] = [];
-  const fence = fenceTracker();
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
 
   const flush = () => {
     const p = para;
     para = [];
     if (p.length === 0 || p.some((l) => l.embeds === null)) return;
-    let cur: ImageRun | null = null;
+    let cur: (ImageRun & { embeds: ImageEmbed[] }) | null = null;
     const first = runs.length;
     const close = () => { if (cur && cur.embeds.length >= 2) runs.push(cur); cur = null; };
     for (const { line, embeds } of p) {
@@ -286,13 +224,12 @@ export function findImageRuns(lines: readonly string[], sameLine = false, stacke
     }
   };
 
-  for (let i = editorBodyStart(lines); i < lines.length; i++) {
-    const text = lines[i];
-    if (fence.line(text)) { flush(); continue; }
-    if (fence.open) continue;
-    if (text.trim() === "" || BLOCK_BOUNDARY.test(text)) { flush(); continue; }
-    para.push({ line: i, embeds: parseImageLine(text, true) });
-  }
+  kinds.forEach((kind, i) => {
+    if (isParagraphLine(kind)) para.push({ line: i, embeds: parseImageLine(lines[i], true) });
+    // Unindented lines below it go on with the item's paragraph, which its own content keeps from being a gallery.
+    else if (kind === "under") para.push({ line: i, embeds: null });
+    else flush();
+  });
   flush();
   return runs;
 }

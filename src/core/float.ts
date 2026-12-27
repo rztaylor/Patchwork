@@ -3,10 +3,10 @@
 // framed, and which picture the alignment commands act on. Pure; no DOM, no Obsidian imports.
 import { setEmbedAlign, setEmbedFloatWidth } from "./embedEdit.ts";
 import { focusToPosition, type Point } from "./focus.ts";
-import { editorBodyStart } from "./frontmatter.ts";
 import { shownCaption } from "./caption.ts";
 import type { SingleCaptions } from "./settings.ts";
-import { BLOCK_BOUNDARY, fenceTracker, findEmbedSpans, findImageRuns, type EmbedParams } from "./params.ts";
+import { type Note, readNote } from "./noteIndex.ts";
+import { findEmbedSpans, type EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
 export { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
@@ -42,9 +42,6 @@ export interface FloatLine {
   /** Percent of the column. */
   width: number;
 }
-
-/** Lines that start a list item or a quote; lines after them in the same paragraph belong to them. */
-const CONTAINER_START = /^\s{0,3}([-*+]\s|\d+[.)]\s|>)/;
 
 /** How a single picture is aligned: floated to a side, or centred. */
 export type Align = "left" | "right" | "center";
@@ -123,8 +120,8 @@ export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.
  * paragraph line. Not in frontmatter, fenced or indented code, lists, quotes (so not in callouts
  * or collages), tables, or inside a link.
  */
-export function findFloatLines(lines: string[], defaultWidth: number): FloatLine[] {
-  return findFloatablePictures(lines, defaultWidth, null)
+export function findFloatLines(note: Note, defaultWidth: number): FloatLine[] {
+  return findFloatablePictures(note, defaultWidth, null)
     .filter((p): p is FloatablePicture & FloatLine => p.side !== undefined)
     .map(({ center: _center, crop: _crop, caption: _caption, ...line }) => line);
 }
@@ -133,23 +130,12 @@ export function findFloatLines(lines: string[], defaultWidth: number): FloatLine
  * Every picture that may float, whether it does or not (see findFloatLines for where). With
  * `galleries` (auto-gallery on), pictures that form an auto-gallery are left out: they are not single.
  */
-export function findFloatablePictures(lines: readonly string[], defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
-  const inGallery = new Set<number>();
-  if (galleries) {
-    for (const run of findImageRuns(lines, galleries.sameLine)) {
-      for (let l = run.startLine; l <= run.endLine; l++) inGallery.add(l);
-    }
-  }
+export function findFloatablePictures(note: Note, defaultWidth: number, galleries: { sameLine: boolean } | null): FloatablePicture[] {
+  const index = readNote(note);
   const out: FloatablePicture[] = [];
-  const fence = fenceTracker();
-  let inContainer = false;
-  for (let i = editorBodyStart(lines); i < lines.length; i++) {
-    const text = lines[i];
-    if (fence.line(text) || fence.open) continue;
-    if (text.trim() === "") { inContainer = false; continue; }
-    if (BLOCK_BOUNDARY.test(text)) { inContainer = CONTAINER_START.test(text); continue; }
-    // Indented lines are list content or code; unindented lines after a list item or quote are its lazy continuation.
-    if (inContainer || /^\s/.test(text) || inGallery.has(i)) continue;
+  index.lines.forEach((text, i) => {
+    // Only an unindented line of a top-level paragraph: a line straight after a list item or quote belongs to it.
+    if (index.editorKinds[i] !== "text" || /^\s/.test(text) || (galleries && index.galleryAt(i, galleries.sameLine))) return;
     for (const span of findEmbedSpans(text)) {
       if (text[span.from - 1] === "[" && text.startsWith("](", span.to)) continue;
       const { params } = span.embed;
@@ -157,7 +143,7 @@ export function findFloatablePictures(lines: readonly string[], defaultWidth: nu
       const caption = singleCaptionOf(params);
       out.push({ line: i, from: span.from, to: span.to, side: params.float, center: params.center === true, width: floatWidth(params, defaultWidth), ...(crop ? { crop } : {}), ...(caption ? { caption } : {}) });
     }
-  }
+  });
   return out;
 }
 
@@ -176,11 +162,12 @@ export interface LineEdit { line: number; from: number; to: number; insert: stri
  * null when no picture there can be aligned or it is already as asked.
  */
 export function alignEditAt(
-  lines: string[], line: number, ch: number, align: Align | null, defaultWidth: number, galleries: { sameLine: boolean } | null,
+  note: Note, line: number, ch: number, align: Align | null, defaultWidth: number, galleries: { sameLine: boolean } | null,
 ): LineEdit | null {
-  const picture = floatableAt(findFloatablePictures(lines, defaultWidth, galleries), line, ch);
+  const index = readNote(note);
+  const picture = floatableAt(findFloatablePictures(index, defaultWidth, galleries), line, ch);
   if (!picture) return null;
-  const old = lines[line].slice(picture.from, picture.to);
+  const old = index.lines[line].slice(picture.from, picture.to);
   const insert = setEmbedAlign(old, align, defaultWidth);
   return insert === old ? null : { line, from: picture.from, to: picture.to, insert };
 }
@@ -203,11 +190,13 @@ export interface AlignChoices {
  * `line`, or null when that picture cannot be aligned (in a gallery, list, quote, table or link).
  */
 export function alignChoicesAt(
-  lines: string[], line: number, index: number, defaultWidth: number, galleries: { sameLine: boolean } | null,
+  note: Note, line: number, index: number, defaultWidth: number, galleries: { sameLine: boolean } | null,
 ): AlignChoices | null {
+  const read = readNote(note);
+  const { lines } = read;
   const span = findEmbedSpans(lines[line] ?? "")[index];
   if (!span) return null;
-  const picture = findFloatablePictures(lines, defaultWidth, galleries).find((p) => p.line === line && p.from === span.from);
+  const picture = findFloatablePictures(read, defaultWidth, galleries).find((p) => p.line === line && p.from === span.from);
   if (!picture) return null;
   const now = alignOf(picture) ?? null;
   const old = lines[line].slice(picture.from, picture.to);

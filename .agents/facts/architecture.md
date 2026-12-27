@@ -11,7 +11,7 @@
   - `src/ui/`: commands, toolbar, picture menu, the editor dialog (galleries and collages, in the note or new) and the Picture dialog (both built on one dialog shell), settings popover and tab, dragging and attachments.
   - `src/templates/default.json`: the 49 built-in collage templates. Released names are never renamed or reused.
   - `src/main.ts`: plugin entry.
-  - `src/noteOff.ts`: turning Patchwork off for one note (`patchwork: false`) and redrawing its Reading views when that changes.
+  - `src/noteOff.ts`: turning Patchwork off for one note (`patchwork: false`), the one check for whether Patchwork may act in a note (`mayActIn`), and redrawing its Reading views when that changes.
   - `src/obsidian.ts`: the one place for Obsidian lookups beyond its public API (guarded) and shared ones (image link, note view for an editor).
 - Dependency direction: `core` imports nothing from the other folders. Per-unit rules are in the boundary documents.
 - Edits to notes go through pure helpers in `src/core/`, applied as one editor transaction (one undo step): `edit.ts` (pictures within a block), `embedEdit.ts` (one picture's embed, through `embedSegments.ts`), `layoutEdit.ts` (a collage header), `convert.ts` (convert and split blocks), `regroup.ts` (split, join and move actions), `drop.ts` (dragging), with shared line helpers in `noteLines.ts` and `textChange.ts` for the editor change.

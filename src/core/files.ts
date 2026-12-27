@@ -61,6 +61,31 @@ export function nameForNewImage(f: { name: string; type: string }, now: Date): s
   return extMatch ? cleaned : `${cleaned}.${ext}`;
 }
 
+/**
+ * Whether `text`, a note's or a canvas's, has the file name anywhere in it. Links are written in several
+ * ways, so both are first put in one form. It leans towards yes: a name inside a longer one, or in plain
+ * words, counts too.
+ */
+export function mentionsFile(text: string, name: string): boolean {
+  return linkForm(text).includes(linkForm(name));
+}
+
+/** One character as links encode it, in UTF-8. */
+const ENCODED = /%[0-7][\da-f]|%[c-f][\da-f](?:%[89ab][\da-f])+/gi;
+
+/** `s` without JSON and Markdown escapes or link encoding, in one case (links ignore it), accent form and kind of space. */
+function linkForm(s: string): string {
+  return s
+    .replace(/\\u([\da-f]{4})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\/g, "")
+    // A name may have a percent code of its own, which a link encodes once more ("%20" as "%2520").
+    .replace(/%(?:25)+/g, "%")
+    .replace(ENCODED, (code) => { try { return decodeURIComponent(code); } catch { return code; } })
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .normalize("NFC");
+}
+
 /** Which pictures the editor's image tray shows: every one, those this note links to, or those in its folder. */
 export type TrayFilter = "all" | "note" | "folder";
 

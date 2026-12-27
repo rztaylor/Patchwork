@@ -3,13 +3,18 @@
 // setting it down elsewhere with blank lines around it. No DOM, no Obsidian imports.
 import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
-import { fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine } from "./params.ts";
+import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
+import { isParagraphLine } from "./noteStructure.ts";
+import { findEmbedSpans, type ImageRun, parseImageLine } from "./params.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
 
 /** Auto-gallery detection as set (`null` when galleries are off: then nothing can be split or joined). */
 export type Galleries = { sameLine: boolean } | null;
+
+/** A gallery's first and last line. */
+export type RunLines = Pick<ImageRun, "startLine" | "endLine">;
 
 export const blank = (line: string | undefined) => line !== undefined && line.trim() === "";
 
@@ -38,8 +43,9 @@ export function indexInBlock(lines: readonly string[], start: number, at: Pictur
   return n;
 }
 
-export const runAt = (lines: readonly string[], line: number, g: Galleries): ImageRun | undefined =>
-  g ? findImageRuns(lines, g.sameLine).find((r) => r.startLine <= line && line <= r.endLine) : undefined;
+/** The gallery line `line` is in; none while galleries are off. */
+export const runAt = (note: Note, line: number, g: Galleries): ImageRun | undefined =>
+  g ? readNote(note).galleryAt(line, g.sameLine) : undefined;
 
 /**
  * The lines of a gallery with a break before each picture numbered in `cuts` (counted within the run):
@@ -72,7 +78,7 @@ export const replaceLines = (lines: readonly string[], start: number, end: numbe
  * The gallery's lines without the picture `at`, and the picture's embed. A picture sharing a line is
  * cut out of it, the pictures either side joined by a space; a line left empty goes.
  */
-export function cutOut(lines: readonly string[], run: ImageRun, at: PictureRef): { gallery: string[]; picture: string } {
+export function cutOut(lines: readonly string[], run: RunLines, at: PictureRef): { gallery: string[]; picture: string } {
   const text = lines[at.line];
   const span = findEmbedSpans(text)[at.index];
   const left = text.slice(0, span.from).trimEnd();
@@ -83,42 +89,31 @@ export function cutOut(lines: readonly string[], run: ImageRun, at: PictureRef):
   return { gallery, picture: text.slice(span.from, span.to) };
 }
 
-/** The picture's own block for joining and moving: its gallery, or its line when the line holds only pictures. */
-export function ownBlock(lines: readonly string[], at: PictureRef, g: Galleries): { start: number; end: number; single: boolean } | null {
-  const run = runAt(lines, at.line, g);
-  if (run) return { start: run.startLine, end: run.endLine, single: false };
+/** The picture's own block for joining: its gallery, or its line when the line holds only pictures. */
+export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: number; end: number } | null {
+  const index = readNote(note);
+  const { lines } = index;
+  const run = runAt(index, at.line, g);
+  if (run) return { start: run.startLine, end: run.endLine };
   if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? "", true)) return null;
-  return { start: at.line, end: at.line, single: true };
-}
-
-/** The first and last line of each block of the note's body: lines with no blank line between them, or a whole code fence. */
-export function chunks(lines: readonly string[]): { start: number; end: number }[] {
-  const out: { start: number; end: number }[] = [];
-  const fence = fenceTracker();
-  let start = -1;
-  for (let i = editorBodyStart(lines); i < lines.length; i++) {
-    fence.line(lines[i]);
-    if (blank(lines[i]) && !fence.open) {
-      if (start >= 0) out.push({ start, end: i - 1 });
-      start = -1;
-    } else if (start < 0) start = i;
-  }
-  if (start >= 0) out.push({ start, end: lines.length - 1 });
-  return out;
+  return { start: at.line, end: at.line };
 }
 
 /**
  * Whether the picture can be moved on its own (Move up/down, or dragged): a line holding only that
  * picture, in no gallery, quote, list, code block or the properties.
  */
-export function movable(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
-  if (at.line < editorBodyStart(lines) || at.line >= lines.length) return false;
-  const own = ownBlock([...lines], at, g);
-  if (!own?.single || findEmbedSpans(lines[at.line]).length !== 1 || at.index !== 0) return false;
-  if (/^\s*([-*+]|\d+[.)])\s/.test(lines[at.line])) return false;
-  const fence = fenceTracker();
-  for (let i = 0; i < at.line; i++) fence.line(lines[i]);
-  return !fence.open;
+export function movable(note: Note, at: PictureRef, g: Galleries): boolean {
+  const index = readNote(note);
+  const span = at.index === 0 ? findEmbedSpans(index.lines[at.line] ?? "")[0] : undefined;
+  return span !== undefined && movableSpan(index, { line: at.line, from: span.from, to: span.to }, g);
+}
+
+/** `movable` for a picture already found, by its characters on its line: the line is not searched for it again. */
+export function movableSpan(index: NoteIndex, { line, from, to }: { line: number; from: number; to: number }, g: Galleries): boolean {
+  const text = index.lines[line];
+  return isParagraphLine(index.editorKinds[line]) && !runAt(index, line, g)
+    && blank(text.slice(0, from)) && blank(text.slice(to));
 }
 
 /**
@@ -141,13 +136,35 @@ export function liftLine(lines: readonly string[], at: PictureRef, g: Galleries)
   return { rest, map: (i) => (i > at.line ? i - 1 - shift : i) };
 }
 
-/** `text` set down as a line of its own before line `at` of `rest`, with a blank line on each side. */
-export function setDown(rest: readonly string[], at: number, text: string): { lines: string[]; line: number } {
+/** The lines that setting `text` down before line `at` of `rest` adds, and where: the text, with a blank line on each side that has none. */
+function landing(rest: readonly string[], at: number, text: string): { insertAt: number; piece: string[] } {
   const insertAt = Math.max(0, Math.min(rest.length, at));
   const piece = [text];
   if (insertAt > 0 && !blank(rest[insertAt - 1])) piece.unshift("");
   if (insertAt < rest.length && !blank(rest[insertAt])) piece.push("");
+  return { insertAt, piece };
+}
+
+/** `text` set down as a line of its own before line `at` of `rest`, with a blank line on each side. */
+export function setDown(rest: readonly string[], at: number, text: string): { lines: string[]; line: number } {
+  const { insertAt, piece } = landing(rest, at, text);
   return { lines: [...rest.slice(0, insertAt), ...piece, ...rest.slice(insertAt)], line: insertAt + (piece[0] === "" ? 1 : 0) };
+}
+
+/**
+ * For many places in one note: whether `setDown(rest, at, text)` gives `lines`. The two are compared once, from
+ * each end, so asking about a place does not go through the note again.
+ */
+export function setsDownAs(lines: readonly string[], rest: readonly string[], text: string): (at: number) => boolean {
+  let head = 0;
+  while (head < rest.length && rest[head] === lines[head]) head++;
+  let tail = 0;
+  while (tail < rest.length && rest[rest.length - 1 - tail] === lines[lines.length - 1 - tail]) tail++;
+  return (at) => {
+    const { insertAt, piece } = landing(rest, at, text);
+    return rest.length + piece.length === lines.length && insertAt <= head && rest.length - insertAt <= tail
+      && piece.every((line, i) => line === lines[insertAt + i]);
+  };
 }
 
 export const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((l, i) => l === b[i]);
@@ -173,7 +190,7 @@ export function moveLine(lines: readonly string[], at: PictureRef, g: Galleries,
 }
 
 /** The note with a gallery picture cut out of its gallery; `map` gives where a later line is now. */
-export function cutPicture(lines: readonly string[], at: PictureRef, run: ImageRun): { rest: string[]; map: (i: number) => number } {
+export function cutPicture(lines: readonly string[], at: PictureRef, run: RunLines): { rest: string[]; map: (i: number) => number } {
   const { gallery } = cutOut(lines, run, at);
   const removed = run.endLine - run.startLine + 1 - gallery.length;
   return { rest: replaceLines(lines, run.startLine, run.endLine, gallery), map: (i) => (i > at.line ? i - removed : i) };

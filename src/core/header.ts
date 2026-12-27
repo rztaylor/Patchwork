@@ -87,6 +87,11 @@ export function calloutTypeOf(line: string): string | null {
   return CALLOUT_HEADER.exec(line)?.[2] ?? null;
 }
 
+/** The title written on a collage header line, or "" when it has none or the line is not one. */
+export function collageTitle(line: string): string {
+  return parseCollageHeader(line)?.rest.replace(/^\][+-]?/, "").trim() ?? "";
+}
+
 /** True if the line is a collage header. */
 export function isCollageHeader(line: string): boolean {
   return parseCollageHeader(line) !== null;

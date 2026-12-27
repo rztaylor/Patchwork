@@ -5,6 +5,7 @@
 // back there to show the caret).
 import { EditorView } from "@codemirror/view";
 import { cursorBesideBlock, readBlockLines } from "../core/block";
+import { docIndex } from "./docLines";
 
 /**
  * Move the cursor of the editor drawing `block` (a gallery or collage element) beside that block, on the
@@ -18,12 +19,12 @@ export function cursorBesidePicture(block: HTMLElement, clientY: number | null, 
   let pos: number;
   try { pos = view.posAtDOM(block); } catch { return null; }
   const doc = view.state.doc;
-  const lines = doc.toString().split("\n");
-  const found = readBlockLines(lines, doc.lineAt(pos).number - 1, sameLine);
+  const index = docIndex(doc);
+  const found = readBlockLines(index, doc.lineAt(pos).number - 1, sameLine);
   if (!found) return null;
   const r = block.getBoundingClientRect();
   const nearTop = clientY === null || clientY < r.top + r.height / 2;
-  const at = cursorBesideBlock(lines, found.startLine, found.endLine, nearTop, sameLine);
+  const at = cursorBesideBlock(index, found.startLine, found.endLine, nearTop, sameLine);
   // No line beside the block (it is the whole note): the cursor stays, focus still returns to the text.
   if (at) view.dispatch({ selection: { anchor: doc.line(at.line + 1).from + at.ch } });
   return view.contentDOM;

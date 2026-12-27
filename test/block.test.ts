@@ -111,6 +111,24 @@ test("a real collage next to code is still found (PAT-158)", () => {
   assert.equal(readBlockLines(para, 2)?.kind, "collage");
 });
 
+test("pictures in indented code, the properties or under a list item are not a gallery block (PAT-222)", () => {
+  const indented = ["Text", "", "    ![[a.jpg]]", "    ![[b.jpg]]"];
+  for (const line of [2, 3]) assert.equal(readBlockLines(indented, line), null);
+  assert.equal(blockAt(indented, 2), null);
+  const tab = ["", "\t![[a.jpg]]", "\t![[b.jpg]]"];
+  assert.equal(readBlockLines(tab, 1), null);
+  assert.equal(readBlockLines(["---", "![[a.jpg]]", "![[b.jpg]]"], 1), null);
+  const list = ["- Pictures", "  ![[a.jpg]]", "  ![[b.jpg]]", "", "    ![[c.jpg]]", "    ![[d.jpg]]"];
+  for (const line of [1, 2, 4, 5]) assert.equal(readBlockLines(list, line), null);
+});
+
+test("a real gallery next to indented code is still found (PAT-222)", () => {
+  const lines = ["    ![[x.jpg]]", "    ![[y.jpg]]", "", "![[a.jpg]]", "![[b.jpg]]"];
+  assert.deepEqual(readBlockLines(lines, 4), { kind: "gallery", startLine: 3, endLine: 4, templateId: null });
+  // Indented lines continuing a paragraph are not code.
+  assert.equal(readBlockLines(["  ![[a.jpg]]", "    ![[b.jpg]]"], 1)?.kind, "gallery");
+});
+
 test("cursorBesideBlock: outside the block, on the side nearer the picture (PAT-191)", () => {
   const lines = ["Intro text", "", "![[a.jpg]]", "![[b.jpg]]", "", "After"];
   // Top half: the end of the nearest line with text above. Bottom half: the start of the one below.

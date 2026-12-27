@@ -100,10 +100,12 @@ const NOTE_FIELDS: readonly PopoverField<NoteGalleryKey>[] = [
 const PREVIEW_VAR: Partial<Record<CollageKey, string>> = { gap: "--patchwork-collage-gap", radius: "--patchwork-collage-radius" };
 
 /**
- * One collage's own overrides, in its header line (each save is one undo step). `pos` is a position in
+ * One collage's own overrides, in its header line (each save is one undo step). `at` is a position in
  * the collage; `blockEl` the grid it was opened from, used when it cannot be found again by position.
  */
-export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElement | undefined, settings: () => PatchworkSettings): PopoverTarget<CollageKey> {
+export function collageTarget(view: EditorView, at: number, blockEl: HTMLElement | undefined, settings: () => PatchworkSettings): PopoverTarget<CollageKey> {
+  /** Null once an Undo or Redo took the collage away: then nothing is written. */
+  let pos: number | null = at;
   let own: CollageOverrides = readOverrides(view, pos);
   /**
    * The collage's grid as it is on screen now. Saving a change redraws the block, which replaces the
@@ -147,7 +149,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
     preview,
     reload() { own = readOverrides(view, pos); },
     follow(u) {
-      if (u.view === view) pos = followUpdate(u, pos, settings().sameLine);
+      if (u.view === view && pos !== null) pos = followUpdate(u, pos, settings().sameLine);
     },
   };
 }

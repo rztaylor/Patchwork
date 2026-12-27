@@ -3,9 +3,11 @@
 // used, so these check the same arithmetic the plugin runs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ChangeSet } from "@codemirror/state";
-import { blockAt, followChange, startAfterReplace } from "../src/core/block.ts";
+import { ChangeSet, type ChangeSpec, Text } from "@codemirror/state";
+import { blockAt, followChange, followHistory, startAfterReplace } from "../src/core/block.ts";
 import { collageToGallery, convertBlock, galleryToCollage } from "../src/core/convert.ts";
+import { applyActionInBlock } from "../src/core/regroup.ts";
+import { textChange } from "../src/core/textChange.ts";
 import { readNote } from "./read-note.ts";
 
 const collage = "> [!collage-2a|pw:gap=17]\n> ![[baboon.jpg]]\n> ![[buffalo.jpg]]";
@@ -65,8 +67,7 @@ function ownEdit(doc: string, pos: number, replacement: (text: string) => string
 }
 
 /** Convert in the dialog: the note is written as `convertBlock` gives it, then the dialog sets its position. */
-function convert(doc: string, block: string) {
-  const from = doc.indexOf(block);
+function convert(doc: string, block: string, from = doc.indexOf(block)) {
   const after = convertBlock(readNote(doc), blockAtPos(doc, from)!)!.join("\n");
   return { after, pos: startAfterReplace(from, after.slice(from)) };
 }
@@ -107,4 +108,96 @@ test("startAfterReplace counts only the blank lines put in front of the block", 
   assert.equal(startAfterReplace(10, "![[a.jpg]]"), 10);
   assert.equal(startAfterReplace(10, "\n![[a.jpg]]\n"), 11);
   assert.equal(startAfterReplace(0, "\n\n> [!collage]"), 2);
+});
+
+// --- Undo and Redo (PAT-238) ---
+
+/** Undo (or Redo) of the edit that made `was` into `doc`, with a block open at `pos` in `doc`; `edit` when it was not the smallest one. */
+function undo(was: string, doc: string, pos: number, edit: ChangeSpec = textChange(was, doc)!, sameLine = false): number | null {
+  const set = ChangeSet.of(edit, was.length);
+  assert.equal(set.apply(Text.of(was.split("\n"))).toString(), doc);
+  const back = set.invert(Text.of(was.split("\n")));
+  return followHistory(readNote(doc), pos, readNote(was), (p, assoc) => back.mapPos(p, assoc), sameLine);
+}
+
+const twinGallery = "![[baboon.jpg]]\n![[buffalo.jpg]]";
+const twinCollage = galleryToCollage(twinGallery);
+
+test("Undo and Redo of Convert stay on the block, with a block of the same pictures above or below it", () => {
+  // With these lines around it, Convert adds no blank line, or one above, or one above and below.
+  const cases = [
+    { mine: twinGallery, copy: twinCollage, around: [["", ""], ["> A quote.\n", ""]] },
+    { mine: twinCollage, copy: twinGallery, around: [["", ""], ["A paragraph.\n", "\nText below."]] },
+  ];
+  for (const { mine, copy, around } of cases) for (const [above, below] of around) {
+    for (const doc of [`${copy}\n\n${above}${mine}${below}\n\nEnd.`, `${above}${mine}${below}\n\n${copy}`]) {
+      const from = doc.indexOf(above + mine) + above.length;
+      const { after, pos } = convert(doc, mine, from);
+      assert.equal(undo(doc, after, pos), from, doc);
+      // Redo: the same change the other way round.
+      assert.equal(undo(after, doc, from), pos, doc);
+    }
+  }
+});
+
+test("Undo and Redo of a collage's Split stay on it, with a collage like its first part above or below", () => {
+  const whole = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]\n> ![[d.jpg]]";
+  const part = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  for (const doc of [`${part}\n\n${whole}\n\nEnd.`, `${whole}\n\n${part}`]) {
+    const from = doc.indexOf(whole);
+    const after = applyActionInBlock(readNote(doc), blockAtPos(doc, from)!, 2, "split", { sameLine: false })!.join("\n");
+    assert.equal(blockAtPos(after, from)?.text, part);
+    assert.equal(undo(doc, after, from), from);
+    assert.equal(undo(after, doc, from), from);
+  }
+});
+
+test("Undo of a block rewritten whole stays on it, with a copy of it as it is now elsewhere", () => {
+  const now = twinCollage, was = "> [!collage]\n> ![[buffalo.jpg]]\n> ![[baboon.jpg]]";
+  for (const [a, b] of [["", `\n\n${now}`], [`${now}\n\n`, ""]]) {
+    const edit = { from: a.length, to: a.length + was.length, insert: now };
+    assert.equal(undo(a + was + b, a + now + b, a.length, edit), a.length);
+  }
+});
+
+test("Undo that puts a block back beside this one stays on this one", () => {
+  // Another block, or one just like it, right above it; and right below it.
+  for (const back of ["![[x.jpg]]\n![[y.jpg]]", twinGallery]) {
+    const above = `${back}\n\n${twinGallery}`;
+    assert.equal(undo(above, twinGallery, 0, { from: 0, to: back.length + 2, insert: "" }), back.length + 2);
+    const below = `${twinGallery}\n\n${back}`;
+    assert.equal(undo(below, twinGallery, 0, { from: twinGallery.length, to: below.length, insert: "" }), 0);
+  }
+  // Written as the difference between the two texts, the change can start within the block.
+  const doc = `Top.\n\n${collage}`, was = `Top.\n\n> [!collage-2a]\n> ![[x.jpg]]\n> ![[y.jpg]]\n\n${collage}`;
+  assert.equal(undo(was, doc, doc.indexOf(collage)), was.indexOf(collage));
+});
+
+test("Undo of moving a block goes with it, not to a copy that was there all along", () => {
+  // The collage, then with settings of its own, was moved from the top of the note to after "Text.".
+  for (const now of [twinCollage, twinCollage.replace("]", "|pw:gap=9]")]) {
+    const was = `${twinCollage}\n\nText.\n\nMore.\n\n${twinCollage}\n\nEnd.`;
+    const doc = `Text.\n\n${now}\n\nMore.\n\n${twinCollage}\n\nEnd.`;
+    const move = [{ from: 0, to: twinCollage.length + 2, insert: "" }, { from: was.indexOf("More."), insert: `${now}\n\n` }];
+    assert.equal(undo(was, doc, doc.indexOf(now), move), 0);
+  }
+});
+
+test("Undo of adding the block leaves nothing to edit, whatever is where it was", () => {
+  for (const rest of ["![[x.jpg]]\n![[y.jpg]]", twinGallery, "", "Text."]) {
+    const above = `${twinGallery}\n\n${rest}`, below = `${rest}\n\n${twinGallery}`;
+    assert.equal(undo(rest, above, 0, { from: 0, insert: `${twinGallery}\n\n` }), null, rest);
+    assert.equal(undo(rest, below, rest.length + 2, { from: rest.length, insert: `\n\n${twinGallery}` }), null, rest);
+  }
+});
+
+test("Undo elsewhere in the note, or with no block at the position, only moves the position", () => {
+  const was = `Typed.\n\n${twinCollage}\n\n${twinCollage}`, doc = was.slice(8);
+  for (const at of [0, twinCollage.length, doc.lastIndexOf(twinCollage)]) assert.equal(undo(was, doc, at), at === twinCollage.length ? 8 : at + 8);
+  assert.equal(undo("Typed. Text.", "Text.", 0), 0);
+});
+
+test("Undo follows a gallery of pictures sharing a line, with same-line galleries on", () => {
+  const was = "![[b.jpg]] ![[a.jpg]]\n\n![[a.jpg]] ![[b.jpg]]", doc = "![[a.jpg]] ![[b.jpg]]\n\n![[a.jpg]] ![[b.jpg]]";
+  assert.equal(undo(was, doc, 0, undefined, true), 0);
 });

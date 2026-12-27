@@ -98,6 +98,43 @@ export function followChange(before: NoteIndex, pos: number, after: NoteIndex, m
 }
 
 /**
+ * As followChange, for an Undo or Redo; null when it took the block away. Such a change says exactly which text
+ * was replaced, so the block is what its text became, also when it now has other pictures and another block has
+ * the ones it had: Undo of a Convert or a Split (PAT-238). Only a block whose text went is looked for elsewhere
+ * (Undo of moving it), and never found in a copy that was there before.
+ */
+export function followHistory(before: NoteIndex, pos: number, after: NoteIndex, mapPos: (pos: number, assoc: -1 | 1) => number, sameLine: boolean): number | null {
+  const old = blockTexts(before, sameLine);
+  const was = old.find((b) => pos >= b.from && pos <= b.to);
+  if (!was) return mapPos(pos, -1);
+  const now = blockTexts(after, sameLine), like = now.filter((b) => b.body === was.body);
+  // Text put in right at the block's start is in front of it, so an unchanged block starts after that.
+  const start = mapPos(was.from, 1);
+  const from = mapPos(was.from, -1), to = mapPos(was.to, 1);
+  const became = (b: BlockText) => b.from < to && b.to > from;
+  const there = old.map((b) => mapPos(b.from, 1));
+  const found = like.find((b) => b.from === start && became(b)) ?? like.find(became) ?? now.find(became)
+    ?? like.find((b) => !there.includes(b.from));
+  return found?.from ?? null;
+}
+
+/** A block's place in the note's text, and its lines without a collage's header, which holds settings. */
+interface BlockText { from: number; to: number; body: string }
+
+/** Every block of the note, in order. */
+function blockTexts(index: NoteIndex, sameLine: boolean): BlockText[] {
+  const { lines } = index, out: BlockText[] = [];
+  for (let i = 0, from = 0; i < lines.length; i++) {
+    const b = readBlockLines(index, i, sameLine);
+    const end = b ? b.endLine : i, text = lines.slice(i, end + 1).join("\n");
+    if (b) out.push({ from, to: from + text.length, body: b.kind === "collage" ? text.slice(lines[i].length) : text });
+    from += text.length + 1;
+    i = end;
+  }
+  return out;
+}
+
+/**
  * Where a block starts once its text from `from` was replaced with `replacement`. The text added in front of
  * a block is only blank lines (the padding Convert adds), which a block never starts with. Set after the
  * dialog's own edits, because followBlock cannot tell a rewritten block from an untouched copy elsewhere.

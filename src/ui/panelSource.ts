@@ -3,7 +3,7 @@
 import { App, MarkdownView, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { blockAt, describeBlock, followChange, startAfterReplace, type BlockInfo, type BlockLines } from "../core/block";
+import { blockAt, describeBlock, followChange, followHistory, startAfterReplace, type BlockInfo, type BlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { removeStrayCollageHeaders } from "../core/convert";
 import { followPictures } from "../core/followPictures";
@@ -100,11 +100,12 @@ export type EditorSource = NotePanelSource | DraftPanelSource;
 
 /**
  * Where a block open at `pos` is after an editor update: the one rule the editor dialog and the settings
- * popover follow their block by.
+ * popover follow their block by. Null when an Undo or Redo took it away.
  */
-export function followUpdate(u: ViewUpdate, pos: number, sameLine: boolean): number {
+export function followUpdate(u: ViewUpdate, pos: number, sameLine: boolean): number | null {
   if (!u.docChanged) return pos;
-  return followChange(docIndex(u.startState.doc), pos, docIndex(u.state.doc), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
+  const follow = u.transactions.some((t) => t.isUserEvent("undo") || t.isUserEvent("redo")) ? followHistory : followChange;
+  return follow(docIndex(u.startState.doc), pos, docIndex(u.state.doc), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
 }
 
 export function fileLink(app: App, file: TFile, sourcePath: string): string {
@@ -122,7 +123,8 @@ export class NoteSource implements NotePanelSource {
   constructor(
     private app: App,
     readonly view: EditorView,
-    private pos: number,
+    /** Where the block is; null once an Undo or Redo took it away. */
+    private pos: number | null,
     private getSettings: () => PatchworkSettings,
   ) {
     this.doc = view.dom.ownerDocument;
@@ -142,7 +144,7 @@ export class NoteSource implements NotePanelSource {
 
   onUpdate(u: ViewUpdate): (number | null)[] {
     const was = this.locate(u.startState);
-    this.pos = followUpdate(u, this.pos, this.getSettings().sameLine);
+    if (this.pos !== null) this.pos = followUpdate(u, this.pos, this.getSettings().sameLine);
     return was ? followPictures(u.startState.doc.toString(), was, u.state.doc.toString(), this.locate(u.state)) : [];
   }
 
@@ -151,6 +153,7 @@ export class NoteSource implements NotePanelSource {
    * so they go with the first change made to the block, and reading it changes nothing.
    */
   private locate(state: EditorState = this.view.state): (Block & BlockLines & { note: NoteIndex; from: number; to: number }) | null {
+    if (this.pos === null) return null;
     const doc = state.doc;
     const line = doc.lineAt(Math.min(this.pos, doc.length));
     const note = docIndex(doc);

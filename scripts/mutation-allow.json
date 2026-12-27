@@ -348,6 +348,12 @@
     "reason": "both callers check the result by truthiness"
   },
   {
+    "file": "header.ts",
+    "op": "?? → ||",
+    "text": "return parseCollageHeader(line)?.rest.replace(/^\\][+-]?/, \"\").trim() ?? \"\";",
+    "reason": "the title is a string or undefined; an empty one stays empty either way"
+  },
+  {
     "file": "noteLines.ts",
     "op": "?? → ||",
     "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",

@@ -2,7 +2,7 @@
 // commit(): changes go to a draft with its own undo history, and images from outside the vault are held in memory.
 import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
-import { buildGalleryBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
+import { buildGalleryBlock, draftBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/params";
 import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/insertPlan";
@@ -89,11 +89,11 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
    * leaving the note and the vault as they were, if that could not be done.
    */
   async commit(stillOpen: () => boolean): Promise<boolean> {
-    const { kind, text, spans } = this.read();
+    const { text, spans } = this.read();
     const noun = this.noun();
     const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${noun} ${wasWere(noun)} not inserted: its note was closed.`));
     if (block === null) return false;
-    this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
+    this.write(draftBlock(block), spans);
     return true;
   }
 

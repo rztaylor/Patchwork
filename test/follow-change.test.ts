@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ChangeSet } from "@codemirror/state";
 import { blockAt, followChange, startAfterReplace } from "../src/core/block.ts";
-import { collageToGallery, convertPadding, galleryToCollage } from "../src/core/convert.ts";
+import { collageToGallery, convertBlock, galleryToCollage } from "../src/core/convert.ts";
 
 const collage = "> [!collage-2a|pw:gap=17]\n> ![[baboon.jpg]]\n> ![[buffalo.jpg]]";
 
@@ -57,20 +57,21 @@ test("stays on a collage when the popover rewrites its header", () => {
 /** The dialog's own edit: the block is replaced whole, the follow rule runs, then the dialog sets its position. */
 function ownEdit(doc: string, pos: number, replacement: (text: string) => string, sameLine = false) {
   const b = blockAtPos(doc, pos, sameLine)!;
-  const lines = doc.split("\n");
-  const from = lines.slice(0, b.startLine).join("\n").length + (b.startLine ? 1 : 0);
+  const from = doc.split("\n").slice(0, b.startLine).join("\n").length + (b.startLine ? 1 : 0);
   const next = replacement(b.text);
   const r = follow(doc, { from, to: from + b.text.length, insert: next }, pos, sameLine);
-  return { after: r.after, followed: r.pos, pos: startAfterReplace(from, next), prev: lines[b.startLine - 1], nextLine: lines[b.endLine + 1] };
+  return { after: r.after, followed: r.pos, pos: startAfterReplace(from, next) };
+}
+
+/** Convert in the dialog: the note is written as `convertBlock` gives it, then the dialog sets its position. */
+function convert(doc: string, block: string) {
+  const from = doc.indexOf(block);
+  const after = convertBlock(doc.split("\n"), blockAtPos(doc, from)!)!.join("\n");
+  return { after, pos: startAfterReplace(from, after.slice(from)) };
 }
 
 test("Convert a collage to a gallery under a paragraph lands on the gallery, after the blank line it adds", () => {
-  const doc = `A paragraph right above.\n${collage}\n\nEnd.`;
-  const r = ownEdit(doc, doc.indexOf(collage), (t) => {
-    const { pre, post } = convertPadding("gallery", "A paragraph right above.", "");
-    assert.equal(pre, "\n");
-    return pre + collageToGallery(t)! + post;
-  });
+  const r = convert(`A paragraph right above.\n${collage}\n\nEnd.`, collage);
   const gallery = "![[baboon.jpg]]\n![[buffalo.jpg]]";
   assert.equal(r.after, `A paragraph right above.\n\n${gallery}\n\nEnd.`);
   assert.equal(r.pos, r.after.indexOf(gallery));
@@ -79,8 +80,7 @@ test("Convert a collage to a gallery under a paragraph lands on the gallery, aft
 
 test("Convert a gallery straight under a quote to a collage lands on the collage, after the blank line it adds", () => {
   const gallery = "![[a.jpg]]\n![[b.jpg]]";
-  const doc = `> A quote.\n${gallery}`;
-  const r = ownEdit(doc, doc.indexOf(gallery) + 3, (t) => convertPadding("collage", "> A quote.", undefined).pre + galleryToCollage(t));
+  const r = convert(`> A quote.\n${gallery}`, gallery);
   assert.equal(r.after, `> A quote.\n\n${galleryToCollage(gallery)}`);
   assert.equal(blockAtPos(r.after, r.pos)?.kind, "collage");
   assert.equal(r.after.slice(r.pos).split("\n")[0], "> [!collage]");

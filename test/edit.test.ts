@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { appendEmbed, insertEmbed, moveToGap, replaceEmbed, moveEmbed, removeEmbed, swapEmbeds } from "../src/core/edit.ts";
-import { blankAfter, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
+import { blankAfter, convertBlock, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
 import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign, embedForCollage, embedForGallery } from "../src/core/embedEdit.ts";
 import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
+import { readBlockLines } from "../src/core/block.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
+import { readNote } from "../src/core/noteIndex.ts";
 import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
 
 const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
@@ -517,4 +519,24 @@ test("a new parameter or float goes before a size, which Obsidian reads only las
   assert.equal(setEmbedParam("![[a.jpg|300x200]]", "focus", "10,20"), "![[a.jpg|pw:focus=10,20|300x200]]");
   assert.equal(setEmbedFloat("![[a.jpg|Dawn|300]]", "left", 40), "![[a.jpg|Dawn|pw:float=left,40|300]]");
   assert.equal(setEmbedParam("![[a.jpg|300|pw:crop=1:1]]", "crop", "16:9"), "![[a.jpg|pw:crop=16:9|300]]");
+});
+
+test("convertBlock: the note with its block as the other kind, blank lines added only where it would run into its neighbours (PAT-225)", () => {
+  const gallery = "![[a.jpg]]\n![[b.jpg]]", collage = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const convert = (text: string, line: number) => {
+    const lines = text.split("\n");
+    return convertBlock(lines, readBlockLines(lines, line)!)!.join("\n");
+  };
+  assert.equal(convert(gallery, 0), collage);
+  assert.equal(convert(collage, 0), gallery);
+  assert.equal(convert(`Top.\n\n${gallery}\n\nEnd.`, 3), `Top.\n\n${collage}\n\nEnd.`);
+  assert.equal(convert(`# Top\n${gallery}\n# End`, 1), `# Top\n${collage}\n\n# End`);
+  assert.equal(convert(`> A quote.\n${gallery}`, 1), `> A quote.\n\n${collage}`);
+  assert.equal(convert(`Top.\n${collage}\n# End`, 1), `Top.\n\n${gallery}\n\n# End`);
+  // A header left inside by joining two collages goes; text would be lost, so nothing is converted.
+  assert.equal(convert(`${collage}\n> [!collage]\n> ![[c.jpg]]`, 0), `${gallery}\n![[c.jpg]]`);
+  const words = `${collage}\n> Words.`.split("\n");
+  assert.equal(convertBlock(words, readBlockLines(words, 0)!), null);
+  const index = readNote(`${gallery}\n\n${gallery}`.split("\n"));
+  assert.equal(convertBlock(index, readBlockLines(index, 3)!)!.join("\n"), `${gallery}\n\n${collage}`);
 });

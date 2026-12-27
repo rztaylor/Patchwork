@@ -28,8 +28,8 @@ Dialogs:
   - `layoutControls.ts`: the layout column, with its template thumbnails from `templatePicker.ts`.
   - `imageActions.ts`: the selected image's actions.
   - `blockKinds.ts`: what the dialog shows per block kind, and its title for what a draft goes in as.
-- The editor dialog reads and rewrites block text only through `PanelSource` (`panelSource.ts`), whose `kind` says which it is:
-  - a block in the note (`NoteSource`, `panelSource.ts`);
+- The editor dialog reads and rewrites the note only through the source it is opened on (`EditorSource`, `panelSource.ts`), whose `kind` says which it is. Both extend `PanelSource`, which is all the dialog's parts see:
+  - a block in the note (`NotePanelSource`; `NoteSource` is the one there is), which also gives the whole note and the block's lines, for Convert, Split and Move out: `core/` works those out from the lines around the block too, as it does for the commands and the picture menu;
   - a draft (`DraftPanelSource`): a new collage, gallery or single image (`draftSource.ts`, which writes nothing until Insert), or a collage with a dropped picture added (`collageDropSource.ts`, which moves the picture in only on Add to collage). Both extend `DraftBase` (`draftBase.ts`: the draft's undo history), which holds images from the device in memory (`pendingImages.ts`).
 - `pictureDialog.ts`: the Picture dialog for one single picture, with the embed it follows in `pictureSource.ts` and its settings column in `picturePanel.ts`.
 - `attachments.ts`: saving new images into the vault, and deleting them again when a write is abandoned, unless the user has renamed, moved or linked to them since.

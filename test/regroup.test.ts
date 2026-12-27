@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureBlockKind, removeFromBlock, type PictureAction } from "../src/core/regroup.ts";
+import { applyActionInBlock, applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureBlockKind, removeFromBlock, type PictureAction } from "../src/core/regroup.ts";
+import { readBlockLines } from "../src/core/block.ts";
+import { readNote } from "../src/core/noteIndex.ts";
 import { pictureAtCursor, pictureInBlock } from "../src/core/noteLines.ts";
 import { textChange } from "../src/core/textChange.ts";
 
@@ -309,4 +311,53 @@ test("move down: the first picture passing a divider leaves it a divider, and Mo
   const down = movePicture(note(two), { line: 0, index: 0 }, ON, 1)!;
   assert.equal(down.line, 3);
   assert.equal(movePicture(down.lines, { line: down.line, index: 0 }, ON, -1)?.lines.join("\n"), "\n![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.");
+});
+
+// The editor dialog names a picture by its place in its block, the commands and the picture menu by its line.
+const inBlock = (text: string, line: number, n: number, action: PictureAction, g: { sameLine: boolean } | null = ON) =>
+  applyActionInBlock(note(text), readBlockLines(note(text), line, true)!, n, action, g)?.join("\n") ?? null;
+
+test("Move out leaves the same blank lines from the dialog as from the command, whatever is below (PAT-225)", () => {
+  const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
+  for (const below of ["# Heading", "- A list", "> A quote", "> [!collage]\n> ![[x.jpg]]\n> ![[y.jpg]]"]) {
+    const after = `Top.\n\n![[b.jpg]]\n![[c.jpg]]\n\n![[a.jpg]]\n\n${below}`;
+    assert.equal(run(`Top.\n\n${g}\n${below}`, 2, 0, "takeOut"), after);
+    assert.equal(inBlock(`Top.\n\n${g}\n${below}`, 3, 0, "takeOut"), after);
+    // A blank line that is there already is not doubled.
+    assert.equal(inBlock(`Top.\n\n${g}\n\n${below}`, 3, 0, "takeOut"), after);
+  }
+});
+
+test("Split and Move out give the same note from the dialog and from the command, for every picture (PAT-225)", () => {
+  const blocks = [
+    "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]",
+    "![[a.jpg]]\n![[b.jpg]]",
+    "![[a.jpg]] ![[b.jpg|Two]]\n![[c.jpg]]![[d.jpg]]",
+    "> [!collage-3b|pw:gap=2]- Trip\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]",
+    // A header left inside by joining two collages, and callouts that cannot be split.
+    "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> [!collage]\n> ![[c.jpg]]\n> ![[d.jpg]]",
+    "> [!collage]\n> ![[a.jpg]]\n> Words.\n> ![[b.jpg]]",
+  ];
+  for (const block of blocks) {
+    for (const above of ["", "---\ntags: x\n---\n", "Top.\n\n", "# Heading\n"]) {
+      for (const below of ["", "\n# Heading", "\n- A list", "\n\nBelow."]) {
+        const text = above + block + below;
+        const start = above.split("\n").length - 1;
+        const lines = note(text);
+        const { startLine, endLine } = readBlockLines(lines, start, true)!;
+        for (let n = 0, at = pictureInBlock(lines, startLine, endLine, n); at; at = pictureInBlock(lines, startLine, endLine, ++n)) {
+          for (const action of ["split", "takeOut"] as const) {
+            assert.equal(inBlock(text, start, n, action), run(text, at.line, at.index, action), `${action} ${n} in ${JSON.stringify(text)}`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test("a picture the block does not have gets no action, and a note already read is taken as it is (PAT-225)", () => {
+  const text = "![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n![[d.jpg]]";
+  assert.equal(inBlock(text, 0, 2, "split"), null); // c is in the next gallery
+  const index = readNote(note(text));
+  assert.deepEqual(applyActionInBlock(index, readBlockLines(index, 3, true)!, 1, "split", ON), note("![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n\n![[d.jpg]]"));
 });

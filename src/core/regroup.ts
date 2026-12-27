@@ -2,10 +2,10 @@
 // action only adds or removes blank lines, breaks a line between two pictures, or moves a whole line,
 // so the note stays plain markdown. No DOM, no Obsidian imports.
 import { removePicture, type TemplateCount } from "./arrange.ts";
-import { type BlockKind, readBlockLines } from "./block.ts";
+import { type BlockKind, type BlockLines, readBlockLines } from "./block.ts";
 import { blankAfter, convertPadding, splitCollage } from "./convert.ts";
 import { collageBody, collageTitle } from "./header.ts";
-import { blank, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
+import { blank, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, pictureInBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
 import { findEmbedSpans, parseImageLine } from "./params.ts";
 
@@ -157,6 +157,16 @@ export function applyPictureAction(note: Note, at: PictureRef, action: PictureAc
     case "moveUp": return move(index, at, galleries, -1)?.lines ?? null;
     case "moveDown": return move(index, at, galleries, 1)?.lines ?? null;
   }
+}
+
+/**
+ * `applyPictureAction` for the editor dialog, which names a picture by its number (zero-based) in its
+ * block: the same rules on the same note, so the action writes the same text wherever it is started.
+ */
+export function applyActionInBlock(note: Note, block: BlockLines, n: number, action: PictureAction, galleries: Galleries): string[] | null {
+  const index = readNote(note);
+  const at = pictureInBlock(index.lines, block.startLine, block.endLine, n);
+  return at && applyPictureAction(index, at, action, galleries);
 }
 
 /**

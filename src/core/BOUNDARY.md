@@ -24,13 +24,13 @@ Rewriting a note (each change is plain markdown, applied by the UI as one editor
 - `edit.ts`: a block's pictures: swap, move, remove, replace, add.
 - `embedEdit.ts`: one picture's embed: settings, alignment, float width, caption, the embed it takes into a collage (`embedForCollage`) or into a gallery by a drag (`embedForGallery`), Replace keeping its layout.
 - `layoutEdit.ts`: a collage header's layout, kept shape and own settings.
-- `convert.ts`: collage to gallery and back, splitting a collage, and the blank lines around a rewritten block.
+- `convert.ts`: collage to gallery and back, as text or in the note (`convertBlock`), splitting a collage, and the blank lines around a rewritten block.
 - `noteLines.ts`: where a picture is in the note's lines, and the line surgery regrouping, moving and dragging share.
-- `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove) and which the picture menu offers.
+- `regroup.ts`: the picture actions (split, join, move out, move up and down, Remove), for a picture by its line or, from the editor dialog, by its number in its block (`applyActionInBlock`), and which the picture menu offers.
 - `drop.ts`: dragging a picture: where it may drop, between blocks, in a gallery gap or onto a single picture to make a gallery of the two (`dropTargets`, `dropPicture`), which single pictures can be dragged (`draggableLines`), and which collages it may be added to and the move that adds it (`collageDropTargets`, `moveIntoCollage`).
 - `textChange.ts`: the smallest change between two versions of a note, for one undo step, and telling Patchwork's own changes from typing.
 - `collage.ts`: writing a new collage block. `collageInputs.ts`: everything a collage on the page is drawn from, as one object that is also its redraw key.
-- `draft.ts`: a new block's draft, what it goes in as for the number of images in it, its undo history and the stand-ins for images not saved yet.
+- `draft.ts`: a new block's draft, what it goes in as for the number of images in it, the text it writes (`draftBlock`), its undo history and the stand-ins for images not saved yet.
 - `insertPlan.ts`: the pictures the editor dialog opens with from a selection (`draftSelection`), where it writes a new block and what it replaces.
 - `arrange.ts`: the editor dialog's rearranging rules: where a dragged, tapped or Alt+Arrow-moved picture goes, which gaps the drop marker offers and where it is drawn, where a drop in a gap looks for its picture (`probePoints`), removing, where a new picture goes (dropped from the tray or as a file, clicked or pasted: `trayDrop`, `placeEmbeds`), and when an Auto collage's layout is locked.
 - `float.ts`: which pictures can float or be centred and which do, the readable-line rule, the Live Preview wrap hint's width, whether galleries are drawn alongside floats, the alignment edits, and a single picture's caption in the note (`singleCaptionOf`).

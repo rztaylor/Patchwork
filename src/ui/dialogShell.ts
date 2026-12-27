@@ -14,7 +14,7 @@ import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
 import { windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
-import { iconButton } from "./panelContext";
+import { iconButton } from "./iconButton";
 
 export interface ShellOptions {
   doc: Document;

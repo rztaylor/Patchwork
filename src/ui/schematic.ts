@@ -1,7 +1,6 @@
 // The editor dialog's previews of the block: a collage drawn on its template's grid, or a gallery laid
 // out in the same justified rows as the page and scaled to fit. Each picture is a slot that can be
 // selected, dragged and removed, cropped as the page would crop it.
-import { setIcon } from "obsidian";
 import { markInverted } from "../obsidian";
 import { divIn, windowOf } from "../dom";
 import { shownCaption } from "../core/caption";
@@ -13,6 +12,7 @@ import { planGallery, plannedCellAspect } from "../core/galleryPlan";
 import type { PatchworkSettings } from "../core/settings";
 import { cellArea, gridAreas, UNKNOWN_ASPECT } from "../core/templates";
 import { addCellCaption, mountRows } from "../gallery/layout";
+import { iconButton } from "./iconButton";
 import { GALLERY_PREVIEW_WIDTH, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
@@ -93,12 +93,8 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
   place();
   s.append(img);
   s.createSpan({ cls: "patchwork-slot-num", text: String(i + 1) });
-  const rm = s.createEl("button", { cls: "patchwork-slot-x" });
-  rm.type = "button";
-  rm.setAttribute("aria-label", `Remove image ${i + 1}`);
-  rm.title = ctx.isDraft ? "Remove this image" : "Remove from this note";
-  setIcon(rm, "x");
-  rm.addEventListener("click", (e) => { e.stopPropagation(); o.remove(i); });
+  iconButton(s, "x", `Remove image ${i + 1}`, (e) => { e.stopPropagation(); o.remove(i); },
+    { cls: "patchwork-slot-x", title: ctx.isDraft ? "Remove this image" : "Remove from this note" });
   return s;
 }
 

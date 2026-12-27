@@ -21,6 +21,7 @@ import { choiceField } from "./choiceField";
 import type { SettingsRequest } from "./editBridge";
 import { findByFocusKey, moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { collageTarget, fieldValue, noteTarget, type FieldValue, type PopoverField, type PopoverTarget } from "./popoverTarget";
+import { iconButton } from "./iconButton";
 import { settingSlider } from "./settingSlider";
 import { settingsButton } from "./toolbar";
 import { openPluginSettings } from "../obsidian";
@@ -120,12 +121,10 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
       openPluginSettings(plugin.app, plugin.manifest.id);
     });
     // Clicking outside and Escape also close it, but nothing on screen says so.
-    const shut = head.createEl("button", { cls: "patchwork-pop-close clickable-icon", attr: { "aria-label": "Close", type: "button" } });
-    setIcon(shut, "x");
-    shut.addEventListener("click", () => {
+    iconButton(head, "x", "Close", () => {
       close();
       if (before?.isConnected) before.focus({ preventScroll: true });
-    });
+    }, { cls: "patchwork-pop-close clickable-icon", title: "" });
 
     if (target) {
       scopeHint(target.scope, target.scopeRest);

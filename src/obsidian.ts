@@ -1,7 +1,7 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, TFile, requireApiVersion } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
 
@@ -94,6 +94,57 @@ export function rerenderReadingViews(app: App, path?: string): void {
     const view = leaf.view;
     if (view instanceof MarkdownView && (path === undefined || view.file?.path === path)) view.previewMode?.rerender(true);
   }
+}
+
+/** What Patchwork reads of a canvas card. Not public: its `child` is a note as Obsidian embeds it. */
+interface CanvasCard {
+  child?: {
+    /** Its Reading view. */
+    previewMode?: { renderer?: { getScroll?: () => number | null; rerender?: (full: boolean) => void; applyScrollDelayed?: (scroll: number) => void } };
+    /** Its editor, while the card is edited. */
+    editMode?: { updateOptions?: () => void } | null;
+  };
+}
+
+/**
+ * Draw every card of the open canvases again, also those a canvas keeps off the page (out of view or zoomed far
+ * out), and give the editor of a card being edited the plugins' current editor extensions. Obsidian does both for
+ * notes only when a plugin is turned on. A card keeps its text and where it is scrolled to. A card that holds no
+ * note is left as it is. Not public, see `CanvasCard`.
+ */
+export function refreshCanvasCards(app: App): void {
+  for (const leaf of app.workspace.getLeavesOfType("canvas")) {
+    try {
+      const nodes = (leaf.view as unknown as { canvas?: { nodes?: Map<string, CanvasCard> } }).canvas?.nodes;
+      nodes?.forEach(({ child }) => {
+        const reading = child?.previewMode?.renderer;
+        const scroll = reading?.getScroll?.();
+        reading?.rerender?.(true);
+        if (scroll) reading?.applyScrollDelayed?.(scroll);
+        child?.editMode?.updateOptions?.();
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Run `fn` once Patchwork's stylesheet is on the page, now if it is. Obsidian adds it only after `onload` when a
+ * plugin is turned on or updated in an open window. A note or card drawn before that is measured unstyled, too
+ * tall, and Obsidian then leaves out what is below, as if it were far off the screen.
+ */
+export function whenStyled(plugin: Plugin, fn: () => void): void {
+  // A variable styles.css sets on every window's body.
+  const styled = () => !!getComputedStyle(window.document.body).getPropertyValue("--patchwork-block-margin");
+  if (styled()) { fn(); return; }
+  const added = new MutationObserver(() => {
+    if (!styled()) return;
+    added.disconnect();
+    fn();
+  });
+  added.observe(window.document.head, { childList: true });
+  plugin.register(() => added.disconnect());
 }
 
 /** Run `fn` when Obsidian unloads the rendered section holding `host` (a post-processor's cleanup). */

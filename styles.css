@@ -175,9 +175,9 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
    keeps them selectable, for copying across them. */
 .cm-editor :is(.patchwork-gallery, .patchwork-collage) { -webkit-user-select: none; user-select: none; }
 
-/* Lightbox */
+/* Lightbox: over everything Obsidian draws, its modals, notices, menus and tooltips included. */
 .patchwork-lightbox {
-  position: fixed; inset: 0; z-index: 10000; outline: none;
+  position: fixed; inset: 0; z-index: calc(var(--layer-tooltip, 70) + 1); outline: none;
   background: rgba(0, 0, 0, .88); color: #fff;
   touch-action: none; user-select: none; -webkit-user-select: none;
   animation: patchwork-fade .14s ease-out;
@@ -383,12 +383,12 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 .patchwork-slot-x .svg-icon { width: 14px; height: 14px; }
 /* Gallery drops land between pictures: a bar in the gap shows where (placed by dragSwap.ts, fixed to the viewport). */
 .patchwork-drop-marker {
-  position: fixed; z-index: 10000; width: 4px; transform: translateX(-50%); pointer-events: none;
+  position: fixed; z-index: var(--layer-dragged-item, 80); width: 4px; transform: translateX(-50%); pointer-events: none;
   border-radius: 2px; background: var(--interactive-accent); box-shadow: 0 0 0 2px var(--background-primary);
 }
-/* The editor dialog's drag preview, centred on the pointer above the dialog. The note's drag has its own (.patchwork-drag-ghost). */
+/* The editor dialog's drag preview, centred on the pointer above the dialog and the drop marker. The note's drag has its own (.patchwork-drag-ghost). */
 .patchwork-slot-ghost {
-  position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none; opacity: .85;
+  position: fixed; left: 0; top: 0; z-index: calc(var(--layer-dragged-item, 80) + 1); pointer-events: none; opacity: .85;
   transform: translate(var(--patchwork-drag-x, 0), var(--patchwork-drag-y, 0)) translate(-50%, -50%);
   border-radius: var(--radius-s); overflow: hidden; box-shadow: var(--shadow-l);
 }

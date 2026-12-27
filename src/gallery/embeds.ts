@@ -6,6 +6,7 @@ import { noteCaption } from "../core/caption";
 import { pictureName } from "../core/keyboard";
 import { isImageTarget } from "../core/embed";
 import { parseAlt } from "../core/params";
+import { inNoteOrder } from "../core/zoom";
 
 /** Obsidian's element for a drawn image embed, in Reading view and Live Preview. */
 export const IMAGE_EMBED = ".internal-embed.image-embed";
@@ -51,6 +52,16 @@ export function isOwn(block: Element, el: Element): boolean {
   let outermost: Element | null = null;
   for (let n: Element | null = el; n && n !== block; n = n.parentElement) if (n.matches(EMBED)) outermost = n;
   return !outermost || (outermost === el.closest(EMBED) && !outermost.matches(CONTAINER_EMBEDS));
+}
+
+/**
+ * What a collage's content (`.callout-content`) embeds itself, in note order: its pictures, and the boxes Obsidian
+ * draws for missing files and videos. `collage/` writes each one's place on it before moving any.
+ */
+export function ownEmbeds(content: Element): HTMLElement[] {
+  const drawn = Array.from(content.querySelectorAll<HTMLElement>(`span${EMBED}, img`)).filter((el) => isOwn(content, el));
+  const hosts = new Set(drawn.map((el) => (el.tagName === "IMG" ? embedHost(el as HTMLImageElement) : el)));
+  return inNoteOrder([...hosts], (host) => (host.dataset.patchworkPlace === undefined ? notePlace(host) : Number(host.dataset.patchworkPlace)));
 }
 
 /** The <img> of a drawn picture, or null until Obsidian has added it. */

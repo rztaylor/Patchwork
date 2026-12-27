@@ -14,9 +14,9 @@ import { clearCenter, clearCrop, clearFloat, clearSingleCaption, pruneFloats, re
 import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
 import { openPictureMenu } from "../ui/pictureMenu";
 import { canDragPicture, draggableLines } from "../core/drop";
-import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
-import { docIndex, docLines } from "./docLines";
+import { docIndex } from "./docLines";
+import { drawnAt, singlePicture } from "./drawnPlace";
 import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
 import { followWindow, nextFrame } from "../dom";
 import { refreshGalleries } from "./gallery";
@@ -167,33 +167,23 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
 
     /** The picture that can float which this element shows, by its position in the note. */
     private pictureFor(el: HTMLElement): FloatablePicture | undefined {
-      let pos: number;
-      try { pos = this.view.posAtDOM(el); } catch { return undefined; }
-      const line = this.view.state.doc.lineAt(pos);
-      return floatableAt(this.pictures, line.number - 1, pos - line.from);
+      const place = drawnAt(el);
+      return place ? floatableAt(this.pictures, place.line, place.ch) : undefined;
     }
 
     /** The picture this element shows as a drag of it starts, if it can still be dragged to another place in the note (PAT-150). */
     private dragSource(box: HTMLElement) {
-      const { view } = this;
-      let pos: number;
-      try { pos = view.posAtDOM(box); } catch { return null; }
-      const line = view.state.doc.lineAt(pos);
-      const index = docIndex(view.state.doc);
+      const index = docIndex(this.view.state.doc);
       if (isDisabledByFrontmatter(index.lines)) return null;
-      const at = pictureAtCursor(index.lines, line.number - 1, pos - line.from);
+      const picture = singlePicture(box);
       const galleries = galleriesWhenOn(getSettings());
-      return at && canDragPicture(index, at, galleries) ? { view, at, galleries } : null;
+      return picture && canDragPicture(index, picture.at, galleries) ? { ...picture, galleries } : null;
     }
 
     /** The Patchwork button was pressed: open the picture menu for this picture under it. */
     private openMenu(box: HTMLElement, button: HTMLElement) {
-      const { view } = this;
-      let pos: number;
-      try { pos = view.posAtDOM(box); } catch { return; }
-      const line = view.state.doc.lineAt(pos);
-      const at = pictureAtCursor(docLines(view.state.doc), line.number - 1, pos - line.from);
-      if (at) openPictureMenu(button, view, at, getSettings());
+      const picture = singlePicture(box);
+      if (picture) openPictureMenu(button, picture.view, picture.at, getSettings());
     }
 
     destroy() {

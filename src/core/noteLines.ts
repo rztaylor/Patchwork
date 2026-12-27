@@ -5,7 +5,7 @@ import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
 import { isParagraphLine } from "./noteStructure.ts";
-import { findEmbedSpans, parseImageLine } from "./embed.ts";
+import { findEmbedSpans, isImageTarget, parseImageLine, targetFile } from "./embed.ts";
 import type { ImageRun } from "./galleryRuns.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
@@ -27,6 +27,26 @@ export function pictureInBlock(lines: readonly string[], start: number, end: num
     n -= count;
   }
   return null;
+}
+
+/**
+ * The picture written in lines `start` to `end` that a drawn one stands for: number `n` of `drawn`, the links of
+ * everything drawn there, in note order. It goes by its link, and by its order among pictures with the same link,
+ * because the page and the note do not hold the same pictures: a missing file or a video is drawn as a box, and a
+ * link in a comment is not drawn. A link the page spells in a way of its own (a `file:///` address) goes by its
+ * number, if as many pictures are drawn as written. Null where that leaves any doubt, so nothing acts on another picture.
+ */
+export function writtenPicture(lines: readonly string[], start: number, end: number, drawn: readonly string[], n: number): PictureRef | null {
+  const link = drawn[n];
+  if (link === undefined || !isImageTarget(link)) return null;
+  const written = lines.slice(start, end + 1).flatMap((text, i) =>
+    findEmbedSpans(text).map(({ embed }, index) => ({ at: { line: start + i, index }, file: targetFile(embed.target) })));
+  const file = targetFile(link);
+  const named = written.filter((w) => w.file === file);
+  const among = named.length ? named : written;
+  const counts = named.length ? (l: string) => targetFile(l) === file : isImageTarget;
+  if (drawn.filter(counts).length !== among.length) return null;
+  return among[drawn.slice(0, n).filter(counts).length].at;
 }
 
 /** The picture on `line` under the cursor at `ch`: the embed the cursor is in, or the only one on the line. */

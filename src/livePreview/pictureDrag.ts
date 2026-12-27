@@ -13,10 +13,11 @@ import { setIcon } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { collageDropTargets, dropPicture, dropTargets } from "../core/drop";
 import { aimDrop, edgeScroll, markInView, slotLines, type DrawnBox, type DrawnNote, type DropAim } from "../core/dropAim";
-import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLines";
+import type { Galleries, PictureRef } from "../core/noteLines";
 import { PICTURE_DROP, textChange } from "../core/textChange";
 import { startGesture } from "../ui/dragGesture";
-import { docIndex, docLines } from "./docLines";
+import { docIndex } from "./docLines";
+import { blockPicture, drawnAt } from "./drawnPlace";
 import { COLLAGE_CALLOUT, EMBED_BAR, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
 import { windowOf } from "../dom";
@@ -82,42 +83,30 @@ export function removeDragGrip(embed: HTMLElement): void {
 }
 
 /**
- * Give a gallery picture its grip, in the top-right corner of its cell, shown on hover. `index` is the
- * picture's place in the gallery and `wrap` the gallery's element in the editor. `galleries` is asked
- * when a drag starts: the grip can outlive a change of the settings it reads.
+ * Give a gallery picture its grip, in the top-right corner of its cell, shown on hover. `galleries` is
+ * asked when a drag starts: the grip can outlive a change of the settings it reads.
  */
-export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number, view: EditorView, galleries: () => Galleries): void {
+export function addCellGrip(cell: HTMLElement, galleries: () => Galleries): void {
   makeGrip(cell, "patchwork-cell-grip", (e, grip) => {
-    let pos: number;
-    try { pos = view.posAtDOM(wrap); } catch { return; }
-    const lines = docLines(view.state.doc);
-    const start = view.state.doc.lineAt(pos).number - 1;
-    const at = pictureInBlock(lines, start, lines.length - 1, index);
-    if (at) press(e, grip, { view, at, galleries: galleries(), shown: cell });
+    const g = galleries();
+    const picture = blockPicture(cell, g?.sameLine ?? false);
+    if (picture) press(e, grip, { ...picture, galleries: g, shown: cell });
   });
 }
 
 /** Obsidian's element for a single picture, found again from its line; null while it is not drawn. */
 function drawnEmbed(view: EditorView, at: PictureRef): HTMLElement | null {
-  const line = view.state.doc.line(at.line + 1);
-  for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(IMAGE_EMBED))) {
-    try {
-      const pos = view.posAtDOM(el);
-      if (pos >= line.from && pos <= line.to) return el;
-    } catch { /* not in the note's text */ }
-  }
-  return null;
+  return Array.from(view.contentDOM.querySelectorAll<HTMLElement>(IMAGE_EMBED)).find((el) => drawnAt(el)?.line === at.line) ?? null;
 }
 
 /** Something drawn in the note, with its element. */
 interface DrawnElement extends DrawnBox { el: HTMLElement }
 
-/** Everything drawn in the note that matches `selector`, with the line it starts on and its box on screen (that of `boxOf`). */
+/** Everything of the note drawn that matches `selector` (nothing of a note it embeds), with the line it starts on and its box on screen (that of `boxOf`). */
 function drawn(view: EditorView, selector: string, boxOf = (el: HTMLElement): Element => el): DrawnElement[] {
   return Array.from(view.contentDOM.querySelectorAll<HTMLElement>(selector)).flatMap((el) => {
-    let line: number;
-    try { line = view.state.doc.lineAt(view.posAtDOM(el)).number - 1; } catch { return []; /* not in the note's text */ }
-    return [{ el, line, box: boxOf(el).getBoundingClientRect() }];
+    const place = drawnAt(el);
+    return place ? [{ el, line: place.line, box: boxOf(el).getBoundingClientRect() }] : [];
   });
 }
 

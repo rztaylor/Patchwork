@@ -6,19 +6,19 @@
 // Rename and the rest) stay. A collage picture, whose menu is Obsidian's callout menu, gets the picture
 // menu on its own, as does a single picture's Patchwork button.
 import { type App, type EventRef, Menu, type TAbstractFile } from "obsidian";
-import { EditorView } from "@codemirror/view";
-import { readBlockLines } from "../core/block";
+import type { EditorView } from "@codemirror/view";
 import { alignChoicesAt, galleriesWhenOn, type LineEdit } from "../core/float";
 import type { TemplateCount } from "../core/arrange";
 import { MENU_ACTIONS, pictureActions, pictureBlockKind, removeFromBlock, type MenuAction } from "../core/regroup";
-import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLines";
+import type { PictureRef } from "../core/noteLines";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
-import { COLLAGE_CALLOUT, EDITOR, IMAGE_EMBED, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EDITOR, IMAGE_EMBED } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/embed";
 import { docIndex } from "../livePreview/docLines";
+import { blockPicture, singlePicture, type DrawnPicture } from "../livePreview/drawnPlace";
 import { PATCHWORK_ICON } from "./icons";
-import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
+import { requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";
 import { mayActIn } from "../noteOff";
 import { sectionBeforeDanger } from "../obsidian";
@@ -157,50 +157,12 @@ export function openPictureMenu(anchor: HTMLElement, view: EditorView, at: Pictu
   menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, anchor.ownerDocument);
 }
 
-/** The picture a gallery cell shows: picture `n` of the gallery drawn in `wrap`. */
-function galleryPicture(view: EditorView, wrap: HTMLElement, n: number, sameLine: boolean): PictureRef | null {
-  let pos: number;
-  try { pos = view.posAtDOM(wrap); } catch { return null; }
-  const note = docIndex(view.state.doc);
-  const start = view.state.doc.lineAt(pos).number - 1;
-  const block = readBlockLines(note, start, sameLine);
-  return block ? pictureInBlock(note.lines, block.startLine, block.endLine, n) : null;
-}
-
-/** The picture an element Obsidian drew stands for: a collage cell's, by its note order, or a single picture's. */
-function drawnPicture(view: EditorView, el: HTMLElement, sameLine: boolean): PictureRef | null {
-  const note = docIndex(view.state.doc);
-  const callout = el.closest<HTMLElement>(COLLAGE_CALLOUT);
-  if (callout) {
-    const ref = refFromCollage(callout);
-    const n = notePlace(el);
-    if (!ref || n === undefined) return null;
-    const block = readBlockLines(note, view.state.doc.lineAt(ref.pos).number - 1, sameLine);
-    return block?.kind === "collage" ? pictureInBlock(note.lines, block.startLine, block.endLine, n) : null;
-  }
-  if (el.closest(".callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote")) return null;
-  let pos: number;
-  try { pos = view.posAtDOM(el); } catch { return null; }
-  const line = view.state.doc.lineAt(pos);
-  return pictureAtCursor(note.lines, line.number - 1, pos - line.from);
-}
-
-/** The picture a right-clicked element in the editor stands for, with its editor. */
-function pictureFor(target: HTMLElement, sameLine: boolean): { view: EditorView; at: PictureRef } | null {
-  const editorEl = target.closest<HTMLElement>(EDITOR);
-  const view = editorEl ? EditorView.findFromDOM(editorEl) : null;
-  if (!view) return null;
-  const wrap = target.closest<HTMLElement>(".patchwork-gallery");
-  if (wrap) {
-    const cell = target.closest(".patchwork-cell");
-    const n = cell ? Array.from(wrap.querySelectorAll(".patchwork-cell")).indexOf(cell) : -1;
-    const at = n < 0 ? null : galleryPicture(view, wrap, n, sameLine);
-    return at ? { view, at } : null;
-  }
-  // A collage cell may hold only the <img>: its cell carries its place in note order.
-  const embed = target.closest<HTMLElement>(`${COLLAGE_CALLOUT} [data-patchwork-index]`) ?? target.closest<HTMLElement>(IMAGE_EMBED);
-  const at = embed ? drawnPicture(view, embed, sameLine) : null;
-  return at ? { view, at } : null;
+/** The picture of the open note a right-clicked element in the editor stands for, with its editor. */
+function pictureFor(target: HTMLElement, sameLine: boolean): DrawnPicture | null {
+  const inBlock = blockPicture(target, sameLine);
+  if (inBlock) return inBlock;
+  const embed = target.closest(IMAGE_EMBED);
+  return embed && !embed.closest(".callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote") ? singlePicture(embed) : null;
 }
 
 /**

@@ -5,16 +5,16 @@ import { cropAspect } from "../core/crop";
 import { NOTE_OFF_CLASS } from "../core/noteSettings";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";
-import { inNoteOrder } from "../core/zoom";
 import { frameValues } from "../core/frame";
 import { parseCollageMetadata } from "../core/overrides";
 import { collageInputs, collageKey, type CollageInputs, type CollageRead } from "../core/collageInputs";
 import { bandCells, cellArea, gridAreas, templateBands, type Template } from "../core/templates";
-import { refFromCollage, requestEdit, requestSettings, revealSource } from "../ui/editBridge";
+import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
+import { drawnAt } from "../livePreview/drawnPlace";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
-import { COLLAGE_CALLOUT, EDITOR, EMBED, embedCaption, embedHost, embedName, embedParams, isOwn, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EDITOR, EMBED, embedCaption, embedHost, embedName, embedParams, imageIn, isOwn, MEDIA_EMBEDS, naturalAspect, ownEmbeds } from "../gallery/embeds";
 import { divIn, windowOf } from "../dom";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
@@ -37,20 +37,12 @@ function numberPictures(callout: HTMLElement, content: HTMLElement): void {
   content.querySelectorAll<HTMLElement>(`${EMBED}, img`).forEach((el, i) => { if (isOwn(content, el)) el.dataset.patchworkPlace = String(i); });
 }
 
-/** A drawn collage holds its pictures band by band, which is not always note order; each keeps its place. */
-function placeOf(host: HTMLElement): number | undefined {
-  const place = host.dataset.patchworkPlace;
-  return place === undefined ? notePlace(host) : Number(place);
-}
-
+/** The pictures to draw, in note order: what the collage embeds and has an image. */
 function collectItems(content: HTMLElement): Item[] {
-  const items: Item[] = [];
-  content.querySelectorAll("img").forEach((img) => {
-    if (!isOwn(content, img)) return;
-    const host = embedHost(img);
-    if (!items.some((i) => i.host === host)) items.push({ host, img });
+  return ownEmbeds(content).flatMap((host) => {
+    const img = imageIn(host);
+    return img ? [{ host, img }] : [];
   });
-  return inNoteOrder(items, ({ host }) => placeOf(host));
 }
 
 /**
@@ -182,9 +174,9 @@ function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], 
 
   // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).
   grid.appendChild(createToolbar({
-    onEdit: () => { const ref = refFromCollage(callout); if (ref) requestEdit(ref); },
-    onSource: () => { const ref = refFromCollage(callout); if (ref) revealSource(ref); },
-    onSettings: (anchor) => { const ref = refFromCollage(callout); requestSettings({ anchor, kind: "collage", view: ref?.view, pos: ref?.pos, blockEl: grid }); },
+    onEdit: () => { const ref = drawnAt(callout); if (ref) requestEdit(ref); },
+    onSource: () => { const ref = drawnAt(callout); if (ref) revealSource(ref); },
+    onSettings: (anchor) => { const ref = drawnAt(callout); requestSettings({ anchor, kind: "collage", view: ref?.view, pos: ref?.pos, blockEl: grid }); },
   }));
 
   if (geometry.mismatch && d.inEditor) {

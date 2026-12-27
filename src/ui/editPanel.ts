@@ -14,6 +14,7 @@ import { followPictures, selectedAfterUndo } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
+import { nextFrame } from "../dom";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
@@ -47,8 +48,8 @@ export class EditPanel {
   private cleanups: (() => void)[] = [];
   private onPaste = (e: ClipboardEvent) => this.handlePaste(e);
   private aspects = new Map<string, number>();
-  /** The frame the next redraw is asked for. */
-  private raf = 0;
+  /** Cancels the redraw asked for, while one is. */
+  private cancelRedraw: (() => void) | null = null;
   /** Where each picture drawn is in the block now, as the note may change before a redraw. */
   private drawn = drawnPictures();
   /** A press in the dialog: a redraw would end its drag, or lose its click. */
@@ -181,7 +182,7 @@ export class EditPanel {
     this.stopWatchingTray();
     this.shell.close();
     if (this.scope) this.app.keymap.popScope(this.scope);
-    if (this.raf) window.cancelAnimationFrame(this.raf);
+    this.cancelRedraw?.();
     this.source.dispose();
     if (this.draft?.stillShown()) this.draft.focusNote();
     this.onClosed();
@@ -237,7 +238,7 @@ export class EditPanel {
   /** Redraw on the next frame (once, however many images report in), or when the dialog is no longer in use. */
   private scheduleRender(when: "may-wait" | "now" = "may-wait"): void {
     this.move({ type: "redraw", when });
-    if (!this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.redraw(); });
+    this.cancelRedraw ??= nextFrame(this.el, () => { this.cancelRedraw = null; this.redraw(); });
   }
 
   /** Whether a redraw would take something out of the user's hands: a press or drag, or a caption being typed. */
@@ -577,7 +578,8 @@ export class EditPanel {
     this.shell.pending.cancel();
     const b = this.read();
     if (!b) { this.close(); return; }
-    if (this.raf) { window.cancelAnimationFrame(this.raf); this.raf = 0; }
+    this.cancelRedraw?.();
+    this.cancelRedraw = null;
     this.drawn.draw(b.spans.length);
     this.move({ type: "drawn", count: b.spans.length });
     const { name: shown, picture: selected } = this.state.view;

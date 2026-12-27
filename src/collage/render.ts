@@ -15,7 +15,7 @@ import { createToolbar } from "../ui/toolbar";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
 import { COLLAGE_CALLOUT, EMBED, embedCaption, embedHost, embedName, embedParams, isOwn, MEDIA_EMBEDS, naturalAspect, notePlace } from "../gallery/embeds";
-import { divIn } from "../dom";
+import { divIn, windowOf } from "../dom";
 
 interface Item { host: HTMLElement; img: HTMLImageElement }
 
@@ -255,6 +255,7 @@ class CollageOwner {
   private arrival: ResizeObserver | null = null;
   private embeds: MutationObserver | null = null;
   private settled = false;
+  private unfollow: () => void;
 
   constructor(private callout: HTMLElement, private source: CollageSource) {
     // Loads do not bubble, so this listens on the way down. It covers every picture the callout ever holds.
@@ -262,12 +263,14 @@ class CollageOwner {
     const content = this.content();
     if (content) numberPictures(callout, content);
     this.watch();
+    // Come into another window's page, it is drawn, and watched, from there.
+    this.unfollow = callout.onWindowMigrated(this.request);
   }
 
   /** Draw on the next frame, once however many ask. */
   request = (): void => {
     if (this.released) return;
-    const win = this.ownWindow();
+    const win = windowOf(this.callout);
     if (this.frame?.win === win) return;
     this.cancelFrame();
     this.frame = { win, id: win.requestAnimationFrame(() => { this.frame = null; this.draw(); }) };
@@ -291,6 +294,7 @@ class CollageOwner {
   release(): void {
     this.released = true;
     this.callout.removeEventListener("load", this.loaded, true);
+    this.unfollow();
     this.cancelFrame();
     this.unwatch();
     this.forget();
@@ -331,11 +335,9 @@ class CollageOwner {
     this.extras = null;
   }
 
-  private ownWindow(): Window & typeof globalThis { return this.callout.ownerDocument.defaultView ?? window; }
-
   /** Observe from the window the callout is in now: a window's observers and frames stop when it closes. */
   private watch(): void {
-    const win = this.ownWindow();
+    const win = windowOf(this.callout);
     if (this.win === win) return;
     this.unwatch();
     this.win = win;

@@ -20,6 +20,11 @@ export interface LayoutLoop {
   request: () => void;
   /** The size observer reported this width: ask for a layout on the next frame. */
   sized: (width: number) => void;
+  /**
+   * The element left the window whose frames and size observer it used: forget the layout asked for there,
+   * which may never come (a minimised window draws no frames), and what was reported there.
+   */
+  leave: () => void;
   dispose: () => void;
 }
 
@@ -40,10 +45,12 @@ export function layoutLoop(host: LayoutLoopHost): LayoutLoop {
     // and would otherwise be observed again every frame.
     else if (reported > 0) { reported = 0; host.rearm(); }
   };
+  const leave = () => { if (frame) host.cancelFrame(frame); frame = 0; reported = 0; };
   const request = () => { if (!frame && !disposed) frame = host.requestFrame(run); };
   return {
     request,
     sized: (width) => { reported = width; request(); },
-    dispose: () => { disposed = true; if (frame) host.cancelFrame(frame); frame = 0; },
+    leave,
+    dispose: () => { disposed = true; leave(); },
   };
 }

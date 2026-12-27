@@ -9,6 +9,7 @@ import { enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { isImageTarget } from "../core/params";
 import { iconButton, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
+import { windowOf } from "../dom";
 
 /** The sort menu, in the words and groups of Obsidian's file explorer. */
 const SORT_MENU: [TrayOrder, string][][] = [
@@ -119,7 +120,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
         menu.addItem((item) => item.setTitle(title).setChecked(order === now).onClick(() => { ctx.setTrayOrder(order); restart(); }));
       }
     });
-    menu.onHide(() => { justClosed = true; window.setTimeout(() => { justClosed = false; }); });
+    menu.onHide(() => { justClosed = true; windowOf(sort).setTimeout(() => { justClosed = false; }); });
     const r = sort.getBoundingClientRect();
     menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, sort.ownerDocument);
   });
@@ -180,7 +181,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
 
   // An empty mark after the last tile: when it comes near the visible part, the next batch is drawn.
   const end = grid.createDiv({ cls: "patchwork-tray-end" });
-  const nearEnd = new IntersectionObserver((entries) => {
+  const nearEnd = new (windowOf(ctx.source.doc).IntersectionObserver)((entries) => {
     if (entries[entries.length - 1].isIntersecting) draw(state.drawn + 1);
   }, { root: grid, rootMargin: `0px 0px ${AHEAD}px 0px` });
   ctx.addCleanup(() => nearEnd.disconnect());

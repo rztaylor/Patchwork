@@ -7,7 +7,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
-import { divIn, isHTMLElement } from "../dom";
+import { divIn, isHTMLElement, watchChildren } from "../dom";
 
 // Image src -> aspect ratio, kept for the pictures most recently seen.
 const aspectCache = new BoundedCache<string, number>(2000);
@@ -86,7 +86,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   const wrap = divIn(units[0].host);
   wrap.className = "patchwork-gallery";
 
-  const watchers: MutationObserver[] = [];
+  const watchers: (() => void)[] = [];
   const mountedRef: { relayout?: () => void } = {};
   const imgFor = (u: Unit) => imageIn(u.host);
   const aspectOf = (u: Unit): number => {
@@ -113,12 +113,11 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     if (img) wire(img);
     else {
       // Obsidian adds the <img> to an embed after rendering; wait for it.
-      const mo = new MutationObserver(() => {
+      const stop = watchChildren(u.host, true, () => {
         const late = imgFor(u);
-        if (late) { mo.disconnect(); wire(late); mountedRef.relayout?.(); }
+        if (late) { stop(); wire(late); mountedRef.relayout?.(); }
       });
-      mo.observe(u.host, { childList: true, subtree: true });
-      watchers.push(mo);
+      watchers.push(stop);
     }
     return cell;
   });
@@ -141,6 +140,6 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     },
   });
   mountedRef.relayout = mounted.relayout;
-  ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((w) => w.disconnect()); });
+  ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((stop) => stop()); });
   return wrap;
 }

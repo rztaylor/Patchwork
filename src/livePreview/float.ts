@@ -16,6 +16,7 @@ import { pictureAtCursor } from "../core/noteLines";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
 import { docIndex, docLines } from "./docLines";
 import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
+import { followWindow, nextFrame } from "../dom";
 import { refreshGalleries } from "./gallery";
 
 /** Live Preview's elements for each place core says a picture may not float (`NO_FLOAT_PLACES`). */
@@ -40,16 +41,20 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
     private draggable: ReadonlySet<number> = new Set();
     private doc: Text | null = null;
     private key = "";
-    private mo: MutationObserver;
-    private frame = 0;
+    private mo: MutationObserver | null = null;
+    private cancel: (() => void) | null = null;
+    private unfollow: () => void;
 
     constructor(private view: EditorView) {
-      const win = view.dom.ownerDocument.defaultView ?? window;
-      // Obsidian adds and replaces picture elements on its own schedule (loading, scrolling).
-      this.mo = new win.MutationObserver(() => this.schedule());
-      this.mo.observe(view.contentDOM, { childList: true, subtree: true });
       view.contentDOM.addEventListener("load", this.onLoad, true);
-      this.schedule();
+      // Followed by the scroller, whose class CodeMirror leaves alone, when the pane moves to another window.
+      this.unfollow = followWindow(view.scrollDOM, (win) => {
+        // Obsidian adds and replaces picture elements on its own schedule (loading, scrolling).
+        this.mo = new win.MutationObserver(() => this.schedule());
+        this.mo.observe(view.contentDOM, { childList: true, subtree: true });
+        this.schedule();
+        return () => { this.mo?.disconnect(); this.cancel?.(); this.cancel = null; };
+      });
     }
 
     /**
@@ -69,10 +74,8 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
      * every change start another pass. CodeMirror is asked to measure once afterwards, if anything changed.
      */
     schedule() {
-      if (this.frame) return;
-      const win = this.view.dom.ownerDocument.defaultView ?? window;
-      this.frame = win.requestAnimationFrame(() => {
-        this.frame = 0;
+      this.cancel ??= nextFrame(this.view.dom, () => {
+        this.cancel = null;
         if (this.apply()) this.view.requestMeasure();
       });
     }
@@ -153,7 +156,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         pruneFloats(view.contentDOM);
         // The button, grip, hint and captions just added need no pass of their own. Nothing of Obsidian's is
         // dropped with them: a pass runs in one go, and what changed before it began is in the page it read.
-        this.mo.takeRecords();
+        this.mo?.takeRecords();
       } catch (e) {
         console.warn("Patchwork: Live Preview float failed", e);
       }
@@ -192,8 +195,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
     }
 
     destroy() {
-      if (this.frame) (this.view.dom.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.frame);
-      this.mo.disconnect();
+      this.unfollow();
       this.view.contentDOM.removeEventListener("load", this.onLoad, true);
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-picture-button").forEach((button) => {
         const box = button.closest<HTMLElement>(IMAGE_EMBED);

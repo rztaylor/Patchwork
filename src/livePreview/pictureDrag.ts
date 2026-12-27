@@ -19,6 +19,7 @@ import { startGesture } from "../ui/dragGesture";
 import { docLines } from "./docLines";
 import { COLLAGE_CALLOUT, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
+import { windowOf } from "../dom";
 
 /** The pointer must move this far before a press becomes a drag, so a click on the grip does nothing. */
 const THRESHOLD = 4;
@@ -134,7 +135,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   // The lines beside each line target are the same for the whole drag; where they are on screen is not.
   const slots = targets.filter((t) => t.kind === "line").map((target) => ({ target, ...slotLines(lines, target.line) }));
   const doc = view.dom.ownerDocument;
-  const win = doc.defaultView ?? window;
+  const win = windowOf(doc);
 
   let x = e.clientX, y = e.clientY, raf = 0;
   /** What the pointer means now; null before the first frame of the drag, or with nowhere to drop. */

@@ -32,7 +32,7 @@
   {
     "file": "keyboard.ts",
     "op": "?? → ||",
-    "text": "const last = cutEnding(src, \"address\").split(/[\\\\/]/).pop() ?? \"\";",
+    "text": "const last = linkPath(src).split(/[\\\\/]/).pop() ?? \"\";",
     "reason": "pop on a split gives a string; an empty one stays empty either way"
   },
   {

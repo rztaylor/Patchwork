@@ -9,7 +9,7 @@ import {
   applyNoteGalleryChange, CLEAR_NOTE_GALLERY, noteGalleryOverrides, withNoteGalleryChange,
   type NoteGalleryChange, type NoteGalleryKey, type NoteGalleryOverrides,
 } from "../core/noteSettings";
-import type { ChoiceKey, CollageOverrides, OverrideKey } from "../core/overrides";
+import { isOverrideKey, OVERRIDE_KEYS, type ChoiceKey, type CollageOverrides, type OverrideKey } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { scaledAspect } from "../core/templates";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
@@ -94,7 +94,6 @@ const NOTE_FIELDS: readonly PopoverField<NoteGalleryKey>[] = [
   { kind: "choice", key: "galleryCaptions", label: "Captions", setting: "galleryCaptions", choices: GALLERY_CAPTION_CHOICES },
 ];
 
-const isOverrideKey = (key: CollageKey): key is OverrideKey => key === "gap" || key === "radius" || key === "height";
 /** The grid's CSS variable a slider previews through. */
 const PREVIEW_VAR: Partial<Record<CollageKey, string>> = { gap: "--patchwork-collage-gap", radius: "--patchwork-collage-radius" };
 
@@ -141,7 +140,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
     },
     clear() {
       clearOverrides(view, pos);
-      for (const key of ["gap", "radius", "height"] as const) preview(key, null);
+      for (const key of OVERRIDE_KEYS) preview(key, null);
     },
     preview,
     reload() { own = readOverrides(view, pos); },

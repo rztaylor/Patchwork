@@ -42,7 +42,7 @@ A few rules decide what becomes a gallery:
 - A blank line ends a gallery, and a single picture is never one.
 - A paragraph with any text in it is left alone.
 - To keep one picture out of a gallery, add `pw:solo` to it: `![[photo.jpg|pw:solo]]`. Floated and centred pictures stay out too.
-- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries.
+- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries, so pictures indented under a list item stay separate there. Pictures in a code block are never a gallery.
 
 ## Collages
 
@@ -93,7 +93,7 @@ Nothing in your note or vault changes until you press the Insert button. Cancel,
 
 ![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert gallery button at the bottom](../media/guide/insert.jpg)
 
-If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Image links shown as code are left alone, and what you make from pictures in a list goes after their list item. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
 
 What you insert goes at the cursor, with blank lines around it so it never joins a gallery next to it, and never cuts one of these in two:
 
@@ -175,7 +175,7 @@ Right-click a picture in Live Preview, or tap-and-hold it on a touch screen, for
 - **Split gallery before this picture** (or collage): starts a new gallery or collage at this picture.
 - **Join with the pictures above** or **below**: makes one gallery of this gallery or picture and the pictures next to it.
 - **Edit gallery…** or **Edit collage…**: opens the editor.
-- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own.
+- **Remove from gallery** or **Remove from collage**: takes the picture out of the note. The image file stays in your vault. A collage switches to a layout for one fewer picture, and a gallery or collage left with one picture becomes that picture on its own. A collage with a title, or with text written inside it, stays a collage, so your words are kept.
 
 Each action is offered only where it would change something, writes plain markdown (blank lines between pictures) and is one undo step.
 
@@ -436,7 +436,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 
 A link's own ending, after a `#`, belongs to Obsidian and is left as written. From Obsidian 1.16, `![[diagram.png#invert]]` shows a picture with its colours inverted in dark mode, for diagrams drawn black on white. Patchwork shows it the same way in galleries, collages, the editor and the lightbox.
 
-A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there.
+A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there. Any other word you write there, such as one your own CSS snippet uses, is left alone when Patchwork changes a setting.
 
 A note's properties can hold settings for its galleries: `patchwork-gap`, `patchwork-radius` (0 to 24), `patchwork-row-height` (120 to 480), `patchwork-frame`, `patchwork-frame-color`, `patchwork-captions` (`lightbox`, `under`, `overlay`), and `patchwork: false` (or `no`, or `off`) to turn Patchwork off in that note.
 

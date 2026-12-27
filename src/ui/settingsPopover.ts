@@ -24,6 +24,7 @@ import { collageTarget, fieldValue, noteTarget, type FieldValue, type PopoverFie
 import { iconButton } from "./iconButton";
 import { settingSlider } from "./settingSlider";
 import { settingsButton } from "./toolbar";
+import { drawnAt } from "../livePreview/drawnPlace";
 import { openPluginSettings } from "../obsidian";
 import { nextFrame, windowOf } from "../dom";
 
@@ -210,7 +211,8 @@ export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, bl
   cm.contentDOM.blur();
   const open = () => {
     const drawn = Array.from(cm.contentDOM.querySelectorAll<HTMLElement>(".patchwork-collage, .patchwork-gallery")).find((g) => {
-      try { const p = cm.posAtDOM(g); return p >= block.from && p <= block.to; } catch { return false; }
+      const p = drawnAt(g)?.pos;
+      return p !== undefined && p >= block.from && p <= block.to;
     });
     const gear = (drawn && settingsButton(drawn)) ?? undefined;
     const at = gear ? undefined : cm.coordsAtPos(cm.state.selection.main.head) ?? undefined;

@@ -16,7 +16,7 @@ import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { scaledAspect } from "../core/templates";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
 import { COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES, type Choice } from "./choiceField";
-import { refFromCollage } from "./editBridge";
+import { drawnAt } from "../livePreview/drawnPlace";
 import { followUpdate } from "./panelSource";
 
 export type FieldValue = number | string;
@@ -112,7 +112,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
   const liveGrid = (): HTMLElement | undefined => {
     for (const g of Array.from(view.dom.querySelectorAll<HTMLElement>(".patchwork-collage"))) {
       const callout = g.closest<HTMLElement>(".callout");
-      if (callout && refFromCollage(callout)?.pos === pos) return g;
+      if (callout && drawnAt(callout)?.pos === pos) return g;
     }
     return blockEl?.isConnected ? blockEl : undefined;
   };

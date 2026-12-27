@@ -23,6 +23,7 @@ import { markInverted, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
 import { isTyping } from "../core/textChange";
+import { drawnAt } from "./drawnPlace";
 import { addCellGrip } from "./pictureDrag";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
@@ -155,15 +156,15 @@ class GalleryWidget extends WidgetType {
       });
       cell.appendChild(img);
       // Drag the picture out, into another gallery or to another gap of this one (PAT-151).
-      addCellGrip(cell, wrap, i, view, this.galleries);
+      addCellGrip(cell, this.galleries);
       return cell;
     });
 
     // Clicking an image opens the lightbox (see lightbox.ts); the toolbar offers the editor panel and
     // the plain source. It is shown on hover, and always on touch devices.
     const toolbar = createToolbar({
-      onEdit: () => requestEdit({ view, pos: view.posAtDOM(wrap) }),
-      onSource: () => showGalleryLines(view, view.posAtDOM(wrap)),
+      onEdit: () => { const at = drawnAt(wrap); if (at) requestEdit(at); },
+      onSource: () => { const at = drawnAt(wrap); if (at) showGalleryLines(view, at.pos); },
       onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 

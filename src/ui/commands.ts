@@ -112,8 +112,7 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
         const after = moved ? moved.lines : applyPictureAction(note, at, action, galleries);
         if (!after) return false;
         if (checking) return true;
-        const before = editor.getValue();
-        const change = textChange(before, after.join("\n"));
+        const change = textChange(note.lines.join("\n"), after.join("\n"));
         if (!change) return true;
         editor.replaceRange(change.insert, editor.offsetToPos(change.from), editor.offsetToPos(change.to));
         if (moved) editor.setCursor({ line: moved.line, ch: 0 });

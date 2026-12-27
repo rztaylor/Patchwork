@@ -7,7 +7,7 @@ import { textChange } from "../src/core/textChange.ts";
 import { readNote } from "./read-note.ts";
 
 const ON = { sameLine: true };
-const note = (text: string) => text.split("\n");
+const linesOf = (text: string) => text.split("\n");
 const run = (text: string, line: number, index: number, action: PictureAction, g: { sameLine: boolean } | null = ON) =>
   applyPictureAction(readNote(text), { line, index }, action, g)?.join("\n") ?? null;
 const offered = (text: string, line: number, index = 0, g: { sameLine: boolean } | null = ON) =>
@@ -157,13 +157,13 @@ test("the actions offered for a picture", () => {
 });
 
 test("finding a picture in a block and at the cursor", () => {
-  const lines = note("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
+  const lines = linesOf("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
   assert.deepEqual(pictureInBlock(lines, 0, 1, 1), { line: 0, index: 1 });
   assert.deepEqual(pictureInBlock(lines, 0, 1, 2), { line: 1, index: 0 });
   assert.equal(pictureInBlock(lines, 0, 1, 3), null);
   assert.deepEqual(pictureAtCursor(lines, 0, 13), { line: 0, index: 1 });
   assert.deepEqual(pictureAtCursor(lines, 1, 0), { line: 1, index: 0 });
-  assert.equal(pictureAtCursor(note("Text"), 0, 0), null);
+  assert.equal(pictureAtCursor(linesOf("Text"), 0, 0), null);
 });
 
 test("the kind of block a picture is in", () => {
@@ -343,7 +343,7 @@ test("Split and Move out give the same note from the dialog and from the command
       for (const below of ["", "\n# Heading", "\n- A list", "\n\nBelow."]) {
         const text = above + block + below;
         const start = above.split("\n").length - 1;
-        const lines = note(text);
+        const lines = linesOf(text);
         const { startLine, endLine } = readBlockLines(readNote(lines), start, true)!;
         for (let n = 0, at = pictureInBlock(lines, startLine, endLine, n); at; at = pictureInBlock(lines, startLine, endLine, ++n)) {
           for (const action of ["split", "takeOut"] as const) {
@@ -359,5 +359,5 @@ test("a picture the block does not have gets no action, and a note already read 
   const text = "![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n![[d.jpg]]";
   assert.equal(inBlock(text, 0, 2, "split"), null); // c is in the next gallery
   const index = readNote(text);
-  assert.deepEqual(applyActionInBlock(index, readBlockLines(index, 3, true)!, 1, "split", ON), note("![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n\n![[d.jpg]]"));
+  assert.deepEqual(applyActionInBlock(index, readBlockLines(index, 3, true)!, 1, "split", ON), linesOf("![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n\n![[d.jpg]]"));
 });

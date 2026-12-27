@@ -8,7 +8,7 @@ import { findEmbedSpans } from "../src/core/embed.ts";
 import { readNote } from "./read-note.ts";
 
 const ON = { sameLine: true };
-const note = (text: string) => text.split("\n");
+const linesOf = (text: string) => text.split("\n");
 type G = { sameLine: boolean } | null;
 const drop = (text: string, line: number, to: number, g: G = ON) =>
   dropPicture(readNote(text), { line, index: 0 }, g, { kind: "line", line: to })?.lines.join("\n") ?? null;
@@ -29,14 +29,14 @@ const T = "Intro.\n\n![[x.jpg]]\n\nFirst.\nSecond.\n\n# Heading\nBody.\n\nEnd.";
 
 test("drop slots: between blocks and before headings, none next to the picture", () => {
   // Blocks start at 0 (Intro), 4 (First), 7 (Heading), 10 (End); the end is 11. Line 2 is the picture.
-  assert.deepEqual(dropSlots(note(T), { line: 2, index: 0 }, ON), [0, 7, 10, 11]);
+  assert.deepEqual(dropSlots(linesOf(T), { line: 2, index: 0 }, ON), [0, 7, 10, 11]);
   // A heading inside a paragraph is a slot too.
-  assert.deepEqual(dropSlots(note("![[x.jpg]]\n\nText.\n## Sub\nMore."), { line: 0, index: 0 }, ON), [3, 5]);
+  assert.deepEqual(dropSlots(linesOf("![[x.jpg]]\n\nText.\n## Sub\nMore."), { line: 0, index: 0 }, ON), [3, 5]);
 });
 
 test("drop slots: none inside a code block, and the end stays before trailing blank lines", () => {
   const t = "![[x.jpg]]\n\n```\n# not a heading\n\nstill code\n```\n\nEnd.\n";
-  assert.deepEqual(dropSlots(note(t), { line: 0, index: 0 }, ON), [8, 9]);
+  assert.deepEqual(dropSlots(linesOf(t), { line: 0, index: 0 }, ON), [8, 9]);
   assert.equal(drop(t, 0, 9), "```\n# not a heading\n\nstill code\n```\n\nEnd.\n\n![[x.jpg]]\n");
 });
 
@@ -65,7 +65,7 @@ test("drop: the lines left behind never become one gallery", () => {
 
 test("drop: passes a gallery and never joins it", () => {
   const t = "![[x.jpg]]\n\n![[a.jpg]]\n![[b.jpg]]\n\nText.";
-  assert.deepEqual(dropSlots(note(t), { line: 0, index: 0 }, ON), [5, 6]);
+  assert.deepEqual(dropSlots(linesOf(t), { line: 0, index: 0 }, ON), [5, 6]);
   assert.equal(drop(t, 0, 5), "![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]\n\nText.");
 });
 
@@ -92,7 +92,7 @@ test("can drag: only a picture alone on its line, outside lists, quotes, code an
 });
 
 test("draggableLines: the single pictures alone on their line, the same as asking about each", () => {
-  const lines = note([
+  const lines = linesOf([
     "---", "cover: x", "---", "![[a.jpg]]", "", "Text ![[b.jpg]]", "", "![[c.jpg]]", "![[d.jpg]]", "", "![[e.jpg]] ![[f.jpg]]", "",
     "- ![[g.jpg]]", "", "> ![[h.jpg]]", "", "```", "![[i.jpg]]", "```", "[![[j.jpg]]](https://a.b)", "", "![[k.jpg|pw:float=left]]  ", "",
     "![[l.jpg]] text", "", "![m](m.jpg)", "", "![[n.jpg]] [![o](o.jpg)](https://a.b)",
@@ -107,7 +107,7 @@ test("draggableLines: the single pictures alone on their line, the same as askin
 });
 
 test("draggableLines: a picture given from a gallery, list, quote or code is not one that can be dragged on its own", () => {
-  const lines = note("![[a.jpg]]\n![[b.jpg]]\n\n- ![[c.jpg]]\n\n> ![[d.jpg]]\n\n```\n![[e.jpg]]\n```\n\n![[f.jpg]]");
+  const lines = linesOf("![[a.jpg]]\n![[b.jpg]]\n\n- ![[c.jpg]]\n\n> ![[d.jpg]]\n\n```\n![[e.jpg]]\n```\n\n![[f.jpg]]");
   const all = lines.flatMap((text, line) => findEmbedSpans(text).map((s) => ({ line, from: s.from, to: s.to })));
   assert.deepEqual([...draggableLines(readNote(lines), all, ON)], [11]);
   assert.deepEqual([...draggableLines(readNote(lines), all, null)], [0, 1, 11]);
@@ -138,7 +138,7 @@ test("can drag: never a picture in indented code or indented under a list item (
 });
 
 test("drop places: before a heading as the note reads it, never a line of code that looks like one (PAT-222)", () => {
-  const slots = (text: string) => dropSlots(note(text), { line: 0, index: 0 }, ON);
+  const slots = (text: string) => dropSlots(linesOf(text), { line: 0, index: 0 }, ON);
   // Indented up to three spaces, or with nothing after the marks, it is still a heading.
   assert.deepEqual(slots("![[x.jpg]]\n\nText.\n  ## Sub\nMore.\n###\nEnd."), [3, 5, 7]);
   assert.deepEqual(slots("![[x.jpg]]\n\nText.\n#tag\nMore."), [5]);
@@ -152,7 +152,7 @@ test("drop places: before a heading as the note reads it, never a line of code t
 
 test("drop: under the frontmatter, the first slot is the body's first block", () => {
   const t = "---\na: 1\n---\nText.\n\n![[x.jpg]]";
-  assert.deepEqual(dropSlots(note(t), { line: 5, index: 0 }, ON), [3]);
+  assert.deepEqual(dropSlots(linesOf(t), { line: 5, index: 0 }, ON), [3]);
   assert.equal(drop(t, 5, 3), "---\na: 1\n---\n\n![[x.jpg]]\n\nText.");
 });
 
@@ -382,14 +382,14 @@ test("onto a picture: a floated picture dropped between blocks stays floated", (
 // PAT-195: cases the mutation check found no test for.
 
 test("can drag: not a picture number the line does not have", () => {
-  const t = note("![[a.jpg]]\n![[b.jpg]]");
+  const t = linesOf("![[a.jpg]]\n![[b.jpg]]");
   assert.equal(canDragPicture(readNote(t), { line: 0, index: 0 }, ON), true);
   assert.equal(canDragPicture(readNote(t), { line: 0, index: 1 }, ON), false);
   assert.equal(canDragPicture(readNote(t), { line: 0, index: -1 }, ON), false);
 });
 
 test("drop slots: none next to a picture whose line ends in spaces", () => {
-  assert.deepEqual(dropSlots(note("Intro.\n\n![[x.jpg]]  \n\nEnd."), { line: 2, index: 0 }, ON), [0, 5]);
+  assert.deepEqual(dropSlots(linesOf("Intro.\n\n![[x.jpg]]  \n\nEnd."), { line: 2, index: 0 }, ON), [0, 5]);
 });
 
 test("onto a picture: from the line right below it, the dragged copy is the one that goes", () => {
@@ -402,7 +402,7 @@ test("gallery picture: moves to an earlier place on the line it shares", () => {
 });
 
 test("drop itself: next to the dragged picture on a shared line changes nothing, the spaces after it included", () => {
-  const lines = note("![[a.jpg]]  ![[b.jpg]]");
+  const lines = linesOf("![[a.jpg]]  ![[b.jpg]]");
   const at = { line: 0, index: 0 };
   assert.equal(dropAt(readNote(lines), at, ON, dragSource(readNote(lines), at, ON)!, { kind: "gap", line: 0, gap: 1 }), null);
 });
@@ -414,7 +414,7 @@ test("drop: null for a picture that cannot be dragged", () => {
 // `drop` itself, which dropPicture calls only with a place it knows: it refuses the others too.
 
 test("drop itself: onto a picture, null outside the note, on the dragged picture and with galleries off", () => {
-  const lines = note("![[a.jpg]]\n\n![[x.jpg|pw:float=left,40]]");
+  const lines = linesOf("![[a.jpg]]\n\n![[x.jpg|pw:float=left,40]]");
   const at = { line: 2, index: 0 };
   const to = (line: number, g: G = ON) => dropAt(readNote(lines), at, g, { kind: "single" }, { kind: "picture", line, after: false });
   assert.deepEqual(to(0), { lines: ["![[x.jpg]]", "![[a.jpg]]"], line: 0 });
@@ -425,7 +425,7 @@ test("drop itself: onto a picture, null outside the note, on the dragged picture
 });
 
 test("drop itself: into a gallery, null for a gap it does not have and for a line that starts no gallery", () => {
-  const lines = note("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]");
+  const lines = linesOf("![[a.jpg]]\n![[b.jpg]]\n\n![[x.jpg]]");
   const to = (line: number, gap: number, g: G = ON) => dropAt(readNote(lines), { line: 3, index: 0 }, g, { kind: "single" }, { kind: "gap", line, gap });
   assert.deepEqual(to(0, 2), { lines: ["![[a.jpg]]", "![[b.jpg]]", "![[x.jpg]]"], line: 2 });
   assert.equal(to(0, -1), null);
@@ -452,7 +452,7 @@ test("above a divider: the first picture dropped between blocks leaves the divid
   // The line it is on, for the cursor, counts the blank line added at the top.
   assert.equal(dropPicture(readNote(ONE), { line: 0, index: 0 }, ON, { kind: "line", line: 6 })?.line, 5);
   // Its own place is still not offered.
-  assert.deepEqual(dropSlots(note(ONE), { line: 0, index: 0 }, ON), [4, 6, 7]);
+  assert.deepEqual(dropSlots(linesOf(ONE), { line: 0, index: 0 }, ON), [4, 6, 7]);
 });
 
 test("above a divider: the first picture dropped onto another makes a gallery of the two", () => {
@@ -464,7 +464,7 @@ test("above a divider: the first picture dropped onto another makes a gallery of
 
 test("above a divider: the first picture dropped into a gallery or a collage leaves the divider a divider", () => {
   assert.equal(into("![[x.jpg]]\n\n---\n\n![[a.jpg]]\n![[b.jpg]]", [0, 0], 4, 2), "\n---\n\n![[a.jpg]]\n![[b.jpg]]\n![[x.jpg]]");
-  const lines = note("![[x.jpg]]\n\n---\n\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
+  const lines = linesOf("![[x.jpg]]\n\n---\n\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]");
   const draft = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[x.jpg]]";
   assert.equal(moveIntoCollage(readNote(lines), { line: 0, index: 0 }, ON, { startLine: 4, endLine: 6 }, draft, "![[x.jpg]]")?.join("\n"), `\n---\n\n${draft}`);
 });
@@ -480,7 +480,7 @@ test("onto a picture: every place offered makes a gallery holding the dropped pi
   const notes = [ONE, TWO, "![[x.jpg]]\n---\n![[a.jpg]]", "Intro.\n![[a.jpg]]\nMore.\n\n![[x.jpg]]", "---\na: 1\n---\n![[a.jpg]]\n\n![[x.jpg|pw:center]]",
     "![[a.jpg]]\n![[x.jpg|pw:solo]]\n![[b.jpg]]", "# H\n![[a.jpg]]\n- item\n\n![[x.jpg]]\n![[y.jpg]]", "  ![[a.jpg]]\n\n> Quote\n\n![[x.jpg]]"];
   for (const text of notes) {
-    const lines = note(text);
+    const lines = linesOf(text);
     const at = { line: lines.findIndex((l) => l.includes("x.jpg")), index: 0 };
     const targets = dropTargets(readNote(lines), at, ON).filter((t) => t.kind === "picture");
     assert.ok(targets.length > 0, text);

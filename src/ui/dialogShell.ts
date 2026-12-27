@@ -134,16 +134,15 @@ export class DialogShell {
 
   /**
    * Undo or Redo, keeping focus where it was in the dialog: Obsidian's undo focuses the note's editor,
-   * and a redraw may replace the focused control (`refocus` finds it again).
+   * and a redraw may replace the focused control (the dialog itself takes the focus then).
    */
-  history(kind: "undo" | "redo", refocus?: () => void): void {
+  private history(kind: "undo" | "redo"): void {
     const doc = this.el.ownerDocument;
     const back = doc.activeElement as HTMLElement | null;
     this.pending.flush();
     this.o.history(kind);
     if (this.closed || this.el.contains(doc.activeElement)) return;
     if (back?.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
-    else if (refocus) refocus();
     else this.el.focus({ preventScroll: true });
   }
 

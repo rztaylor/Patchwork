@@ -240,7 +240,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   border-radius: var(--radius-m); background: var(--background-secondary); cursor: pointer; box-shadow: none;
 }
 .patchwork-tile:hover { background: var(--background-modifier-hover); }
-.patchwork-tile-label { font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: center; }
 .patchwork-thumb { display: grid; gap: 2px; width: 100%; }
 .patchwork-thumb-cell {
   display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0;

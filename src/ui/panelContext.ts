@@ -33,7 +33,6 @@ export interface PanelContext {
   editPicture(i: number, fn: (text: string, i: number) => string): void;
   /** The dialog's one waiting save: a caption being typed, or a focus point not written yet. */
   readonly pending: PendingSave;
-  history(kind: "undo" | "redo"): void;
   /** Close at the user's request (a new block with images asks first). */
   requestClose(): void;
   /** Redraw on the next frame, or once a press or a caption being typed has ended. */

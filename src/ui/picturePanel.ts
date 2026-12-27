@@ -107,6 +107,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     // Set apart: it swaps the picture itself, not how it shows.
     const s = panel.createDiv({ cls: "patchwork-picture-section patchwork-picture-replace-row" });
+    // The class has no style: a redraw finds the button again by it, to give it back the focus (focusTrap.ts).
     const btn = s.createEl("button", { text: "Replace…", cls: "patchwork-picture-replace" });
     btn.type = "button";
     btn.title = "Pick an image from your computer or phone to show here instead. Its place, alignment and shape stay.";

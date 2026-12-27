@@ -51,7 +51,6 @@ export class PatchworkSettingTab extends PluginSettingTab {
   /** A section's description and the caption preview. */
   private sectionIntro(el: HTMLElement, section: SettingSection): void {
     el.empty();
-    el.addClass("patchwork-section-intro");
     if (section.desc) el.createDiv({ cls: "setting-item-description", text: section.desc });
     if (section.captionPreview) captionPreview(el);
   }

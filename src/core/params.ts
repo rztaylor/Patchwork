@@ -1,6 +1,6 @@
 // Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
 import { FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, readSegment } from "./embedSegments.ts";
-import { isParagraphLine, lineKinds } from "./noteStructure.ts";
+import { isParagraphLine, type LineKind, lineKinds } from "./noteStructure.ts";
 
 export interface EmbedParams {
   caption?: string;
@@ -196,8 +196,10 @@ export interface ImageRun {
  * and directly follows another such line, in a paragraph where a run forms, so the editor can space
  * plain stacked images beside a gallery. A paragraph with no gallery keeps Obsidian's own spacing, as
  * Reading view leaves it.
+ * `kinds` is what the same lines are, when already worked out: only `NoteIndex` gives it, everything else that
+ * has the note read asks the index for its galleries.
  */
-export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[]): ImageRun[] {
+export function findImageRuns(lines: readonly string[], sameLine = false, stacked?: number[], kinds: readonly LineKind[] = lineKinds(lines)): ImageRun[] {
   const runs: ImageRun[] = [];
   let para: { line: number; embeds: ImageEmbed[] | null }[] = [];
 
@@ -222,7 +224,7 @@ export function findImageRuns(lines: readonly string[], sameLine = false, stacke
     }
   };
 
-  lineKinds(lines).forEach((kind, i) => {
+  kinds.forEach((kind, i) => {
     if (isParagraphLine(kind)) para.push({ line: i, embeds: parseImageLine(lines[i], true) });
     // Unindented lines below it go on with the item's paragraph, which its own content keeps from being a gallery.
     else if (kind === "under") para.push({ line: i, embeds: null });

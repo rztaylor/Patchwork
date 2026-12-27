@@ -5,7 +5,8 @@ import { padBlock } from "./collage.ts";
 import { usedSources, type Placed } from "./draft.ts";
 import { placeCollage, safeInsertPosition, selectedEmbeds, type SelectedEmbed, widenToCollages, type Position } from "./selection.ts";
 import { isQuoted } from "./header.ts";
-import { itemEnd, writingKinds } from "./noteStructure.ts";
+import { type Note, readNote } from "./noteIndex.ts";
+import { itemEnd } from "./noteStructure.ts";
 
 /** The text between two positions in a note's lines, as an editor's getRange gives it. */
 export function rangeText(lines: readonly string[], from: Position, to: Position): string {
@@ -18,9 +19,11 @@ export function rangeText(lines: readonly string[], from: Position, to: Position
  * The selected range the dialog takes images from: widened to whole collages where it touches one, and
  * to whole lines where it starts or ends on a quoted line. With nothing selected it is the cursor.
  */
-export function draftSelectionRange(lines: readonly string[], from: Position, to: Position, selected: boolean): { from: Position; to: Position } {
+export function draftSelectionRange(note: Note, from: Position, to: Position, selected: boolean): { from: Position; to: Position } {
   if (!selected) return { from, to };
-  const wide = widenToCollages([...lines], from.line, to.line);
+  const index = readNote(note);
+  const { lines } = index;
+  const wide = widenToCollages(index, from.line, to.line);
   return {
     from: wide.from < from.line || isQuoted(lines[from.line]) ? { line: wide.from, ch: 0 } : from,
     to: wide.to > to.line || isQuoted(lines[to.line]) ? { line: wide.to, ch: lines[wide.to].length } : to,
@@ -38,9 +41,10 @@ function meetsEdge(rows: readonly string[], line: string): boolean {
 }
 
 /** The text of a range `draftSelectionRange` gave, and the images in it a new block may take, as the whole note reads them. */
-export function draftSelection(lines: readonly string[], from: Position, to: Position): { text: string; embeds: SelectedEmbed[] } {
-  const text = rangeText(lines, from, to);
-  return { text, embeds: selectedEmbeds(text, writingKinds(lines).slice(from.line, to.line + 1)) };
+export function draftSelection(note: Note, from: Position, to: Position): { text: string; embeds: SelectedEmbed[] } {
+  const index = readNote(note);
+  const text = rangeText(index.lines, from, to);
+  return { text, embeds: selectedEmbeds(text, index.writingKinds.slice(from.line, to.line + 1)) };
 }
 
 export interface DraftInsertInput {
@@ -79,23 +83,23 @@ export interface DraftInsertPlan {
  * in two.
  */
 export function planDraftInsert(o: DraftInsertInput): DraftInsertPlan {
-  const { lines } = o;
-  let { from, to } = draftSelectionRange(lines, o.from, o.to, o.selected);
-  const now = draftSelection(lines, from, to);
+  const index = readNote(o.lines);
+  const { lines, writingKinds: kinds } = index;
+  let { from, to } = draftSelectionRange(index, o.from, o.to, o.selected);
+  const now = draftSelection(index, from, to);
   const unchanged = o.selected && now.text === o.original
     && now.embeds.length === o.sources.length && now.embeds.every((e, i) => e.text === o.sources[i].text);
   const used = unchanged ? usedSources(o.sources, o.placed) : new Set<number>();
   if (!used.size) {
     const at = o.selected ? { line: to.line, ch: lines[to.line].length } : from;
-    from = to = safeInsertPosition([...lines], at);
+    from = to = safeInsertPosition(index, at);
   }
-  const kinds = writingKinds(lines);
   const under = kinds.slice(from.line, to.line + 1).lastIndexOf("under");
   if (used.size && under >= 0) {
     // Images under a list item: take in the rest of the item, for the block to go after it.
     const line = Math.max(to.line, itemEnd(lines, kinds, from.line + under));
     const wide = { line, ch: lines[line].length };
-    const embeds = draftSelection(lines, from, wide).embeds;
+    const embeds = draftSelection(index, from, wide).embeds;
     // Not where the rest of a line cut by the selection keeps its images from being taken.
     if (o.sources.every((source, i) => source.text === embeds[i]?.text)) to = wide;
     if (!lines[from.line].slice(0, from.ch).trim()) from = { line: from.line, ch: 0 };

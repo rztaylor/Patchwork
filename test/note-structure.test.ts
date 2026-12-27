@@ -1,7 +1,7 @@
 // The one reading of a note's structure: what kind of line each line is.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeLines, isParagraphLine, itemEnd, lineKinds, writingKinds } from "../src/core/noteStructure.ts";
+import { isCode, isParagraphLine, itemEnd, lineKinds, writingKinds } from "../src/core/noteStructure.ts";
 
 const kinds = (text: string) => lineKinds(text.split("\n"));
 
@@ -167,8 +167,8 @@ test("isParagraphLine: only text and lazy lines", () => {
   assert.equal(isParagraphLine(undefined), false);
 });
 
-test("codeLines: properties, fence lines and code, nothing else", () => {
-  assert.deepEqual(codeLines("---\na: 1\n---\n```\nx\n```\n\n    y\n- z\n> q\ntext".split("\n")), [true, true, true, true, true, true, false, true, false, false, false]);
+test("isCode: properties, fence lines and code, nothing else", () => {
+  assert.deepEqual(lineKinds("---\na: 1\n---\n```\nx\n```\n\n    y\n- z\n> q\ntext".split("\n")).map(isCode), [true, true, true, true, true, true, false, true, false, false, false]);
 });
 
 test("lineKinds: a list item whose text is a code fence opens it (PAT-222)", () => {

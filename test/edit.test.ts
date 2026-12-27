@@ -273,6 +273,29 @@ test("removeStrayCollageHeaders keeps the real header and drops headers left ins
   assert.equal(removeStrayCollageHeaders("![[a.jpg]]\n> [!collage]"), "![[a.jpg]]\n> [!collage]");
 });
 
+test("a picture in a collage's title stays when the collage becomes a gallery (PAT-239)", () => {
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+  // Its settings stay, words beside it go with the title, and several go on a line each.
+  assert.equal(
+    collageToGallery("> [!collage-3b|pw:gap=2]- Trip ![[a.jpg|Dawn|pw:focus=1,2]] and ![b](b.png)\n> ![[c.jpg]]"),
+    "![[a.jpg|Dawn|pw:focus=1,2]]\n![b](b.png)\n![[c.jpg]]",
+  );
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]] ![[b.jpg]]"), "![[a.jpg]]\n![[b.jpg]]");
+  // The title of a collage joined below the first: its picture stays where it was written.
+  assert.equal(
+    collageToGallery("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> [!collage-2a] Then ![[c.jpg]]\n> ![[d.jpg]]"),
+    "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]",
+  );
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]]\n> Some words\n> ![[b.jpg]]"), null);
+});
+
+test("removeStrayCollageHeaders keeps the pictures in the title of a header left inside (PAT-239)", () => {
+  assert.equal(
+    removeStrayCollageHeaders("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> [!collage] Then ![[c.jpg|Dusk]] ![[d.jpg]]\n> ![[e.jpg]]"),
+    "> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg|Dusk]]\n> ![[d.jpg]]\n> ![[e.jpg]]",
+  );
+});
+
 test("a numeric caption survives, can be changed, and leaves a width alone", () => {
   const set = setEmbedCaption("![[a.jpg|300]]", "2024");
   assert.equal(set, "![[a.jpg|pw:caption=2024|300]]");
@@ -541,6 +564,8 @@ test("convertBlock: the note with its block as the other kind, blank lines added
   assert.equal(convert(`Top.\n${collage}\n# End`, 1), `Top.\n\n${gallery}\n\n# End`);
   // A header left inside by joining two collages goes; text would be lost, so nothing is converted.
   assert.equal(convert(`${collage}\n> [!collage]\n> ![[c.jpg]]`, 0), `${gallery}\n![[c.jpg]]`);
+  // A picture in either title stays (PAT-239).
+  assert.equal(convert("> [!collage] ![[t.jpg]]\n> ![[a.jpg]]\n> [!collage] ![[u.jpg]]\n> ![[b.jpg]]", 0), "![[t.jpg]]\n![[a.jpg]]\n![[u.jpg]]\n![[b.jpg]]");
   const words = `${collage}\n> Words.`.split("\n");
   assert.equal(convertBlock(readNote(words), readBlockLines(readNote(words), 0)!), null);
   const index = readNote(`${gallery}\n\n${gallery}`);

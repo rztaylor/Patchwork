@@ -4,18 +4,19 @@
 import { type Editor, MarkdownView, Notice } from "obsidian";
 import { BLOCK_KINDS, blockAt, type BlockKind } from "../core/block";
 import { shownCaption } from "../core/caption";
-import { alignChoicesAt, alignEditAt, galleriesWhenOn, type Align } from "../core/float";
+import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/params";
-import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { applyPictureAction, movePicture, type PictureAction } from "../core/regroup";
 import { pictureAtCursor } from "../core/noteLines";
 import { textChange } from "../core/textChange";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
+import { mayActIn } from "../noteOff";
 import { editorView, invertsInDark, resolveImage } from "../obsidian";
 import type { Dialogs } from "./dialogs";
+import { ALIGN_ACTIONS, EDIT_BLOCK, EDIT_PICTURE, REGROUP_ACTIONS, type AlignValue } from "./pictureActions";
 import { openSettingsAtCursor } from "./settingsPopover";
 
 interface CursorBlock {
@@ -26,10 +27,21 @@ interface CursorBlock {
   text: string;
 }
 
-/** The gallery or collage at the cursor, in a note Patchwork is on for; null if there is none. */
-function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, view: unknown): CursorBlock | null {
-  if (!(view instanceof MarkdownView) || !view.file || !plugin.noteEnabled(view.file)) return null;
+/**
+ * The note a command at the cursor would act in, as its view and lines; null in any other kind of view
+ * and in a note Patchwork may not act in. Every command at the cursor starts here.
+ */
+function noteAtCursor(editor: Editor, view: unknown): { view: MarkdownView; lines: string[] } | null {
+  if (!(view instanceof MarkdownView)) return null;
   const lines = editor.getValue().split("\n");
+  return mayActIn(lines) ? { view, lines } : null;
+}
+
+/** The gallery or collage at the cursor, in a note Patchwork is on for; null if there is none. */
+function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, v: unknown): CursorBlock | null {
+  const note = noteAtCursor(editor, v);
+  if (!note || !note.view.file) return null;
+  const { view, lines } = note;
   const b = blockAt(lines, editor.getCursor().line, plugin.settings.sameLine);
   if (!b || (b.kind === "gallery" && !plugin.settings.enabled)) return null;
   return { view, kind: b.kind, from: editor.posToOffset({ line: b.startLine, ch: 0 }), text: b.text };
@@ -64,55 +76,49 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
 
   // Keyboard route to aligning a picture (the picture menu): Live Preview pictures are not Tab stops, but the cursor
   // can reach a picture's line. Each command is offered only when it would change that picture.
-  const floatCommand = (id: string, name: string, align: Align | null) => plugin.addCommand({
-    id, name,
-    editorCheckCallback: (checking, editor, view) => {
-      if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
-      const s = plugin.settings;
-      const cursor = editor.getCursor();
-      const edit = alignEditAt(editor.getValue().split("\n"), cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
-      if (!edit) return false;
-      if (!checking) editor.replaceRange(edit.insert, { line: edit.line, ch: edit.from }, { line: edit.line, ch: edit.to });
-      return true;
-    },
-  });
-  floatCommand("float-left-at-cursor", "Float the picture at the cursor left", "left");
-  floatCommand("float-right-at-cursor", "Float the picture at the cursor right", "right");
-  floatCommand("center-at-cursor", "Centre the picture at the cursor", "center");
-  floatCommand("float-none-at-cursor", "Stop floating or centring the picture at the cursor", null);
+  // Registered in the table's order, which is the order the command palette lists them in.
+  for (const value of Object.keys(ALIGN_ACTIONS) as AlignValue[]) {
+    const align = value === "none" ? null : value;
+    plugin.addCommand({
+      ...ALIGN_ACTIONS[value].command,
+      editorCheckCallback: (checking, editor, view) => {
+        const lines = noteAtCursor(editor, view)?.lines;
+        if (!lines) return false;
+        const s = plugin.settings;
+        const cursor = editor.getCursor();
+        const edit = alignEditAt(lines, cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
+        if (!edit) return false;
+        if (!checking) editor.replaceRange(edit.insert, { line: edit.line, ch: edit.from }, { line: edit.line, ch: edit.to });
+        return true;
+      },
+    });
+  }
 
   // Keyboard route to the picture menu: each acts on the picture at the cursor, and is offered only
   // where it would change the note. Moving keeps the cursor on the picture, so it can be moved again.
-  const regroupCommand = (id: string, name: string, action: PictureAction) => plugin.addCommand({
-    id, name,
-    editorCheckCallback: (checking, editor, view) => {
-      if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
-      const lines = editor.getValue().split("\n");
-      if (isDisabledByFrontmatter(lines)) return false;
-      const cursor = editor.getCursor();
-      const at = pictureAtCursor(lines, cursor.line, cursor.ch);
-      if (!at) return false;
-      const galleries = galleriesWhenOn(plugin.settings);
-      const moved = action === "moveUp" || action === "moveDown" ? movePicture(lines, at, galleries, action === "moveUp" ? -1 : 1) : null;
-      const after = moved ? moved.lines : applyPictureAction(lines, at, action, galleries);
-      if (!after) return false;
-      if (checking) return true;
-      const before = editor.getValue();
-      const change = textChange(before, after.join("\n"));
-      if (!change) return true;
-      editor.replaceRange(change.insert, editor.offsetToPos(change.from), editor.offsetToPos(change.to));
-      if (moved) editor.setCursor({ line: moved.line, ch: 0 });
-      return true;
-    },
-  });
-  regroupCommand("split-at-cursor", "Split the gallery or collage before the picture at the cursor", "split");
-  regroupCommand("take-out-at-cursor", "Move the picture at the cursor out of its gallery", "takeOut");
-  regroupCommand("move-to-start-at-cursor", "Move the picture at the cursor to the start of its gallery", "moveToStart");
-  regroupCommand("move-to-end-at-cursor", "Move the picture at the cursor to the end of its gallery", "moveToEnd");
-  regroupCommand("join-above-at-cursor", "Join the picture or gallery at the cursor with the pictures above", "joinAbove");
-  regroupCommand("join-below-at-cursor", "Join the picture or gallery at the cursor with the pictures below", "joinBelow");
-  regroupCommand("move-up-at-cursor", "Move the picture at the cursor up", "moveUp");
-  regroupCommand("move-down-at-cursor", "Move the picture at the cursor down", "moveDown");
+  for (const action of Object.keys(REGROUP_ACTIONS) as PictureAction[]) {
+    plugin.addCommand({
+      ...REGROUP_ACTIONS[action].command,
+      editorCheckCallback: (checking, editor, view) => {
+        const lines = noteAtCursor(editor, view)?.lines;
+        if (!lines) return false;
+        const cursor = editor.getCursor();
+        const at = pictureAtCursor(lines, cursor.line, cursor.ch);
+        if (!at) return false;
+        const galleries = galleriesWhenOn(plugin.settings);
+        const moved = action === "moveUp" || action === "moveDown" ? movePicture(lines, at, galleries, action === "moveUp" ? -1 : 1) : null;
+        const after = moved ? moved.lines : applyPictureAction(lines, at, action, galleries);
+        if (!after) return false;
+        if (checking) return true;
+        const before = editor.getValue();
+        const change = textChange(before, after.join("\n"));
+        if (!change) return true;
+        editor.replaceRange(change.insert, editor.offsetToPos(change.from), editor.offsetToPos(change.to));
+        if (moved) editor.setCursor({ line: moved.line, ch: 0 });
+        return true;
+      },
+    });
+  }
 
   for (const what of ["images", ...BLOCK_KINDS] as const) {
     plugin.addCommand({
@@ -125,13 +131,11 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
   }
 
   plugin.addCommand({
-    id: "edit-picture-at-cursor",
-    name: "Edit the picture at the cursor",
+    ...EDIT_PICTURE.command,
     editorCheckCallback: (checking, editor, view) => {
-      if (!(view instanceof MarkdownView) || !plugin.noteEnabled(view.file)) return false;
       const cm = editorView(editor);
-      const lines = editor.getValue().split("\n");
-      if (!cm || isDisabledByFrontmatter(lines)) return false;
+      const lines = noteAtCursor(editor, view)?.lines;
+      if (!cm || !lines) return false;
       const cursor = editor.getCursor();
       const at = pictureAtCursor(lines, cursor.line, cursor.ch);
       // Only a single picture: one that can be aligned (not in a gallery, list, quote or table).
@@ -142,8 +146,7 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
   });
 
   plugin.addCommand({
-    id: "edit-at-cursor",
-    name: "Edit the gallery or collage at the cursor",
+    ...EDIT_BLOCK.command,
     editorCheckCallback: (checking, editor, view) => {
       // Obsidian's editor wraps a CodeMirror view, which the editor dialog works on.
       const cm = editorView(editor);

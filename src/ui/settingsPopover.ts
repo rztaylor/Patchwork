@@ -56,7 +56,9 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   const el = createDiv();
   el.className = "patchwork-popover";
   el.setAttribute("role", "dialog");
-  el.setAttribute("aria-label", "Patchwork settings");
+  // Named through a hidden label, not aria-label: Obsidian would show that as a tooltip over all of it.
+  const name = createSpan({ cls: "patchwork-sr-only", text: "Patchwork settings", attr: { id: "patchwork-popover-name" } });
+  el.setAttribute("aria-labelledby", name.id);
   el.tabIndex = -1;
 
   // What the settings are saved to: this collage's header, or the gallery note's properties. A block
@@ -99,7 +101,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   };
 
   const build = () => {
-    el.replaceChildren();
+    el.replaceChildren(name);
     /** What the settings apply to, with the scope itself highlighted: few people read the whole hint. */
     const scopeHint = (scope: string, rest: string) => {
       const hint = el.createDiv({ cls: "patchwork-pop-hint" });
@@ -129,7 +131,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     iconButton(head, "x", "Close", () => {
       close();
       if (before?.isConnected) before.focus({ preventScroll: true });
-    }, { cls: "patchwork-pop-close clickable-icon", title: "" });
+    }, { cls: "patchwork-pop-close clickable-icon" });
 
     if (target) {
       scopeHint(target.scope, target.scopeRest);

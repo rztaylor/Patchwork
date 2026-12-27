@@ -45,14 +45,13 @@ export const COLLAGE_CAPTION_CHOICES: Choice<CollageCaptions>[] = COLLAGE_CAPTIO
  * `focusKey` so focus can be found again after a redraw.
  */
 export function choiceButtons<T extends string>(parent: HTMLElement, o: {
-  label: string; choices: readonly Choice<T>[]; value: T; key?: string; onPick: (v: T) => void;
-  /** Id of a visible element naming the row. Without one the row gets aria-label, which Obsidian shows as a tooltip. */
-  labelledBy?: string;
+  choices: readonly Choice<T>[]; value: T; key?: string; onPick: (v: T) => void;
+  /** Id of a visible element naming the row. Not aria-label: Obsidian would show that as a tooltip, beside a button's `title`. */
+  labelledBy: string;
 }): HTMLElement {
   const row = parent.createDiv({ cls: "patchwork-choices" });
   row.setAttribute("role", "group");
-  if (o.labelledBy) row.setAttribute("aria-labelledby", o.labelledBy);
-  else row.setAttribute("aria-label", o.label);
+  row.setAttribute("aria-labelledby", o.labelledBy);
   for (const c of o.choices) {
     const btn = row.createEl("button", { cls: c.swatch ? "patchwork-swatch" : "patchwork-choice" });
     if (c.swatch) {

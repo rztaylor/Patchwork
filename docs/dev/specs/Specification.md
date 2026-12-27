@@ -260,7 +260,7 @@ Opt-in, per picture (decided 2026-12-11, PAT-134; built in PAT-147). A tall port
 Where each action lives (PAT-137):
 - **The picture menu** (6.7, right-click or tap-and-hold, and a single picture's Patchwork button): one-click actions on the picture clicked, such as split, join, move out, move, align and width, each offered only where it applies.
 - **The editor dialog** (6.3): anything that needs a preview or the whole block in view, such as reordering by drag, focus point, layout, height and captions. Actions on the selected picture that the menu also has (Split here, Move out, Shape, Replace, Remove) may appear in both.
-- **Hover controls** (the block toolbar, a single picture's Patchwork button and drag grip): a visible way in, kept to one or two buttons, since right-click is not visible.
+- **Hover controls** (the block toolbar, a single picture's Patchwork button and drag grip): a visible way in, kept to one or two buttons, since right-click is not visible. A control never has two hover texts: it has either an `aria-label`, which Obsidian shows as its tooltip, or a `title`, which the browser shows, and nothing with an `aria-label` holds a control with a `title` (PAT-251).
 - **The settings popover** (6.5): how a block looks, with sliders and live feedback.
 - **Commands**: the keyboard route to the same actions.
 

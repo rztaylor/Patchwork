@@ -22,7 +22,6 @@ export function fieldHeader(field: HTMLElement, o: FieldHeaderOptions): { label:
   const value = top.createSpan({ cls: "patchwork-pop-value", text: o.value });
   if (o.overridden && o.onReset) {
     const reset = top.createEl("button", { cls: "patchwork-pop-reset", text: "↺" });
-    reset.title = "Use the plugin default";
     reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
     reset.dataset.key = focusKey(o.key, "reset");
     reset.addEventListener("click", o.onReset);

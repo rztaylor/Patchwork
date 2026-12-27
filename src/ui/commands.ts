@@ -184,7 +184,8 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     name: "Show the gallery or collage at the cursor in the image viewer",
     editorCheckCallback: (checking, editor, view) => {
       const b = plugin.settings.lightbox ? blockAtCursor(plugin, editor, view) : null;
-      if (!b) return false;
+      // A collage may show no picture: its only one is in its title, which is hidden (PAT-257).
+      if (!b || !shownPictures(b.kind, b.text).length) return false;
       if (!checking) viewBlock(plugin, editor, b);
       return true;
     },

@@ -1,7 +1,10 @@
 // Per-collage setting overrides, stored in the callout header's metadata (the part after a pipe):
 //   > [!collage-3d|pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white]
 // Obsidian keeps and ignores unknown metadata, so without the plugin the callout still shows normally.
-// Galleries have no header, so they only use the plugin-wide settings. Pure; no DOM, no Obsidian.
+// Galleries have no header: a note's own settings for them are in noteSettings.ts. Adding a setting takes its
+// type, a row in `SPECS`, a sample value in test/setting-tables.test.ts, and a field in the settings popover
+// (`COLLAGE_FIELDS` in ui/popoverTarget.ts). Nothing checks for the field: without it the setting works when
+// written by hand but has no control. Pure; no DOM, no Obsidian.
 import { formatCollageHeader, parseCollageHeader, type CollageHeader } from "./header.ts";
 import { clampToStep, COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, pickChoice, SETTING_RANGES, type CollageCaptions, type FrameColor, type FrameStyle, type SettingRange } from "./settings.ts";
 

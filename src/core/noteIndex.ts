@@ -1,5 +1,7 @@
 // Pure: one reading of a note, shared by everything that asks about its lines: what kind each line is, which
-// gallery or collage it is in, and where the note's blocks start and end. No DOM, no Obsidian imports.
+// gallery or collage it is in, and where the note's blocks start and end. A function that needs these takes a
+// `Note` and asks the index, so a note already read is not read again. Not here: what may be done with a picture
+// or block. No DOM, no Obsidian imports.
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { type CollageHeader, isQuoted, parseCollageHeader, quoteBlockAround } from "./header.ts";
 import { isCode, type LineKind, lineKinds, writingKinds } from "./noteStructure.ts";

@@ -1,5 +1,5 @@
 // Pure helpers that change one picture's embed: its Patchwork settings, alignment, float width,
-// caption, and the embed it becomes in a collage or when its picture is replaced. Every change goes
+// caption, and the embed it becomes in a collage, in a gallery or when its picture is replaced. Every change goes
 // through the segment grammar in embedSegments.ts. No DOM, no Obsidian imports.
 import { addBeforeSize, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "./embedSegments.ts";
 import { type EmbedSpan, findEmbedSpans } from "./params.ts";

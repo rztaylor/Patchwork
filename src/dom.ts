@@ -35,7 +35,8 @@ export function nextFrame(near: Node, run: () => void): () => void {
  * Obsidian tells of the move by giving `el` a class with a 0.01 s CSS animation of `outline-color`, which
  * starts each time `el` comes into a page. So `el` must not be one that can have an outline, which would
  * flash (a selected gallery), nor one whose class attribute is written whole (CodeMirror's own editor and
- * content elements): follow an element around it, or in it, instead.
+ * content elements): follow an element around it, or in it, instead. A theme or snippet that turns every
+ * animation off also turns this off.
  */
 export function followWindow(el: HTMLElement, start: (win: Window & typeof globalThis) => () => void): () => void {
   let stop = start(windowOf(el));

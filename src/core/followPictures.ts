@@ -1,6 +1,7 @@
 // Where the pictures of a block open in the editor dialog are after the note changed from outside the
 // dialog (a sync, another pane): what the dialog shows was drawn from the note as it was, and a change
-// waiting in it must go to the same picture or to none. No DOM, no Obsidian imports.
+// waiting in it must go to the same picture or to none. Also what stays selected after the dialog's own Undo.
+// No DOM, no Obsidian imports.
 import { type EmbedSpan, findEmbedSpans, targetFile } from "./params.ts";
 
 /** A block's place in a note's text. */

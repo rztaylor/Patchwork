@@ -4,4 +4,5 @@ Adapter for Obsidian lookups beyond its plain public API (`obsidian.ts`): the Co
 
 - Not here: features. Callers decide what to do when a lookup returns nothing.
 - Every other file reaches these Obsidian internals only through here; a new one gets added here, guarded.
-- Depends on: `obsidian` and CodeMirror types, and `core/params.ts` for reading a link target. Used by `main.ts`, `ui/` and `livePreview/`.
+- Depends on: `core/` (reading a link target), `obsidian`, `@codemirror/` (types only).
+- Used by: `livePreview/`, `main.ts`, `noteOff.ts`, `ui/`.

@@ -1,4 +1,6 @@
-// The plugin's settings: shape, defaults, ranges and validation. Pure; no DOM, no Obsidian.
+// The plugin's settings: shape, defaults, ranges and validation. Adding one takes its type here, a row in
+// `SETTING_SPECS` and a row in settingsCatalog.ts; a missing row does not compile or fails a test.
+// Pure; no DOM, no Obsidian.
 import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
 import { TRAY_ORDERS, type TrayOrder } from "./files.ts";
 

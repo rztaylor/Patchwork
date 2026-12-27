@@ -4,17 +4,16 @@
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { canInsertDraft, convertDraft, draftHint } from "../core/draft";
-import { addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, keepIndex, layoutLockFor, MIN_IMAGES, removePicture, tapSlot, trayDrop, type LayoutLock, type Rearrange } from "../core/arrange";
+import { altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, dropSide, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, removePicture, replacing, tapSlot, trayDrop, type LayoutLock, type Place, type Rearrange } from "../core/arrange";
 import { applyPictureAction } from "../core/regroup";
 import { pictureInBlock } from "../core/noteLines";
 import { blankAfter, collageToGallery, convertPadding, galleryToCollage, removeStrayCollageHeaders, splitCollage } from "../core/convert";
-import { insertEmbed } from "../core/edit";
 import { isImageFile, type TrayOrder } from "../core/files";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
 import { DraftSource, type NewBlock } from "./draftSource";
-import { enableDrag, type DragOptions, type Side } from "./dragSwap";
+import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { DialogShell } from "./dialogShell";
 import { imageActions } from "./imageActions";
@@ -231,25 +230,21 @@ export class EditPanel {
 
   // --- adding and replacing images ----------------------------------------------------------
 
-  /**
-   * Put image embeds into the block as one undo step: replace the image at replaceIndex with the first
-   * one (any others are appended), or append them all. A collage whose template no longer fits the
-   * new count switches to Auto.
-   */
-  private applyEmbeds(embeds: string[], replaceIndex: number | null): void {
+  /** Put image embeds into the block at `place` (the end, with none) as one undo step; see placeEmbeds. */
+  private applyEmbeds(embeds: string[], place: Place | null): void {
     const lock = this.layoutLock();
-    this.edit((text) => addEmbeds(text, embeds, replaceIndex, this.countOf, lock));
+    this.edit((text) => placeEmbeds(text, embeds, place, this.countOf, lock));
     this.selected = null;
   }
 
-  /** Add or replace with images from disk, paste or drop. */
-  private async addNewFiles(files: File[], replaceIndex: number | null): Promise<void> {
+  /** Add images from disk, paste or drop at `place` (the end, with none). */
+  private async addNewFiles(files: File[], place: Place | null): Promise<void> {
     if (this.saving) return;
     const images = files.filter(isImageFile);
     if (!images.length) { if (files.length) new Notice("Only image files can be added."); return; }
     const embeds = await this.source.takeFiles(images, () => { this.closeIfLeft(); return !this.closed; });
     if (!embeds) return;
-    this.applyEmbeds(embeds, replaceIndex);
+    this.applyEmbeds(embeds, place);
     // Images pasted or dropped while the search box has focus: Undo should now take them out, not undo typing.
     if (this.el.ownerDocument.activeElement?.hasClass("patchwork-search")) this.el.focus({ preventScroll: true });
   }
@@ -258,7 +253,7 @@ export class EditPanel {
   private trayPick(file: TFile): void {
     const b = this.read();
     if (!b) return;
-    this.applyEmbeds([this.source.linkFor(file)], this.selected);
+    this.applyEmbeds([this.source.linkFor(file)], replacing(this.selected));
   }
 
   private handlePaste(e: ClipboardEvent): void {
@@ -269,15 +264,19 @@ export class EditPanel {
     if (target !== this.el.ownerDocument.body && !this.el.contains(target)) return;
     e.preventDefault();
     e.stopPropagation();
-    void this.addNewFiles(files, this.selected);
+    void this.addNewFiles(files, replacing(this.selected));
   }
 
   private handleFileDrop(e: DragEvent): void {
     const files = Array.from(e.dataTransfer?.files ?? []);
     if (!files.length) return;
     e.preventDefault();
-    const slot = (e.target as HTMLElement).closest?.<HTMLElement>("[data-slot]") ?? null;
-    void this.addNewFiles(files, slot ? Number(slot.dataset.slot) : null);
+    // On a picture, or in the gap beside a gallery picture, a file goes where a tray picture dropped there
+    // would; anywhere else, at the end.
+    const b = this.read();
+    const slot = b ? dropTargetAt(this.el.ownerDocument, "[data-slot]", e.clientX, e.clientY, b.kind === "gallery") : null;
+    const place = slot && b && this.el.contains(slot) ? trayDrop(b.kind, Number(slot.dataset.slot), dropSide(e.clientX, slot.getBoundingClientRect())) : null;
+    void this.addNewFiles(files, place);
   }
 
   /**
@@ -358,12 +357,6 @@ export class EditPanel {
     return {
       accepts: (item, target, side) => dropAccepted(item.dataset.slot === undefined ? undefined : Number(item.dataset.slot), Number(target.dataset.slot), side, b.spans.length),
     };
-  }
-
-  /** A tray image added in gap `gap` as one undo step. */
-  private insertAt(embed: string, gap: number): void {
-    this.edit((text) => insertEmbed(text, gap, embed));
-    this.selected = null;
   }
 
   /** Keys of this dialog's own; Tab, Escape, Undo and Redo are the shell's (dialogShell.ts). */
@@ -451,7 +444,7 @@ export class EditPanel {
         captionParent: captionActions,
         block: b, index: i,
         position: () => { this.mode = { index: i }; this.render(); },
-        replaceInput: this.shell.fileInput(false, (files) => void this.addNewFiles(files, i)),
+        replaceInput: this.shell.fileInput(false, (files) => void this.addNewFiles(files, replacing(i))),
         split: () => (b.kind === "collage" ? this.split(b, [i, b.spans.length - i]) : this.regroupGallery(b, i, "split")),
         takeOut: () => this.regroupGallery(b, i, "takeOut"),
         remove: () => this.remove(i),
@@ -476,11 +469,7 @@ export class EditPanel {
       block: b, addInput, scope: this.el, between: this.galleryDrops(b),
       pick: (f) => this.trayPick(f),
       // A collage cell is replaced; in a gallery the image goes into the gap the marker showed.
-      dropOnSlot: (f, i, side) => {
-        const drop = trayDrop(b.kind, i, side);
-        if (drop.op === "insert") this.insertAt(this.source.linkFor(f), drop.gap);
-        else this.applyEmbeds([this.source.linkFor(f)], drop.index);
-      },
+      dropOnSlot: (f, i, side) => this.applyEmbeds([this.source.linkFor(f)], trayDrop(b.kind, i, side)),
     });
     side.append(addInput);
     const footer = createDiv();

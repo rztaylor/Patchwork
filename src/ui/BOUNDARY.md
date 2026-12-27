@@ -38,4 +38,4 @@ Settings:
 
 Dragging:
 - `dragGesture.ts`: the gesture both drags share: press, start distance, preview, Escape, cleanup, and cancelling every drag on unload.
-- `dragSwap.ts`: the editor dialog's drag, onto a collage slot or between gallery slots.
+- `dragSwap.ts`: the editor dialog's drag, onto a collage slot or between gallery slots, and which slot a point is on or beside (`dropTargetAt`, also asked for a dropped file).

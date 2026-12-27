@@ -1,4 +1,5 @@
-// Pure helpers for naming images that arrive from the clipboard, a drop or the file picker.
+// Pure helpers for image files: telling them by path, naming ones that arrive from the clipboard, a drop or
+// the file picker, and listing the vault's for the image tray.
 // No DOM, no Obsidian imports.
 import { isImageTarget } from "./params.ts";
 
@@ -33,9 +34,18 @@ export function cleanFileName(name: string): string {
   return base.replace(/[:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * True when the file at a vault path (or with this name on disk) is an image, by its extension. A path is
+ * not link text: a `#`, `^` or `?` in it is part of a name, so only the extension is put to `isImageTarget`.
+ */
+export function isImagePath(path: string): boolean {
+  const ext = /\.[a-z0-9]+$/i.exec(path);
+  return ext !== null && isImageTarget(ext[0]);
+}
+
 /** True for an image by MIME type, or failing that by file extension. */
 export function isImageFile(f: { name: string; type: string }): boolean {
-  return f.type.toLowerCase().startsWith("image/") || isImageTarget(f.name);
+  return f.type.toLowerCase().startsWith("image/") || isImagePath(f.name);
 }
 
 /**
@@ -121,6 +131,7 @@ export function trayPictures<F extends TrayCandidate>(
   files: readonly F[],
   o: { filter: TrayFilter; order: TrayOrder; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
 ): F[] {
+  // Not `isImagePath`: a picture with #, ^ or ? in its path is left out, as the link written for it may not load.
   let list = files.filter((f) => isImageTarget(f.path));
   if (o.filter === "note") list = list.filter((f) => o.linked(f.path));
   else if (o.filter === "folder") list = list.filter((f) => folderOf(f.path) === folderOf(o.sourcePath));

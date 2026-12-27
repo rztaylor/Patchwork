@@ -94,16 +94,17 @@ export function removeDragGrip(embed: HTMLElement): void {
 
 /**
  * Give a gallery picture its grip, in the top-right corner of its cell, shown on hover. `index` is the
- * picture's place in the gallery and `wrap` the gallery's element in the editor.
+ * picture's place in the gallery and `wrap` the gallery's element in the editor. `galleries` is asked
+ * when a drag starts: the grip can outlive a change of the settings it reads.
  */
-export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number, view: EditorView, galleries: Galleries): void {
+export function addCellGrip(cell: HTMLElement, wrap: HTMLElement, index: number, view: EditorView, galleries: () => Galleries): void {
   makeGrip(cell, "patchwork-cell-grip", (e, grip) => {
     let pos: number;
     try { pos = view.posAtDOM(wrap); } catch { return; }
     const lines = docLines(view.state.doc);
     const start = view.state.doc.lineAt(pos).number - 1;
     const at = pictureInBlock(lines, start, lines.length - 1, index);
-    if (at) press(e, grip, { view, at, galleries, shown: cell });
+    if (at) press(e, grip, { view, at, galleries: galleries(), shown: cell });
   });
 }
 

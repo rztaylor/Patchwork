@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanFileName, extensionForMime, isImageFile, mentionsFile, nameForNewImage, pastedImageName } from "../src/core/files.ts";
+import { cleanFileName, extensionForMime, isImageFile, isImagePath, mentionsFile, nameForNewImage, pastedImageName } from "../src/core/files.ts";
 
 const now = new Date(2026, 0, 9, 5, 4, 3); // 9 Jan 2026 05:04:03 local time
 
@@ -42,6 +42,28 @@ test("nameForNewImage: adds an extension from the mime type when the name has no
 test("a MIME type in capitals still counts, and a renamed picture's extension is lower case", () => {
   assert.equal(isImageFile({ name: "x", type: "IMAGE/PNG" }), true);
   assert.equal(nameForNewImage({ name: "image.PNG", type: "image/png" }, now), "Pasted image 20260109050403.png");
+});
+
+test("isImagePath: by the file's own extension, whatever its folders and name hold", () => {
+  assert.equal(isImagePath("photos/a.jpg"), true);
+  // these end a link's text, but are ordinary characters in a path
+  assert.equal(isImagePath("Trip #1/a.jpg"), true);
+  assert.equal(isImagePath("a^b/c.png"), true);
+  assert.equal(isImagePath("what?/d.webp"), true);
+  assert.equal(isImagePath("holiday #1.jpeg"), true);
+  assert.equal(isImagePath("photos/A.JPG"), true);
+  assert.equal(isImagePath("photos/my.trip.avif"), true);
+  assert.equal(isImagePath("Trip #1/Day 1.md"), false);
+  assert.equal(isImagePath("Trip #1/a"), false);
+  assert.equal(isImagePath("photos.jpg/notes"), false);
+  assert.equal(isImagePath("jpg"), false);
+  assert.equal(isImagePath("a.jpg#old"), false);
+  assert.equal(isImagePath(""), false);
+});
+
+test("a file from disk with # in its name and no MIME type is still an image", () => {
+  assert.equal(isImageFile({ name: "holiday #1.heic", type: "" }), true);
+  assert.equal(isImageFile({ name: "notes #1.txt", type: "" }), false);
 });
 
 test("mentionsFile finds a name however the link writes it", () => {

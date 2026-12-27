@@ -292,6 +292,7 @@ class CollageOwner {
 
   /** Let go of everything. The callout keeps how it is drawn. */
   release(): void {
+    if (this.released) return;
     this.released = true;
     this.callout.removeEventListener("load", this.loaded, true);
     this.unfollow();
@@ -385,13 +386,24 @@ export class Collages {
   }
 
   /**
-   * Bring the collages on the page inside `root` up to date: after a setting changed, when a note is turned
-   * off or on, and when Patchwork joins a page drawn without it or by a copy before a reload, whose
-   * toolbars call nothing. A collage out of the page is brought up to date when it comes back into it.
+   * Bring the collages on the page inside `root` up to date: after a setting changed, and when a note is
+   * turned off or on. A collage out of the page that has its owner is brought up to date when it comes back.
    */
-  redrawIn(root: ParentNode): void {
-    if (this.disposed || this.source.templates().length === 0) return; // templates not loaded yet: redrawing would undo the grid
-    root.querySelectorAll<HTMLElement>(`.callout.patchwork-collage-callout, ${EDITOR} ${COLLAGE_CALLOUT}`).forEach((callout) => this.ownerOf(callout).draw());
+  redrawIn(root: ParentNode): void { this.found(root).forEach((callout) => this.ownerOf(callout).draw()); }
+
+  /**
+   * Take over the collages on the page inside `root` that have no owner: those drawn without Patchwork, or by
+   * a copy before a reload, whose toolbars call nothing. Nothing watches such a collage while it is out of
+   * the page, so `main.ts` asks again whenever one may have come back. That is as often as every key typed,
+   * so collages with an owner, which look after themselves, are left alone.
+   */
+  takeOverIn(root: ParentNode): void {
+    this.found(root).forEach((callout) => { if (!this.owners.has(callout)) this.ownerOf(callout).draw(); });
+  }
+
+  private found(root: ParentNode): HTMLElement[] {
+    if (this.disposed || this.source.templates().length === 0) return []; // templates not loaded yet: redrawing would undo the grid
+    return Array.from(root.querySelectorAll<HTMLElement>(`.callout.patchwork-collage-callout, ${EDITOR} ${COLLAGE_CALLOUT}`));
   }
 
   /** Release every collage, on the page or kept out of it, when Patchwork unloads. */

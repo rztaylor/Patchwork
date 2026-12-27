@@ -1,6 +1,6 @@
 // Keeping Tab inside a dialog: its focus stops, and moving between them with wrap-around at the ends. Also
 // keeping focus where it was when a dialog or the settings popover redraws, by the names in `core/focusKey.ts`.
-import { focusKeySetting } from "../core/focusKey";
+import { focusKey, focusKeySetting } from "../core/focusKey";
 import { tabTarget } from "../core/keyboard";
 
 /** The controls Tab can reach inside `root`, in document order: shown, not switched off and not taken out of the order. */
@@ -23,9 +23,10 @@ export function moveTab(e: KeyboardEvent, stops: HTMLElement[]): void {
  * slider, or the pressed choice (a picked choice is redrawn under its new value).
  */
 export function findByFocusKey(area: HTMLElement, key: string): HTMLElement | null {
-  const setting = CSS.escape(focusKeySetting(key));
+  const setting = focusKeySetting(key);
   const find = (mark: string) => area.querySelector<HTMLElement>(`${mark}:not(:disabled)`);
-  return find(`[data-key="${CSS.escape(key)}"]`) ?? find(`[data-key="${setting}"]`) ?? find(`[data-key^="${setting}:"].is-active`);
+  return find(`[data-key="${CSS.escape(key)}"]`) ?? find(`[data-key="${CSS.escape(focusKey(setting))}"]`)
+    ?? find(`[data-key^="${CSS.escape(focusKey(setting, ""))}"].is-active`);
 }
 
 /**

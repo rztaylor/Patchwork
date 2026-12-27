@@ -148,7 +148,7 @@ test("a whole markdown embed keeps settings even with an address that is not rec
 
 test("cutEnding: what ends a link depends on what it is read for (PAT-233)", () => {
   assert.deepEqual((["picture", "file", "address"] as const).map((use) => cutEnding("a^b?c#d", use)), ["a", "a^b?c", "a^b"]);
-  // Is it a picture? A query does not hide the extension, but a name with a mark in it is left alone.
+  // Is it a picture? A query does not hide the extension. A name with ^ or ? in it is missed, though Obsidian shows it (PAT-246).
   assert.equal(isImageTarget("https://example.com/a.png?w=300"), true);
   assert.equal(isImageTarget("a.png^x"), true);
   for (const name of ["a^b.png", "a?b.png", "a#b.png"]) assert.equal(isImageTarget(name), false, name);

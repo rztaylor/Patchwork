@@ -472,7 +472,7 @@ export class EditPanel {
     const at = this.note?.inNote();
     if (!at) return;
     const after = convertBlock(at.note, at.block);
-    if (!after) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
+    if (!after) { new Notice("This collage has text between its images, or an embed that Patchwork doesn't recognise as an image, so it can't become a gallery without losing it."); return; }
     this.rewrite(() => this.note?.writeNote(after)); // the note then points past a blank line added above
   }
 

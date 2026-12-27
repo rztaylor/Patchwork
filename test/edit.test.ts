@@ -296,6 +296,23 @@ test("removeStrayCollageHeaders keeps the pictures in the title of a header left
   );
 });
 
+test("an embed in a title that is not read as a picture is never dropped: Convert and Split refuse, and the header stays (PAT-239)", () => {
+  const pictures = "> ![[a.jpg]]\n> ![[b.jpg]]";
+  for (const embed of ["![Sea](http://example.com/photo)", "![[clip.mp4]]", "![[Note]]", "![[c.jpg]] ![Sea](http://example.com/photo)"]) {
+    assert.equal(collageToGallery(`> [!collage] Trip ${embed}\n${pictures}`), null, embed);
+    const joined = `> [!collage]\n${pictures}\n> [!collage] Then ${embed}\n> ![[d.jpg]]`;
+    assert.equal(collageToGallery(joined), null, embed);
+    assert.equal(removeStrayCollageHeaders(joined), joined, embed);
+    assert.equal(splitCollage(joined, [1, 2]), null, embed);
+  }
+  // Only the header with the embed stays, and words with brackets are words.
+  assert.equal(
+    removeStrayCollageHeaders("> [!collage]\n> ![[a.jpg]]\n> [!collage] ![Sea](http://example.com/photo)\n> [!collage] Words\n> ![[b.jpg]]"),
+    "> [!collage]\n> ![[a.jpg]]\n> [!collage] ![Sea](http://example.com/photo)\n> ![[b.jpg]]",
+  );
+  assert.equal(collageToGallery(`> [!collage] Trip [1] [[Note]]!\n${pictures}`), "![[a.jpg]]\n![[b.jpg]]");
+});
+
 test("a numeric caption survives, can be changed, and leaves a width alone", () => {
   const set = setEmbedCaption("![[a.jpg|300]]", "2024");
   assert.equal(set, "![[a.jpg|pw:caption=2024|300]]");

@@ -11,8 +11,8 @@ export interface SettingSliderOptions {
   value: number;
   /** Set for a per-collage value: true when the collage has its own, false when it follows the default. */
   overridden?: boolean;
-  /** Marks the slider so focus can be found again after a redraw. */
-  key?: string;
+  /** Marks the slider and its reset arrow (`focusKey`) so focus can be found again after a redraw. */
+  key: string;
   /** Accessible name of the slider; defaults to the label. */
   ariaLabel?: string;
   /** While dragging. */
@@ -28,7 +28,7 @@ export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTM
   const field = parent.createDiv({ cls: "patchwork-pop-field" });
   const readout = fieldHeader(field, { label: o.label, value: String(o.value), overridden: o.overridden, key: o.key, onReset: o.onReset }).value;
   const input = field.createEl("input", { type: "range" });
-  if (o.key) input.dataset.key = focusKey(o.key);
+  input.dataset.key = focusKey(o.key);
   if (o.ariaLabel) input.setAttribute("aria-label", o.ariaLabel);
   input.min = String(lo); input.max = String(hi); input.step = String(step);
   input.value = String(o.value);

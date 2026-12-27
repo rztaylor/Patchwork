@@ -28,6 +28,22 @@ export function nextFrame(near: Node, run: () => void): () => void {
 }
 
 /**
+ * Look for something that is about to be drawn, on each coming frame of the window `near` is in, and run `done`
+ * with it, or with null once `ms` have passed without it (0: look once). Returns what stops looking.
+ */
+export function whenFound<T>(near: Node, find: () => T | null, ms: number, done: (found: T | null) => void): () => void {
+  const until = performance.now() + ms;
+  let cancel: () => void;
+  const look = (): void => {
+    const found = find();
+    if (found === null && performance.now() < until) cancel = nextFrame(near, look);
+    else done(found);
+  };
+  cancel = nextFrame(near, look);
+  return () => cancel();
+}
+
+/**
  * Keep something running in the window `el` is in. `start` runs now, with that window, and again each
  * time `el` comes into the page of another one, once what it returned has stopped the run before.
  * Returns what stops it for good; calling that again does nothing.

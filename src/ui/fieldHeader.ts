@@ -9,7 +9,7 @@ export interface FieldHeaderOptions {
   /** Set for a value that can follow a default: true when it has its own, false when it follows it. */
   overridden?: boolean;
   /** Marks the reset arrow (`focusKey`) so focus can be found again after a redraw. */
-  key?: string;
+  key: string;
   /** Return to the default; the arrow is shown only while overridden. */
   onReset?: () => void;
 }
@@ -24,7 +24,7 @@ export function fieldHeader(field: HTMLElement, o: FieldHeaderOptions): { label:
     const reset = top.createEl("button", { cls: "patchwork-pop-reset", text: "↺" });
     reset.title = "Use the plugin default";
     reset.setAttribute("aria-label", `Reset ${o.label} to the plugin default`);
-    if (o.key) reset.dataset.key = focusKey(o.key, "reset");
+    reset.dataset.key = focusKey(o.key, "reset");
     reset.addEventListener("click", o.onReset);
   }
   return { label, value };

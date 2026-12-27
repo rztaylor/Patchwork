@@ -462,8 +462,10 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 .patchwork-swatch[data-color="grey"] { --patchwork-swatch: var(--patchwork-frame-grey); }
 .patchwork-swatch[data-color="accent"] { --patchwork-swatch: var(--patchwork-frame-accent); }
 .patchwork-choices > .patchwork-swatch.is-active { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
-.patchwork-swatch.is-active:focus-visible { outline-offset: 4px; }
-.patchwork-popover .patchwork-swatch:focus-visible { border-radius: 50%; }
+/* Focused: still round, and on the chosen one the focus ring is outside the ring above, with a gap between
+   them. Written this deep to win over the popover's rules for any focused control. */
+.patchwork-popover .patchwork-choices > .patchwork-swatch:focus-visible { border-radius: 50%; }
+.patchwork-choices > .patchwork-swatch.is-active:focus-visible { outline-offset: 6px; }
 
 /* Settings popover from the block toolbar */
 .patchwork-popover {

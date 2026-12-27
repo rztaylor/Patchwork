@@ -20,14 +20,14 @@ import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwa
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { DialogShell, LEAVE, NOTE_LEFT } from "./dialogShell";
 import { imageActions } from "./imageActions";
-import { buildTray, newTrayState, watchTray, type TrayState } from "./imageTray";
+import { buildTray, newTrayState, SEARCH_BOX, watchTray, type TrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
 import type { PanelContext } from "./panelContext";
 import { NoteSource, type Block, type DraftPanelSource, type EditorSource, type NotePanelSource } from "./panelSource";
 import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
 import { watchPresses, type PressWatch } from "./pressWatch";
-import { cellAspectFor } from "./schematic";
+import { cellAspectFor, PREVIEW_GRID } from "./schematic";
 import { dialogTitle, kindInfo } from "./blockKinds";
 import { appendTypeIcon } from "./typeIcons";
 
@@ -123,7 +123,7 @@ export class EditPanel {
     this.shell.show();
     this.render();
     // A new block starts with picking images, so typing searches for one straight away.
-    const search = source.kind === "new" ? this.body.querySelector<HTMLElement>(".patchwork-search") : null;
+    const search = source.kind === "new" ? this.body.querySelector<HTMLElement>(`.${SEARCH_BOX}`) : null;
     (search ?? this.el).focus({ preventScroll: true });
   }
 
@@ -423,7 +423,7 @@ export class EditPanel {
     const at = now();
     this.applyEmbeds(embeds, at === null ? null : place(at));
     // Images pasted or dropped while the search box has focus: Undo should now take them out, not undo typing.
-    if (this.el.ownerDocument.activeElement?.hasClass("patchwork-search")) this.el.focus({ preventScroll: true });
+    if (this.el.ownerDocument.activeElement?.hasClass(SEARCH_BOX)) this.el.focus({ preventScroll: true });
   }
 
   /** Clicking a tray image replaces the selected slot, or adds to the end if none is selected. */
@@ -656,7 +656,7 @@ export class EditPanel {
     const addInput = this.shell.fileInput(true, (files) => void this.addNewFiles(files, null));
 
     const side = main.createDiv({ cls: "patchwork-col" });
-    layoutControls(side, this.ctx, b, () => this.body.querySelector<HTMLElement>(".patchwork-schematic-grid"));
+    layoutControls(side, this.ctx, b, () => this.body.querySelector<HTMLElement>(`.${PREVIEW_GRID}`));
     const tray = buildTray(side, this.ctx, this.tray, {
       block: b, addInput, scope: this.el, between: this.galleryDrops(b),
       pick: (f) => this.trayPick(f),

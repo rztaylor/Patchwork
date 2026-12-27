@@ -16,6 +16,9 @@ import { addCellCaption, mountRows } from "../gallery/layout";
 import { GALLERY_PREVIEW_WIDTH, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 
+/** Marks the collage preview's grid, which the layout column reshapes while Height is dragged. */
+export const PREVIEW_GRID = "patchwork-schematic-grid";
+
 export interface SlotOptions {
   /** The selected slot, or null. */
   selected: number | null;
@@ -128,7 +131,7 @@ export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     b.spans.forEach((_, i) => wrap.append(slot(ctx, b, i, o)));
     return wrap;
   }
-  const grid = wrap.createDiv({ cls: "patchwork-schematic-grid" });
+  const grid = wrap.createDiv({ cls: PREVIEW_GRID });
   // Same shape the page uses: Auto's chosen shape, or the template's own.
   grid.style.aspectRatio = String(r.shape);
   // The CSS scales the preview down to fit the room it has; it needs the shape as a number.

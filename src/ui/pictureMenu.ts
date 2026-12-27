@@ -42,6 +42,8 @@ interface Entry {
   checked?: boolean;
   run?: () => void;
   children?: Entry[];
+  /** A group whose items need its title to be understood ("Width 50%") where there are no submenus and they are drawn flat. */
+  namesChildren?: boolean;
 }
 
 /** Every item Patchwork offers for the picture at `at`; empty when there is none. */
@@ -69,7 +71,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     }
     if (choices.width.length) {
       entries.push({
-        ...WIDTH_GROUP.menu, section: "patchwork-align",
+        ...WIDTH_GROUP.menu, section: "patchwork-align", namesChildren: true,
         children: choices.width.map((w) => ({
           title: `${w.value}%${w.value === settings.floatWidth ? " (default)" : ""}`, section: "patchwork-width", checked: w.current, run: write(lineChange(w.edit)),
         })),
@@ -108,7 +110,7 @@ function addEntries(menu: Menu, entries: Entry[], section?: string): void {
   for (const e of entries) {
     if (e.children) {
       if (!hasSubmenus()) {
-        addEntries(menu, e.children.map((c) => ({ ...c, title: e.title === "Patchwork" ? c.title : `${e.title} ${c.title}` })), section ?? e.section);
+        addEntries(menu, e.children.map((c) => ({ ...c, title: e.namesChildren ? `${e.title} ${c.title}` : c.title })), section ?? e.section);
         continue;
       }
       menu.addItem((item) => {

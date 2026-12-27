@@ -15,6 +15,7 @@ import { noteGalleryOverridesFromLines, withNoteGallery } from "../core/noteSett
 import { shownCaption } from "../core/caption";
 import { galleryRowSettings, type GalleryRowSettings, type PatchworkSettings } from "../core/settings";
 import { mountRows, type Mounted } from "../gallery/layout";
+import { divIn } from "../dom";
 import { requestEdit, requestSettings } from "../ui/editBridge";
 import { markInverted, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
@@ -123,7 +124,8 @@ class GalleryWidget extends WidgetType {
   toDOM(view: EditorView) {
     const { pictures, settings } = this.drawn.inputs;
     const key = this.key;
-    const wrap = createDiv();
+    // Made in the editor's document, so its layout is on that window's clock from the start.
+    const wrap = divIn(view.dom);
     wrap.className = "patchwork-gallery";
     wrap.classList.toggle(SELECTED, this.selected);
     keyByDom.set(wrap, key);
@@ -173,6 +175,8 @@ class GalleryWidget extends WidgetType {
       getFocus: (i) => pictures[i].focus,
       getCaption: (i) => pictures[i].caption,
       keep: [toolbar],
+      // Not the gallery, which has an outline while it is selected.
+      follow: view.scrollDOM,
       initialWidth: widthByView.get(view) || view.contentDOM.clientWidth,
       onLayout: (total, width) => {
         widthByView.set(view, width);

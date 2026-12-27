@@ -30,13 +30,24 @@ export function nextFrame(near: Node, run: () => void): () => void {
 /**
  * Keep something running in the window `el` is in. `start` runs now, with that window, and again each
  * time `el` comes into the page of another one, once what it returned has stopped the run before.
- * Returns what stops it for good. Obsidian tells of the move by a class it adds to `el`, so `el` must
- * not be one whose class attribute is written whole (CodeMirror's own editor and content elements are).
+ * Returns what stops it for good; calling that again does nothing.
+ *
+ * Obsidian tells of the move by giving `el` a class with a 0.01 s CSS animation of `outline-color`, which
+ * starts each time `el` comes into a page. So `el` must not be one that can have an outline, which would
+ * flash (a selected gallery), nor one whose class attribute is written whole (CodeMirror's own editor and
+ * content elements): follow an element around it, or in it, instead.
  */
 export function followWindow(el: HTMLElement, start: (win: Window & typeof globalThis) => () => void): () => void {
   let stop = start(windowOf(el));
   const unfollow = el.onWindowMigrated(() => { stop(); stop = start(windowOf(el)); });
-  return () => { unfollow(); stop(); };
+  let stopped = false;
+  // Once only: Obsidian counts the listeners of an element, whoever added them, and takes its class off at none.
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    unfollow();
+    stop();
+  };
 }
 
 /** Run each time children are added to or removed from `el` (or, with `deep`, anything in it). Returns what stops it. */

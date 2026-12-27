@@ -292,6 +292,7 @@ class CollageOwner {
 
   /** Let go of everything. The callout keeps how it is drawn. */
   release(): void {
+    if (this.released) return;
     this.released = true;
     this.callout.removeEventListener("load", this.loaded, true);
     this.unfollow();

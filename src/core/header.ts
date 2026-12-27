@@ -1,5 +1,6 @@
 // The collage header line, `> [!collage-3b|pw:gap=4]+ Title`: the one place that recognises it and
 // takes it apart. The syntax is Patchwork's public interface, so every feature reads it through here.
+// Also quote markers, how far a quote block reaches and a collage's body lines.
 // Pure, no DOM or Obsidian imports.
 
 /** A quote marker at the start of a line, with the one space after it that belongs to it. */

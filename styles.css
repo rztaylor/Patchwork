@@ -1,4 +1,4 @@
-/* Patchwork styles. Filled in from milestone 4 onward. */
+/* Patchwork's styles: galleries, collages and single pictures in the note, the lightbox, the dialogs, the settings and print. */
 
 /* Auto-gallery rows (Live Preview) */
 .patchwork-gallery { position: relative; width: 100%; margin: 0; padding: var(--patchwork-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }

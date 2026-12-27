@@ -1,4 +1,6 @@
-// Pure: work out which collage or gallery a line of the note belongs to. No DOM, no Obsidian imports.
+// Pure: the kinds of block, which collage or gallery a line of the note belongs to and what its text says, where
+// a block that is open in a dialog or the popover is after the note changed, and where the cursor goes beside a
+// block or onto a drawn one. No DOM, no Obsidian imports.
 import { isQuoted, parseCollageHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";

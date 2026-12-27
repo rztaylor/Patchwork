@@ -1,5 +1,6 @@
-// A tiny meeting point so DOM code (gallery widget, collage renderer) can ask for the editor
-// panel without importing it, and so both can reveal a block's source.
+// Where what draws on the page (the gallery widget, a collage, the picture menu, a drag) asks for the editor
+// dialog, the Picture dialog, the settings popover or a drop onto a collage without importing them: `main.ts`
+// sets who answers. Also finds a drawn collage's place in the note, and shows its source.
 import type { BlockKind } from "../core/block";
 import { EditorView } from "@codemirror/view";
 import type { CollageDrop } from "./collageDropSource";

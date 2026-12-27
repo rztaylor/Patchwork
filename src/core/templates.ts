@@ -1,4 +1,5 @@
-// Collage template data, validation, crop-loss scoring and selection. Pure, no DOM.
+// Collage template data, validation, crop-loss scoring and selection, the bands a printed collage may break
+// between, and a collage's geometry, which the page and the editor's preview both draw from. Pure, no DOM.
 
 export interface Template {
   id: string;

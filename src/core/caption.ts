@@ -1,4 +1,5 @@
-// Lightbox caption: where it sits over the picture, and the CSS variables that style it.
+// Captions: which text is a picture's caption, never a file name (`shownCaption`, `noteCaption`), the CSS
+// variables that style captions, and where the lightbox's sits over the picture.
 // Pure; no DOM, no Obsidian.
 import type { PatchworkSettings } from "./settings";
 import type { Size } from "./zoom";

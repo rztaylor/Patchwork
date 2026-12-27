@@ -1,7 +1,7 @@
 # Testing
 
 - Default validation: `npm test` then `npm run build` (the build typechecks with `tsc --noEmit`).
-- Unit tests in `test/*.test.ts` use `node --test`; they cover `src/core/`, and the window helpers of `src/dom.ts` on stand-ins (`dom.test.ts`). No Obsidian or DOM dependency.
+- Unit tests in `test/*.test.ts` use `node --test`; they cover `src/core/`, the window helpers of `src/dom.ts` on stand-ins (`dom.test.ts`), and the boundary notes against the imports (`boundary-notes.test.ts`). No Obsidian or DOM dependency.
 - Manual checks use `test-vault/` (open it as an Obsidian vault, build with `npm run dev`, and link or copy `main.js`, `manifest.json`, `styles.css` into `test-vault/.obsidian/plugins/patchwork/`). Check light and dark, and widths of about 390, 768 and desktop.
 - Not covered by automation: Live Preview integration, the editor dialog, the lightbox, mobile. Verify by hand before a release.
 - CI: `.github/workflows/ci.yml` runs on pull requests and pushes to `main`. Its checks live in `.github/workflows/verify.yml`, a called workflow with read-only permissions that the release workflow runs too (PAT-230): `node scripts/check-version.mjs` (the version in `manifest.json`, `package.json` and `versions.json` must agree), `npm ci --ignore-scripts`, `npm test`, `npm run build`, Obsidian's lint. Add or change a check there, not in `ci.yml` or `release.yml`. The ruleset on `main` requires a check named `test`; `ci.yml`'s `test` job only reports whether verify passed, to keep that name.

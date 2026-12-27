@@ -187,7 +187,6 @@ export function clearCenter(el: HTMLElement): void {
 
 const crops = new WeakMap<HTMLElement, { crop: SingleCrop; img: HTMLImageElement | null; onLoad: () => void }>();
 
-/** The `<img>` of a picture element: the element itself or the image inside Obsidian's embed. */
 /** Re-aim a cropped picture at its focus point, once its image's shape is known. */
 function aim(el: HTMLElement): void {
   const entry = crops.get(el);

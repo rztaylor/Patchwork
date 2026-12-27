@@ -1,4 +1,4 @@
-// Where a note's frontmatter (its properties block) ends. Pure, no DOM.
+// Where a note's frontmatter (its properties block) ends: the one place that decides it. Pure, no DOM.
 //
 // Obsidian reads a first line of `---` that nothing closes two ways, and the plugin follows each:
 // - Its properties (and Reading view) need a closing `---`: without one the note has no properties,

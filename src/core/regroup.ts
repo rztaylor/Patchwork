@@ -1,6 +1,7 @@
 // Pure: change which pictures belong together, and where a single picture sits in the note. Every
 // action only adds or removes blank lines, breaks a line between two pictures, or moves a whole line,
-// so the note stays plain markdown. No DOM, no Obsidian imports.
+// so the note stays plain markdown. The menu and commands name a picture by its place on a line, the editor
+// dialog by its number in its block (`applyActionInBlock`). No DOM, no Obsidian imports.
 import { removePicture, type TemplateCount } from "./arrange.ts";
 import { type BlockKind, type BlockLines, readBlockLines } from "./block.ts";
 import { blankAfter, convertPadding, splitCollage } from "./convert.ts";

@@ -1,4 +1,5 @@
-// Keeping Tab inside a dialog: its focus stops, and moving between them with wrap-around at the ends.
+// Keeping Tab inside a dialog: its focus stops, and moving between them with wrap-around at the ends. Also
+// keeping focus where it was when a dialog or the settings popover redraws.
 import { tabTarget } from "../core/keyboard";
 
 /** The controls Tab can reach inside `root`, in document order: shown, not switched off and not taken out of the order. */

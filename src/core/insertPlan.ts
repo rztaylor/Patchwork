@@ -1,4 +1,5 @@
-// Where a new gallery or collage goes when the editor dialog inserts it, and what text replaces what.
+// The pictures the editor dialog opens with from a selection (`draftSelection`), where a new gallery or collage
+// goes when the dialog inserts it, and what text replaces what.
 // The dialog reads the note and the selection, asks planDraftInsert, and applies the answer as one
 // editor change. Pure: no DOM, no Obsidian.
 import { padBlock } from "./collage.ts";

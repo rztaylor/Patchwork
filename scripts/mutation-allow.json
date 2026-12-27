@@ -490,5 +490,17 @@
     "op": "< → <=",
     "text": "for (let i = 0; i < this.lines.length; i++) {",
     "reason": "the extra turn reads undefined past the last line, which is not quoted"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "?? → ||",
+    "text": "const span = at.index === 0 ? findEmbedSpans(index.lines[at.line] ?? \"\")[0] : undefined;",
+    "reason": "an empty line gives the same empty text either way"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "|| → &&",
+    "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
+    "reason": "a quoted line never parses as pictures, and join finds no gallery on a line with other text"
   }
 ]

@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canDragPicture, collageDropTargets, dragSource, drop as dropAt, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
+import { canDragPicture, collageDropTargets, draggableLines, dragSource, drop as dropAt, dropPicture, dropTargets, moveIntoCollage, type DropTarget } from "../src/core/drop.ts";
+import { NoteIndex } from "../src/core/noteIndex.ts";
 import { embedForCollage } from "../src/core/embedEdit.ts";
-import { runAt } from "../src/core/noteLines.ts";
+import { findFloatablePictures } from "../src/core/float.ts";
+import { pictureAtCursor, runAt } from "../src/core/noteLines.ts";
+import { findEmbedSpans } from "../src/core/params.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");
@@ -86,6 +89,28 @@ test("can drag: only a picture alone on its line, outside lists, quotes, code an
   assert.equal(can("![[a.jpg]]\n![[b.jpg]]", 0), true);
   assert.equal(can("![[a.jpg]]\n![[b.jpg]]", 0, null), true);
   assert.equal(can("Text.\n![[a.jpg]]", 1, null), true);
+});
+
+test("draggableLines: the single pictures alone on their line, the same as asking about each", () => {
+  const lines = note([
+    "---", "cover: x", "---", "![[a.jpg]]", "", "Text ![[b.jpg]]", "", "![[c.jpg]]", "![[d.jpg]]", "", "![[e.jpg]] ![[f.jpg]]", "",
+    "- ![[g.jpg]]", "", "> ![[h.jpg]]", "", "```", "![[i.jpg]]", "```", "[![[j.jpg]]](https://a.b)", "", "![[k.jpg|pw:float=left]]  ", "",
+    "![[l.jpg]] text", "", "![m](m.jpg)", "", "![[n.jpg]] [![o](o.jpg)](https://a.b)",
+  ].join("\n"));
+  const draggable = (g: G) => [...draggableLines(new NoteIndex(lines), findFloatablePictures(lines, 40, g), g)];
+  assert.deepEqual(draggable(ON), [3, 21, 25]);
+  assert.deepEqual(draggable(null), [3, 7, 8, 21, 25]);
+  for (const g of [ON, null, { sameLine: false }]) {
+    const each = findFloatablePictures(lines, 40, g).filter((p) => canDragPicture(lines, pictureAtCursor(lines, p.line, p.from)!, g));
+    assert.deepEqual(draggable(g), each.map((p) => p.line));
+  }
+});
+
+test("draggableLines: a picture given from a gallery, list, quote or code is not one that can be dragged on its own", () => {
+  const lines = note("![[a.jpg]]\n![[b.jpg]]\n\n- ![[c.jpg]]\n\n> ![[d.jpg]]\n\n```\n![[e.jpg]]\n```\n\n![[f.jpg]]");
+  const all = lines.flatMap((text, line) => findEmbedSpans(text).map((s) => ({ line, from: s.from, to: s.to })));
+  assert.deepEqual([...draggableLines(lines, all, ON)], [11]);
+  assert.deepEqual([...draggableLines(lines, all, null)], [0, 1, 11]);
 });
 
 test("can drag: never a picture in indented code or indented under a list item (PAT-222)", () => {

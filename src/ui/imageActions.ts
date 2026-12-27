@@ -1,7 +1,7 @@
 // The editor dialog's actions for the selected image: its shape (a gallery picture), Position, Replace,
 // Split here and Move out (a block in the note; Move out for a gallery), Remove, and its caption.
 import { Notice } from "obsidian";
-import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
+import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/crop";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/embedEdit";
 import { canRemove, MIN_IMAGES } from "../core/arrange";
 import type { PanelContext } from "./panelContext";

@@ -1,8 +1,8 @@
 // Pure helpers that change one picture's embed: its Patchwork settings, alignment, float width,
 // caption, and the embed it becomes in a collage, in a gallery or when its picture is replaced. Every change goes
-// through the segment grammar in embedSegments.ts. No DOM, no Obsidian imports.
-import { addBeforeSize, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "./embedSegments.ts";
-import { type EmbedSpan, findEmbedSpans } from "./params.ts";
+// through the link grammar in embed.ts and the segments in embedSegments.ts. No DOM, no Obsidian imports.
+import { type EmbedSpan, findEmbedSpans, mapSegments, segmentsOf } from "./embed.ts";
+import { addBeforeSize, floatParts, floatWidthOf, isParam, isSize, isText, readSegment } from "./embedSegments.ts";
 
 /**
  * Add, replace or remove a `pw:` parameter on one image embed, leaving the link itself untouched.

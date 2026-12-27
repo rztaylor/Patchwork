@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCollageBlock, ensureEmbed, padBlock } from "../src/core/collage.ts";
-import { parseImageLine } from "../src/core/params.ts";
+import { parseImageLine } from "../src/core/embed.ts";
 import { parseCalloutType } from "../src/core/header.ts";
 
 test("ensureEmbed adds the bang once", () => {

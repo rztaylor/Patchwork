@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findImageRuns, parseImageLine, planParagraph, sharesLine, standsAlone } from "../src/core/params.ts";
+import { parseImageLine } from "../src/core/embed.ts";
+import { findImageRuns, planParagraph, sharesLine } from "../src/core/galleryRuns.ts";
+import { standsAlone } from "../src/core/params.ts";
 
 // Each picture a paragraph can hold: plain, or one that stands alone (pinned, floated or centred).
 const KINDS = ["", "|pw:solo", "|pw:float=left", "|pw:float=right,30", "|pw:center"];

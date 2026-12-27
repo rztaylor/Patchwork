@@ -10,7 +10,7 @@ import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
 import { type NoteIndex, readNote } from "../core/noteIndex";
-import type { EmbedSpan } from "../core/params";
+import type { EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";

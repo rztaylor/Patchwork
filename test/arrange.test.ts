@@ -4,7 +4,7 @@ import {
   addEmbeds, altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, GAP_REACH, gapOf, keepIndex, layoutLockFor, MIN_IMAGES, placeEmbeds, probePoints, removePicture, replacing, tapSlot, trayDrop,
   type Side,
 } from "../src/core/arrange.ts";
-import { findEmbedSpans } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
 
 const gallery = (n: number) => Array.from({ length: n }, (_, i) => `![[p${i}.jpg]]`).join("\n");
 const order = (text: string) => findEmbedSpans(text).map((s) => Number(/p(\d+)/.exec(s.text)![1]));

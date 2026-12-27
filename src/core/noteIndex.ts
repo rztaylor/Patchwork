@@ -5,7 +5,7 @@
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { type CollageHeader, isQuoted, parseCollageHeader, quoteBlockAround } from "./header.ts";
 import { isCode, type LineKind, lineKinds, writingKinds } from "./noteStructure.ts";
-import { findImageRuns, type ImageRun } from "./params.ts";
+import { findImageRuns, type ImageRun } from "./galleryRuns.ts";
 
 /** A collage callout: its first and last line (0-based, inclusive) and its header. */
 export interface CollageLines { start: number; end: number; header: CollageHeader }

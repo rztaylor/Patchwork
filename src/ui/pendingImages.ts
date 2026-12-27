@@ -4,7 +4,7 @@
 import type { App } from "obsidian";
 import { pendingTarget, resolvePending } from "../core/draft";
 import { nameForNewImage } from "../core/files";
-import type { EmbedSpan } from "../core/params";
+import type { EmbedSpan } from "../core/embed";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
 import { fileLink } from "./panelSource";
 

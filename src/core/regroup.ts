@@ -8,7 +8,7 @@ import { blankAfter, convertPadding, splitCollage } from "./convert.ts";
 import { collageBody, collageTitle } from "./header.ts";
 import { blank, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, pictureInBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
-import { findEmbedSpans, parseImageLine } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 export type PictureAction = "split" | "takeOut" | "moveToStart" | "moveToEnd" | "joinAbove" | "joinBelow" | "moveUp" | "moveDown";
 

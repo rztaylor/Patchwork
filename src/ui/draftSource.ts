@@ -4,7 +4,7 @@ import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
 import { buildGalleryBlock, draftBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
+import { findEmbedSpans, type EmbedSpan } from "../core/embed";
 import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/insertPlan";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";

@@ -6,7 +6,7 @@ import { type App, Menu, prepareFuzzySearch, setIcon, type TAbstractFile, type T
 import { gridStep } from "../core/keyboard";
 import { trayCount, trayPictures, type TrayFilter, type TrayOrder } from "../core/files";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
-import { isImageTarget } from "../core/params";
+import { isImageTarget } from "../core/embed";
 import { iconButton, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
 import { windowOf } from "../dom";

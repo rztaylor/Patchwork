@@ -4,7 +4,8 @@
 // fixed in one place.
 import { noteCaption } from "../core/caption";
 import { pictureName } from "../core/keyboard";
-import { isImageTarget, parseAlt } from "../core/params";
+import { isImageTarget } from "../core/embed";
+import { parseAlt } from "../core/params";
 
 /** Obsidian's element for a drawn image embed, in Reading view and Live Preview. */
 export const IMAGE_EMBED = ".internal-embed.image-embed";

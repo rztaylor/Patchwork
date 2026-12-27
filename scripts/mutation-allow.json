@@ -32,7 +32,7 @@
   {
     "file": "keyboard.ts",
     "op": "?? → ||",
-    "text": "const last = src.split(/[?#]/)[0].split(/[\\\\/]/).pop() ?? \"\";",
+    "text": "const last = cutEnding(src, \"address\").split(/[\\\\/]/).pop() ?? \"\";",
     "reason": "pop on a split gives a string; an empty one stays empty either way"
   },
   {
@@ -120,19 +120,19 @@
     "reason": "a split that keeps its separators has an odd number of parts, so the even index never equals the length"
   },
   {
-    "file": "params.ts",
+    "file": "crop.ts",
     "op": "< → <=",
     "text": "return Math.abs(w / h - a) < 1e-9;",
     "reason": "the bound only absorbs rounding; two ratios of written numbers never differ by exactly 1e-9"
   },
   {
-    "file": "params.ts",
+    "file": "embed.ts",
     "op": "< → <=",
     "text": "while (i < text.length) {",
     "reason": "at the end of the text text[i] is undefined, not !, so the extra step only moves on"
   },
   {
-    "file": "params.ts",
+    "file": "embed.ts",
     "op": "&& → ||",
     "text": "if (text[i] === \"!\" && text[i + 1] === \"[\") {",
     "reason": "matchEmbedAt only matches text that starts with ![, so trying it at more places finds nothing more"
@@ -288,13 +288,13 @@
     "reason": "value is a string or undefined; an empty string gives \"\" either way"
   },
   {
-    "file": "embedSegments.ts",
+    "file": "embed.ts",
     "op": "return → undefined",
-    "text": "return null;",
+    "text": "if (!md || !embed.endsWith(\")\")) return null;",
     "reason": "the one caller checks the result by truthiness"
   },
   {
-    "file": "embedSegments.ts",
+    "file": "embed.ts",
     "op": "?? → ||",
     "text": "return splitEmbed(embed)?.segments ?? [];",
     "reason": "segments is an array, always truthy"

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { draftSelection, draftSelectionRange, planDraftInsert, rangeText } from "../src/core/insertPlan.ts";
-import { findEmbedSpans, findImageRuns } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
+import { findImageRuns } from "../src/core/galleryRuns.ts";
 import type { Position } from "../src/core/selection.ts";
 
 /** A note with « » around the selection, or ^ at a bare cursor. */

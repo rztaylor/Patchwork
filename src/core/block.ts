@@ -4,7 +4,7 @@
 import { isQuoted, parseCollageHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
-import { findEmbedSpans, type EmbedSpan } from "./params.ts";
+import { findEmbedSpans, type EmbedSpan } from "./embed.ts";
 
 /** The kinds of block Patchwork draws. A new kind is added here first (PAT-167). */
 export const BLOCK_KINDS = ["collage", "gallery"] as const;

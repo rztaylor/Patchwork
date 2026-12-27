@@ -1,0 +1,157 @@
+// Pure: a picture's link in a note (`![[a.jpg|Caption]]`, `![Caption](a.jpg)`): the one place that recognises
+// it, takes it apart and puts it back with other segments, so reading a picture and rewriting it cannot
+// disagree; and what its target says. What a segment means is in `embedSegments.ts`, the settings they add up
+// to in `params.ts`. No DOM, no Obsidian imports.
+import { type EmbedParams, parseParams } from "./params.ts";
+
+export interface ImageEmbed {
+  kind: "wiki" | "markdown";
+  /** Link target as written, without parameters (e.g. "a.jpg" or "folder/a.jpg"). */
+  target: string;
+  params: EmbedParams;
+}
+
+/**
+ * The marks that end the path in a link, by what the link is read for:
+ * - `picture`, whether it is a picture at all: any mark, so that a web picture with a query (`a.png?w=300`) is
+ *   one. This misses a file with `^` or `?` in its name (`a^b.png`), though Obsidian shows it: a gap, not a
+ *   choice (PAT-246).
+ * - `file`, which vault file it names: only `#`, as in Obsidian. A `?` or `^` is part of the name there, and
+ *   cutting at it would find another file, or none.
+ * - `address`, the name to say for a drawn picture, from its address or its link: a query, which Obsidian adds
+ *   to every file's address (`a.jpg?1712`), or `#`. A `^` is part of the name.
+ */
+const ENDINGS = { picture: /[#^?]/, file: /#/, address: /[?#]/ };
+
+/** A link target or address without its ending: a `#heading`, a `^block`, a `?query`, as `use` reads them. */
+export function cutEnding(link: string, use: keyof typeof ENDINGS): string {
+  return link.split(ENDINGS[use])[0];
+}
+
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
+
+export function isImageTarget(target: string): boolean {
+  return IMAGE_EXT.test(cutEnding(target, "picture").trim());
+}
+
+/**
+ * The file a link target names: without its `#…` ending (a heading, a `^block`, or a flag such as
+ * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding.
+ */
+export function targetFile(target: string): string {
+  const path = cutEnding(target, "file").trim();
+  try { return decodeURI(path); } catch { return path; }
+}
+
+/** True if the target ends in `#invert`: from Obsidian 1.16, a picture to invert in dark mode. */
+export function hasInvertFlag(target: string): boolean {
+  return target.trim().endsWith("#invert");
+}
+
+/** A wikilink embed at the start of a text: its target and its segments. */
+const WIKI = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]/;
+/** A markdown embed at the start of a text, as far as its address: its alt text, which holds its segments. */
+const MARKDOWN = /^!\[([^\]]*)\]\(/;
+/** The rest of a markdown embed: its address, a title if it has one, and the bracket that ends it. */
+const ADDRESS = /^\s*(<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\s*\)/;
+
+function wikiAt(s: string): { target: string; segments: string[]; length: number } | null {
+  const m = WIKI.exec(s);
+  return m ? { target: m[1], segments: m[2] ? m[2].slice(1).split("|") : [], length: m[0].length } : null;
+}
+
+/** `length` is up to the address. */
+function markdownAt(s: string): { segments: string[]; length: number } | null {
+  const m = MARKDOWN.exec(s);
+  return m ? { segments: m[1] ? m[1].split("|") : [], length: m[0].length } : null;
+}
+
+export function matchEmbedAt(s: string): { embed: ImageEmbed; length: number } | null {
+  const wiki = wikiAt(s);
+  if (wiki) {
+    const target = wiki.target.trim();
+    if (!isImageTarget(target)) return null;
+    return { embed: { kind: "wiki", target, params: parseParams(wiki.segments) }, length: wiki.length };
+  }
+  const md = markdownAt(s);
+  const address = md && ADDRESS.exec(s.slice(md.length));
+  if (address) {
+    let target = address[1];
+    if (target.startsWith("<") && target.endsWith(">")) target = target.slice(1, -1);
+    if (!isImageTarget(target)) return null;
+    return { embed: { kind: "markdown", target, params: parseParams(md.segments) }, length: md.length + address[0].length };
+  }
+  return null;
+}
+
+/**
+ * Parse a line that must contain only image embeds, side by side with or without spaces between them.
+ * Returns the embeds, or null if the line has any other content.
+ * With sameLine false, exactly one embed is allowed.
+ */
+export function parseImageLine(line: string, sameLine = false): ImageEmbed[] | null {
+  let rest = line.trim();
+  const embeds: ImageEmbed[] = [];
+  while (rest.length) {
+    const hit = matchEmbedAt(rest);
+    if (!hit) return null;
+    embeds.push(hit.embed);
+    rest = rest.slice(hit.length).trimStart();
+  }
+  if (!embeds.length) return null;
+  if (!sameLine && embeds.length > 1) return null;
+  return embeds;
+}
+
+export interface EmbedSpan { from: number; to: number; text: string; embed: ImageEmbed }
+
+/** Every image embed in a piece of text, with its position. Non-image embeds and plain links are skipped. */
+export function findEmbedSpans(text: string): EmbedSpan[] {
+  const out: EmbedSpan[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === "!" && text[i + 1] === "[") {
+      const hit = matchEmbedAt(text.slice(i));
+      if (hit) {
+        out.push({ from: i, to: i + hit.length, text: text.slice(i, i + hit.length), embed: hit.embed });
+        i += hit.length;
+        continue;
+      }
+    }
+    i++;
+  }
+  return out;
+}
+
+/** An embed taken apart: everything before its segments, the segments, and everything after them. */
+interface EmbedParts { before: string; segments: string[]; after: string; kind: "wiki" | "markdown" }
+
+/**
+ * A markdown embed's end is known here, so any address will do: a link Obsidian wrote for a new picture may have
+ * one that is not recognised within a note (`a((1)).jpg`), and must still take the old picture's settings.
+ */
+function splitEmbed(embed: string): EmbedParts | null {
+  const wiki = wikiAt(embed);
+  if (wiki?.length === embed.length) return { kind: "wiki", before: `![[${wiki.target}`, segments: wiki.segments, after: "]]" };
+  const md = markdownAt(embed);
+  if (!md || !embed.endsWith(")")) return null;
+  // What markdownAt matched ends in `](`, which goes with the address.
+  return { kind: "markdown", before: "![", segments: md.segments, after: embed.slice(md.length - 2) };
+}
+
+/** The segments of a whole embed: after a wikilink's target, or a markdown embed's alt text. Empty for anything else. */
+export function segmentsOf(embed: string): string[] {
+  return splitEmbed(embed)?.segments ?? [];
+}
+
+/**
+ * Rewrite an embed's segments, leaving its link (and a markdown embed's title) exactly as written. Text that
+ * is not a whole embed is returned unchanged, so a malformed embed is never damaged.
+ */
+export function mapSegments(embed: string, apply: (segments: string[]) => string[]): string {
+  const parts = splitEmbed(embed);
+  if (!parts) return embed;
+  const next = apply(parts.segments);
+  if (parts.kind === "wiki") return `${parts.before}${next.length ? "|" + next.join("|") : ""}${parts.after}`;
+  return `${parts.before}${next.join("|")}${parts.after}`;
+}

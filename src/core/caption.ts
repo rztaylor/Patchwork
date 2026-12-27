@@ -3,7 +3,8 @@
 // Pure; no DOM, no Obsidian.
 import type { PatchworkSettings } from "./settings";
 import type { Size } from "./zoom";
-import { isImageTarget, parseAlt } from "./params.ts";
+import { isImageTarget } from "./embed.ts";
+import { parseAlt } from "./params.ts";
 
 export interface CaptionBox {
   /** Pixels from the left of the screen to the picture's left edge. */

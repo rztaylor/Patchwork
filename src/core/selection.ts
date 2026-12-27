@@ -5,7 +5,7 @@ import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { type Note, readNote } from "./noteIndex.ts";
 import { fenceTracker, isCode, itemEnd, type LineKind } from "./noteStructure.ts";
-import { findEmbedSpans, parseImageLine } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */

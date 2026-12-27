@@ -86,3 +86,10 @@ test("collageTitle: the words after the header's bracket and fold marker", () =>
   assert.equal(collageTitle("> [!note] Not a collage"), "");
   assert.equal(collageTitle("> ![[a.png]]"), "");
 });
+
+test("parseCalloutType", () => {
+  assert.deepEqual(parseCalloutType("collage"), { templateId: null });
+  assert.deepEqual(parseCalloutType("Collage-3B"), { templateId: "3b" });
+  assert.equal(parseCalloutType("note"), null);
+  assert.equal(parseCalloutType("collages"), null);
+});

@@ -6,7 +6,9 @@ import { EditorSelection, EditorState, Facet, Prec, StateEffect, StateField, Ran
 import { Decoration, DecorationSet, EditorView, WidgetType, keymap } from "@codemirror/view";
 import { stepOntoBlock, touches, type DrawnBlock } from "../core/block";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
-import { cropAspect, type ImageEmbed, type ImageRun } from "../core/params";
+import { cropAspect } from "../core/crop";
+import type { ImageEmbed } from "../core/embed";
+import type { ImageRun } from "../core/galleryRuns";
 import type { Point } from "../core/focus";
 import type { Galleries } from "../core/noteLines";
 import { docLines, docRuns } from "./docLines";

@@ -5,7 +5,7 @@ import { NoteIndex } from "../src/core/noteIndex.ts";
 import { embedForCollage } from "../src/core/embedEdit.ts";
 import { findFloatablePictures } from "../src/core/float.ts";
 import { pictureAtCursor, runAt } from "../src/core/noteLines.ts";
-import { findEmbedSpans } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
 
 const ON = { sameLine: true };
 const note = (text: string) => text.split("\n");

@@ -2,7 +2,7 @@
 // add image embeds. Every action is a rewrite of the source, so these are what the UI calls; the UI
 // only decides which text range to replace. No DOM, no Obsidian imports.
 import { isQuoted } from "./header.ts";
-import { findEmbedSpans } from "./params.ts";
+import { findEmbedSpans } from "./embed.ts";
 
 /** Swap the text of the a-th and b-th image embeds in a block of text. */
 export function swapEmbeds(text: string, a: number, b: number): string {

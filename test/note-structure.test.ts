@@ -1,7 +1,7 @@
 // The one reading of a note's structure: what kind of line each line is.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCode, isParagraphLine, itemEnd, lineKinds, writingKinds } from "../src/core/noteStructure.ts";
+import { fenceTracker, isCode, isParagraphLine, itemEnd, lineKinds, writingKinds } from "../src/core/noteStructure.ts";
 
 const kinds = (text: string) => lineKinds(text.split("\n"));
 
@@ -208,4 +208,16 @@ test("lineKinds: a quoted line goes on with the quote above it at any indentatio
   // A quote that is not in the item ends the list, so what follows goes on with the quote.
   assert.deepEqual(kinds("- a\n> q\n  in"), ["item", "quote", "lazy"]);
   assert.deepEqual(kinds("- a\n > q\n  in"), ["item", "quote", "lazy"]);
+});
+
+test("fenceTracker: true for opening and closing fences only, open in between", () => {
+  const fence = fenceTracker();
+  assert.equal(fence.line("text"), false);
+  assert.equal(fence.open, false);
+  assert.equal(fence.line("```"), true);
+  assert.equal(fence.open, true);
+  assert.equal(fence.line("``` js"), false); // text after it: code, not a fence
+  assert.equal(fence.line("~~~"), false); // another character: code
+  assert.equal(fence.line("```  "), true);
+  assert.equal(fence.open, false);
 });

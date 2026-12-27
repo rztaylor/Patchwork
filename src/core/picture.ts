@@ -4,7 +4,9 @@
 import { setEmbedAlign, setEmbedCaption, setEmbedFloatWidth, setEmbedParam, replaceKeepingLayout } from "./embedEdit.ts";
 import { floatWidth, FLOAT_WIDTH_PRESETS, type Align } from "./float.ts";
 import { focusToPosition, focusToWrite, visibleFraction, type Point } from "./focus.ts";
-import { cropAspect, cropChoice, findEmbedSpans, type EmbedParams } from "./params.ts";
+import { cropAspect, cropChoice } from "./crop.ts";
+import { findEmbedSpans } from "./embed.ts";
+import type { EmbedParams } from "./params.ts";
 
 /** Single pictures do not open in the lightbox, so a caption shows only when `pw:captions` asks for it. */
 

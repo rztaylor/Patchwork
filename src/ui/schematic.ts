@@ -8,7 +8,7 @@ import { shownCaption } from "../core/caption";
 import { focusToPosition } from "../core/focus";
 import { pictureName } from "../core/keyboard";
 import { noteGalleryOverrides, withNoteGallery } from "../core/noteSettings";
-import { cropAspect } from "../core/params";
+import { cropAspect } from "../core/crop";
 import { planGallery, plannedCellAspect } from "../core/galleryPlan";
 import type { PatchworkSettings } from "../core/settings";
 import { cellArea, gridAreas, UNKNOWN_ASPECT } from "../core/templates";

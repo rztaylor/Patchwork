@@ -15,7 +15,7 @@ import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLi
 import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
-import { findEmbedSpans } from "../core/params";
+import { findEmbedSpans } from "../core/embed";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";

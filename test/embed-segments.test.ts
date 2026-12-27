@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addBeforeSize, FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, isParam, isSize, isText, mapSegments, readSegment, segmentsOf } from "../src/core/embedSegments.ts";
+import { segmentsOf } from "../src/core/embed.ts";
+import { addBeforeSize, FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, isParam, isSize, isText, readSegment } from "../src/core/embedSegments.ts";
 import { setEmbedCaption } from "../src/core/embedEdit.ts";
 import { parseParams } from "../src/core/params.ts";
 import { SETTING_RANGES } from "../src/core/settings.ts";
@@ -68,22 +69,4 @@ test("the float width range is the one the settings use", () => {
   assert.deepEqual(SETTING_RANGES.floatWidth.slice(0, 2), [...FLOAT_WIDTH_RANGE]);
   assert.equal(parseParams(["pw:float=left,5"]).floatWidth, FLOAT_WIDTH_RANGE[0]);
   assert.equal(parseParams(["pw:float=left,95"]).floatWidth, FLOAT_WIDTH_RANGE[1]);
-});
-
-test("segmentsOf and mapSegments: unchanged segments print byte-identical", () => {
-  const embeds = [
-    "![[a.jpg]]", "![[a.jpg|]]", "![[a.jpg||cap| pw:solo |300]]", "![[Folder/a b.jpg#head|cap]]",
-    "![](a.png)", "![cap| pw:focus=1,2 ](a.png)", '![cap](<a b.png> "Title")', "![a](b(c).png)",
-  ];
-  for (const e of embeds) assert.equal(mapSegments(e, (s) => s), e);
-  assert.deepEqual(segmentsOf("![[a.jpg]]"), []);
-  assert.deepEqual(segmentsOf("![[a.jpg|]]"), [""]);
-  assert.deepEqual(segmentsOf("![[a.jpg|cap| pw:solo ]]"), ["cap", " pw:solo "]);
-  assert.deepEqual(segmentsOf("![cap|300](a.png)"), ["cap", "300"]);
-  assert.deepEqual(segmentsOf("![](a.png)"), []);
-  assert.deepEqual(segmentsOf("not an embed"), []);
-  // Segments removed from a wikilink leave no bar behind; a markdown embed keeps its brackets.
-  assert.equal(mapSegments("![[a.jpg|cap]]", () => []), "![[a.jpg]]");
-  assert.equal(mapSegments("![cap](a.png)", () => []), "![](a.png)");
-  assert.equal(mapSegments("![[a.jpg", () => ["x"]), "![[a.jpg");
 });

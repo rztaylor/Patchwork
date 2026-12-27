@@ -23,13 +23,15 @@ type FakeWindow = ReturnType<typeof fakeWindow>;
 
 function fakeElement(win: FakeWindow) {
   const migrated = new Set<() => void>();
+  // As Obsidian does it: one count for all listeners of an element, which hear of nothing once it is down to none.
+  let count = 0;
   const el = {
     ownerDocument: { defaultView: win },
-    onWindowMigrated: (run: () => void) => { migrated.add(run); return () => { migrated.delete(run); }; },
+    onWindowMigrated: (run: () => void) => { count++; migrated.add(run); return () => { count--; migrated.delete(run); }; },
   };
   return {
     el: el as unknown as HTMLElement,
-    moveTo(next: FakeWindow) { el.ownerDocument = { defaultView: next }; migrated.forEach((run) => run()); },
+    moveTo(next: FakeWindow) { el.ownerDocument = { defaultView: next }; if (count > 0) migrated.forEach((run) => run()); },
   };
 }
 const nameOf = (win: unknown) => (win as FakeWindow).name;
@@ -64,6 +66,20 @@ test("followWindow: stops in the window left before it starts in the next, until
   stop();
   moveTo(main);
   assert.deepEqual(log, ["start main", "stop main", "start popout", "stop popout"]);
+});
+
+test("followWindow: stopping twice stops once, and leaves the element's other listeners alone", () => {
+  const main = fakeWindow("main"), popout = fakeWindow("popout");
+  const { el, moveTo } = fakeElement(main);
+  let stops = 0;
+  const heard: string[] = [];
+  const stop = followWindow(el, () => () => { stops++; });
+  el.onWindowMigrated(() => { heard.push("other"); });
+  stop();
+  stop();
+  assert.equal(stops, 1);
+  moveTo(popout);
+  assert.deepEqual(heard, ["other"]);
 });
 
 test("watchChildren: watches from one window at a time", () => {

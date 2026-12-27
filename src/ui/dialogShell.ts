@@ -12,7 +12,7 @@
 // change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
-import { windowOf } from "../dom";
+import { divIn, windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./panelContext";
 
@@ -80,7 +80,8 @@ export class DialogShell {
 
   constructor(private o: ShellOptions) {
     this.win = windowOf(o.doc);
-    this.overlay = createDiv({ cls: "patchwork-overlay" });
+    this.overlay = divIn(o.doc);
+    this.overlay.addClass("patchwork-overlay");
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); o.onOutside(); } });
     this.el = this.overlay.createDiv({ cls: `patchwork-panel${o.cls ? ` ${o.cls}` : ""}` });
     this.el.tabIndex = -1;

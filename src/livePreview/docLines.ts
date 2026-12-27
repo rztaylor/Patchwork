@@ -1,36 +1,27 @@
-// The note's lines and gallery runs in Live Preview, read once per version of the note and shared by the
-// gallery widget, floated pictures and dragging (PAT-168). CodeMirror never changes a document in place
-// (each change makes a new one), so a version is its own cache key, and an old one is forgotten with it.
+// The note as Live Preview reads it, once per version of the note, shared by the gallery widget, floated
+// pictures and dragging (PAT-168). CodeMirror never changes a document in place (each change makes a new
+// one), so a version is its own cache key, and an old one is forgotten with it.
 import type { Text } from "@codemirror/state";
-import { findImageRuns, type ImageRun } from "../core/params";
+import { NoteIndex, type NoteGalleries } from "../core/noteIndex";
 
-const linesOf = new WeakMap<Text, readonly string[]>();
-const runsOf = new WeakMap<Text, Map<boolean, DocRuns>>();
+const indexOf = new WeakMap<Text, NoteIndex>();
 
-/** The galleries of one version of the note, and the lines of plain stacked pictures. */
-export interface DocRuns { runs: readonly ImageRun[]; stacked: readonly number[] }
-
-/** The note's lines, split once per version of it. */
-export function docLines(doc: Text): readonly string[] {
-  let lines = linesOf.get(doc);
-  if (!lines) {
-    const out: string[] = [];
-    for (const line of doc.iterLines()) out.push(line);
-    lines = out;
-    linesOf.set(doc, lines);
+/** The note's lines and what they mean, read once per version of it. */
+export function docIndex(doc: Text): NoteIndex {
+  let index = indexOf.get(doc);
+  if (!index) {
+    index = new NoteIndex(Array.from(doc.iterLines()));
+    indexOf.set(doc, index);
   }
-  return lines;
+  return index;
 }
 
-/** The note's galleries (with pictures sharing a line counted as one, as `sameLine` says), found once per version. */
-export function docRuns(doc: Text, sameLine: boolean): DocRuns {
-  let byMode = runsOf.get(doc);
-  if (!byMode) runsOf.set(doc, (byMode = new Map<boolean, DocRuns>()));
-  let found = byMode.get(sameLine);
-  if (!found) {
-    const stacked: number[] = [];
-    found = { runs: findImageRuns(docLines(doc), sameLine, stacked), stacked };
-    byMode.set(sameLine, found);
-  }
-  return found;
+/** The note's lines. */
+export function docLines(doc: Text): readonly string[] {
+  return docIndex(doc).lines;
+}
+
+/** The note's galleries (with pictures sharing a line counted as one, as `sameLine` says). */
+export function docRuns(doc: Text, sameLine: boolean): NoteGalleries {
+  return docIndex(doc).galleries(sameLine);
 }

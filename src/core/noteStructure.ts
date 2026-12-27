@@ -1,6 +1,6 @@
 // Pure: what kind of line each line of a note is (properties, code, a list or quote, a heading, plain
-// text). The one reading of a note's structure: every feature that needs to know asks here, so two of
-// them cannot disagree about a line. No DOM, no Obsidian imports.
+// text). The one reading of a note's structure: every feature that needs to know asks it, through the note's
+// index (`noteIndex.ts`), so two of them cannot disagree about a line. No DOM, no Obsidian imports.
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
 
@@ -163,14 +163,9 @@ export function isParagraphLine(kind: LineKind | undefined): boolean {
   return kind === "text" || kind === "lazy";
 }
 
-/** Whether a line of this kind is code or properties, not the note's own text. */
+/** Whether a line of this kind is code or properties, not the note's own text: never one of Patchwork's blocks (PAT-158). */
 export function isCode(kind: LineKind | undefined): boolean {
   return kind === "properties" || kind === "itemFence" || kind === "fenceOpen" || kind === "code" || kind === "fenceClose";
-}
-
-/** Which lines are code or properties. Patchwork never treats such lines as one of its blocks (PAT-158). */
-export function codeLines(lines: readonly string[]): boolean[] {
-  return lineKinds(lines).map(isCode);
 }
 
 /**

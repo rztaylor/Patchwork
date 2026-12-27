@@ -1,7 +1,9 @@
 // Which lines are code or properties, so Patchwork never reads them as one of its blocks (PAT-158).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeLines } from "../src/core/noteStructure.ts";
+import { isCode, lineKinds } from "../src/core/noteStructure.ts";
+
+const codeLines = (lines: string[]) => lineKinds(lines).map(isCode);
 import { blank } from "../src/core/noteLines.ts";
 
 test("codeLines: indented code at the very start of the body", () => {

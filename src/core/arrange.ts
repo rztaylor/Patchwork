@@ -1,13 +1,13 @@
 // The editor dialog's rearranging rules: where a dragged or tapped picture goes, what Alt+Arrow does,
 // when a picture may be removed, how new images go in, and when an Auto collage's layout is locked so it
 // does not jump. The dialog asks these and applies the answer; the text rewrites are in `edit.ts` and `layoutEdit.ts`. Pure.
+import type { BlockKind } from "./block.ts";
 import { appendEmbed, insertEmbed, moveEmbed, moveToGap, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
 import { fitTemplateToCount, pinLayout } from "./layoutEdit.ts";
 
 /** The fewest images a gallery or collage in the note keeps, and a new collage needs (canInsertDraft, draft.ts). */
 export const MIN_IMAGES = 2;
 
-import type { BlockKind } from "./block.ts";
 export type { BlockKind };
 /** Which half of a target a drop between targets was over. */
 export type Side = "before" | "after";

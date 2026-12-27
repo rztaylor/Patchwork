@@ -6,11 +6,12 @@ import { focusToPosition, type Point } from "./focus.ts";
 import { shownCaption } from "./caption.ts";
 import type { SingleCaptions } from "./settings.ts";
 import { type Note, readNote } from "./noteIndex.ts";
-import { findEmbedSpans, type EmbedParams } from "./params.ts";
+import { findEmbedSpans } from "./embed.ts";
+import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
+import type { EmbedParams } from "./params.ts";
 
 /** Smallest and largest width of a floated picture, in percent of the column. */
-export { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
-import { FLOAT_WIDTH_RANGE } from "./embedSegments.ts";
+export { FLOAT_WIDTH_RANGE };
 /** Text width, in em, that must be left beside a floated picture; less and it is not floated. */
 export const READABLE_LINE_EM = 16;
 /** Gap between a floated picture and the text beside it, in em (styles.css uses the same). */

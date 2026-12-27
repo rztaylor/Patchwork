@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isCode, lineKinds } from "../src/core/noteStructure.ts";
+import { blank } from "../src/core/noteLines.ts";
 
 const codeLines = (lines: string[]) => lineKinds(lines).map(isCode);
-import { blank } from "../src/core/noteLines.ts";
 
 test("codeLines: indented code at the very start of the body", () => {
   assert.deepEqual(codeLines(["    code"]), [true]);

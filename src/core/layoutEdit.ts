@@ -2,7 +2,7 @@
 // keeping any fold marker and title. No DOM, no Obsidian imports.
 import { collageType, formatCollageHeader, mapHeader, parseCollageHeader, splitHeader } from "./header.ts";
 import { type ChoiceKey, type ChoiceValue, type OverrideKey, setCollageChoice, setCollageOverride, setHeaderAspect } from "./overrides.ts";
-import { findEmbedSpans } from "./params.ts";
+import { findEmbedSpans } from "./embed.ts";
 
 /** Set a collage callout's template id (null means auto), keeping any fold marker and title. */
 export function setTemplateId(headerLine: string, id: string | null): string {

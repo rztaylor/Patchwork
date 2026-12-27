@@ -5,7 +5,8 @@ import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
 import { isParagraphLine } from "./noteStructure.ts";
-import { findEmbedSpans, type ImageRun, parseImageLine } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./embed.ts";
+import type { ImageRun } from "./galleryRuns.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }

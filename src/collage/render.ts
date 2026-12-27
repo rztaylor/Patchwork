@@ -1,7 +1,7 @@
 // DOM side of collage rendering. Works on the callout element Obsidian has already rendered
 // (same structure in Reading view and Live Preview): it moves the existing embed elements
 // into a CSS grid built from template data. Images are never cloned or re-fetched.
-import { cropAspect } from "../core/params";
+import { cropAspect } from "../core/crop";
 import { NOTE_OFF_CLASS } from "../core/noteSettings";
 import { parseCalloutType, startsWithCollageHeader } from "../core/header";
 import { focusToPosition } from "../core/focus";

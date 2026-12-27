@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { followPictures, selectedAfterUndo } from "../src/core/followPictures.ts";
-import { findEmbedSpans } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
 import { setParamOnEmbed } from "../src/core/embedEdit.ts";
 
 const [a, b, c, x] = ["a", "b", "c", "x"].map((n) => `![[${n}.jpg]]`);

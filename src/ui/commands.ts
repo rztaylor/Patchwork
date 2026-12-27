@@ -7,7 +7,7 @@ import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
 import { showGalleryLines } from "../livePreview/gallery";
-import { findEmbedSpans } from "../core/params";
+import { findEmbedSpans } from "../core/embed";
 import { applyPictureAction, movePicture, type PictureAction } from "../core/regroup";
 import { pictureAtCursor } from "../core/noteLines";
 import { textChange } from "../core/textChange";

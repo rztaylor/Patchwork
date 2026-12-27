@@ -6,7 +6,7 @@ import { setTemplateId } from "./layoutEdit.ts";
 import { type Note, readNote } from "./noteIndex.ts";
 import { replaceLines } from "./noteLines.ts";
 import { setHeaderAspect } from "./overrides.ts";
-import { findEmbedSpans, parseImageLine } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 /**
  * A collage callout as a plain auto-gallery: the header goes, the quote markers go, and the image

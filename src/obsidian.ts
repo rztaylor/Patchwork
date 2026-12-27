@@ -3,7 +3,7 @@
 // them the feature that uses it falls back quietly instead of throwing.
 import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, TFile, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
-import { hasInvertFlag, targetFile } from "./core/params";
+import { hasInvertFlag, targetFile } from "./core/embed";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
 export function editorView(editor: Editor): EditorView | null {

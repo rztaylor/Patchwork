@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { appendEmbed, removeEmbed } from "../src/core/edit.ts";
 import { buildGalleryBlock, canInsertDraft, convertDraft, draftBlock, draftHint, draftKind, draftNoun, EMPTY_COLLAGE, EMPTY_GALLERY } from "../src/core/draft.ts";
 import { padBlock } from "../src/core/collage.ts";
-import { findImageRuns } from "../src/core/params.ts";
+import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { placeCollage } from "../src/core/selection.ts";
 
 const block = buildGalleryBlock(["![[a.jpg]]", "![[b.jpg|Hi]]"]);

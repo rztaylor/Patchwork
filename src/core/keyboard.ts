@@ -1,6 +1,7 @@
 // Pure: keyboard movement in a grid of items, which picture of a block the cursor is on, and the
 // name a picture is announced by. No DOM, no Obsidian imports.
-import { isImageTarget, parseAlt } from "./params.ts";
+import { cutEnding, isImageTarget } from "./embed.ts";
+import { parseAlt } from "./params.ts";
 
 /**
  * Where an arrow, Home or End key moves focus in a grid of `count` items laid out `cols` to a row.
@@ -29,9 +30,9 @@ export function spanIndexAt(spans: readonly { from: number; to: number }[], offs
   return found;
 }
 
-/** The last part of a path or address, without a query, decoded where possible. */
+/** The last part of a path or address, without its ending, decoded where possible. */
 function fileName(src: string): string {
-  const last = src.split(/[?#]/)[0].split(/[\\/]/).pop() ?? "";
+  const last = cutEnding(src, "address").split(/[\\/]/).pop() ?? "";
   try { return decodeURIComponent(last); } catch { return last; }
 }
 

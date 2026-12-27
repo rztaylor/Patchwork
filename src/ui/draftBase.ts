@@ -3,7 +3,7 @@
 // history, and images from outside the vault wait in memory (pendingImages.ts) until the draft is written.
 import type { App, TFile } from "obsidian";
 import { newHistory, record, redo, undo, type History } from "../core/draft";
-import type { EmbedSpan } from "../core/params";
+import type { EmbedSpan } from "../core/embed";
 import { PendingImages } from "./pendingImages";
 import { resolveImage } from "../obsidian";
 

@@ -1,7 +1,9 @@
 // Reading view auto-gallery. A Markdown post-processor finds paragraphs that contain nothing but
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
-import { cropAspect, planParagraph, sharesLine, standsAlone, type parseAlt } from "../core/params";
+import { cropAspect } from "../core/crop";
+import { planParagraph, sharesLine } from "../core/galleryRuns";
+import { standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";

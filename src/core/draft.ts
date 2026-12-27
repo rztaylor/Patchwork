@@ -6,8 +6,7 @@ import { collageToGallery, galleryToCollage } from "./convert.ts";
 import { setEmbedParam } from "./embedEdit.ts";
 import type { BlockKind } from "./block.ts";
 import { collageHeaderLine, isQuoted } from "./header.ts";
-import { mapSegments, segmentsOf } from "./embedSegments.ts";
-import { findEmbedSpans } from "./params.ts";
+import { findEmbedSpans, mapSegments, segmentsOf } from "./embed.ts";
 
 /** A collage with no images. The text helpers in edit.ts, layoutEdit.ts and convert.ts build on it. */
 export const EMPTY_COLLAGE = collageHeaderLine(null);

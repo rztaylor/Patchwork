@@ -15,7 +15,7 @@ import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
 import { markInverted } from "../obsidian";
 import { nextFrame } from "../dom";
-import { targetFile } from "../core/params";
+import { targetFile } from "../core/embed";
 
 export class PictureDialog {
   private shell: DialogShell;

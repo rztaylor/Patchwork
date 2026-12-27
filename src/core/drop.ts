@@ -6,7 +6,9 @@ import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { blank, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, movableSpan, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown, setsDownAs } from "./noteLines.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
-import { findEmbedSpans, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
+import { findEmbedSpans, parseImageLine } from "./embed.ts";
+import type { ImageRun } from "./galleryRuns.ts";
+import { standsAlone } from "./params.ts";
 
 /** Where a dragged picture can land: before a line of the note, in a gap of a gallery, or beside a single picture. */
 export type DropTarget =

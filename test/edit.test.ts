@@ -7,7 +7,8 @@ import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLay
 import { readBlockLines } from "../src/core/block.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
 import { readNote } from "../src/core/noteIndex.ts";
-import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
+import { parseAlt } from "../src/core/params.ts";
 
 const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
 

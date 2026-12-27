@@ -3,7 +3,7 @@
 // new images, the note's history and whether the note is still shown are a NoteSource's, reused here.
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
+import { findEmbedSpans, type EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT } from "../core/textChange";
 import { NoteSource } from "./panelSource";

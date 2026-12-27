@@ -1,17 +1,18 @@
 // What the editor dialog is editing: a block in the open note (here) or a new collage that is not in
-// the note yet (draftSource.ts). The dialog reads and rewrites block text only through this.
+// the note yet (draftSource.ts). The dialog reads and rewrites the note only through this.
 import { App, MarkdownView, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
-import { blockAt, describeBlock, followChange, startAfterReplace, type BlockInfo } from "../core/block";
+import { blockAt, describeBlock, followChange, startAfterReplace, type BlockInfo, type BlockLines } from "../core/block";
 import { ensureEmbed } from "../core/collage";
 import { removeStrayCollageHeaders } from "../core/convert";
 import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
+import { type NoteIndex, readNote } from "../core/noteIndex";
 import type { EmbedSpan } from "../core/params";
 import type { PatchworkSettings } from "../core/settings";
-import { OWN_EDIT } from "../core/textChange";
+import { OWN_EDIT, textChange } from "../core/textChange";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
@@ -48,11 +49,29 @@ export interface PanelSource {
   dispose(): void;
 }
 
+/** A block already in a note: every change is written at once, and the note may change from outside the dialog too. */
+export interface NotePanelSource extends PanelSource {
+  readonly kind: "note";
+  readonly view: EditorView;
+  /** Whether our editor still shows the same note (writing is only safe then). */
+  sameNote(): boolean;
+  /**
+   * Keep to the block as the note changes. Returns where each of the block's pictures is now, null for one
+   * that cannot be told for certain (followPictures).
+   */
+  onUpdate(u: ViewUpdate): (number | null)[];
+  /** The whole note and the block's lines in it, for the rules in core that go by the lines around the block. */
+  inNote(): { note: NoteIndex; block: BlockLines } | null;
+  /** Write the note's lines as one of those rules gives them, as one undo step. The block may only be changed, not moved. */
+  writeNote(lines: readonly string[]): void;
+}
+
 /**
  * A block the dialog edits as a draft, written into the note only on commit: a new collage, gallery or single
  * image (draftSource.ts), or a collage a picture was dropped onto (collageDropSource.ts, PAT-156).
  */
 export interface DraftPanelSource extends PanelSource {
+  readonly kind: "new" | "drop";
   read(): Block;
   /** The footer's commit button, and what it says while saving. */
   readonly commitLabel: string;
@@ -75,6 +94,9 @@ export interface DraftPanelSource extends PanelSource {
   focusNote(): void;
 }
 
+/** What the editor dialog can be opened on; its `kind` says which. */
+export type EditorSource = NotePanelSource | DraftPanelSource;
+
 /**
  * Where a block open at `pos` is after an editor update: the one rule the editor dialog and the settings
  * popover follow their block by.
@@ -89,7 +111,7 @@ export function fileLink(app: App, file: TFile, sourcePath: string): string {
 }
 
 /** A gallery or collage already in a note: every change is applied to the note at once. */
-export class NoteSource implements PanelSource {
+export class NoteSource implements NotePanelSource {
   readonly kind = "note";
   readonly cover: HTMLElement | null;
   readonly doc: Document;
@@ -111,17 +133,12 @@ export class NoteSource implements PanelSource {
 
   private noteFile(): TFile | null { return this.noteView()?.file ?? null; }
 
-  /** Whether our editor still shows the same note (writing is only safe then). */
   sameNote(): boolean { return this.noteFile() === this.file; }
 
   stillShown(): boolean {
     return this.view.dom.isConnected && this.view.dom.offsetParent !== null && this.sameNote();
   }
 
-  /**
-   * Keep our position pinned to the block as text above it changes. Returns where each of the block's
-   * pictures is now, null for one that cannot be told for certain (followPictures).
-   */
   onUpdate(u: ViewUpdate): (number | null)[] {
     const was = this.locate(u.startState);
     this.pos = followUpdate(u, this.pos, this.getSettings().sameLine);
@@ -132,15 +149,15 @@ export class NoteSource implements PanelSource {
    * The block at our position. Collage headers left inside by joining two collages are left out of its text,
    * so they go with the first change made to the block, and reading it changes nothing.
    */
-  private locate(state: EditorState = this.view.state): (Block & { from: number; to: number }) | null {
+  private locate(state: EditorState = this.view.state): (Block & BlockLines & { note: NoteIndex; from: number; to: number }) | null {
     const doc = state.doc;
     const line = doc.lineAt(Math.min(this.pos, doc.length));
-    const b = blockAt(doc.toString().split("\n"), line.number - 1, this.getSettings().sameLine);
-    if (!b) return null;
-    const { startLine, endLine, ...found } = b;
+    const note = readNote(doc.toString().split("\n"));
+    const found = blockAt(note, line.number - 1, this.getSettings().sameLine);
+    if (!found) return null;
     const text = removeStrayCollageHeaders(found.text);
-    const block = text === found.text ? found : describeBlock(found.kind, text);
-    return { ...block, from: doc.line(startLine + 1).from, to: doc.line(endLine + 1).to };
+    const block = text === found.text ? found : { ...found, ...describeBlock(found.kind, text) };
+    return { ...block, note, from: doc.line(found.startLine + 1).from, to: doc.line(found.endLine + 1).to };
   }
 
   read(): Block | null { return this.locate(); }
@@ -157,17 +174,21 @@ export class NoteSource implements PanelSource {
     this.pos = startAfterReplace(b.from, next);
   }
 
-  /** Text of the line above / below the block, or undefined at the start / end of the note. */
-  neighbours(): { prev?: string; next?: string } {
+  inNote(): { note: NoteIndex; block: BlockLines } | null {
     const b = this.locate();
-    if (!b) return {};
-    const doc = this.view.state.doc;
-    const first = doc.lineAt(b.from).number;
-    const last = doc.lineAt(b.to).number;
-    return {
-      prev: first > 1 ? doc.line(first - 1).text : undefined,
-      next: last < doc.lines ? doc.line(last + 1).text : undefined,
-    };
+    return b && { note: b.note, block: b };
+  }
+
+  writeNote(lines: readonly string[]): void {
+    const b = this.locate();
+    if (!b) return;
+    const next = lines.join("\n");
+    const changes = textChange(this.view.state.doc.toString(), next);
+    if (!changes) return;
+    // Only part of the block may change, so its start is what the note's own update is followed from.
+    this.pos = b.from;
+    this.view.dispatch({ changes, userEvent: OWN_EDIT });
+    this.pos = startAfterReplace(b.from, next.slice(b.from));
   }
 
   history(kind: "undo" | "redo"): void {

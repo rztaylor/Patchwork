@@ -1,8 +1,10 @@
 // Pure: turning a collage into a gallery and back, splitting a collage, and the blank lines a
 // rewritten block needs around it. No DOM, no Obsidian imports.
-import { type BlockKind } from "./block.ts";
+import type { BlockKind, BlockLines } from "./block.ts";
 import { collageBody, collageHeaderLine, isCollageHeader, isQuoted, parseCollageHeader } from "./header.ts";
 import { setTemplateId } from "./layoutEdit.ts";
+import { type Note, readNote } from "./noteIndex.ts";
+import { replaceLines } from "./noteLines.ts";
 import { setHeaderAspect } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine } from "./params.ts";
 
@@ -39,6 +41,20 @@ export function blankAfter(next: string | undefined): string {
 export function convertPadding(into: BlockKind, prev: string | undefined, next: string | undefined): { pre: string; post: string } {
   const merges = prev !== undefined && (into === "gallery" ? prev.trim() !== "" : isQuoted(prev));
   return { pre: merges ? "\n" : "", post: blankAfter(next) };
+}
+
+/**
+ * The note's lines with `block` turned into the other kind, kept apart from the lines around it. Null when
+ * a collage holds anything but images, which a gallery has no place for.
+ */
+export function convertBlock(note: Note, block: BlockLines): string[] | null {
+  const { lines } = readNote(note);
+  const text = lines.slice(block.startLine, block.endLine + 1).join("\n");
+  const into: BlockKind = block.kind === "gallery" ? "collage" : "gallery";
+  const converted = into === "collage" ? galleryToCollage(text) : collageToGallery(text);
+  if (converted === null) return null;
+  const { pre, post } = convertPadding(into, lines[block.startLine - 1], lines[block.endLine + 1]);
+  return replaceLines(lines, block.startLine, block.endLine, (pre + converted + post).split("\n"));
 }
 
 /**

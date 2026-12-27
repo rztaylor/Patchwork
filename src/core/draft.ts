@@ -27,6 +27,11 @@ export function buildGalleryBlock(embeds: string[]): string {
   return embeds.map((e) => setEmbedParam(ensureEmbed(e), "solo", null)).join("\n");
 }
 
+/** The block a finished draft writes: a gallery is written afresh, one image per line, and a collage as it is. */
+export function draftBlock(text: string): string {
+  return draftKind(text) === "gallery" ? buildGalleryBlock(findEmbedSpans(text).map((s) => s.text)) : text;
+}
+
 /** A draft as the other kind of block. Unlike a block in a note, it may have no images yet. */
 export function convertDraft(text: string): string {
   if (draftKind(text) === "gallery") return text ? galleryToCollage(text) : buildCollageBlock(null, []);

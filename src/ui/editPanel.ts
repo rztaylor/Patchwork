@@ -6,9 +6,8 @@ import { EditorView, ViewUpdate } from "@codemirror/view";
 import { canInsertDraft, convertDraft, draftHint } from "../core/draft";
 import { altArrow, applyRearrange, canRemove, dropAccepted, dropRearrange, dropSide, layoutLockFor, MIN_IMAGES, placeEmbeds, removePicture, replacing, trayDrop, type LayoutLock, type Place, type Rearrange } from "../core/arrange";
 import { dialogStep, openDialog, type DialogEvent, type DialogState } from "../core/dialogState";
-import { applyPictureAction } from "../core/regroup";
-import { pictureInBlock } from "../core/noteLines";
-import { blankAfter, collageToGallery, convertPadding, galleryToCollage, splitCollage } from "../core/convert";
+import { applyActionInBlock } from "../core/regroup";
+import { convertBlock } from "../core/convert";
 import { isImageFile, type TrayOrder } from "../core/files";
 import { drawnPictures } from "../core/drawnPictures";
 import { followPictures, selectedAfterUndo } from "../core/followPictures";
@@ -23,7 +22,7 @@ import { imageActions } from "./imageActions";
 import { buildTray, newTrayState, watchTray, type TrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
 import type { PanelContext } from "./panelContext";
-import { NoteSource, type Block, type DraftPanelSource, type PanelSource } from "./panelSource";
+import { NoteSource, type Block, type DraftPanelSource, type EditorSource, type NotePanelSource } from "./panelSource";
 import { CollageDropSource, type CollageDrop } from "./collageDropSource";
 import { positionView } from "./positionView";
 import { watchPresses, type PressWatch } from "./pressWatch";
@@ -36,7 +35,7 @@ export class EditPanel {
   private el: HTMLElement;
   private body: HTMLElement;
   /** Set when editing a block in the note; null for a draft. */
-  private note: NoteSource | null;
+  private note: NotePanelSource | null;
   /** A new block, or a collage a picture was dropped onto: written into the note only on commit. */
   private draft: DraftPanelSource | null;
   /** Keeps Obsidian's hotkeys away from the note while a new block is open. */
@@ -65,7 +64,7 @@ export class EditPanel {
   private ctx: PanelContext;
   constructor(
     private app: App,
-    private source: PanelSource,
+    private source: EditorSource,
     private templates: Template[],
     private getSettings: () => PatchworkSettings,
     setTrayOrder: (order: TrayOrder) => void,
@@ -73,8 +72,8 @@ export class EditPanel {
     /** The image tray's filter, search, focus and place in the list, kept across redraws. */
     readonly tray: TrayState = newTrayState(),
   ) {
-    this.note = source.kind === "note" ? (source as NoteSource) : null;
-    this.draft = source.kind === "note" ? null : (source as DraftPanelSource);
+    this.note = source.kind === "note" ? source : null;
+    this.draft = source.kind === "note" ? null : source;
     this.state = openDialog(this.draft?.initialSelected ?? null);
     const shell = (): DialogShell => this.shell;
     this.ctx = {
@@ -316,10 +315,13 @@ export class EditPanel {
    * Apply a rewrite of the block's text as one undo step, after which picture `selected` is selected, or none.
    * The pictures may move, so the redraw does not wait.
    */
-  private edit(fn: (text: string) => string, selected: number | null = null): void {
+  private edit(fn: (text: string) => string, selected: number | null = null): void { this.rewrite(() => this.source.edit(fn), selected); }
+
+  /** As `edit`, for any one change to the block. */
+  private rewrite(change: () => void, selected: number | null = null): void {
     if (!this.canWrite()) return;
     this.shell.pending.flush(); // a waiting focus point or caption is its own undo step, before this one
-    this.write("moves", () => this.source.edit(fn));
+    this.write("moves", change);
     this.move({ type: "rewrote", picture: selected });
   }
 
@@ -455,10 +457,7 @@ export class EditPanel {
     if (at !== null) void this.addNewFiles(files, at, (i) => trayDrop(b.kind, i, side));
   }
 
-  /**
-   * Turn a collage into an auto-gallery or the reverse. Blank lines are added where the new block
-   * would otherwise merge with a neighbouring quote or paragraph.
-   */
+  /** Turn a collage into an auto-gallery or the reverse. */
   private convert(): void {
     const b = this.current();
     if (!b || (this.draft && !this.draft.canConvert)) return;
@@ -466,48 +465,32 @@ export class EditPanel {
     // unless the draft was opened to insert images however they show.
     if (this.draft && !this.draft.forImages && b.kind === "collage" && !this.getSettings().enabled) { new Notice(GALLERIES_OFF); return; }
     if (this.draft) { this.edit(convertDraft); return; }
-    const note = this.note;
-    if (!note) return;
-    const { prev, next } = note.neighbours();
-    const into = kindInfo(b.kind).convertsTo;
-    const gallery = into === "gallery" ? collageToGallery(b.text) : null;
-    if (into === "gallery" && !gallery) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
-    const { pre, post } = convertPadding(into, prev, next);
-    this.edit((t) => pre + (gallery ?? galleryToCollage(t)) + post); // the note then points past the blank line
-  }
-
-  /** Split the block in two before the picture drawn as number `drawn`, in one edit, so it is one undo step. */
-  private split(drawn: number): void {
-    const b = this.current();
-    const i = this.placeOf(drawn);
-    if (!b || i === null) return;
-    if (b.kind === "gallery") { this.regroupGallery(b, i, "split"); return; }
-    const split = splitCollage(b.text, [i, b.spans.length - i]);
-    if (!split) { new Notice("This collage can't be split: it needs one image per line, with nothing else between the images."); return; }
-    if (!this.note) return;
-    this.edit(() => split + blankAfter(this.note!.neighbours().next));
-    new Notice("Split into 2 collages");
+    const at = this.note?.inNote();
+    if (!at) return;
+    const after = convertBlock(at.note, at.block);
+    if (!after) { new Notice("This collage has text between its images, so it can't become a gallery without losing it."); return; }
+    this.rewrite(() => this.note?.writeNote(after)); // the note then points past a blank line added above
   }
 
   /**
-   * Split this gallery before picture i, or take picture i out of it, in one edit. The gallery may now be
-   * a single picture or two blocks, so the dialog closes, saying what happened.
+   * Split the block in two before the picture drawn as number `drawn`, or take that picture out of its
+   * gallery, in one edit, so it is one undo step. A gallery may now be a single picture or two blocks, so
+   * the dialog closes, saying what happened.
    */
-  private regroupGallery(b: Block, i: number, action: "split" | "takeOut"): void {
-    const lines = b.text.split("\n");
-    const at = pictureInBlock(lines, 0, lines.length - 1, i);
-    const after = at ? applyPictureAction(lines, at, action, { sameLine: this.getSettings().sameLine }) : null;
-    if (!after) return;
-    this.edit(() => after.join("\n"));
-    this.close();
-    new Notice(action === "split" ? "Split into two galleries" : "Taken out of the gallery");
-  }
-
-  /** Take the picture drawn as number `drawn` out of this gallery. */
-  private takeOut(drawn: number): void {
-    const b = this.current();
+  private regroup(drawn: number, action: "split" | "takeOut"): void {
+    this.shell.pending.flush();
+    const at = this.note?.inNote();
     const i = this.placeOf(drawn);
-    if (b && i !== null) this.regroupGallery(b, i, "takeOut");
+    if (!at || i === null) return;
+    const collage = at.block.kind === "collage";
+    const after = applyActionInBlock(at.note, at.block, i, action, { sameLine: this.getSettings().sameLine });
+    if (!after) {
+      if (collage) new Notice("This collage can't be split: it needs one image per line, with nothing else between the images.");
+      return;
+    }
+    this.rewrite(() => this.note?.writeNote(after));
+    if (!collage) this.close();
+    new Notice(collage ? "Split into 2 collages" : action === "split" ? "Split into two galleries" : "Taken out of the gallery");
   }
 
   /** The Position view for the picture drawn as number `drawn`. */
@@ -652,8 +635,8 @@ export class EditPanel {
         block: b, index: i,
         position: () => this.openPosition(i),
         replaceInput: this.replaceInput(i),
-        split: () => this.split(i),
-        takeOut: () => this.takeOut(i),
+        split: () => this.regroup(i, "split"),
+        takeOut: () => this.regroup(i, "takeOut"),
         remove: () => this.remove(i),
       });
     } else {
@@ -773,7 +756,7 @@ export class EditPanelController {
     this.show(new DraftSource(this.app, editor, view, what, () => this.getSettings().enabled));
   }
 
-  private show(source: PanelSource, tray?: TrayState): void {
+  private show(source: EditorSource, tray?: TrayState): void {
     const panel = new EditPanel(this.app, source, this.getTemplates(), this.getSettings, this.setTrayOrder, () => { this.panel = null; }, tray);
     // It can close itself while opening (no block to edit); a dead panel must not be kept.
     if (!panel.isClosed()) this.panel = panel;

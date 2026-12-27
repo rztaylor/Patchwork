@@ -436,7 +436,7 @@ Parameters go after a pipe in an image link, and never change the link itself. P
 
 A link's own ending, after a `#`, belongs to Obsidian and is left as written. From Obsidian 1.16, `![[diagram.png#invert]]` shows a picture with its colours inverted in dark mode, for diagrams drawn black on white. Patchwork shows it the same way in galleries, collages, the editor and the lightbox.
 
-A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there.
+A collage's header can hold its own settings: `pw:gap`, `pw:radius`, `pw:height` (0.5 to 1.5), `pw:frame` (`none`, `hairline`, `thick`), `pw:frame-color` (`auto`, `white`, `black`, `grey`, `accent`), `pw:captions` (`lightbox`, `overlay`) and `pw:aspect` (a shape kept by the editor). They can be separated by spaces or commas, and the `pw:` prefix is optional there. Any other word you write there, such as one your own CSS snippet uses, is left alone when Patchwork changes a setting.
 
 A note's properties can hold settings for its galleries: `patchwork-gap`, `patchwork-radius` (0 to 24), `patchwork-row-height` (120 to 480), `patchwork-frame`, `patchwork-frame-color`, `patchwork-captions` (`lightbox`, `under`, `overlay`), and `patchwork: false` (or `no`, or `off`) to turn Patchwork off in that note.
 

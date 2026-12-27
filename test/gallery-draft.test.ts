@@ -46,7 +46,7 @@ test("padded against images, quotes and paragraphs, the block stays its own gall
 });
 
 test("selected images move into the gallery and unused ones stay apart from it", () => {
-  assert.equal(placeCollage("![[x.jpg]]\n![[a.jpg]]\n![[b.jpg|Hi]]", block, new Set([1, 2])), `![[x.jpg]]\n\n${block}`);
+  assert.equal(placeCollage("![[x.jpg]]\n![[a.jpg]]\n![[b.jpg|Hi]]", block, new Set([1, 2]), ["text", "text", "text"]), `![[x.jpg]]\n\n${block}`);
 });
 
 // What a draft goes in as (PAT-202): `on` is galleries drawn, `images` is a draft opened by Insert images.

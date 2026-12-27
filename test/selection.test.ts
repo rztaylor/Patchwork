@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { placeCollage, selectedEmbeds, widenToCollages } from "../src/core/selection.ts";
+import { lineKinds } from "../src/core/noteStructure.ts";
+import * as core from "../src/core/selection.ts";
+import { widenToCollages } from "../src/core/selection.ts";
+
+/** The selection as a note of its own, unless the test says what its lines are in their note. */
+const own = (selection: string) => lineKinds(selection.split("\n"), 0);
+const selectedEmbeds = (selection: string, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) => core.selectedEmbeds(selection, kinds);
+const placeCollage = (selection: string, block: string, used: Set<number>, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) =>
+  core.placeCollage(selection, block, used, kinds);
 
 const B = "> [!collage]\n> ![[x.jpg]]\n> ![[y.jpg]]";
 
@@ -132,4 +140,16 @@ test("a collage placed over a selection mixing a plain quote and a collage takes
   assert.deepEqual(selectedEmbeds(sel).map((e) => e.text), ["![[a.jpg]]", "![[b.jpg]]"]);
   const block = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
   assert.equal(placeCollage(sel, block, new Set([0, 1])), `> A quote with ![[q.jpg]]\n> ![[r.jpg]]\n\n${block}`);
+});
+
+test("with the kinds of its lines in the note, a selection skips code and removes the right pictures (PAT-222)", () => {
+  const sel = "![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n![[b.jpg]]\n![[z.jpg]]";
+  const kinds = ["code", "text", "code", "text", "properties"] as const;
+  assert.deepEqual(selectedEmbeds(sel, kinds).map((e) => e.target), ["a.jpg", "b.jpg"]);
+  assert.equal(placeCollage(sel, B, new Set([0, 1]), kinds), `![[x.jpg]]\n\n${B}\n\n![[y.jpg]]\n![[z.jpg]]`);
+  assert.equal(placeCollage(sel, B, new Set([1]), kinds), `![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n\n${B}\n\n![[z.jpg]]`);
+});
+
+test("a code fence in a quote ends with the quote", () => {
+  assert.deepEqual(selectedEmbeds("> [!collage]\n> ```\n> ![[x.jpg]]\n\n![[a.jpg]]").map((e) => e.target), ["a.jpg"]);
 });

@@ -8,6 +8,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 This release makes adding pictures quicker. A new command lets you choose pictures from thumbnails or bring in new ones from your device, and the editor is ready for you to type a file name the moment it opens.
 
+It also fixes many faults, including several where Patchwork could change the wrong picture or lose words you had written.
+
 Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 and are listed below.
 
 ### Added
@@ -16,10 +18,34 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 
 ### Changed
 - **Insert gallery works with a single picture.** It used to need at least two. A single picture now goes into the note on its own. The editor's title and its Insert button tell you what you are about to add: an image, a gallery or a collage. A collage still needs at least two pictures.
+- **Arrow keys move a picture's position in even steps.** In the editor's Position view, each press now moves it by 1% of the picture, or by 10% with Shift, as in the Picture dialog.
+- **The height limit applies only to notes open in a tab and to printing.** Hover previews and canvas cards no longer follow it.
 
 ### Fixed
+- **Removing a picture from a collage keeps your words.** Taking a picture out of a collage of two also deleted the collage's title and any text written inside it. A collage with a title or text now stays a collage, with one picture.
+- **A collage's picture menu acts on the picture you right-clicked.** If a picture file was missing, or the collage had more than nine pictures, Remove and the other actions could change a different picture.
+- **A collage inside an embedded note no longer changes the note around it.** In Live Preview, its menu and toolbar acted on the outer note. Such a collage now has no Patchwork menu or toolbar: open its own note to change it.
+- **Undo in the editor stays on the gallery or collage you opened.** If another one in the note held the same pictures, the editor could switch to it after Undo, and your next change went there. If the editor can't tell which one is yours, it now closes.
+- **A picture in a collage's title is no longer lost.** Converting the collage to a gallery removed it along with the title. It now becomes part of the gallery. The same goes for the title of a second collage joined to the first, whose picture could also vanish when you edited the collage.
+- **Changing a collage's settings keeps the other words in its first line.** Words Patchwork doesn't know, such as one your own CSS snippet uses, were removed. They are now left as you wrote them.
+- **The editor no longer interrupts a drag or a caption.** When a thumbnail loaded or the note changed elsewhere, the editor redrew itself while you were working. A half-typed caption could be saved, even on the wrong picture. The editor now waits until you have finished.
+- **Images you add in the editor go where you meant them to.** A change made while they were being saved could put them in place of a different picture.
+- **Undo right after moving a picture's position takes back only that move.** Pressed quickly after an arrow key, it also undid the change before. Replacing a picture in the Picture dialog no longer gives the new picture a position you had just set for the old one.
 - **Moving the first picture in a note no longer hides the rest of it.** If a note began with a picture followed by a divider line (`---`), moving that picture further down left the divider as the note's first line. Obsidian then mistook the text below it for the note's properties and showed it as plain text, without pictures. The divider now stays a divider, and the note looks as it should.
 - **Dragging a gallery picture no longer offers the place it is already in.** In a gallery whose pictures share one line of the note, dragging the first or last picture could show the drop marker right beside the picture itself. Dropping there moved nothing. The marker now appears only where dropping moves the picture.
+- **An image file dropped on a gallery picture in the editor is added beside it.** It used to take that picture's place. Dropped on a collage picture, it still replaces it.
+- **A video in a collage is no longer hidden.** In a collage of two or more pictures, a video, sound file or PDF disappeared from the page, though it was still in the note. It now shows below the pictures.
+- **Collages take the right shape when their pictures load slowly.** In Live Preview, such a collage could keep the shape it started with and ignore the position you had chosen for a picture.
+- **Collages of web pictures show properly in embedded notes.** They appeared as a stack of full-size pictures, and a collage mixing web pictures with your own could make the whole embedded note disappear.
+- **Galleries keep up with your picture files.** In Live Preview, a gallery now redraws when one of its pictures arrives, moves, is replaced or is deleted. It used to stay out of date until you edited the note.
+- **Galleries and dialogs work in a popout window while the main window is minimised.** Galleries there could stay blank, and the editor went on showing the old state after a change.
+- **Pictures in code or under a list item are no longer drawn as a gallery in Live Preview.** Inserting a gallery or collage from selected text now leaves image links in code alone too.
+- **Pictures with `^` or `?` in the file name form galleries.** They were left out, though Obsidian shows them, and were missing from the editor's image list.
+- **Pictures with uneven brackets in the name are drawn after you insert them.** In a vault that uses markdown links, a picture such as `a((1)).jpg` was not drawn once inserted.
+- **The lightbox shows only the pictures of the collage you clicked.** It also stepped through the pictures of a note embedded in the collage, and counted a picture written in the collage's title, which is hidden.
+- **The height limit leaves small images alone.** With the limit on, small images sized by a theme, a snippet or another plugin, such as emoji and avatars, were drawn too large.
+- **Split and Move out no longer say they worked when the note had closed.** You now see only that the change was not saved.
+- **Move out in the editor keeps the picture apart from the text below.** With a heading, list or quote right under the gallery, it left no blank line between them.
 
 ## [1.2.1] - 2026-12-24
 

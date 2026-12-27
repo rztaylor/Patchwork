@@ -1,5 +1,6 @@
 // Saving new images (from disk, paste or drop) into the vault, shared by Insert collage and the editor.
-import { type App, MarkdownView, Notice, type TFile } from "obsidian";
+import { type App, Notice, TextFileView, type TFile } from "obsidian";
+import { mentionsFile } from "../core/files";
 
 /** A new image in the vault, and the path it was saved at: the user may rename it from then on. */
 export interface SavedImage { file: TFile; path: string }
@@ -28,10 +29,14 @@ export async function discardImages(app: App, saved: SavedImage[], why: string):
   new Notice(kept.length ? `${why.replace(/\.$/, "")}. ${stays}` : why);
 }
 
-/** Whether a note links to `file`: as Obsidian has indexed it, or in an open note's text, which may be newer. */
+/** Whether a link to `file` is indexed, or its name is in an open note or canvas, whose newest text may not be indexed yet. */
 function isLinked(app: App, file: TFile): boolean {
   if (Object.values(app.metadataCache.resolvedLinks).some((links) => links[file.path])) return true;
-  const names = [file.name, encodeURI(file.name)];
-  return app.workspace.getLeavesOfType("markdown").some(({ view }) =>
-    view instanceof MarkdownView && names.some((name) => view.editor.getValue().includes(name)));
+  let found = false;
+  app.workspace.iterateAllLeaves(({ view }) => {
+    if (found || !(view instanceof TextFileView)) return;
+    // Another plugin's view may fail to give its text. Then the file is kept.
+    try { found = mentionsFile(view.getViewData(), file.name); } catch { found = true; }
+  });
+  return found;
 }

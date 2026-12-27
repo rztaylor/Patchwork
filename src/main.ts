@@ -1,5 +1,5 @@
 import { Plugin, type TFile } from "obsidian";
-import { EditorView, ViewPlugin } from "@codemirror/view";
+import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
 import { PictureDialogController } from "./ui/pictureDialog";
@@ -121,17 +121,24 @@ export default class PatchworkPlugin extends Plugin {
     // A drag in progress ends with the plugin: its listeners, preview and drop line go with it.
     this.register(cancelDrags);
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
-    // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
-    // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
-    // Preview puts its widgets back after the extensions change, so redraw them on the next frame.
+    // It also has the editor's collages taken over. When Patchwork joins an editor that is already open (it
+    // was turned on or updated), they still carry the previous copy's toolbars, whose buttons call nothing.
+    // A callout that is out of the page at that moment (scrolled away, folded, or shown as text) cannot be
+    // found, and Obsidian puts the same element back later without running the post-processor again. A
+    // callout stands in for its lines, so its return always changes the visible text: look again then.
+    // Plugins hear of a change before the page has it, so both looks wait for the next frame.
     const registry = this.editors;
     const collages = this.collages;
     this.register(() => collages.dispose());
     this.registerEditorExtension(ViewPlugin.fromClass(class {
       constructor(private view: EditorView) {
         registry.add(view);
-        const win = view.dom.ownerDocument.defaultView ?? window;
-        win.requestAnimationFrame(() => collages.redrawIn(view.dom));
+        this.takeOver();
+      }
+      update(u: ViewUpdate) { if (u.viewportChanged) this.takeOver(); }
+      private takeOver() {
+        const { dom } = this.view;
+        (dom.ownerDocument.defaultView ?? window).requestAnimationFrame(() => collages.takeOverIn(dom));
       }
       destroy() { registry.delete(this.view); }
     }));

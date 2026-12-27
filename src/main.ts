@@ -1,12 +1,12 @@
 import { Plugin, type TFile } from "obsidian";
-import { EditorView, ViewPlugin } from "@codemirror/view";
+import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { EditPanelController } from "./ui/editPanel";
 import { setCollageDropHandler, setEditHandler, setPictureEditHandler, setSettingsHandler } from "./ui/editBridge";
 import { PictureDialogController } from "./ui/pictureDialog";
 import { Dialogs } from "./ui/dialogs";
 import defaultTemplates from "./templates/default.json";
 import { parseTemplateList, type Template } from "./core/templates";
-import { attachCollage, redrawCollagesIn, refreshAllCollages } from "./collage/render";
+import { Collages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
 import { cursorBesidePicture } from "./livePreview/lightboxCursor";
 import { cleanupWith, markdownViewFor, rerenderReadingViews, strictLineBreaks } from "./obsidian";
@@ -34,6 +34,8 @@ export default class PatchworkPlugin extends Plugin {
   settings: PatchworkSettings = { ...DEFAULT_SETTINGS };
 
   templates: Template[] = [];
+
+  private collages = new Collages(() => this.templates, () => this.settings);
 
   /** Every open Live Preview editor, so a settings change can rebuild its galleries. */
   private editors = new Set<EditorView>();
@@ -80,7 +82,7 @@ export default class PatchworkPlugin extends Plugin {
       view.dispatch({ effects: refreshGalleries.of(null) });
     }
     rerenderReadingViews(this.app);
-    refreshAllCollages(this.documents(), this.templates, () => this.settings);
+    for (const doc of this.documents()) this.collages.redrawIn(doc);
   }
 
   /** The main window's document and any popout windows'. */
@@ -111,7 +113,6 @@ export default class PatchworkPlugin extends Plugin {
     this.settings = sanitizeSettings(await this.loadData());
     registerIcons();
     this.addSettingTab(new PatchworkSettingTab(this.app, this));
-    this.app.workspace.onLayoutReady(() => this.applySettings());
     configureLightbox(() => this.settings.lightbox, (block, y) => cursorBesidePicture(block, y, this.settings.sameLine));
     this.register(() => configureLightbox(() => true));
     // A change saved shortly after it is made is written now if the plugin unloads first.
@@ -119,17 +120,24 @@ export default class PatchworkPlugin extends Plugin {
     // A drag in progress ends with the plugin: its listeners, preview and drop line go with it.
     this.register(cancelDrags);
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
-    // When Patchwork joins an editor that is already open (the plugin was turned on or updated), the
-    // collages on screen still carry the previous copy's toolbars, whose buttons call nothing. Live
-    // Preview puts its widgets back after the extensions change, so redraw them on the next frame.
+    // It also has the editor's collages taken over. When Patchwork joins an editor that is already open (it
+    // was turned on or updated), they still carry the previous copy's toolbars, whose buttons call nothing.
+    // A callout that is out of the page at that moment (scrolled away, folded, or shown as text) cannot be
+    // found, and Obsidian puts the same element back later without running the post-processor again. A
+    // callout stands in for its lines, so its return always changes the visible text: look again then.
+    // Plugins hear of a change before the page has it, so both looks wait for the next frame.
     const registry = this.editors;
-    const templates = () => this.templates;
-    const settings = () => this.settings;
+    const collages = this.collages;
+    this.register(() => collages.dispose());
     this.registerEditorExtension(ViewPlugin.fromClass(class {
       constructor(private view: EditorView) {
         registry.add(view);
-        const win = view.dom.ownerDocument.defaultView ?? window;
-        win.requestAnimationFrame(() => redrawCollagesIn(view.dom, templates(), settings));
+        this.takeOver();
+      }
+      update(u: ViewUpdate) { if (u.viewportChanged) this.takeOver(); }
+      private takeOver() {
+        const { dom } = this.view;
+        (dom.ownerDocument.defaultView ?? window).requestAnimationFrame(() => collages.takeOverIn(dom));
       }
       destroy() { registry.delete(this.view); }
     }));
@@ -151,7 +159,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEditorExtension(noteSwitchAttributes);
     // Live Preview keeps a collage's callout while its text is unchanged: when the note is turned off or
     // on, put its collages back as plain callouts or draw them again.
-    this.registerEditorExtension(noteSwitchWatcher((view) => redrawCollagesIn(view.dom, this.templates, () => this.settings)));
+    this.registerEditorExtension(noteSwitchWatcher((view) => collages.redrawIn(view.dom)));
     // Reading view keeps how an unchanged section was drawn: redraw a note's when it is turned off or on.
     watchNoteSwitches(this);
     // Collage callouts and Reading view galleries share Obsidian's renderer, which also builds
@@ -159,7 +167,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerMarkdownPostProcessor((el, ctx) => {
       if (isOffNote(ctx.frontmatter)) return;
       el.querySelectorAll<HTMLElement>(COLLAGE_CALLOUT).forEach((callout) => {
-        cleanupWith(ctx)(callout, attachCollage(callout, this.templates, () => this.settings));
+        cleanupWith(ctx)(callout, collages.attach(callout));
       });
     });
     this.registerMarkdownPostProcessor((el, ctx) => {
@@ -225,5 +233,8 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
     this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
     registerCommands(this, dialogs);
+    // Last, because it runs at once when Patchwork is turned on or updated in an open window, and it draws:
+    // that needs the templates above, and the mark on the editors of notes that are off.
+    this.app.workspace.onLayoutReady(() => this.applySettings());
   }
 }

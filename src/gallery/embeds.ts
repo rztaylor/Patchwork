@@ -26,9 +26,26 @@ export function isImageEmbed(node: Element): boolean {
   return node.classList.contains("image-embed") || !!node.querySelector("img") || isImageTarget(node.getAttribute("src") ?? "");
 }
 
-/** The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone. */
+/** Embeds that show something with pictures of its own: a note, a canvas or a base. */
+const CONTAINER_EMBEDS = ".markdown-embed, .canvas-embed, .bases-embed";
+
+/**
+ * The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone, as a
+ * web picture does. A web picture in an embedded note stands alone too: that embed is the note's.
+ */
 export function embedHost(img: HTMLImageElement): HTMLElement {
-  return img.closest<HTMLElement>(`span${EMBED}`) ?? img;
+  const embed = img.closest<HTMLElement>(`span${EMBED}`);
+  return embed && !embed.matches(CONTAINER_EMBEDS) ? embed : img;
+}
+
+/**
+ * Whether an element inside `block` (a picture, an embed, or anything else in it) is the block's own, and
+ * not part of a note or the like that the block embeds.
+ */
+export function isOwn(block: Element, el: Element): boolean {
+  let outermost: Element | null = null;
+  for (let n: Element | null = el; n && n !== block; n = n.parentElement) if (n.matches(EMBED)) outermost = n;
+  return !outermost || (outermost === el.closest(EMBED) && !outermost.matches(CONTAINER_EMBEDS));
 }
 
 /** The <img> of a drawn picture, or null until Obsidian has added it. */

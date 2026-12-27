@@ -7,7 +7,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
-import { isHTMLElement } from "../dom";
+import { divIn, isHTMLElement } from "../dom";
 
 // Image src -> aspect ratio, kept for the pictures most recently seen.
 const aspectCache = new BoundedCache<string, number>(2000);
@@ -83,7 +83,7 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
 }
 
 function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
-  const wrap = createDiv();
+  const wrap = divIn(units[0].host);
   wrap.className = "patchwork-gallery";
 
   const watchers: MutationObserver[] = [];
@@ -101,11 +101,9 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   };
 
   const cells = units.map((u) => {
-    const cell = createDiv();
+    const cell = divIn(wrap);
     cell.className = "patchwork-cell";
     cell.appendChild(u.host);
-    // Focusable only while the lightbox is on: with it off, Enter would do nothing.
-    if (ctx.settings.lightbox) makeOpenable(cell, embedName(u.host));
     const wire = (img: HTMLImageElement) => {
       const caption = shownCaption(u.params.caption);
       if (caption) img.dataset.patchworkCaption = caption;
@@ -125,6 +123,8 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     return cell;
   });
 
+  // Focusable only while the lightbox is on: with it off, Enter would do nothing.
+  let named = !ctx.settings.lightbox;
   const mounted = mountRows(wrap, {
     settings: ctx.settings,
     cells,
@@ -133,6 +133,12 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     getFocus: (i) => units[i].params.focus,
     getCaption: (i) => embedCaption(units[i].host),
     hideUntilLaidOut: true,
+    // Laid out only once it has a width, so it is in the page and known to be in an editor or not.
+    onLayout: () => {
+      if (named) return;
+      named = true;
+      if (!wrap.closest(".cm-editor")) cells.forEach((cell, i) => makeOpenable(cell, embedName(units[i].host)));
+    },
   });
   mountedRef.relayout = mounted.relayout;
   ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((w) => w.disconnect()); });

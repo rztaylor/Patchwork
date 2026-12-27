@@ -5,6 +5,7 @@ import { planGallery } from "../core/galleryPlan";
 import { layoutLoop } from "../core/layoutLoop";
 import { frameValues } from "../core/frame";
 import type { GalleryCaptions, GalleryRowSettings } from "../core/settings";
+import { divIn } from "../dom";
 
 export interface MountOptions {
   /** Only a gallery's own settings: a caller that redraws by a key can then key on all of them. */
@@ -53,7 +54,8 @@ export interface Mounted { relayout: () => void; dispose: () => void }
 
 /**
  * Let a picture's cell be reached with Tab and opened with Enter or Space (the lightbox listens), named
- * by `name`. Reading view only: in the editor, focusable cells would take focus away from the text.
+ * by `name`. Reading view only: in the editor, focusable cells would take focus away from the text. Obsidian
+ * draws an editor's callouts and embeds before putting them there, so ask only once the cell is in the page.
  */
 export function makeOpenable(cell: HTMLElement, name: string): void {
   // Named by a hidden label, not aria-label: Obsidian shows any aria-label as a tooltip on hover.
@@ -65,26 +67,9 @@ export function makeOpenable(cell: HTMLElement, name: string): void {
   cell.tabIndex = 0;
   cell.setAttribute("role", "button");
   cell.setAttribute("aria-labelledby", label.id);
-  // Live Preview renders a collage's content before attaching it to the editor, so whether a cell is in
-  // the editor is only known once it is attached. There it must not take focus from the text.
-  whenAttached(cell, () => {
-    if (!cell.closest(".cm-editor")) return;
-    label.remove();
-    cell.removeAttribute("tabindex");
-    cell.removeAttribute("role");
-    cell.removeAttribute("aria-labelledby");
-  });
 }
 
 let pictureLabels = 0;
-
-/** Run `fn` once `el` is in a document, checking each frame for a short while (it is usually at once). */
-function whenAttached(el: HTMLElement, fn: () => void, frames = 30): void {
-  if (el.isConnected) { fn(); return; }
-  if (frames <= 0) return;
-  const win = el.ownerDocument.defaultView ?? window;
-  win.requestAnimationFrame(() => whenAttached(el, fn, frames - 1));
-}
 
 export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const s = o.settings;
@@ -121,7 +106,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     wrap.style.setProperty("--patchwork-gallery-h", nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`);
     wrap.replaceChildren(
       ...plan.rows.map((r, ri) => {
-        const rowEl = createDiv();
+        const rowEl = divIn(wrap);
         rowEl.className = "patchwork-row";
         rowEl.style.setProperty("--patchwork-row-h", r.band ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`);
         rowEl.style.setProperty("--patchwork-band", r.band ? "var(--patchwork-under-h)" : "0px");

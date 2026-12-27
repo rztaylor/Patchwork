@@ -1,4 +1,4 @@
-// Element checks that work in every window. Obsidian's `instanceOf` does this but is deprecated since
+// Element helpers that work in every window. For the check, Obsidian's `instanceOf` is deprecated since
 // Obsidian 1.16. In a popout window an element can belong to either window's set of DOM types, so a
 // plain `instanceof HTMLElement` is not enough on its own (PAT-143): check against both, as
 // `instanceOf` does.
@@ -10,4 +10,12 @@ export function isHTMLElement(n: unknown): n is HTMLElement {
   if (n instanceof HTMLElement) return true;
   const own = (n as Node).ownerDocument?.defaultView?.HTMLElement;
   return !!own && n instanceof own;
+}
+
+/**
+ * A div made in the document that shows `near`, for anything a picture is moved into: a picture put in an
+ * element of another window's document, even for a moment, is loaded again.
+ */
+export function divIn(near: Node): HTMLDivElement {
+  return (near.ownerDocument?.defaultView ?? window).createDiv();
 }

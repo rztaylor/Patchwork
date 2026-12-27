@@ -354,12 +354,6 @@
     "reason": "collageAt returns an object or null"
   },
   {
-    "file": "settings.ts",
-    "op": "?? → ||",
-    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
-    "reason": "no choice list holds an empty string"
-  },
-  {
     "file": "drop.ts",
     "op": "true → false",
     "text": "const own = parseImageLine(index.lines[line], true);",

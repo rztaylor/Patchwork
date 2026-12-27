@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutEnding, findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
+import { findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, linkPath, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
+import { shownCaption } from "../src/core/caption.ts";
+import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { pictureName } from "../src/core/keyboard.ts";
 import { parseParams } from "../src/core/params.ts";
 
@@ -117,7 +119,7 @@ test("segmentsOf and mapSegments: unchanged segments print byte-identical", () =
 
 test("reading a picture and rewriting it take the same settings from its link (PAT-233)", () => {
   const settings = ["", "cap", "cap|300", "pw:focus=30,20|pw:solo", " |cap| pw:crop=16:9 |300x200"];
-  const targets = ["a.jpg", "Folder/a b.png#invert", "a^b.jpg", "a.png?w=300", "a (1).webp", "a.jpg^x"];
+  const targets = ["a.jpg", "Folder/a b.png#invert", "a^b.jpg", "a?b.jpg", "https://example.com/a.png?w=300", "a (1).webp", "a.jpg#^x"];
   const links = targets.flatMap((t) => settings.flatMap((s) => [
     `![[${t}${s && "|"}${s}]]`, `![${s}](${t.replace(/ /g, "%20")})`, `![${s}](<${t}>)`, `![${s}]( ${t.replace(/ /g, "%20")} "Title (1)" )`,
   ]));
@@ -125,14 +127,14 @@ test("reading a picture and rewriting it take the same settings from its link (P
   for (const link of links) {
     // In running text, so the end of the link is found, not given.
     const [span] = findEmbedSpans(`See ${link}) "x" ]] and |`);
-    if (!span) { assert.ok(link.includes("a^b"), link); continue; }
+    assert.ok(span, link);
     read++;
     assert.equal(span.text, link);
     assert.deepEqual(parseParams(segmentsOf(link)), span.embed.params, link);
     const changed = findEmbedSpans(mapSegments(link, (all) => [...all, "pw:captions"]))[0].embed;
     assert.deepEqual(changed, { ...span.embed, params: { ...span.embed.params, captions: true } }, link);
   }
-  assert.equal(read, 100);
+  assert.equal(read, 140);
 });
 
 test("a whole markdown embed keeps settings even with an address that is not recognised in a note (PAT-233)", () => {
@@ -146,16 +148,40 @@ test("a whole markdown embed keeps settings even with an address that is not rec
   assert.equal(mapSegments("![[a.jpg]] and more", () => ["cap"]), "![[a.jpg]] and more");
 });
 
-test("cutEnding: what ends a link depends on what it is read for (PAT-233)", () => {
-  assert.deepEqual((["picture", "file", "address"] as const).map((use) => cutEnding("a^b?c#d", use)), ["a", "a^b?c", "a^b"]);
-  // Is it a picture? A query does not hide the extension. A name with ^ or ? in it is missed, though Obsidian shows it (PAT-246).
-  assert.equal(isImageTarget("https://example.com/a.png?w=300"), true);
-  assert.equal(isImageTarget("a.png^x"), true);
-  for (const name of ["a^b.png", "a?b.png", "a#b.png"]) assert.equal(isImageTarget(name), false, name);
-  // Which file? Only # ends a link in Obsidian; ? and ^ can be in a file's name.
-  assert.equal(targetFile("a.png?w=300"), "a.png?w=300");
-  assert.equal(targetFile("a.png^x#invert"), "a.png^x");
-  // What is it called? Without the query of a drawn picture's address; ^ is part of the name.
+test("a file name may hold ^ and ?, a web address may have a query, and # ends both (PAT-246)", () => {
+  for (const [link, path] of [
+    ["a^b.jpg", "a^b.jpg"], ["a?b.jpg", "a?b.jpg"], ["what?/f^o/a.jpg", "what?/f^o/a.jpg"],
+    ["a^b?c.jpg#invert", "a^b?c.jpg"], ["a.jpg#^block", "a.jpg"], ["a.jpg#Heading?#invert", "a.jpg"],
+    ["https://example.com/a^b.png?w=300&v=1.2#top", "https://example.com/a^b.png"], ["HTTP://example.com/a.png?w=300", "HTTP://example.com/a.png"],
+    ["app://local/vault/a%5Eb.png?1712", "app://local/vault/a%5Eb.png"],
+  ]) {
+    assert.equal(linkPath(link), path);
+    assert.equal(isImageTarget(link), true, link);
+  }
+  // The name of the file decides, not a mark or an extension elsewhere in the link.
+  for (const link of ["a#b.png", "a.png^x", "a.png?x", "a^b", "a?b.md", "https://example.com/get?file=a.png", "https://example.com/page#a.png"]) {
+    assert.equal(isImageTarget(link), false, link);
+  }
+});
+
+test("pictures with ^ or ? in the name form a gallery, with both kinds of link (PAT-246)", () => {
+  for (const [a, b] of [["w^x.jpg", "w^y.jpg"], ["w?x.jpg", "w?y.jpg"], ["w^x.jpg#invert", "w?y.jpg#^b"], ["https://example.com/a.png?w=300", "https://example.com/b.png?w=300"]]) {
+    for (const lines of [[`![[${a}]]`, `![[${b}]]`], [`![](${a})`, `![](${b})`], [`![](<${a}>)`, `![cap|300](${b} "Title")`]]) {
+      const [run] = findImageRuns(lines);
+      assert.deepEqual(run?.embeds.map((e) => e.target), [a, b], lines.join());
+    }
+  }
+});
+
+test("which file a link names, and what the picture is called, with ^ or ? in the name (PAT-233, PAT-246)", () => {
+  assert.equal(targetFile("a?b.png"), "a?b.png");
+  assert.equal(targetFile("a^b.png#invert"), "a^b.png");
+  // The query stays: two addresses that differ only there are two pictures.
+  assert.equal(targetFile("https://example.com/a.png?w=300"), "https://example.com/a.png?w=300");
   assert.equal(pictureName(null, "app://local/vault/a%5Eb.png?1712"), "a^b.png");
   assert.equal(pictureName(null, "img/a^b.png#invert"), "a^b.png");
+  assert.equal(pictureName(null, "img/what?/a?b.png#invert"), "a?b.png");
+  // The name Obsidian puts in a picture's alt text is not a caption.
+  for (const name of ["a^b.png", "a?b.png", "a.png#invert"]) assert.equal(shownCaption(name), undefined, name);
+  assert.equal(shownCaption("Who is this?"), "Who is this?");
 });

@@ -11,35 +11,31 @@ export interface ImageEmbed {
   params: EmbedParams;
 }
 
-/**
- * The marks that end the path in a link, by what the link is read for:
- * - `picture`, whether it is a picture at all: any mark, so that a web picture with a query (`a.png?w=300`) is
- *   one. This misses a file with `^` or `?` in its name (`a^b.png`), though Obsidian shows it: a gap, not a
- *   choice (PAT-246).
- * - `file`, which vault file it names: only `#`, as in Obsidian. A `?` or `^` is part of the name there, and
- *   cutting at it would find another file, or none.
- * - `address`, the name to say for a drawn picture, from its address or its link: a query, which Obsidian adds
- *   to every file's address (`a.jpg?1712`), or `#`. A `^` is part of the name.
- */
-const ENDINGS = { picture: /[#^?]/, file: /#/, address: /[?#]/ };
+/** An address with a scheme (`https:`, or `app:` for a drawn picture), not a path in the vault, which cannot hold a colon. */
+const ADDRESS_START = /^\s*[a-z][a-z\d+.-]*:/i;
 
-/** A link target or address without its ending: a `#heading`, a `^block`, a `?query`, as `use` reads them. */
-export function cutEnding(link: string, use: keyof typeof ENDINGS): string {
-  return link.split(ENDINGS[use])[0];
+/**
+ * The path in a link or in a drawn picture's address, without its ending. In the vault only `#` starts one
+ * (`#heading`, `#^block`, `#invert`), as in Obsidian: a `^` or `?` is part of a file's name. An address may also
+ * have a query (`a.png?w=300`, or the time Obsidian adds to a file's own address).
+ */
+export function linkPath(link: string): string {
+  return link.split(ADDRESS_START.test(link) ? /[?#]/ : "#")[0];
 }
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
 export function isImageTarget(target: string): boolean {
-  return IMAGE_EXT.test(cutEnding(target, "picture").trim());
+  return IMAGE_EXT.test(linkPath(target).trim());
 }
 
 /**
  * The file a link target names: without its `#…` ending (a heading, a `^block`, or a flag such as
- * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding.
+ * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding. A web picture
+ * keeps its query, which tells it from others at the same address.
  */
 export function targetFile(target: string): string {
-  const path = cutEnding(target, "file").trim();
+  const path = target.split("#")[0].trim();
   try { return decodeURI(path); } catch { return path; }
 }
 

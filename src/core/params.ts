@@ -182,7 +182,7 @@ export interface ImageRun {
   /** Zero-based index of the first and last line of the run. */
   startLine: number;
   endLine: number;
-  embeds: ImageEmbed[];
+  embeds: readonly ImageEmbed[];
 }
 
 /**
@@ -207,7 +207,7 @@ export function findImageRuns(lines: readonly string[], sameLine = false, stacke
     const p = para;
     para = [];
     if (p.length === 0 || p.some((l) => l.embeds === null)) return;
-    let cur: ImageRun | null = null;
+    let cur: (ImageRun & { embeds: ImageEmbed[] }) | null = null;
     const first = runs.length;
     const close = () => { if (cur && cur.embeds.length >= 2) runs.push(cur); cur = null; };
     for (const { line, embeds } of p) {

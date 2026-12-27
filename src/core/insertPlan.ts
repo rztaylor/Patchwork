@@ -48,8 +48,8 @@ export function draftSelection(note: Note, from: Position, to: Position): { text
 }
 
 export interface DraftInsertInput {
-  /** The note's lines now. */
-  lines: readonly string[];
+  /** The note now. */
+  lines: Note;
   /** The editor's selection (or cursor) now. */
   from: Position;
   to: Position;

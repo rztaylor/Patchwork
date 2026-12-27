@@ -7,6 +7,7 @@ import { dragSource, dropPicture, dropTargets } from "../src/core/drop.ts";
 import { findFloatablePictures } from "../src/core/float.ts";
 import { same, setDown, setsDownAs } from "../src/core/noteLines.ts";
 import { NoteIndex, readNote } from "../src/core/noteIndex.ts";
+import { draftSelection, draftSelectionRange, planDraftInsert } from "../src/core/insertPlan.ts";
 import { safeInsertPosition } from "../src/core/selection.ts";
 
 const g = { sameLine: true };
@@ -114,4 +115,17 @@ test("setsDownAs: tells for every place what setting the line down there would s
     const stays = setsDownAs(lines, rest, text);
     for (let at = -1; at <= rest.length + 1; at++) assert.equal(stays(at), same(setDown(rest, at, text).lines, lines), JSON.stringify([lines, rest, at]));
   }
+});
+
+test("inserting a block answers alike from an index and from the lines, with one reading of the note", () => {
+  const lines = "Text\n\n- item\n  ![[a.jpg]]\n  ![[b.jpg]]\n  more\n\nEnd".split("\n");
+  const index = new NoteIndex(lines);
+  const from = { line: 3, ch: 0 }, to = { line: 4, ch: lines[4].length };
+  assert.deepEqual(draftSelectionRange(index, from, to, true), draftSelectionRange(lines, from, to, true));
+  const { text, embeds } = draftSelection(index, from, to);
+  assert.deepEqual({ text, embeds }, draftSelection(lines, from, to));
+  const sources = embeds.map((e) => ({ key: e.target, text: e.text }));
+  const plan = (note: NoteIndex | string[]) => planDraftInsert({ lines: note, from, to, selected: true, original: text, block: "[BLOCK]", sources, placed: sources });
+  assert.deepEqual(plan(index), plan(lines));
+  assert.deepEqual(plan(index), { from, to: { line: 5, ch: lines[5].length }, insert: "  more\n\n[BLOCK]" });
 });

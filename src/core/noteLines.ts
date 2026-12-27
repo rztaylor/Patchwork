@@ -3,7 +3,8 @@
 // setting it down elsewhere with blank lines around it. No DOM, no Obsidian imports.
 import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
-import { fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine } from "./params.ts";
+import { isParagraphLine, lineKinds } from "./noteStructure.ts";
+import { findEmbedSpans, findImageRuns, type ImageRun, parseImageLine } from "./params.ts";
 
 /** A picture in the note: its line (zero-based) and which embed on that line it is. */
 export interface PictureRef { line: number; index: number }
@@ -94,15 +95,14 @@ export function ownBlock(lines: readonly string[], at: PictureRef, g: Galleries)
 /** The first and last line of each block of the note's body: lines with no blank line between them, or a whole code fence. */
 export function chunks(lines: readonly string[]): { start: number; end: number }[] {
   const out: { start: number; end: number }[] = [];
-  const fence = fenceTracker();
   let start = -1;
-  for (let i = editorBodyStart(lines); i < lines.length; i++) {
-    fence.line(lines[i]);
-    if (blank(lines[i]) && !fence.open) {
+  lineKinds(lines).forEach((kind, i) => {
+    if (kind === "properties") return;
+    if (kind === "blank") {
       if (start >= 0) out.push({ start, end: i - 1 });
       start = -1;
     } else if (start < 0) start = i;
-  }
+  });
   if (start >= 0) out.push({ start, end: lines.length - 1 });
   return out;
 }
@@ -112,13 +112,8 @@ export function chunks(lines: readonly string[]): { start: number; end: number }
  * picture, in no gallery, quote, list, code block or the properties.
  */
 export function movable(lines: readonly string[], at: PictureRef, g: Galleries): boolean {
-  if (at.line < editorBodyStart(lines) || at.line >= lines.length) return false;
-  const own = ownBlock([...lines], at, g);
-  if (!own?.single || findEmbedSpans(lines[at.line]).length !== 1 || at.index !== 0) return false;
-  if (/^\s*([-*+]|\d+[.)])\s/.test(lines[at.line])) return false;
-  const fence = fenceTracker();
-  for (let i = 0; i < at.line; i++) fence.line(lines[i]);
-  return !fence.open;
+  return isParagraphLine(lineKinds(lines)[at.line])
+    && ownBlock(lines, at, g)?.single === true && findEmbedSpans(lines[at.line]).length === 1 && at.index === 0;
 }
 
 /**

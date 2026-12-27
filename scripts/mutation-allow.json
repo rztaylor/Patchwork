@@ -38,7 +38,7 @@
   {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !FENCE_LINE.test(lines[i]);",
+    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !isCode(kinds[i]);",
     "reason": "an empty line gives an empty string either way"
   },
   {
@@ -56,7 +56,7 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body; i < lines.length; i++) {",
+    "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which is no fence line, so it changes nothing"
   },
   {
@@ -68,14 +68,8 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
+    "text": "for (let i = 1; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which has no pipe, so it is skipped"
-  },
-  {
-    "file": "selection.ts",
-    "op": "+ 1 → - 1",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
-    "reason": "the two extra steps (i = body - 1 and i = body) need a pipe on line i - 1 or i, but those are line -1 (undefined) or the frontmatter's closing ---, which has no pipe"
   },
   {
     "file": "params.ts",
@@ -254,7 +248,7 @@
   {
     "file": "selection.ts",
     "op": "> → >=",
-    "text": "if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
+    "text": "if (open >= 0 && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
     "reason": "both changes only differ at column 0 of the unclosed fence's opening line, where this returns { line: open, ch: 0 } and the rules after it return the position unchanged, which is the same; a fence line is never a quote, table or image link (PAT-124)"
   },
   {
@@ -372,12 +366,6 @@
     "reason": "value is a string or undefined; an empty string gives \"\" either way"
   },
   {
-    "file": "params.ts",
-    "op": "false → true",
-    "text": "let indented = false;",
-    "reason": "indented is only read after a blank or a line that resets it"
-  },
-  {
     "file": "selection.ts",
     "op": "?? → ||",
     "text": "const grow = (at: number): { start: number; end: number } => collageAt(lines, at) ?? { start: at, end: at };",
@@ -412,12 +400,6 @@
     "op": "< → <=",
     "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra turn reads undefined past the last line, which is no fence and no heading"
-  },
-  {
-    "file": "drop.ts",
-    "op": ">= → >",
-    "text": "if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\\s/.test(lines[i])) starts.add(i);",
-    "reason": "a heading on the body's first line starts a chunk, so it is in starts already"
   },
   {
     "file": "drop.ts",
@@ -502,5 +484,17 @@
     "op": "> → >=",
     "text": "const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
     "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "< → <=",
+    "text": "for (let i = at + 1; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, where the kind is undefined, which ends the loop"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "?? → ||",
+    "text": "const deep = indent - (within[within.length - 1] ?? 0) >= 4;",
+    "reason": "the text of an item never starts at 0, as its marker comes first, so only a missing item gives 0"
   }
 ]

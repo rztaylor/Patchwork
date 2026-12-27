@@ -42,7 +42,7 @@ A few rules decide what becomes a gallery:
 - A blank line ends a gallery, and a single picture is never one.
 - A paragraph with any text in it is left alone.
 - To keep one picture out of a gallery, add `pw:solo` to it: `![[photo.jpg|pw:solo]]`. Floated and centred pictures stay out too.
-- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries.
+- In Reading view, galleries also work in lists and in callouts that are not collages. In Live Preview, only top-level paragraphs become galleries, so pictures indented under a list item stay separate there. Pictures in a code block are never a gallery.
 
 ## Collages
 
@@ -93,7 +93,7 @@ Nothing in your note or vault changes until you press the Insert button. Cancel,
 
 ![The editor on a new gallery: three safari pictures added from the image list on the right, and the Insert gallery button at the bottom](../media/guide/insert.jpg)
 
-If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
+If you select some image links before running the command, they fill the editor with their captions and settings. The ones you keep move into the new picture, gallery or collage when you press Insert; any other text you selected stays where it was. Image links shown as code are left alone, and what you make from pictures in a list goes after their list item. Images you add from your device, by pasting or dropping, are copied into your attachment folder only when you press Insert.
 
 What you insert goes at the cursor, with blank lines around it so it never joins a gallery next to it, and never cuts one of these in two:
 

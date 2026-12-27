@@ -5,7 +5,8 @@ import { collageAt, readBlockLines } from "./block.ts";
 import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { blank, chunks, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown } from "./noteLines.ts";
-import { codeLines, fenceTracker, findEmbedSpans, findImageRuns, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
+import { codeLines, lineKinds } from "./noteStructure.ts";
+import { findEmbedSpans, findImageRuns, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
 
 /** Where a dragged picture can land: before a line of the note, in a gap of a gallery, or beside a single picture. */
 export type DropTarget =
@@ -41,14 +42,9 @@ function singleTarget(lines: readonly string[], line: number, g: Galleries): boo
 /** Every place to try: before each block and heading, after the last block, each gap of each gallery but the dragged picture's own place, and each single picture. */
 export function candidates(lines: readonly string[], at: PictureRef, g: Galleries, src: DragSource): DropTarget[] {
   const starts = new Set<number>();
-  const fence = fenceTracker();
   const all = chunks(lines);
   for (const c of all) starts.add(c.start);
-  for (let i = 0; i < lines.length; i++) {
-    const wasOpen = fence.open;
-    fence.line(lines[i]);
-    if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\s/.test(lines[i])) starts.add(i);
-  }
+  lineKinds(lines).forEach((kind, i) => { if (kind === "heading") starts.add(i); });
   // The end: just after the last block, so blank lines at the very end stay there.
   if (all.length) starts.add(all[all.length - 1].end + 1);
   const out: DropTarget[] = [...starts].sort((a, b) => a - b).map((line) => ({ kind: "line", line }));

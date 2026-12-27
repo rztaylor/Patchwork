@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockAt, cursorBesideBlock, describeBlock, readBlockLines } from "../src/core/block.ts";
+import { blockAt, cursorBesideBlock, describeBlock, readBlockLines, shownPictures } from "../src/core/block.ts";
 import { readNote } from "./read-note.ts";
 
 const doc = [
@@ -169,4 +169,16 @@ test("cursorBesideBlock: a line of pictures side by side is a block only with sa
   assert.deepEqual(cursorBesideBlock(readNote(lines), 1, 3, false), { line: 4, ch: 0 });
   // On: that line is a gallery, so the cursor goes above the collage instead.
   assert.deepEqual(cursorBesideBlock(readNote(lines), 1, 3, false, true), { line: 0, ch: 5 });
+});
+
+test("shownPictures: every picture of a block but those in a collage's title, which is hidden (PAT-257)", () => {
+  const shown = (kind: "collage" | "gallery", text: string) => shownPictures(kind, text).map((s) => text.slice(s.from, s.to));
+  assert.deepEqual(shown("collage", "> [!collage] ![[t.jpg]]\n> ![[a.jpg]]\n> ![[b.jpg]]"), ["![[a.jpg]]", "![[b.jpg]]"]);
+  // The title of a second collage joined below the first is drawn as part of the first.
+  assert.deepEqual(shown("collage", "> [!collage] ![[t.jpg]]\n> ![[a.jpg]]\n> [!collage] ![[u.jpg]]\n> ![[b.jpg]]"), ["![[a.jpg]]", "![[u.jpg]]", "![[b.jpg]]"]);
+  assert.deepEqual(shown("collage", "> [!collage] ![[t.jpg]]"), []);
+  // Those past the ninth count.
+  const eleven = Array.from({ length: 11 }, (_, i) => `![[p${i}.jpg]]`);
+  assert.deepEqual(shown("collage", ["> [!collage] ![[t.jpg]]", ...eleven.map((e) => `> ${e}`)].join("\n")), eleven);
+  assert.deepEqual(shown("gallery", "![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]"), ["![[a.jpg]]", "![[b.jpg]]", "![[c.jpg]]"]);
 });

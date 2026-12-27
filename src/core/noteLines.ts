@@ -3,7 +3,7 @@
 // setting it down elsewhere with blank lines around it. No DOM, no Obsidian imports.
 import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
-import { type Note, readNote } from "./noteIndex.ts";
+import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
 import { isParagraphLine } from "./noteStructure.ts";
 import { findEmbedSpans, type ImageRun, parseImageLine } from "./params.ts";
 
@@ -89,14 +89,14 @@ export function cutOut(lines: readonly string[], run: RunLines, at: PictureRef):
   return { gallery, picture: text.slice(span.from, span.to) };
 }
 
-/** The picture's own block for joining and moving: its gallery, or its line when the line holds only pictures. */
-export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: number; end: number; single: boolean } | null {
+/** The picture's own block for joining: its gallery, or its line when the line holds only pictures. */
+export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: number; end: number } | null {
   const index = readNote(note);
   const { lines } = index;
   const run = runAt(index, at.line, g);
-  if (run) return { start: run.startLine, end: run.endLine, single: false };
+  if (run) return { start: run.startLine, end: run.endLine };
   if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? "", true)) return null;
-  return { start: at.line, end: at.line, single: true };
+  return { start: at.line, end: at.line };
 }
 
 /**
@@ -105,8 +105,15 @@ export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: num
  */
 export function movable(note: Note, at: PictureRef, g: Galleries): boolean {
   const index = readNote(note);
-  return isParagraphLine(index.editorKinds[at.line])
-    && ownBlock(index, at, g)?.single === true && findEmbedSpans(index.lines[at.line]).length === 1 && at.index === 0;
+  const span = at.index === 0 ? findEmbedSpans(index.lines[at.line] ?? "")[0] : undefined;
+  return span !== undefined && movableSpan(index, { line: at.line, from: span.from, to: span.to }, g);
+}
+
+/** `movable` for a picture already found, by its characters on its line: the line is not searched for it again. */
+export function movableSpan(index: NoteIndex, { line, from, to }: { line: number; from: number; to: number }, g: Galleries): boolean {
+  const text = index.lines[line];
+  return isParagraphLine(index.editorKinds[line]) && !runAt(index, line, g)
+    && blank(text.slice(0, from)) && blank(text.slice(to));
 }
 
 /**

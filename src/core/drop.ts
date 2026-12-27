@@ -4,7 +4,7 @@
 import { readBlockLines } from "./block.ts";
 import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
-import { blank, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown, setsDownAs } from "./noteLines.ts";
+import { blank, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, movableSpan, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown, setsDownAs } from "./noteLines.ts";
 import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
 import { findEmbedSpans, type ImageRun, parseImageLine, standsAlone } from "./params.ts";
 
@@ -32,6 +32,15 @@ export function dragSource(note: Note, at: PictureRef, g: Galleries): DragSource
 /** Whether the picture can be dragged to another place: a single picture, as Move up/down, or a gallery picture. */
 export function canDragPicture(note: Note, at: PictureRef, g: Galleries): boolean {
   return dragSource(note, at, g) !== null;
+}
+
+/**
+ * The lines of those single pictures (as `findFloatablePictures` gives them) that can be dragged: the same
+ * answer as `canDragPicture` for each, without searching their lines again.
+ */
+export function draggableLines(note: Note, pictures: readonly { line: number; from: number; to: number }[], g: Galleries): ReadonlySet<number> {
+  const index = readNote(note);
+  return new Set(pictures.filter((p) => movableSpan(index, p, g)).map((p) => p.line));
 }
 
 /** A single picture a dragged picture may be dropped on: one that can be dragged on its own and does not stand alone. */

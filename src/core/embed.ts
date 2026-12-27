@@ -12,9 +12,10 @@ export interface ImageEmbed {
 }
 
 /**
- * The marks that end the path in a link, by what the link is read for. They differ on purpose:
- * - `picture`, whether it is a picture at all: any mark. A web picture with a query (`a.png?w=300`) is one; a
- *   file with a mark in its name before the extension (`a^b.png`) is not, as a link to it may not load.
+ * The marks that end the path in a link, by what the link is read for:
+ * - `picture`, whether it is a picture at all: any mark, so that a web picture with a query (`a.png?w=300`) is
+ *   one. This misses a file with `^` or `?` in its name (`a^b.png`), though Obsidian shows it: a gap, not a
+ *   choice (PAT-246).
  * - `file`, which vault file it names: only `#`, as in Obsidian. A `?` or `^` is part of the name there, and
  *   cutting at it would find another file, or none.
  * - `address`, the name to say for a drawn picture, from its address or its link: a query, which Obsidian adds
@@ -134,6 +135,7 @@ function splitEmbed(embed: string): EmbedParts | null {
   if (wiki?.length === embed.length) return { kind: "wiki", before: `![[${wiki.target}`, segments: wiki.segments, after: "]]" };
   const md = markdownAt(embed);
   if (!md || !embed.endsWith(")")) return null;
+  // What markdownAt matched ends in `](`, which goes with the address.
   return { kind: "markdown", before: "![", segments: md.segments, after: embed.slice(md.length - 2) };
 }
 

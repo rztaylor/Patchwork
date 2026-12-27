@@ -22,6 +22,11 @@ export interface MountOptions {
   keep?: HTMLElement[];
   /** Focal point of image i (`pw:focus`), if it has one. Applied per cell once the cell's shape is known. */
   getFocus?: (i: number) => Point | undefined;
+  /**
+   * The element to follow to another window (`followWindow`); the wrapper by default. Give one when the
+   * wrapper can have an outline, which would flash: following animates the element's outline colour.
+   */
+  follow?: HTMLElement;
   /** Hide the wrapper until the first real layout (avoids a flash of full-size images). */
   hideUntilLaidOut?: boolean;
   onLayout?: (totalHeight: number, width: number) => void;
@@ -161,7 +166,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));
 
-  const unfollow = followWindow(wrap, (now) => {
+  const unfollow = followWindow(o.follow ?? wrap, (now) => {
     win = now;
     ro = new win.ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
     ro.observe(wrap);

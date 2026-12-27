@@ -19,7 +19,7 @@ import { galleryRowSettings, type GalleryRowSettings, type PatchworkSettings } f
 import { mountRows, type Mounted } from "../gallery/layout";
 import { divIn } from "../dom";
 import { requestEdit, requestSettings } from "../ui/editBridge";
-import { markInverted, resolveImage } from "../obsidian";
+import { markInverted, pictureSrc, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
 import { isTyping } from "../core/textChange";
@@ -53,7 +53,7 @@ export function showGalleryLines(view: EditorView, pos: number): void {
 // Caches so a widget that is destroyed and recreated while scrolling comes back at exactly the right
 // size. Without them the editor measures a wrong height on every recreation and keeps correcting its
 // scroll position. Bounded, as they would otherwise grow for as long as Obsidian is open.
-const aspectCache = new BoundedCache<string, number>(2000); // resolved file path -> aspect ratio
+const aspectCache = new BoundedCache<string, number>(2000); // resolved file path, or web address -> aspect ratio
 const heightCache = new BoundedCache<string, number>(500); // run key -> last laid-out height
 // The width galleries were last laid out at, per editor: a narrow split pane or a popout window lays
 // out at its own width from the start (PAT-168).
@@ -67,8 +67,9 @@ const SELECTED = "is-patchwork-selected";
 interface PictureInputs {
   /** The link as written. */
   target: string;
-  /** The file the link points at now, and the address its picture loads from; null while no file matches. */
+  /** The vault file the link points at now; null while none matches, and for a picture from the web. */
   path: string | null;
+  /** The address its picture loads from; null for a missing file. */
   src: string | null;
   focus?: Point;
   /** Shape forced on its cell (width / height). */
@@ -243,11 +244,10 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
       const sourcePath = notePath(state);
       const { runs, stacked } = docRuns(state.doc, plugin.sameLine);
       const picture = (e: ImageEmbed): PictureInputs => {
-        const file = resolveImage(app, e.target, sourcePath);
         return {
           target: e.target,
-          path: file?.path ?? null,
-          src: file ? app.vault.getResourcePath(file) : null,
+          path: resolveImage(app, e.target, sourcePath)?.path ?? null,
+          src: pictureSrc(app, e, sourcePath),
           focus: e.params.focus,
           crop: cropAspect(e.params.crop),
           caption: shownCaption(e.params.caption),

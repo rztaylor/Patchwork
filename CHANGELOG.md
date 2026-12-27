@@ -38,11 +38,15 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **Collages take the right shape when their pictures load slowly.** In Live Preview, such a collage could keep the shape it started with and ignore the position you had chosen for a picture.
 - **Collages of web pictures show properly in embedded notes.** They appeared as a stack of full-size pictures, and a collage mixing web pictures with your own could make the whole embedded note disappear.
 - **Galleries keep up with your picture files.** In Live Preview, a gallery now redraws when one of its pictures arrives, moves, is replaced or is deleted. It used to stay out of date until you edited the note.
+- **Pictures from the web show in galleries while you edit.** In Live Preview, a gallery picture with a web address was an empty grey box, though Reading view showed it. The gallery and collage editor and the Picture dialog now show such pictures too, and Insert gallery and Insert collage take them from the text you select.
 - **Galleries and dialogs work in a popout window while the main window is minimised.** Galleries there could stay blank, and the editor went on showing the old state after a change.
 - **Pictures in code or under a list item are no longer drawn as a gallery in Live Preview.** Inserting a gallery or collage from selected text now leaves image links in code alone too.
 - **Pictures with `^` or `?` in the file name form galleries.** They were left out, though Obsidian shows them, and were missing from the editor's image list.
 - **Pictures with uneven brackets in the name are drawn after you insert them.** In a vault that uses markdown links, a picture such as `a((1)).jpg` was not drawn once inserted.
 - **The lightbox shows only the pictures of the collage you clicked.** It also stepped through the pictures of a note embedded in the collage, and counted a picture written in the collage's title, which is hidden.
+- **Opening the lightbox with a command includes pictures from the web.** "Show the gallery or collage at the cursor in the image viewer" left them out, though clicking a picture showed them.
+- **The lightbox skips a missing picture in a gallery you are editing.** In Live Preview, clicking a picture also stepped through an empty page for each picture whose file was missing, and counted it.
+- **A picture marked `#invert` no longer gets its file name as a caption.** Without a caption of its own, such a picture showed text like "diagram.png > invert" in the lightbox, and over or under the picture where captions show in the note.
 - **The height limit leaves small images alone.** With the limit on, small images sized by a theme, a snippet or another plugin, such as emoji and avatars, were drawn too large.
 - **Split and Move out no longer say they worked when the note had closed.** You now see only that the change was not saved.
 - **Move out in the editor keeps the picture apart from the text below.** With a heading, list or quote right under the gallery, it left no blank line between them.

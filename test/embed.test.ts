@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawableEmbed, findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, linkPath, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
+import { addressOutsideVault, drawableEmbed, findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, linkPath, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
 import { shownCaption } from "../src/core/caption.ts";
 import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { pictureName } from "../src/core/keyboard.ts";
@@ -212,4 +212,23 @@ test("drawableEmbed: every other link stays as Obsidian writes it (PAT-247)", ()
   for (const link of ["![[a((1)).jpg]]", "![[b(1.jpg|cap (x]]", "![](a.jpg)", "![](photo%20(1).jpg)", "![](a(1)(2).jpg)", "![](a().jpg)", "![](100%.jpg)", "![cap (((](a.jpg)", "![](w^x?.jpg)", "not an embed (("]) {
     assert.equal(drawableEmbed(link), link);
   }
+});
+
+test("addressOutsideVault: a picture from the web, or a file elsewhere on the computer, loads from its own address (PAT-259)", () => {
+  const load = (link: string) => addressOutsideVault(findEmbedSpans(link)[0].embed, "app://id/");
+  for (const address of ["https://example.com/a.jpg", "https://example.com/a.jpg?w=300&v=1.2#top", "HTTP://example.com/a.jpg"]) {
+    assert.equal(load(`![](${address})`), address);
+    assert.equal(load(`![Caption|300](${address} "Title")`), address);
+  }
+  // Obsidian loads any other file of the computer through an address of its own.
+  assert.equal(load("![](file:///Users/me/a%20b.jpg)"), "app://id/Users/me/a%20b.jpg");
+  // A path in the vault, found or not.
+  for (const link of ["![](a.jpg)", "![](img/what?/https.jpg)", "![[a.jpg]]", "![](//example.com/a.jpg)"]) assert.equal(load(link), null, link);
+  // Obsidian reads a wikilink as a path in the vault, whatever is in it.
+  assert.equal(load("![[https://example.com/a.jpg]]"), null);
+});
+
+test("hasInvertFlag: Obsidian inverts a file marked #invert, not a picture from the web (PAT-259)", () => {
+  assert.equal(hasInvertFlag("img/a.jpg#invert"), true);
+  assert.equal(hasInvertFlag("https://example.com/a.jpg#invert"), false);
 });

@@ -39,9 +39,22 @@ export function targetFile(target: string): string {
   try { return decodeURI(path); } catch { return path; }
 }
 
-/** True if the target ends in `#invert`: from Obsidian 1.16, a picture to invert in dark mode. */
+/**
+ * True if the target ends in `#invert`: from Obsidian 1.16, a picture to invert in dark mode. Obsidian does so
+ * only with a picture in the vault.
+ */
 export function hasInvertFlag(target: string): boolean {
-  return target.trim().endsWith("#invert");
+  return !ADDRESS_START.test(target) && target.trim().endsWith("#invert");
+}
+
+/**
+ * The address to load a picture from that is not in the vault, as Obsidian does: one on the web, or (`file:///…`)
+ * elsewhere on this computer, which it reads through `localFiles`, its own address for files. Null for a path in the
+ * vault, which is all a wikilink can be.
+ */
+export function addressOutsideVault(embed: ImageEmbed, localFiles: string): string | null {
+  if (embed.kind === "wiki" || !ADDRESS_START.test(embed.target)) return null;
+  return embed.target.replace(/^\s*file:\/\/\//i, () => localFiles);
 }
 
 /** A wikilink embed at the start of a text: its target and its segments. */

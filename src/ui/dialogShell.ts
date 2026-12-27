@@ -12,6 +12,7 @@
 // change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
+import { divIn, windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./panelContext";
 
@@ -64,19 +65,23 @@ const isTextField = (el: EventTarget | null): boolean =>
 export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
+  /** The window the dialog is shown in. */
+  private win: Window & typeof globalThis;
   /**
    * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
    * Redo write it first. The dialog writes it before its other changes and before closing (or says that it
    * came too late, if its tab shows another note by then); Reset to centre drops it, since it replaces the move, and closing drops
    * what is left.
    */
-  readonly pending: PendingSave = pendingSave({ set: (run, ms) => window.setTimeout(run, ms), clear: (id) => window.clearTimeout(id) });
+  readonly pending: PendingSave = pendingSave({ set: (run, ms) => this.win.setTimeout(run, ms), clear: (id) => this.win.clearTimeout(id) });
   private nameEl: HTMLElement;
   private ro: ResizeObserver | null = null;
   private closed = false;
 
   constructor(private o: ShellOptions) {
-    this.overlay = createDiv({ cls: "patchwork-overlay" });
+    this.win = windowOf(o.doc);
+    this.overlay = divIn(o.doc);
+    this.overlay.addClass("patchwork-overlay");
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); o.onOutside(); } });
     this.el = this.overlay.createDiv({ cls: `patchwork-panel${o.cls ? ` ${o.cls}` : ""}` });
     this.el.tabIndex = -1;
@@ -94,11 +99,9 @@ export class DialogShell {
     const doc = this.o.doc;
     doc.body.appendChild(this.overlay);
     this.place();
-    if (typeof ResizeObserver !== "undefined") {
-      this.ro = new ResizeObserver(() => { this.place(); this.o.onResize?.(); });
-      this.ro.observe(this.o.cover ?? doc.documentElement);
-      for (const el of observe) this.ro.observe(el);
-    }
+    this.ro = new this.win.ResizeObserver(() => { this.place(); this.o.onResize?.(); });
+    this.ro.observe(this.o.cover ?? doc.documentElement);
+    for (const el of observe) this.ro.observe(el);
   }
 
   /** The dialog's name, as assistive technology announces it. */

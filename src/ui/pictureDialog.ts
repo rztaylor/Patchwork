@@ -14,6 +14,7 @@ import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
 import { markInverted } from "../obsidian";
+import { nextFrame } from "../dom";
 import { targetFile } from "../core/params";
 
 export class PictureDialog {
@@ -34,7 +35,8 @@ export class PictureDialog {
   private pending: Point | null = null;
   /** The pointer dragging the focus point, while one is. */
   private dragPointer: number | null = null;
-  private raf = 0;
+  /** Cancels the redraw asked for, while one is. */
+  private cancelRedraw: (() => void) | null = null;
   private closed = false;
 
   constructor(readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
@@ -84,7 +86,7 @@ export class PictureDialog {
   onUpdate(u: ViewUpdate): void {
     if (u.view !== this.source.view) return;
     this.source.onUpdate(u);
-    if (u.docChanged && !this.raf) this.raf = window.requestAnimationFrame(() => { this.raf = 0; this.closeIfLeft(); this.render(); });
+    if (u.docChanged) this.cancelRedraw ??= nextFrame(this.el, () => { this.cancelRedraw = null; this.closeIfLeft(); this.render(); });
   }
 
   closeIfLeft(): void { if (!this.closed && !this.source.stillShown()) this.close(); }
@@ -93,7 +95,7 @@ export class PictureDialog {
     if (this.closed) return;
     this.shell.pending.flush();
     this.closed = true;
-    if (this.raf) window.cancelAnimationFrame(this.raf);
+    this.cancelRedraw?.();
     this.shell.close();
     this.onClosed();
   }

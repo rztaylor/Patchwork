@@ -3,7 +3,7 @@
 User controls: commands, the toolbar and picture menu, the editor dialog and the Picture dialog, the settings popover and tab, dragging, and saving new images to the vault.
 
 - Not here: text rewriting rules (`core/`); the page rendering of blocks (`gallery/`, `collage/`).
-- Depends on: `core/`, `gallery/` (previews and drawn-picture selectors), `lightbox/` (the view-at-cursor command), `livePreview/gallery.ts` (showing a gallery's lines), `obsidian.ts` (Obsidian lookups), `noteOff.ts` (whether Patchwork may act in a note), and the plugin type from `main.ts`.
+- Depends on: `core/`, `gallery/` (previews and drawn-picture selectors), `lightbox/` (the view-at-cursor command), `livePreview/gallery.ts` (showing a gallery's lines), `obsidian.ts` (Obsidian lookups), `dom.ts` (the window a dialog is in), `noteOff.ts` (whether Patchwork may act in a note), and the plugin type from `main.ts`.
 - Renderers reach the UI through `editBridge.ts` and `toolbar.ts` only.
 - Note edits are single editor transactions built from `core/` helpers.
 

@@ -4,6 +4,7 @@
 // A Reading view is marked while it holds a floated picture, so the CSS can end text wraps there without :has.
 import { cropPosition, floatFits, type SingleCaption, type SingleCrop } from "../core/float";
 import { imageIn, naturalAspect } from "../gallery/embeds";
+import { windowOf } from "../dom";
 
 export interface FloatSpec {
   side: "left" | "right";
@@ -19,16 +20,32 @@ const entries = new WeakMap<HTMLElement, Entry>();
 /** Floated pictures by the element whose width is their column. */
 const byHost = new Map<HTMLElement, Set<HTMLElement>>();
 const observers = new WeakMap<Window, ResizeObserver>();
+/** The observer watching each column: that of the window the column was in when a picture was last floated in it. */
+const watching = new WeakMap<HTMLElement, ResizeObserver>();
 
-function observerFor(win: Window): ResizeObserver {
+function observerFor(win: Window & typeof globalThis): ResizeObserver {
   let ro = observers.get(win);
   if (!ro) {
-    ro = new (win as Window & typeof window).ResizeObserver((records) => {
+    ro = new win.ResizeObserver((records) => {
       for (const r of records) byHost.get(r.target as HTMLElement)?.forEach(decide);
     });
     observers.set(win, ro);
   }
   return ro;
+}
+
+/** Watch a column's width from the window it is in, no longer from one it has left. */
+function watch(host: HTMLElement): void {
+  const ro = observerFor(windowOf(host));
+  if (watching.get(host) === ro) return;
+  unwatch(host);
+  watching.set(host, ro);
+  ro.observe(host);
+}
+
+function unwatch(host: HTMLElement): void {
+  watching.get(host)?.unobserve(host);
+  watching.delete(host);
 }
 
 const READING_VIEW = ".markdown-preview-view";
@@ -95,8 +112,8 @@ function decide(el: HTMLElement): boolean {
 }
 
 /**
- * Float `el`, a picture whose column is `host`. Calling it again updates the picture. Returns true
- * when the picture changed on screen.
+ * Float `el`, a picture whose column is `host`. Calling it again updates the picture, and is needed once
+ * the column is in another window. Returns true when the picture changed on screen.
  */
 export function setFloat(el: HTMLElement, spec: FloatSpec, host: HTMLElement): boolean {
   const prev = entries.get(el);
@@ -107,9 +124,9 @@ export function setFloat(el: HTMLElement, spec: FloatSpec, host: HTMLElement): b
   if (!set) {
     set = new Set();
     byHost.set(host, set);
-    observerFor(host.ownerDocument.defaultView ?? window).observe(host);
   }
   set.add(el);
+  watch(host);
   return decide(el);
 }
 
@@ -130,7 +147,7 @@ export function clearFloat(el: HTMLElement): void {
 
 function release(host: HTMLElement): void {
   byHost.delete(host);
-  observers.get(host.ownerDocument.defaultView ?? window)?.unobserve(host);
+  unwatch(host);
 }
 
 /**

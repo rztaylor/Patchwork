@@ -7,6 +7,7 @@ import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { headLines } from "../core/frontmatter";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { NOTE_OFF_CLASS } from "../core/noteSettings";
+import { nextFrame } from "../dom";
 
 
 /** Reads only the note's head (through its frontmatter), not the whole document. */
@@ -26,13 +27,12 @@ export const noteSwitchAttributes = EditorView.editorAttributes.compute(["doc"],
  */
 export function noteSwitchWatcher(onSwitch: (view: EditorView) => void) {
   return ViewPlugin.fromClass(class {
-    private frame = 0;
+    private cancel: (() => void) | null = null;
     constructor(private view: EditorView) {}
     update(u: ViewUpdate) {
-      if (!u.docChanged || this.frame || isOff(u.startState) === isOff(u.state)) return;
-      const win = this.view.dom.ownerDocument.defaultView ?? window;
-      this.frame = win.requestAnimationFrame(() => { this.frame = 0; onSwitch(this.view); });
+      if (!u.docChanged || this.cancel || isOff(u.startState) === isOff(u.state)) return;
+      this.cancel = nextFrame(this.view.dom, () => { this.cancel = null; onSwitch(this.view); });
     }
-    destroy() { if (this.frame) (this.view.dom.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.frame); }
+    destroy() { this.cancel?.(); }
   });
 }

@@ -125,3 +125,24 @@ test("layoutLoop: nothing runs after dispose", () => {
   assert.deepEqual(p.layouts, []);
   assert.equal(p.rearms, 0);
 });
+
+test("layoutLoop: leaving a window whose frame never comes, a layout is asked for afresh in the next (PAT-227)", () => {
+  const p = page();
+  p.width = 921;
+  p.loop.request(); // a minimised window: the frame never runs
+  p.loop.leave();
+  assert.equal(p.pending(), 0); // nothing left behind in the window it left
+  p.loop.request();
+  assert.equal(p.pending(), 1);
+  p.frame();
+  assert.deepEqual(p.layouts, [921]);
+});
+
+test("layoutLoop: a width reported in the window it left does not count in the next (PAT-227)", () => {
+  const p = page();
+  p.loop.sized(921);
+  p.loop.leave();
+  p.loop.request(); // in the next window, before it has a width there
+  p.frame();
+  assert.equal(p.rearms, 0); // the new window's observer has reported nothing yet, and will
+});

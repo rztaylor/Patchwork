@@ -7,9 +7,56 @@
 export function isHTMLElement(n: unknown): n is HTMLElement {
   // No `instanceof Object` here: a popout window's nodes may come from another window's Object.
   if (typeof n !== "object" || n === null || (n as Node).nodeType !== 1) return false;
-  if (n instanceof HTMLElement) return true;
-  const own = (n as Node).ownerDocument?.defaultView?.HTMLElement;
-  return !!own && n instanceof own;
+  return n instanceof HTMLElement || n instanceof windowOf(n as Node).HTMLElement;
+}
+
+/**
+ * The window `node` is in now, for its frames, timers and observers. The plain globals are the main
+ * window's, which draws no frames while it is minimised or covered, and may not report another window's
+ * sizes while nothing in it changes. An element not in a page yet is in the window it was made in,
+ * usually the main one, and a pane can be moved to another window: what outlives that uses `followWindow`.
+ */
+export function windowOf(node: Node): Window & typeof globalThis {
+  return (node.ownerDocument ?? node as Document).defaultView ?? window;
+}
+
+/** Run once, on the next frame of the window `near` is in. Returns what cancels it, in that same window. */
+export function nextFrame(near: Node, run: () => void): () => void {
+  const win = windowOf(near);
+  const id = win.requestAnimationFrame(run);
+  return () => win.cancelAnimationFrame(id);
+}
+
+/**
+ * Keep something running in the window `el` is in. `start` runs now, with that window, and again each
+ * time `el` comes into the page of another one, once what it returned has stopped the run before.
+ * Returns what stops it for good; calling that again does nothing.
+ *
+ * Obsidian tells of the move by giving `el` a class with a 0.01 s CSS animation of `outline-color`, which
+ * starts each time `el` comes into a page. So `el` must not be one that can have an outline, which would
+ * flash (a selected gallery), nor one whose class attribute is written whole (CodeMirror's own editor and
+ * content elements): follow an element around it, or in it, instead.
+ */
+export function followWindow(el: HTMLElement, start: (win: Window & typeof globalThis) => () => void): () => void {
+  let stop = start(windowOf(el));
+  const unfollow = el.onWindowMigrated(() => { stop(); stop = start(windowOf(el)); });
+  let stopped = false;
+  // Once only: Obsidian counts the listeners of an element, whoever added them, and takes its class off at none.
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    unfollow();
+    stop();
+  };
+}
+
+/** Run each time children are added to or removed from `el` (or, with `deep`, anything in it). Returns what stops it. */
+export function watchChildren(el: HTMLElement, deep: boolean, run: () => void): () => void {
+  return followWindow(el, (win) => {
+    const mo = new win.MutationObserver(run);
+    mo.observe(el, { childList: true, subtree: deep });
+    return () => mo.disconnect();
+  });
 }
 
 /**
@@ -17,5 +64,5 @@ export function isHTMLElement(n: unknown): n is HTMLElement {
  * element of another window's document, even for a moment, is loaded again.
  */
 export function divIn(near: Node): HTMLDivElement {
-  return (near.ownerDocument?.defaultView ?? window).createDiv();
+  return windowOf(near).createDiv();
 }

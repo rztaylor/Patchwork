@@ -14,6 +14,7 @@ import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import type { TrayOrder } from "./core/files";
 import { pageClasses, pageVariables } from "./core/pageStyle";
+import { nextFrame } from "./dom";
 import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
@@ -137,7 +138,7 @@ export default class PatchworkPlugin extends Plugin {
       update(u: ViewUpdate) { if (u.viewportChanged) this.takeOver(); }
       private takeOver() {
         const { dom } = this.view;
-        (dom.ownerDocument.defaultView ?? window).requestAnimationFrame(() => collages.takeOverIn(dom));
+        nextFrame(dom, () => collages.takeOverIn(dom));
       }
       destroy() { registry.delete(this.view); }
     }));

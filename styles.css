@@ -289,6 +289,8 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 /* A gallery's pictures start below its top padding; inset the toolbar from the pictures, as on a collage. */
 .patchwork-gallery > .patchwork-toolbar { top: calc(var(--patchwork-block-margin) + 6px); }
 .cm-editor .patchwork-toolbar { display: flex; }
+/* What an embedded note shows is written in that note, not in the one being edited: nothing here can change it. */
+.cm-editor .internal-embed .patchwork-toolbar { display: none; }
 .patchwork-gallery:hover > .patchwork-toolbar, .patchwork-collage:hover > .patchwork-toolbar, .patchwork-toolbar:focus-within { opacity: .95; }
 @media (hover: none) { .patchwork-toolbar { opacity: .8; } }
 .patchwork-tb-btn {

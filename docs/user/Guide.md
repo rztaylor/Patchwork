@@ -117,6 +117,8 @@ In Live Preview, hover a gallery or collage to show its toolbar in the top corne
 
 With the keyboard, put the cursor in the block and run **Edit the gallery or collage at the cursor**.
 
+A collage shown through an embedded note (`![[Another note]]`) has no toolbar and no Patchwork menu, since its lines are in that other note. Open that note to change it.
+
 A gallery stays drawn while you write around it. Up and Down stop on a gallery rather than jumping over it, and it shows an outline while the cursor is in it. Then:
 
 - **Enter** opens the editor.

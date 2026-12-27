@@ -98,6 +98,74 @@ export function followChange(before: NoteIndex, pos: number, after: NoteIndex, m
 }
 
 /**
+ * As followChange, for an Undo or Redo; null when it took the block away, or it cannot be told which block it is
+ * now. The block is where its text went, also when it now has other pictures and another block has the ones it
+ * had: Undo of a Convert or a Split (PAT-238). A drag is one change over every block it passes, so blocks in it are
+ * told apart by what they hold.
+ */
+export function followHistory(before: NoteIndex, pos: number, after: NoteIndex, mapPos: (pos: number, assoc: -1 | 1) => number, sameLine: boolean): number | null {
+  const old = blockTexts(before, sameLine), now = blockTexts(after, sameLine);
+  const was = old.find((b) => pos >= b.from && pos <= b.to);
+  if (!was) return mapPos(pos, -1);
+  const found = new Map<BlockText, BlockText>();
+  for (const b of old) {
+    // Untouched, or changed within itself: all its text became, with anything else replaced with it, is in one block.
+    const from = mapPos(b.from, -1), to = mapPos(b.to, 1);
+    const same = now.find((n) => n.from === mapPos(b.from, 1) && n.to === mapPos(b.to, -1) && n.whole === b.whole)
+      ?? now.find((n) => from < to && n.from <= from && n.to >= to);
+    if (same) found.set(b, same);
+  }
+  const left = () => ({ o: old.filter((b) => !found.has(b)), n: now.filter((b) => ![...found.values()].includes(b)) });
+  const kin = (a: BlockText, b: BlockText) => holds(a.pictures, b.pictures) || holds(b.pictures, a.pictures);
+  const all = left();
+  // The others by their text, then by their pictures alone: blocks alike keep their order.
+  for (const key of ["whole", "body"] as const) {
+    const { o, n } = left();
+    for (const b of o) {
+      const like = n.filter((x) => x[key] === b[key]), mine = o.filter((x) => x[key] === b[key]);
+      if (like.length === mine.length) found.set(b, like[mine.indexOf(b)]);
+    }
+  }
+  // The one in its place among them, as a drag moves a picture, not a block; not known if their number changed.
+  const byOrder = all.o.length === all.n.length ? all.n[all.o.indexOf(was)] : undefined;
+  let is = found.get(was);
+  if (!is) {
+    // Its pictures changed with others around it: it is the one block that has all it had, or only what it had.
+    const { o, n } = left(), may = n.filter((b) => kin(b, was));
+    if (o.some((b) => b !== was && may.some((x) => kin(b, x)))) is = may.find((b) => b === byOrder);
+    // Split into parts, it is the first of them.
+    else if (may.length === 1 || holds(was.pictures, may.flatMap((b) => b.pictures))) is = may[0];
+  }
+  // Where the order says another block that it could be too, it cannot be told.
+  return !is || (byOrder && byOrder !== is && kin(byOrder, was)) ? null : is.from;
+}
+
+/** Whether `a` has every picture of `b`, each as many times. */
+function holds(a: readonly string[], b: readonly string[]): boolean {
+  const rest = [...a];
+  return b.every((p) => rest.includes(p) && rest.splice(rest.indexOf(p), 1));
+}
+
+/** A block's place in the note's text, that text, its lines without a collage's header, which holds settings, and its pictures' links. */
+interface BlockText { from: number; to: number; whole: string; body: string; pictures: string[] }
+
+/** Every block of the note, in order. */
+function blockTexts(index: NoteIndex, sameLine: boolean): BlockText[] {
+  const { lines } = index, out: BlockText[] = [];
+  for (let i = 0, from = 0; i < lines.length; i++) {
+    const b = readBlockLines(index, i, sameLine);
+    const end = b ? b.endLine : i, whole = lines.slice(i, end + 1).join("\n");
+    if (b) {
+      const body = b.kind === "collage" ? whole.slice(lines[i].length) : whole;
+      out.push({ from, to: from + whole.length, whole, body, pictures: findEmbedSpans(body).map((s) => s.embed.target) });
+    }
+    from += whole.length + 1;
+    i = end;
+  }
+  return out;
+}
+
+/**
  * Where a block starts once its text from `from` was replaced with `replacement`. The text added in front of
  * a block is only blank lines (the padding Convert adds), which a block never starts with. Set after the
  * dialog's own edits, because followBlock cannot tell a rewritten block from an untouched copy elsewhere.

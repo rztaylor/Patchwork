@@ -532,5 +532,17 @@
     "op": "< → <=",
     "text": "if (fromBottom < EDGE) return MAX_SPEED * Math.min(1, (EDGE - fromBottom) / EDGE);",
     "reason": "at exactly EDGE from the bottom the speed worked out is 0 too"
+  },
+  {
+    "file": "block.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0, from = 0; i < lines.length; i++) {",
+    "reason": "one step past the last line finds no block there"
+  },
+  {
+    "file": "block.ts",
+    "op": "?? → ||",
+    "text": "?? now.find((n) => from < to && n.from <= from && n.to >= to);",
+    "reason": "a block found is an object, always truthy"
   }
 ]

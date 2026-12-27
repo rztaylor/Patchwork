@@ -502,5 +502,35 @@
     "op": "|| → &&",
     "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
     "reason": "a quoted line never parses as pictures, and join finds no gallery on a line with other text"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!over) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!target) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!gallery) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "?? → ||",
+    "text": "if (below === null) return (above ?? 0) + LINE_OUTSET;",
+    "reason": "0 for no block above and 0 for one that ends at the top of the document are the same"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "< → <=",
+    "text": "if (fromBottom < EDGE) return MAX_SPEED * Math.min(1, (EDGE - fromBottom) / EDGE);",
+    "reason": "at exactly EDGE from the bottom the speed worked out is 0 too"
   }
 ]

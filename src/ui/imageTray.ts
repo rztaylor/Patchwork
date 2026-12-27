@@ -21,6 +21,9 @@ const SORT_MENU: [TrayOrder, string][][] = [
 /** How far below the tray's visible part (px) the next batch is drawn, so scrolling does not run out. */
 const AHEAD = 600;
 
+/** Marks the search box: the editor dialog puts focus there for a new block, and takes it away once images are added. */
+export const SEARCH_BOX = "patchwork-search";
+
 /** What the tray keeps between redraws of the dialog. */
 export interface TrayState {
   query: string;
@@ -107,7 +110,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
   chip("folder", "This folder");
   const find = parent.createDiv({ cls: "patchwork-tray-find" });
   const search = find.createEl("input", { type: "search", placeholder: "Search images" });
-  search.addClass("patchwork-search");
+  search.addClass(SEARCH_BOX);
   search.setAttribute("aria-label", "Search images");
   search.value = state.query;
   search.addEventListener("input", () => { state.query = search.value; restart(); });

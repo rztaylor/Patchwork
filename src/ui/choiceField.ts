@@ -2,6 +2,7 @@
 // swatches for the frame colour. Shared by the settings popover and the settings tab, so both look
 // and behave the same. In the popover it can carry the same label line as a slider (a "default" or
 // "custom" tag and a reset arrow).
+import { focusKey } from "../core/focusKey";
 import { COLLAGE_CAPTIONS, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, type CollageCaptions, type FrameColor, type FrameStyle, type GalleryCaptions } from "../core/settings";
 import { fieldHeader } from "./fieldHeader";
 
@@ -40,8 +41,8 @@ export const COLLAGE_CAPTION_CHOICES: Choice<CollageCaptions>[] = COLLAGE_CAPTIO
 }));
 
 /**
- * The row of buttons, one per choice, with the current one pressed. Each button is marked with
- * `${key}:${value}` so focus can be found again after a redraw.
+ * The row of buttons, one per choice, with the current one pressed. Each button is marked with its
+ * `focusKey` so focus can be found again after a redraw.
  */
 export function choiceButtons<T extends string>(parent: HTMLElement, o: {
   label: string; choices: readonly Choice<T>[]; value: T; key?: string; onPick: (v: T) => void;
@@ -63,7 +64,7 @@ export function choiceButtons<T extends string>(parent: HTMLElement, o: {
     const on = c.value === o.value;
     btn.toggleClass("is-active", on);
     btn.setAttribute("aria-pressed", String(on));
-    if (o.key) btn.dataset.key = `${o.key}:${c.value}`;
+    if (o.key) btn.dataset.key = focusKey(o.key, c.value);
     btn.addEventListener("click", () => { if (c.value !== o.value) o.onPick(c.value); });
   }
   return row;

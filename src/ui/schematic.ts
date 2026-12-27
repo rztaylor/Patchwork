@@ -3,6 +3,7 @@
 // selected, dragged and removed, cropped as the page would crop it.
 import { setIcon } from "obsidian";
 import { markInverted } from "../obsidian";
+import { divIn, windowOf } from "../dom";
 import { shownCaption } from "../core/caption";
 import { focusToPosition } from "../core/focus";
 import { pictureName } from "../core/keyboard";
@@ -169,7 +170,8 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     return wrap;
   }
   const pageWidth = ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
-  const inner = createDiv();
+  // Made in the dialog's document, so its layout is on that window's clock from the start.
+  const inner = divIn(ctx.source.doc);
   inner.className = "patchwork-gallery-inner";
   inner.style.width = `${pageWidth}px`;
   const mounted = mountRows(inner, {
@@ -186,7 +188,7 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     const w = wrap.clientWidth;
     if (w > 0) inner.style.setProperty("--patchwork-fit", String(Math.min(1, w / pageWidth)));
   };
-  const ro = new ResizeObserver(fit);
+  const ro = new (windowOf(ctx.source.doc).ResizeObserver)(fit);
   ro.observe(wrap);
   ctx.addCleanup(() => { ro.disconnect(); mounted.dispose(); });
   return wrap;

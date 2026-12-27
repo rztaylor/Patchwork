@@ -22,6 +22,7 @@ import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
 import { collageTarget, fieldValue, noteTarget, type FieldValue, type PopoverField, type PopoverTarget } from "./popoverTarget";
 import { settingSlider } from "./settingSlider";
 import { openPluginSettings } from "../obsidian";
+import { nextFrame, windowOf } from "../dom";
 
 let current: { el: HTMLElement; close: () => void; onUpdate: (u: ViewUpdate) => void } | null = null;
 
@@ -198,7 +199,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     if (current?.el === el) current = null;
   }
   // The toolbar button that opened us counts as outside; defer so its own click does not close us.
-  window.setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
+  windowOf(doc).setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
   current = { el, close, onUpdate: (u) => target?.follow?.(u) };
 }
@@ -222,6 +223,5 @@ export function openSettingsAtCursor(plugin: PatchworkPlugin, cm: EditorView, bl
       file: block.file, at, keyboard: true, returnTo: cm.contentDOM,
     });
   };
-  const win = cm.contentDOM.ownerDocument.defaultView ?? window;
-  win.requestAnimationFrame(() => win.requestAnimationFrame(open));
+  nextFrame(cm.dom, () => nextFrame(cm.dom, open));
 }

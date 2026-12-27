@@ -14,6 +14,7 @@ import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import type { TrayOrder } from "./core/files";
 import { pageClasses, pageVariables } from "./core/pageStyle";
+import { nextFrame } from "./dom";
 import { noteGalleryOverrides, withNoteGallery } from "./core/noteSettings";
 import { PatchworkSettingTab } from "./ui/settingsTab";
 import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from "./ui/settingsPopover";
@@ -130,8 +131,7 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEditorExtension(ViewPlugin.fromClass(class {
       constructor(private view: EditorView) {
         registry.add(view);
-        const win = view.dom.ownerDocument.defaultView ?? window;
-        win.requestAnimationFrame(() => collages.redrawIn(view.dom));
+        nextFrame(view.dom, () => collages.redrawIn(view.dom));
       }
       destroy() { registry.delete(this.view); }
     }));

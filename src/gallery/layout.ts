@@ -5,7 +5,7 @@ import { planGallery } from "../core/galleryPlan";
 import { layoutLoop } from "../core/layoutLoop";
 import { frameValues } from "../core/frame";
 import type { GalleryCaptions, GalleryRowSettings } from "../core/settings";
-import { divIn } from "../dom";
+import { divIn, followWindow, windowOf } from "../dom";
 
 export interface MountOptions {
   /** Only a gallery's own settings: a caller that redraws by a key can then key on all of them. */
@@ -141,13 +141,16 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     return true;
   };
 
-  const ro = new ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
+  // Frames and size reports come from the window the gallery is in. Reading view makes a gallery in the main
+  // window and puts it in a popout's page afterwards, and a pane can be moved from one window to another.
+  let win = windowOf(wrap);
+  let ro: ResizeObserver | null = null;
   const loop = layoutLoop({
-    requestFrame: (run) => window.requestAnimationFrame(run),
-    cancelFrame: (id) => window.cancelAnimationFrame(id),
+    requestFrame: (run) => win.requestAnimationFrame(run),
+    cancelFrame: (id) => win.cancelAnimationFrame(id),
     measure: () => wrap.clientWidth,
     layout,
-    rearm: () => { ro.unobserve(wrap); ro.observe(wrap); },
+    rearm: () => { ro?.unobserve(wrap); ro?.observe(wrap); },
   });
   const relayout = loop.request;
 
@@ -158,8 +161,13 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));
 
-  ro.observe(wrap);
-  relayout();
+  const unfollow = followWindow(wrap, (now) => {
+    win = now;
+    ro = new win.ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
+    ro.observe(wrap);
+    relayout();
+    return () => { ro?.disconnect(); loop.leave(); };
+  });
 
-  return { relayout, dispose: () => { ro.disconnect(); loop.dispose(); } };
+  return { relayout, dispose: () => { unfollow(); loop.dispose(); } };
 }

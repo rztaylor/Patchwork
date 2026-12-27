@@ -18,6 +18,7 @@ import { startGesture } from "../ui/dragGesture";
 import { docLines } from "./docLines";
 import { COLLAGE_CALLOUT, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
+import { windowOf } from "../dom";
 
 /** Distance from the scroller's top or bottom edge where auto-scroll starts, and its top speed. */
 const EDGE = 56;
@@ -138,7 +139,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   const gapTargets = targets.filter((t): t is Extract<DropTarget, { kind: "gap" }> => t.kind === "gap");
   const pictureTargets = targets.filter((t): t is Extract<DropTarget, { kind: "picture" }> => t.kind === "picture");
   const doc = view.dom.ownerDocument;
-  const win = doc.defaultView ?? window;
+  const win = windowOf(doc);
 
   let x = e.clientX, y = e.clientY, raf = 0, target: DropTarget | null = null, dropY = y;
   /** The collage under the pointer that the picture would be added to, and its element. */

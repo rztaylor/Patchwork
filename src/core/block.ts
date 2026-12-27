@@ -1,7 +1,7 @@
 // Pure: the kinds of block, which collage or gallery a line of the note belongs to and what its text says, where
 // a block that is open in a dialog or the popover is after the note changed, and where the cursor goes beside a
 // block or onto a drawn one. No DOM, no Obsidian imports.
-import { isQuoted, parseCollageHeader } from "./header.ts";
+import { isQuoted, parseCollageHeader, splitHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
 import type { NoteIndex } from "./noteIndex.ts";
 import { findEmbedSpans, type EmbedSpan } from "./embed.ts";
@@ -78,6 +78,14 @@ export function describeBlock(kind: BlockInfo["kind"], text: string): BlockInfo 
     spans: findEmbedSpans(text),
     overrides: headerOverrides(header),
   };
+}
+
+/** The pictures of a block's text that it shows: all but those in a collage's title, which is hidden (PAT-257). */
+export function shownPictures(kind: BlockKind, text: string): EmbedSpan[] {
+  const spans = findEmbedSpans(text);
+  if (kind !== "collage") return spans;
+  const title = splitHeader(text).header.length;
+  return spans.filter((s) => s.from >= title);
 }
 
 /** The block containing `lineIndex`, with its lines and details; null if the line is in none. */

@@ -1,7 +1,7 @@
 // Pure: turning a collage into a gallery and back, splitting a collage, and the blank lines a
 // rewritten block needs around it. No DOM, no Obsidian imports.
 import type { BlockKind, BlockLines } from "./block.ts";
-import { collageBody, collageHeaderLine, isCollageHeader, isQuoted, parseCollageHeader } from "./header.ts";
+import { collageBody, collageHeaderLine, collageTitle, hasEmbedMark, isCollageHeader, isQuoted, parseCollageHeader } from "./header.ts";
 import { setTemplateId } from "./layoutEdit.ts";
 import type { NoteIndex } from "./noteIndex.ts";
 import { replaceLines } from "./noteLines.ts";
@@ -9,14 +9,29 @@ import { setHeaderAspect } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 /**
+ * The pictures written in a collage header's title, as they are written there. Null when it holds an embed that
+ * is not read as a picture (a video, a web address without an ending), so that it is never dropped silently.
+ */
+function titlePictures(header: string): string[] | null {
+  const title = collageTitle(header);
+  const spans = findEmbedSpans(title);
+  const others = spans.reduceRight((rest, s) => `${rest.slice(0, s.from)} ${rest.slice(s.to)}`, title);
+  return hasEmbedMark(others) ? null : spans.map((s) => s.text);
+}
+
+/**
  * A collage callout as a plain auto-gallery: the header goes, the quote markers go, and the image
- * lines stay in order. Returns null when the callout holds anything but images (text would end up
- * inside the gallery's paragraph and stop it being a gallery), so no content is ever dropped.
+ * lines stay in order, after any pictures in the title, each on a line of its own (PAT-239). Only the title's
+ * words are dropped, as the Convert button says. Returns null when the callout holds anything but images
+ * below its header (text would end up inside the gallery's paragraph and stop it being a gallery), or an
+ * embed in a title that is not read as an image.
  */
 export function collageToGallery(text: string): string | null {
-  const body = collageBody(text);
-  if (!body || body.some(({ line }) => !parseImageLine(line, true))) return null;
-  return body.length ? body.map(({ line }) => line).join("\n") : null;
+  const body = collageBody(removeStrayCollageHeaders(text));
+  const title = titlePictures(text.split("\n")[0]);
+  if (!body || !title || body.some(({ line }) => !parseImageLine(line, true))) return null;
+  const lines = [...title, ...body.map(({ line }) => line)];
+  return lines.length ? lines.join("\n") : null;
 }
 
 /** An auto-gallery's image lines as an Auto collage callout. */
@@ -45,7 +60,7 @@ export function convertPadding(into: BlockKind, prev: string | undefined, next: 
 
 /**
  * The note's lines with `block` turned into the other kind, kept apart from the lines around it. Null when
- * a collage holds anything but images, which a gallery has no place for.
+ * `collageToGallery` refuses the collage, as a gallery has no place for what it holds.
  */
 export function convertBlock({ lines }: NoteIndex, block: BlockLines): string[] | null {
   const text = lines.slice(block.startLine, block.endLine + 1).join("\n");
@@ -84,12 +99,13 @@ export function splitCollage(text: string, sizes: number[]): string | null {
 
 /**
  * Remove collage header lines that sit inside a collage (left behind when two collages are joined by
- * deleting the blank line between them). The first line, the real header, is kept. Returns the text
- * unchanged when there are none.
+ * deleting the blank line between them). A picture in such a header's title stays, on a line of its own in
+ * the header's place: the collage shows it (PAT-239). A header with any other embed in its title is left as it
+ * is, so that nothing the collage shows goes without a word. The first line, the real header, is kept. Returns
+ * the text unchanged when there are none.
  */
 export function removeStrayCollageHeaders(text: string): string {
   const lines = text.split("\n");
   if (!isCollageHeader(lines[0])) return text;
-  const kept = lines.filter((l, i) => i === 0 || !isCollageHeader(l));
-  return kept.length === lines.length ? text : kept.join("\n");
+  return lines.flatMap((l, i) => (i > 0 && isCollageHeader(l) ? titlePictures(l)?.map((p) => `> ${p}`) ?? [l] : [l])).join("\n");
 }

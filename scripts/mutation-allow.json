@@ -544,5 +544,17 @@
     "op": "?? → ||",
     "text": "?? now.find((n) => from < to && n.from <= from && n.to >= to);",
     "reason": "a block found is an object, always truthy"
+  },
+  {
+    "file": "block.ts",
+    "op": ">= → >",
+    "text": "return spans.filter((s) => s.from >= title);",
+    "reason": "the header ends at a line break, where no picture starts"
+  },
+  {
+    "file": "convert.ts",
+    "op": "?? → ||",
+    "text": "return lines.flatMap((l, i) => (i > 0 && isCollageHeader(l) ? titlePictures(l)?.map((p) => `> ${p}`) ?? [l] : [l])).join(\"\\n\");",
+    "reason": "a list of lines is always truthy, also when empty"
   }
 ]

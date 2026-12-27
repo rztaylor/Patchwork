@@ -2,7 +2,7 @@
 // a keyboard user's cursor can reach a block's lines: most commands act on the picture, gallery or
 // collage at the cursor, and each is offered only where it would do something.
 import { type Editor, MarkdownView, Notice } from "obsidian";
-import { BLOCK_KINDS, blockAt, type BlockKind } from "../core/block";
+import { BLOCK_KINDS, blockAt, type BlockKind, shownPictures } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
@@ -51,7 +51,7 @@ function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, v: unknown): Cur
 
 /** Open the block's pictures in the lightbox, starting at the one at (or before) the cursor. */
 function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): void {
-  const spans = findEmbedSpans(b.text);
+  const spans = shownPictures(b.kind, b.text);
   const at = spanIndexAt(spans, editor.posToOffset(editor.getCursor()) - b.from);
   const files = spans.map((span) => resolveImage(plugin.app, span.embed.target, b.view.file!.path));
   const { picks, start } = lightboxPicks(files.map((f) => f !== null), at);
@@ -184,7 +184,8 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     name: "Show the gallery or collage at the cursor in the image viewer",
     editorCheckCallback: (checking, editor, view) => {
       const b = plugin.settings.lightbox ? blockAtCursor(plugin, editor, view) : null;
-      if (!b) return false;
+      // A collage may show no picture: its only one is in its title, which is hidden (PAT-257).
+      if (!b || !shownPictures(b.kind, b.text).length) return false;
       if (!checking) viewBlock(plugin, editor, b);
       return true;
     },

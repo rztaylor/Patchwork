@@ -75,6 +75,7 @@ Plain `[!collage]` is **Auto**: Patchwork picks the layout, and the collage's sh
 - Pictures fill the layout in the order they appear in the note. Blank `>` lines inside the callout don't split it.
 - If the number of pictures doesn't match the layout you named, Patchwork uses the layout that crops least for that number, and in Live Preview a small badge says which one it used. A layout name that doesn't exist is treated as Auto. Nothing is ever dropped from the note.
 - Pictures after the ninth are shown as a gallery straight after the collage, using your gallery settings.
+- Only pictures go in the layout. A video, sound file or PDF in the callout is shown below the pictures, at its usual size, wherever its line stands among them.
 - Collages suit pictures of one orientation, or a panorama with landscapes: Auto reshapes the collage so they are barely cropped. A mix of portraits and landscapes usually looks better as a gallery, because a collage crops them unless their order happens to suit a layout.
 - Your image files are never merged or changed. The callout's border, icon and title are hidden, and fold markers are ignored.
 

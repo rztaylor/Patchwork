@@ -96,6 +96,24 @@ function readCollage(callout: HTMLElement, templateId: string | null, items: Ite
   };
 }
 
+/** What may be left of a picture that was moved out of a paragraph: line breaks, and the link or emphasis around it. */
+const LEFT_BY_PICTURES = "br, a, em, strong, del, mark, b, i, s, u, span:not([class])";
+
+/**
+ * Clear up a paragraph once its pictures are in the grid: removed if they were all it held. A video, a sound
+ * or a PDF has no text and no <img>, and stays below the pictures, so anything not known to be left behind
+ * by a picture keeps the paragraph. It loses the line breaks that stood between the pictures; one with text
+ * is left as it is.
+ */
+function tidyParagraph(p: HTMLElement): void {
+  if ((p.textContent ?? "").trim()) return;
+  if (!p.querySelector(`:not(${LEFT_BY_PICTURES})`)) { p.remove(); return; }
+  p.querySelectorAll(":scope > br").forEach((br) => {
+    const next = br.nextElementSibling;
+    if (!br.previousElementSibling || !next || next.tagName === "BR") br.remove();
+  });
+}
+
 /**
  * Draw a collage from its inputs, moving its pictures (`items`, in note order) into the grid. The header,
  * the pictures' parameters and the settings reach it only through `d`; `callout` is where it draws, and
@@ -217,10 +235,7 @@ function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], 
     });
   }
 
-  // Remove paragraphs that only held the embeds we moved (leftover <br>s).
-  content.querySelectorAll(":scope > p").forEach((p) => {
-    if (!p.querySelector("img") && !(p.textContent ?? "").trim()) p.remove();
-  });
+  content.querySelectorAll<HTMLElement>(":scope > p").forEach(tidyParagraph);
   return gallery;
 }
 

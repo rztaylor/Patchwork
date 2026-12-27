@@ -36,10 +36,16 @@
     "reason": "pop on a split gives a string; an empty one stays empty either way"
   },
   {
+    "file": "keyboard.ts",
+    "op": "?? → ||",
+    "text": "return noteCaption(alt) ?? fileName(src);",
+    "reason": "noteCaption gives undefined for an empty caption, never an empty string"
+  },
+  {
     "file": "float.ts",
     "op": "?? → ||",
-    "text": "export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? \"center\" : undefined);",
-    "reason": "side is \"left\", \"right\" or undefined, never an empty string"
+    "text": "export const alignOf = (p: EmbedParams): Align | null => p.float ?? (p.center ? \"center\" : null);",
+    "reason": "float is \"left\", \"right\" or undefined, never an empty string"
   },
   {
     "file": "selection.ts",
@@ -268,12 +274,6 @@
     "op": "?? → ||",
     "text": "caption: p.caption ?? \"\",",
     "reason": "an empty caption is never stored (the parser leaves it undefined), and both give \"\""
-  },
-  {
-    "file": "picture.ts",
-    "op": "?? → ||",
-    "text": "align: p.float ?? (p.center ? \"center\" : null),",
-    "reason": "p.float is \"left\", \"right\" or undefined, never a falsy string"
   },
   {
     "file": "picture.ts",

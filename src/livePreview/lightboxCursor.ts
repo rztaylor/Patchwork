@@ -5,6 +5,7 @@
 // back there to show the caret).
 import { EditorView } from "@codemirror/view";
 import { cursorBesideBlock, readBlockLines } from "../core/block";
+import { EDITOR } from "../gallery/embeds";
 import { docIndex } from "./docLines";
 
 /**
@@ -13,7 +14,7 @@ import { docIndex } from "./docLines";
  * lightbox to give focus back to on close, or null when `block` is not in an editor.
  */
 export function cursorBesidePicture(block: HTMLElement, clientY: number | null, sameLine: boolean): HTMLElement | null {
-  const editorEl = block.closest<HTMLElement>(".cm-editor");
+  const editorEl = block.closest<HTMLElement>(EDITOR);
   const view = editorEl ? EditorView.findFromDOM(editorEl) : null;
   if (!view) return null;
   let pos: number;

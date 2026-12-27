@@ -1,8 +1,8 @@
 // Captions: which text is a picture's caption, never a file name (`shownCaption`, `noteCaption`), the CSS
 // variables that style captions, and where the lightbox's sits over the picture.
 // Pure; no DOM, no Obsidian.
-import type { PatchworkSettings } from "./settings";
-import type { Size } from "./zoom";
+import type { PatchworkSettings } from "./settings.ts";
+import type { Size } from "./zoom.ts";
 import { isImageTarget } from "./embed.ts";
 import { parseAlt } from "./params.ts";
 

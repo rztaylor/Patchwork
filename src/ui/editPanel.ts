@@ -88,7 +88,6 @@ export class EditPanel {
       edit: (fn) => this.editInPlace(fn),
       editPicture: (i, fn) => { const at = this.placeOf(i); if (at !== null) this.editInPlace((t) => fn(t, at)); },
       get pending() { return shell().pending; },
-      history: (kind) => this.shell.history(kind),
       requestClose: () => this.requestClose(),
       scheduleRender: () => this.scheduleRender(),
       addCleanup: (fn) => { this.cleanups.push(fn); },

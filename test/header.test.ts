@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  calloutTypeOf, collageHeaderLine, collageTitle, formatCollageHeader, isCollageHeader, mapHeader, parseCalloutType,
+  calloutTypeOf, collageHeaderLine, collageTitle, formatCollageHeader, isCollageHeader, mapHeader, onlyQuoteMarkers, parseCalloutType,
   parseCollageHeader, splitHeader, startsWithCollageHeader,
 } from "../src/core/header.ts";
 import { readBlockLines } from "../src/core/block.ts";
@@ -21,6 +21,16 @@ test("parseCollageHeader: upper case types are collages, with the id read in low
   assert.equal(h?.templateId, "3b");
   assert.equal(h?.type, "COLLAGE-3B");
   assert.equal(parseCollageHeader("> [!Collage]")?.templateId, null);
+});
+
+test("parseCollageHeader: a mistyped template id is still a collage", () => {
+  assert.equal(parseCollageHeader("> [!collage--3b]")?.templateId, "-3b");
+  assert.equal(parseCollageHeader("> [!collage-_x]")?.templateId, "_x");
+});
+
+test("onlyQuoteMarkers: quote markers and spaces, any number or none", () => {
+  for (const text of ["", "  ", ">", "> ", " > > ", ">>"]) assert.equal(onlyQuoteMarkers(text), true, JSON.stringify(text));
+  for (const text of ["> a", "- ", "> ![[a.jpg]]", "a >"]) assert.equal(onlyQuoteMarkers(text), false, JSON.stringify(text));
 });
 
 test("parseCollageHeader: other callouts, unclosed headers and plain lines are not collages", () => {

@@ -6,7 +6,7 @@ import { planParagraph, sharesLine } from "../core/galleryRuns";
 import { standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
-import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
+import { COLLAGE_CALLOUT, EDITOR, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
 import { divIn, isHTMLElement, watchChildren } from "../dom";
@@ -138,7 +138,7 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     onLayout: () => {
       if (named) return;
       named = true;
-      if (!wrap.closest(".cm-editor")) cells.forEach((cell, i) => makeOpenable(cell, embedName(units[i].host)));
+      if (!wrap.closest(EDITOR)) cells.forEach((cell, i) => makeOpenable(cell, embedName(units[i].host)));
     },
   });
   mountedRef.relayout = mounted.relayout;

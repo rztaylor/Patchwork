@@ -1,7 +1,8 @@
 // The picture panel: one picture's settings as labelled sections, one under another: Caption, Show caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
+import { widthChoices } from "../core/float";
+import type { PictureChange, PictureState } from "../core/picture";
 import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
 import { ALIGN_ACTIONS, alignValue, type AlignValue } from "./pictureActions";
@@ -107,6 +108,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     // Set apart: it swaps the picture itself, not how it shows.
     const s = panel.createDiv({ cls: "patchwork-picture-section patchwork-picture-replace-row" });
+    // The class has no style: a redraw finds the button again by it, to give it back the focus (focusTrap.ts).
     const btn = s.createEl("button", { text: "Replace…", cls: "patchwork-picture-replace" });
     btn.type = "button";
     btn.title = "Pick an image from your computer or phone to show here instead. Its place, alignment and shape stay.";

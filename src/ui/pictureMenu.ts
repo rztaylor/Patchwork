@@ -14,7 +14,7 @@ import { MENU_ACTIONS, pictureActions, pictureBlockKind, removeFromBlock, type M
 import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLines";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
-import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EDITOR, IMAGE_EMBED, notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/embed";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
@@ -185,7 +185,7 @@ function drawnPicture(view: EditorView, el: HTMLElement, sameLine: boolean): Pic
 
 /** The picture a right-clicked element in the editor stands for, with its editor. */
 function pictureFor(target: HTMLElement, sameLine: boolean): { view: EditorView; at: PictureRef } | null {
-  const editorEl = target.closest<HTMLElement>(".cm-editor");
+  const editorEl = target.closest<HTMLElement>(EDITOR);
   const view = editorEl ? EditorView.findFromDOM(editorEl) : null;
   if (!view) return null;
   const wrap = target.closest<HTMLElement>(".patchwork-gallery");
@@ -232,7 +232,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     last = isHTMLElement(t) ? { el: t, at: Date.now() } : null;
     // A collage picture gets Obsidian's callout menu, which no plugin can add to: show the picture
     // menu instead (the collage's toolbar still edits it and shows its source).
-    if (!last || !last.el.closest(`.cm-editor ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;
+    if (!last || !last.el.closest(`${EDITOR} ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;
     const s = settings();
     const found = pictureFor(last.el, s.sameLine);
     if (!found) return;

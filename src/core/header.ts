@@ -21,6 +21,11 @@ export function unquote(line: string): string {
   return line.replace(QUOTE_MARKER, "");
 }
 
+/** True if a line, or the part of it before a picture, holds only quote markers and spaces: one, several (a quote in a quote) or none. */
+export function onlyQuoteMarkers(text: string): boolean {
+  return /^[\s>]*$/.test(text);
+}
+
 /** The quote block (consecutive quoted lines, 0-based and inclusive) around line `at`, or null when it is not quoted. */
 export function quoteBlockAround(lines: readonly string[], at: number): { start: number; end: number } | null {
   if (!isQuoted(lines[at])) return null;
@@ -51,7 +56,10 @@ export function collageBody(text: string): { raw: string; line: string }[] | nul
 /** A callout header line: quote marker and `[!`, type, optional `|metadata`, then `]`, fold marker and title. */
 const CALLOUT_HEADER = /^(\s*>\s*\[!)([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?(\][+-]?[^\n]*)$/;
 
-/** A collage callout type: `collage`, or `collage-<template id>`. */
+/**
+ * A collage callout type: `collage`, or `collage-<template id>`. Looser than a real id (`isTemplateId` in
+ * templates.ts) on purpose: a mistyped one is still a collage, drawn with the layout Auto picks.
+ */
 const COLLAGE_TYPE = /^collage(?:-([a-z0-9_-]+))?$/i;
 
 /** Parse a callout type such as "collage" or "collage-3b". Returns null if not a collage. */

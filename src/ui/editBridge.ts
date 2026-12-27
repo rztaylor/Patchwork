@@ -3,6 +3,7 @@
 // sets who answers. Also finds a drawn collage's place in the note, and shows its source.
 import type { BlockKind } from "../core/block";
 import { EditorView } from "@codemirror/view";
+import { EDITOR } from "../gallery/embeds";
 import type { CollageDrop } from "./collageDropSource";
 
 export interface BlockRef { view: EditorView; pos: number }
@@ -36,7 +37,7 @@ export function revealSource(ref: BlockRef): void {
 
 /** Resolve a rendered collage (a DOM element inside the editor) to its place in the note. */
 export function refFromCollage(callout: HTMLElement): BlockRef | null {
-  const dom = callout.closest<HTMLElement>(".cm-editor");
+  const dom = callout.closest<HTMLElement>(EDITOR);
   const view = dom ? EditorView.findFromDOM(dom) : null;
   if (!view) return null;
   return { view, pos: view.posAtDOM(callout) };

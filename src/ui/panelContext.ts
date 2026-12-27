@@ -1,7 +1,7 @@
 // What the parts of the editor dialog (`editPanel.ts`) share: the block's source, its known picture
 // shapes and the dialog's own actions. The tray, the Position view, the previews and the side controls
 // each take this instead of reaching into the dialog.
-import { setIcon, type App } from "obsidian";
+import type { App } from "obsidian";
 import type { TrayOrder } from "../core/files";
 import type { PendingSave } from "../core/pendingSave";
 import type { PatchworkSettings } from "../core/settings";
@@ -33,7 +33,6 @@ export interface PanelContext {
   editPicture(i: number, fn: (text: string, i: number) => string): void;
   /** The dialog's one waiting save: a caption being typed, or a focus point not written yet. */
   readonly pending: PendingSave;
-  history(kind: "undo" | "redo"): void;
   /** Close at the user's request (a new block with images asks first). */
   requestClose(): void;
   /** Redraw on the next frame, or once a press or a caption being typed has ended. */
@@ -45,15 +44,3 @@ export interface PanelContext {
   /** A title row in the dialog's own style, with Undo, Redo and Close. */
   head(o: HeadOptions): HTMLElement;
 }
-
-/** A small icon button for the dialog's head (undo, redo, close, back). */
-export function iconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void): HTMLButtonElement {
-  const btn = parent.createEl("button", { cls: "patchwork-tb-btn" });
-  btn.type = "button";
-  btn.title = label;
-  btn.setAttribute("aria-label", label);
-  setIcon(btn, icon);
-  btn.addEventListener("click", onClick);
-  return btn;
-}
-

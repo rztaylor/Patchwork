@@ -4,7 +4,7 @@
 // the background closes it.
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
-import { embedCaption, embedHost, notePlace } from "../gallery/embeds";
+import { EDITOR, embedCaption, embedHost, notePlace } from "../gallery/embeds";
 import { markScroll, restoreScroll, type ScrollMark } from "../core/scroll";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, isDoubleTap, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt, type Tap,
@@ -233,7 +233,7 @@ class Lightbox {
     // Opened by a click in the editor: the cursor was moved beside the block, so focus that editor's text.
     if (this.returnFocus?.isConnected) { this.returnFocus.focus({ preventScroll: true }); return; }
     const prev = this.previousFocus as HTMLElement | null;
-    const text = prev?.closest?.(".cm-editor")?.querySelector<HTMLElement>(".cm-content");
+    const text = prev?.closest?.(EDITOR)?.querySelector<HTMLElement>(".cm-content");
     (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });
   }
 

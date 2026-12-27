@@ -17,7 +17,7 @@ import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLin
 import { PICTURE_DROP, textChange } from "../core/textChange";
 import { startGesture } from "../ui/dragGesture";
 import { docLines } from "./docLines";
-import { COLLAGE_CALLOUT, IMAGE_EMBED } from "../gallery/embeds";
+import { COLLAGE_CALLOUT, EMBED_BAR, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
 import { windowOf } from "../dom";
 
@@ -60,7 +60,7 @@ function makeGrip(parent: HTMLElement, cls: string, onPress: (e: PointerEvent, g
  */
 export function setDragGrip(embed: HTMLElement, source: Source): void {
   sources.set(embed, source);
-  const bar = embed.querySelector<HTMLElement>(":scope > .embed-actions");
+  const bar = embed.querySelector<HTMLElement>(`:scope > ${EMBED_BAR}`);
   if (!bar) return;
   const had = bar.querySelector<HTMLElement>(":scope > .patchwork-drag-grip");
   if (had) {
@@ -77,7 +77,7 @@ export function setDragGrip(embed: HTMLElement, source: Source): void {
 
 /** Take the grip off a single picture. */
 export function removeDragGrip(embed: HTMLElement): void {
-  embed.querySelector(":scope > .embed-actions > .patchwork-drag-grip")?.remove();
+  embed.querySelector(`:scope > ${EMBED_BAR} > .patchwork-drag-grip`)?.remove();
   sources.delete(embed);
 }
 
@@ -153,7 +153,8 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   };
 
   const begin = (): HTMLElement => {
-    // No tooltip during the drag: Obsidian shows one from aria-label, and it would stay up.
+    // No tooltip during the drag: Obsidian shows one from aria-label, and it would stay up. Taken off at once,
+    // where telling Obsidian the pointer left, as the lightbox does on closing, would leave it a moment longer.
     grip.removeAttribute("aria-label");
     doc.body.querySelectorAll(".tooltip").forEach((t) => t.remove());
     const ghost = doc.body.createDiv({ cls: "patchwork-drag-ghost" });

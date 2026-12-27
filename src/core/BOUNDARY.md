@@ -5,7 +5,7 @@ Pure logic: reading and rewriting a note's text, laying pictures out, and decidi
 - Not here: DOM, Obsidian or CodeMirror calls, or file access.
 - Depends on: nothing outside this folder.
 - Used by: `collage/`, `float/`, `gallery/`, `lightbox/`, `livePreview/`, `main.ts`, `noteOff.ts`, `obsidian.ts`, `ui/`.
-- What kind a line of a note is, and which block it is in, is asked of `noteIndex.ts`. A picture's link is recognised, taken apart and put back in `embed.ts` only, and its settings are read and written through `embedSegments.ts`.
+- What kind a line of a note is, and which block it is in, is asked of `noteIndex.ts`: a function that needs it takes a `NoteIndex`, not the lines. A picture's link is recognised, taken apart and put back in `embed.ts` only, and its settings are read and written through `embedSegments.ts`.
 - The files that rewrite a note's text give plain markdown, which the caller applies as one editor change. `noteSettings.ts` changes a properties object instead, for Obsidian to write.
 
 Files. The header of each says what it owns:

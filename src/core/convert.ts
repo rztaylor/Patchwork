@@ -3,7 +3,7 @@
 import type { BlockKind, BlockLines } from "./block.ts";
 import { collageBody, collageHeaderLine, isCollageHeader, isQuoted, parseCollageHeader } from "./header.ts";
 import { setTemplateId } from "./layoutEdit.ts";
-import { type Note, readNote } from "./noteIndex.ts";
+import type { NoteIndex } from "./noteIndex.ts";
 import { replaceLines } from "./noteLines.ts";
 import { setHeaderAspect } from "./overrides.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
@@ -47,8 +47,7 @@ export function convertPadding(into: BlockKind, prev: string | undefined, next: 
  * The note's lines with `block` turned into the other kind, kept apart from the lines around it. Null when
  * a collage holds anything but images, which a gallery has no place for.
  */
-export function convertBlock(note: Note, block: BlockLines): string[] | null {
-  const { lines } = readNote(note);
+export function convertBlock({ lines }: NoteIndex, block: BlockLines): string[] | null {
   const text = lines.slice(block.startLine, block.endLine + 1).join("\n");
   const into: BlockKind = block.kind === "gallery" ? "collage" : "gallery";
   const converted = into === "collage" ? galleryToCollage(text) : collageToGallery(text);

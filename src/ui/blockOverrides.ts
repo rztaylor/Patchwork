@@ -7,12 +7,13 @@ import {
   clearCollageOverrides, setCollageChoice, setCollageOverride,
   type ChoiceKey, type ChoiceValue, type CollageOverrides, type OverrideKey,
 } from "../core/overrides";
+import { docIndex } from "../livePreview/docLines";
 
 /** The collage at `pos` and its header line; null if `pos` is not in a collage. */
 function collageAt(view: EditorView, pos: number) {
   const doc = view.state.doc;
   const line = doc.lineAt(Math.min(pos, doc.length));
-  const b = blockAt(doc.toString().split("\n"), line.number - 1);
+  const b = blockAt(docIndex(doc), line.number - 1);
   if (!b || b.kind !== "collage") return null;
   const h = doc.line(b.startLine + 1);
   return { block: b, header: { from: h.from, to: h.to, text: h.text } };

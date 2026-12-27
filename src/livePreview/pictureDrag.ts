@@ -16,7 +16,7 @@ import { aimDrop, edgeScroll, markInView, slotLines, type DrawnBox, type DrawnNo
 import { pictureInBlock, type Galleries, type PictureRef } from "../core/noteLines";
 import { PICTURE_DROP, textChange } from "../core/textChange";
 import { startGesture } from "../ui/dragGesture";
-import { docLines } from "./docLines";
+import { docIndex, docLines } from "./docLines";
 import { COLLAGE_CALLOUT, EMBED_BAR, IMAGE_EMBED } from "../gallery/embeds";
 import { collageDrops } from "../ui/editBridge";
 import { windowOf } from "../dom";
@@ -126,11 +126,12 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
   e.preventDefault();
   e.stopPropagation();
   const { view, at, galleries } = d;
-  const lines = docLines(view.state.doc);
   const before = view.state.doc;
-  const targets = dropTargets(lines, at, galleries);
+  const note = docIndex(before);
+  const { lines } = note;
+  const targets = dropTargets(note, at, galleries);
   const drops = collageDrops();
-  const collages = drops ? collageDropTargets(lines, at, galleries, drops.maxCount()) : [];
+  const collages = drops ? collageDropTargets(note, at, galleries, drops.maxCount()) : [];
   if (!targets.length && !collages.length) return;
   // The lines beside each line target are the same for the whole drag; where they are on screen is not.
   const slots = targets.filter((t) => t.kind === "line").map((target) => ({ target, ...slotLines(lines, target.line) }));
@@ -203,10 +204,10 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     // The note changed under the drag (a sync, another pane): its places no longer match. Cancel.
     if (view.state.doc !== before) { gesture.cancel(); return; }
     dim();
-    const note = measure();
-    aim = aimDrop({ x, y }, { targets, collages }, note);
+    const page = measure();
+    aim = aimDrop({ x, y }, { targets, collages }, page);
     const onto = aim?.kind === "collage" ? aim.collage.startLine : null;
-    outline(note.collages.find((c) => c.line === onto)?.el ?? null);
+    outline(page.collages.find((c) => c.line === onto)?.el ?? null);
     const mark = aim?.kind === "place" ? aim.mark : null;
     line.toggleClass("is-shown", mark !== null && markInView(mark, view.scrollDOM.getBoundingClientRect()));
     if (!mark) return;
@@ -241,7 +242,7 @@ function press(e: PointerEvent, grip: HTMLElement, d: Dragged): void {
     // Only if the note is as it was when the drag started; otherwise the change could land elsewhere.
     if (!drop || !was || !aim || view.state.doc !== before) return;
     if (aim.kind === "collage") { drops?.open({ view, at, galleries, collage: aim.collage }); return; }
-    const moved = dropPicture(lines, at, galleries, aim.target);
+    const moved = dropPicture(note, at, galleries, aim.target);
     const change = moved && textChange(lines.join("\n"), moved.lines.join("\n"));
     if (!moved || !change) return;
     // One change, one undo step. The cursor goes to the start of the picture's line, as Move up/down

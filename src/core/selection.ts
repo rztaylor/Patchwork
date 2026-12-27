@@ -3,7 +3,7 @@
 // Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
-import { type Note, readNote } from "./noteIndex.ts";
+import { NoteIndex } from "./noteIndex.ts";
 import { fenceTracker, isCode, itemEnd, type LineKind } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
@@ -85,8 +85,7 @@ export function placeCollage(selection: string, block: string, used: Set<number>
  * The lines to work on when the selection from line `from` to line `to` touches a collage: the whole
  * collage, so inserting never cuts one in two. Other selections are returned unchanged.
  */
-export function widenToCollages(note: Note, from: number, to: number): { from: number; to: number } {
-  const index = readNote(note);
+export function widenToCollages(index: NoteIndex, from: number, to: number): { from: number; to: number } {
   const grow = (at: number): { start: number; end: number } => index.collageAt(at) ?? { start: at, end: at };
   return { from: grow(from).start, to: grow(to).end };
 }
@@ -100,8 +99,7 @@ export interface Position { line: number; ch: number }
  * or other quote block, a table, an image link, a code block, the frontmatter) moves to just after it, or
  * before a code block that never closes. Any other position is returned unchanged.
  */
-export function safeInsertPosition(note: Note, pos: Position): Position {
-  const index = readNote(note);
+export function safeInsertPosition(index: NoteIndex, pos: Position): Position {
   const { lines } = index;
   const endOf = (line: number): Position => ({ line, ch: lines[line].length });
   const { line, ch } = pos;
@@ -125,7 +123,7 @@ export function safeInsertPosition(note: Note, pos: Position): Position {
   if (kinds[line] === "code" && !lines[line].slice(0, ch).trim()) return { line, ch: 0 };
 
   // Cut in two, a line that starts with inline code of three backticks would open a fence above the block.
-  if (!isCode(kinds[line]) && isCode(readNote([...lines.slice(0, line), lines[line].slice(0, ch)]).writingKinds[line])) return endOf(line);
+  if (!isCode(kinds[line]) && isCode(new NoteIndex([...lines.slice(0, line), lines[line].slice(0, ch)]).writingKinds[line])) return endOf(line);
 
   const quote = quoteBlockAround(lines, line);
   if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);

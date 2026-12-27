@@ -9,10 +9,11 @@ import { removeStrayCollageHeaders } from "../core/convert";
 import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
-import { type NoteIndex, readNote } from "../core/noteIndex";
+import type { NoteIndex } from "../core/noteIndex";
 import type { EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
+import { docIndex } from "../livePreview/docLines";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
 import { markdownViewFor, resolveImage } from "../obsidian";
 
@@ -103,7 +104,7 @@ export type EditorSource = NotePanelSource | DraftPanelSource;
  */
 export function followUpdate(u: ViewUpdate, pos: number, sameLine: boolean): number {
   if (!u.docChanged) return pos;
-  return followChange(u.startState.doc.toString(), pos, u.state.doc.toString(), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
+  return followChange(docIndex(u.startState.doc), pos, docIndex(u.state.doc), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
 }
 
 export function fileLink(app: App, file: TFile, sourcePath: string): string {
@@ -152,7 +153,7 @@ export class NoteSource implements NotePanelSource {
   private locate(state: EditorState = this.view.state): (Block & BlockLines & { note: NoteIndex; from: number; to: number }) | null {
     const doc = state.doc;
     const line = doc.lineAt(Math.min(this.pos, doc.length));
-    const note = readNote(doc.toString().split("\n"));
+    const note = docIndex(doc);
     const found = blockAt(note, line.number - 1, this.getSettings().sameLine);
     if (!found) return null;
     const text = removeStrayCollageHeaders(found.text);

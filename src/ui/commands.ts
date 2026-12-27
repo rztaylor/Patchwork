@@ -6,9 +6,11 @@ import { BLOCK_KINDS, blockAt, type BlockKind } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
 import { lightboxPicks, spanIndexAt } from "../core/keyboard";
+import { editorIndex } from "../livePreview/docLines";
 import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/embed";
 import { applyPictureAction, movePicture, type PictureAction } from "../core/regroup";
+import type { NoteIndex } from "../core/noteIndex";
 import { pictureAtCursor } from "../core/noteLines";
 import { textChange } from "../core/textChange";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
@@ -28,21 +30,21 @@ interface CursorBlock {
 }
 
 /**
- * The note a command at the cursor would act in, as its view and lines; null in any other kind of view
- * and in a note Patchwork may not act in. Every command at the cursor starts here.
+ * The note a command at the cursor would act in, as its view and the note as read; null in any
+ * other kind of view and in a note Patchwork may not act in. Every command at the cursor starts here.
  */
-function noteAtCursor(editor: Editor, view: unknown): { view: MarkdownView; lines: string[] } | null {
+function noteAtCursor(editor: Editor, view: unknown): { view: MarkdownView; note: NoteIndex } | null {
   if (!(view instanceof MarkdownView)) return null;
-  const lines = editor.getValue().split("\n");
-  return mayActIn(lines) ? { view, lines } : null;
+  const note = editorIndex(editor);
+  return mayActIn(note.lines) ? { view, note } : null;
 }
 
 /** The gallery or collage at the cursor, in a note Patchwork is on for; null if there is none. */
 function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, v: unknown): CursorBlock | null {
-  const note = noteAtCursor(editor, v);
-  if (!note || !note.view.file) return null;
-  const { view, lines } = note;
-  const b = blockAt(lines, editor.getCursor().line, plugin.settings.sameLine);
+  const found = noteAtCursor(editor, v);
+  if (!found || !found.view.file) return null;
+  const { view, note } = found;
+  const b = blockAt(note, editor.getCursor().line, plugin.settings.sameLine);
   if (!b || (b.kind === "gallery" && !plugin.settings.enabled)) return null;
   return { view, kind: b.kind, from: editor.posToOffset({ line: b.startLine, ch: 0 }), text: b.text };
 }
@@ -82,11 +84,11 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     plugin.addCommand({
       ...ALIGN_ACTIONS[value].command,
       editorCheckCallback: (checking, editor, view) => {
-        const lines = noteAtCursor(editor, view)?.lines;
-        if (!lines) return false;
+        const note = noteAtCursor(editor, view)?.note;
+        if (!note) return false;
         const s = plugin.settings;
         const cursor = editor.getCursor();
-        const edit = alignEditAt(lines, cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
+        const edit = alignEditAt(note, cursor.line, cursor.ch, align, s.floatWidth, galleriesWhenOn(s));
         if (!edit) return false;
         if (!checking) editor.replaceRange(edit.insert, { line: edit.line, ch: edit.from }, { line: edit.line, ch: edit.to });
         return true;
@@ -100,18 +102,17 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     plugin.addCommand({
       ...REGROUP_ACTIONS[action].command,
       editorCheckCallback: (checking, editor, view) => {
-        const lines = noteAtCursor(editor, view)?.lines;
-        if (!lines) return false;
+        const note = noteAtCursor(editor, view)?.note;
+        if (!note) return false;
         const cursor = editor.getCursor();
-        const at = pictureAtCursor(lines, cursor.line, cursor.ch);
+        const at = pictureAtCursor(note.lines, cursor.line, cursor.ch);
         if (!at) return false;
         const galleries = galleriesWhenOn(plugin.settings);
-        const moved = action === "moveUp" || action === "moveDown" ? movePicture(lines, at, galleries, action === "moveUp" ? -1 : 1) : null;
-        const after = moved ? moved.lines : applyPictureAction(lines, at, action, galleries);
+        const moved = action === "moveUp" || action === "moveDown" ? movePicture(note, at, galleries, action === "moveUp" ? -1 : 1) : null;
+        const after = moved ? moved.lines : applyPictureAction(note, at, action, galleries);
         if (!after) return false;
         if (checking) return true;
-        const before = editor.getValue();
-        const change = textChange(before, after.join("\n"));
+        const change = textChange(note.lines.join("\n"), after.join("\n"));
         if (!change) return true;
         editor.replaceRange(change.insert, editor.offsetToPos(change.from), editor.offsetToPos(change.to));
         if (moved) editor.setCursor({ line: moved.line, ch: 0 });
@@ -134,13 +135,13 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
     ...EDIT_PICTURE.command,
     editorCheckCallback: (checking, editor, view) => {
       const cm = editorView(editor);
-      const lines = noteAtCursor(editor, view)?.lines;
-      if (!cm || !lines) return false;
+      const note = noteAtCursor(editor, view)?.note;
+      if (!cm || !note) return false;
       const cursor = editor.getCursor();
-      const at = pictureAtCursor(lines, cursor.line, cursor.ch);
+      const at = pictureAtCursor(note.lines, cursor.line, cursor.ch);
       // Only a single picture: one that can be aligned (not in a gallery, list, quote or table).
-      if (!at || !alignChoicesAt(lines, at.line, at.index, plugin.settings.floatWidth, galleriesWhenOn(plugin.settings))) return false;
-      if (!checking) dialogs.editPicture(cm, editor.posToOffset({ line: at.line, ch: findEmbedSpans(lines[at.line])[at.index].from }));
+      if (!at || !alignChoicesAt(note, at.line, at.index, plugin.settings.floatWidth, galleriesWhenOn(plugin.settings))) return false;
+      if (!checking) dialogs.editPicture(cm, editor.posToOffset({ line: at.line, ch: findEmbedSpans(note.lines[at.line])[at.index].from }));
       return true;
     },
   });

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { ChangeSet } from "@codemirror/state";
 import { blockAt, followChange, startAfterReplace } from "../src/core/block.ts";
 import { collageToGallery, convertBlock, galleryToCollage } from "../src/core/convert.ts";
+import { readNote } from "./read-note.ts";
 
 const collage = "> [!collage-2a|pw:gap=17]\n> ![[baboon.jpg]]\n> ![[buffalo.jpg]]";
 
@@ -13,12 +14,12 @@ const collage = "> [!collage-2a|pw:gap=17]\n> ![[baboon.jpg]]\n> ![[buffalo.jpg]
 function follow(doc: string, edit: { from: number; to?: number; insert: string }, pos: number, sameLine = false) {
   const set = ChangeSet.of({ from: edit.from, to: edit.to ?? edit.from, insert: edit.insert }, doc.length);
   const after = doc.slice(0, edit.from) + edit.insert + doc.slice(edit.to ?? edit.from);
-  return { after, pos: followChange(doc, pos, after, (p, assoc) => set.mapPos(p, assoc), sameLine) };
+  return { after, pos: followChange(readNote(doc), pos, readNote(after), (p, assoc) => set.mapPos(p, assoc), sameLine) };
 }
 
 /** The block at a position, as the dialog reads it. */
 function blockAtPos(doc: string, pos: number, sameLine = false) {
-  return blockAt(doc.split("\n"), doc.slice(0, pos).split("\n").length - 1, sameLine);
+  return blockAt(readNote(doc), doc.slice(0, pos).split("\n").length - 1, sameLine);
 }
 
 test("follows a collage when a line is typed at its very start, which pushes it down", () => {
@@ -66,7 +67,7 @@ function ownEdit(doc: string, pos: number, replacement: (text: string) => string
 /** Convert in the dialog: the note is written as `convertBlock` gives it, then the dialog sets its position. */
 function convert(doc: string, block: string) {
   const from = doc.indexOf(block);
-  const after = convertBlock(doc.split("\n"), blockAtPos(doc, from)!)!.join("\n");
+  const after = convertBlock(readNote(doc), blockAtPos(doc, from)!)!.join("\n");
   return { after, pos: startAfterReplace(from, after.slice(from)) };
 }
 

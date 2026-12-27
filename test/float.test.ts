@@ -5,6 +5,7 @@ import { parseParams, standsAlone } from "../src/core/params.ts";
 import { alignOf, cropPosition, singleCaptionOf, singleCropOf, floatFits, floatWidth, findFloatLines, findFloatablePictures, floatableAt, alignEditAt, alignChoicesAt, FLOAT_WIDTH_PRESETS, FLOAT_WIDTH_RANGE, widthChoices } from "../src/core/float.ts";
 import { setEmbedFloatWidth } from "../src/core/embedEdit.ts";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../src/core/settings.ts";
+import { readNote } from "./read-note.ts";
 
 test("pw:float takes left or right; anything else is ignored", () => {
   assert.equal(parseParams(["pw:float=left"]).float, "left");
@@ -70,14 +71,14 @@ test("floatFits: at least 16em of text must be left beside the picture and its g
 });
 
 test("findFloatLines: a floated picture on a top-level line, with its side and width", () => {
-  const found = findFloatLines([
+  const found = findFloatLines(readNote([
     "Intro.",
     "",
     "![[a.jpg|Caption|pw:float=right]]",
     "Text after it.",
     "",
     "![B|pw:float=left,30](b.jpg)",
-  ], 40);
+  ]), 40);
   assert.deepEqual(found, [
     { line: 2, from: 0, to: 33, side: "right", width: 40 },
     { line: 5, from: 0, to: 28, side: "left", width: 30 },
@@ -85,7 +86,7 @@ test("findFloatLines: a floated picture on a top-level line, with its side and w
 });
 
 test("findFloatLines: a picture in the middle of a line keeps its position on the line", () => {
-  const found = findFloatLines(["Some text ![[a.jpg|pw:float=left]] more."], 40);
+  const found = findFloatLines(readNote(["Some text ![[a.jpg|pw:float=left]] more."]), 40);
   assert.deepEqual(found.map((f) => [f.from, f.to]), [[10, 34]]);
 });
 
@@ -113,11 +114,11 @@ test("findFloatLines: ignored in lists, quotes and callouts, tables, code, front
     "",
     "![[ok.jpg|pw:float=left]]",
   ];
-  assert.deepEqual(findFloatLines(text, 40).map((f) => f.line), [20]);
+  assert.deepEqual(findFloatLines(readNote(text), 40).map((f) => f.line), [20]);
 });
 
 test("findFloatLines: a bad side is not a float", () => {
-  assert.deepEqual(findFloatLines(["![[a.jpg|pw:float=up]]"], 40), []);
+  assert.deepEqual(findFloatLines(readNote(["![[a.jpg|pw:float=up]]"]), 40), []);
 });
 
 test("settings: default float width 40, kept to 20..60 in steps of 5", () => {
@@ -128,12 +129,12 @@ test("settings: default float width 40, kept to 20..60 in steps of 5", () => {
 });
 
 test("findFloatablePictures: every single top-level picture, floated or not, with its side if any", () => {
-  const found = findFloatablePictures([
+  const found = findFloatablePictures(readNote([
     "![[a.jpg|Caption]]",
     "Text after it.",
     "",
     "![[b.jpg|pw:float=left,30]]",
-  ], 40, null);
+  ]), 40, null);
   assert.deepEqual(found, [
     { line: 0, from: 0, to: 18, side: undefined, center: false, width: 40 },
     { line: 3, from: 0, to: 27, side: "left", center: false, width: 30 },
@@ -142,20 +143,20 @@ test("findFloatablePictures: every single top-level picture, floated or not, wit
 
 test("findFloatablePictures: pictures in an auto-gallery are left out while galleries are on", () => {
   const lines = ["![[a.jpg]]", "![[b.jpg]]", "", "![[c.jpg]]", "", "![[d.jpg|pw:float=right]]", "![[e.jpg]]"];
-  assert.deepEqual(findFloatablePictures(lines, 40, { sameLine: false }).map((p) => p.line), [3, 5, 6]);
-  assert.deepEqual(findFloatablePictures(lines, 40, null).map((p) => p.line), [0, 1, 3, 5, 6]);
+  assert.deepEqual(findFloatablePictures(readNote(lines), 40, { sameLine: false }).map((p) => p.line), [3, 5, 6]);
+  assert.deepEqual(findFloatablePictures(readNote(lines), 40, null).map((p) => p.line), [0, 1, 3, 5, 6]);
   // Several on one line form a gallery only with same-line detection on.
-  assert.deepEqual(findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, { sameLine: true }), []);
-  assert.equal(findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, { sameLine: false }).length, 2);
+  assert.deepEqual(findFloatablePictures(readNote(["![[a.jpg]] ![[b.jpg]]"]), 40, { sameLine: true }), []);
+  assert.equal(findFloatablePictures(readNote(["![[a.jpg]] ![[b.jpg]]"]), 40, { sameLine: false }).length, 2);
 });
 
 test("findFloatablePictures: the same places as findFloatLines are left out", () => {
   const lines = ["- ![[a.jpg]]", "> ![[b.jpg]]", "| ![[c.jpg]] |", "", "[![[d.jpg]]](https://example.com)", "    ![[e.jpg]]"];
-  assert.deepEqual(findFloatablePictures(lines, 40, null), []);
+  assert.deepEqual(findFloatablePictures(readNote(lines), 40, null), []);
 });
 
 test("floatableAt: the picture under the cursor, or the only one on the line", () => {
-  const pictures = findFloatablePictures(["![[a.jpg]] and ![[b.jpg]]", "", "Text ![[c.jpg]]", "", "Text only"], 40, null);
+  const pictures = findFloatablePictures(readNote(["![[a.jpg]] and ![[b.jpg]]", "", "Text ![[c.jpg]]", "", "Text only"]), 40, null);
   assert.equal(floatableAt(pictures, 0, 3)?.from, 0);
   assert.equal(floatableAt(pictures, 0, 17)?.from, 15);
   assert.equal(floatableAt(pictures, 0, 12), undefined); // between two pictures
@@ -165,14 +166,14 @@ test("floatableAt: the picture under the cursor, or the only one on the line", (
 
 test("alignEditAt: the replacement for the picture at a spot, or null where nothing can float", () => {
   const lines = ["Intro.", "", "Text ![[a.jpg|Cap]] more", "", "![[b.jpg]]", "![[c.jpg]]"];
-  assert.deepEqual(alignEditAt(lines, 2, 7, "right", 40, null), { line: 2, from: 5, to: 19, insert: "![[a.jpg|Cap|pw:float=right,40]]" });
-  assert.equal(alignEditAt(lines, 0, 0, "left", 40, null), null);
-  assert.equal(alignEditAt(lines, 4, 0, "left", 40, { sameLine: false }), null); // in a gallery
-  assert.equal(alignEditAt(lines, 4, 0, "left", 40, null)?.insert, "![[b.jpg|pw:float=left,40]]");
+  assert.deepEqual(alignEditAt(readNote(lines), 2, 7, "right", 40, null), { line: 2, from: 5, to: 19, insert: "![[a.jpg|Cap|pw:float=right,40]]" });
+  assert.equal(alignEditAt(readNote(lines), 0, 0, "left", 40, null), null);
+  assert.equal(alignEditAt(readNote(lines), 4, 0, "left", 40, { sameLine: false }), null); // in a gallery
+  assert.equal(alignEditAt(readNote(lines), 4, 0, "left", 40, null)?.insert, "![[b.jpg|pw:float=left,40]]");
   // Already as asked: no edit.
-  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, "left", 40, null), null);
-  assert.equal(alignEditAt(["![[a.jpg]]"], 0, 0, null, 40, null), null);
-  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:float=left,30]]"]), 0, 0, "left", 40, null), null);
+  assert.equal(alignEditAt(readNote(["![[a.jpg]]"]), 0, 0, null, 40, null), null);
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:float=left,30]]"]), 0, 0, null, 40, null)?.insert, "![[a.jpg]]");
 });
 
 test("settings: the Patchwork button is on by default and keep a saved choice", () => {
@@ -192,22 +193,22 @@ test("pw:center: parsed as a flag, keeps a picture out of galleries", () => {
 });
 
 test("findFloatablePictures: a centred picture is reported, in the same places a float may be", () => {
-  const found = findFloatablePictures(["![[a.jpg|pw:center]]", "", "![[b.jpg|pw:center|pw:float=right]]", "", "- ![[c.jpg|pw:center]]"], 40, null);
+  const found = findFloatablePictures(readNote(["![[a.jpg|pw:center]]", "", "![[b.jpg|pw:center|pw:float=right]]", "", "- ![[c.jpg|pw:center]]"]), 40, null);
   assert.deepEqual(found.map((p) => [p.line, p.side, p.center]), [[0, undefined, true], [2, "right", true]]);
 });
 
 test("alignEditAt: Centre writes pw:center and drops pw:float; Left, Right and None drop pw:center", () => {
-  assert.equal(alignEditAt(["![[a.jpg|Cap]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
-  assert.equal(alignEditAt(["![[a.jpg|pw:float=left,30|Cap]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
-  assert.equal(alignEditAt(["![[a.jpg|pw:center|Cap]]"], 0, 0, "right", 40, null)?.insert, "![[a.jpg|Cap|pw:float=right,40]]");
-  assert.equal(alignEditAt(["![[a.jpg|pw:center|300]]"], 0, 0, null, 40, null)?.insert, "![[a.jpg|300]]");
-  assert.equal(alignEditAt(["![The lioness|pw:center](a.jpg)"], 0, 0, null, 40, null)?.insert, "![The lioness](a.jpg)");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|Cap]]"]), 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:float=left,30|Cap]]"]), 0, 0, "center", 40, null)?.insert, "![[a.jpg|Cap|pw:center]]");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:center|Cap]]"]), 0, 0, "right", 40, null)?.insert, "![[a.jpg|Cap|pw:float=right,40]]");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:center|300]]"]), 0, 0, null, 40, null)?.insert, "![[a.jpg|300]]");
+  assert.equal(alignEditAt(readNote(["![The lioness|pw:center](a.jpg)"]), 0, 0, null, 40, null)?.insert, "![The lioness](a.jpg)");
   // Already as asked: no edit.
-  assert.equal(alignEditAt(["![[a.jpg|pw:center]]"], 0, 0, "center", 40, null), null);
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:center]]"]), 0, 0, "center", 40, null), null);
   // A hand-written pw:center beside pw:float: the float wins on screen, so Centre still has work to do.
-  assert.equal(alignEditAt(["![[a.jpg|pw:center|pw:float=left]]"], 0, 0, "center", 40, null)?.insert, "![[a.jpg|pw:center]]");
+  assert.equal(alignEditAt(readNote(["![[a.jpg|pw:center|pw:float=left]]"]), 0, 0, "center", 40, null)?.insert, "![[a.jpg|pw:center]]");
   // Not where a picture cannot be aligned.
-  assert.equal(alignEditAt(["- ![[a.jpg]]"], 0, 2, "center", 40, null), null);
+  assert.equal(alignEditAt(readNote(["- ![[a.jpg]]"]), 0, 2, "center", 40, null), null);
 });
 
 test("floatWidth: an own width of 0 is clamped to the smallest, not replaced by the default", () => {
@@ -221,12 +222,12 @@ test("floatFits: exactly 16em beside the picture fits; no text height never fits
 });
 
 test("findFloatablePictures: a line of spaces ends a list like a blank line", () => {
-  assert.deepEqual(findFloatablePictures(["- item", "   ", "![[a.jpg]]"], 40, null).map((p) => p.line), [2]);
+  assert.deepEqual(findFloatablePictures(readNote(["- item", "   ", "![[a.jpg]]"]), 40, null).map((p) => p.line), [2]);
 });
 
 test("floatableAt: a cursor on a picture's first or last character picks that picture", () => {
   // "![[a.jpg]]" is 0 to 10, "![[b.jpg]]" 11 to 21.
-  const pictures = findFloatablePictures(["![[a.jpg]] ![[b.jpg]]"], 40, null);
+  const pictures = findFloatablePictures(readNote(["![[a.jpg]] ![[b.jpg]]"]), 40, null);
   assert.deepEqual(pictures.map((p) => [p.from, p.to]), [[0, 10], [11, 21]]);
   assert.equal(floatableAt(pictures, 0, 0)?.from, 0);
   assert.equal(floatableAt(pictures, 0, 10)?.from, 0);
@@ -237,7 +238,7 @@ test("floatableAt: a cursor on a picture's first or last character picks that pi
 });
 
 test("findFloatablePictures: only a picture both opened by [ and closed by ]( is a link", () => {
-  const at = (line: string) => findFloatablePictures([line], 40, null).map((p) => p.from);
+  const at = (line: string) => findFloatablePictures(readNote([line]), 40, null).map((p) => p.from);
   assert.deepEqual(at("[![[a.jpg]]](https://example.com)"), []);
   assert.deepEqual(at("[![[a.jpg]] text"), [1]); // a [ before, no ]( after
   assert.deepEqual(at("![[a.jpg]]](https://example.com)"), [0]); // a ]( after, no [ before
@@ -266,7 +267,7 @@ test("alignOf: a float wins over centring, and a picture with neither has none",
 
 test("alignChoicesAt: the current alignment is marked, and choosing it changes nothing", () => {
   const lines = ["Text.", "", "![[a.jpg|pw:center]]", "", "More."];
-  const c = alignChoicesAt(lines, 2, 0, 40, { sameLine: true })!;
+  const c = alignChoicesAt(readNote(lines), 2, 0, 40, { sameLine: true })!;
   assert.deepEqual(c.align.map((a) => [a.value, a.current]), [["left", false], ["center", true], ["right", false], [null, false]]);
   assert.equal(c.align[1].edit, null);
   assert.equal(c.align[0].edit!.insert, "![[a.jpg|pw:float=left,40]]");
@@ -275,14 +276,14 @@ test("alignChoicesAt: the current alignment is marked, and choosing it changes n
 });
 
 test("alignChoicesAt: a floated picture gets the width presets, its own width ticked", () => {
-  const c = alignChoicesAt(["![[a.jpg|pw:float=right]]"], 0, 0, 40, null)!;
+  const c = alignChoicesAt(readNote(["![[a.jpg|pw:float=right]]"]), 0, 0, 40, null)!;
   assert.deepEqual(c.width.map((w) => w.value), [...FLOAT_WIDTH_PRESETS]);
   assert.deepEqual(c.width.filter((w) => w.current).map((w) => w.value), [40], "the default width counts as current");
   assert.equal(c.width.find((w) => w.value === 33)!.edit!.insert, "![[a.jpg|pw:float=right,33]]");
 });
 
 test("alignChoicesAt: a width typed by hand is listed in order and ticked, and kept", () => {
-  const c = alignChoicesAt(["![[a.jpg|pw:float=left,37]]"], 0, 0, 40, null)!;
+  const c = alignChoicesAt(readNote(["![[a.jpg|pw:float=left,37]]"]), 0, 0, 40, null)!;
   assert.deepEqual(c.width.map((w) => w.value), [25, 33, 37, 40, 50]);
   const own = c.width.find((w) => w.value === 37)!;
   assert.equal(own.current, true);
@@ -291,12 +292,12 @@ test("alignChoicesAt: a width typed by hand is listed in order and ticked, and k
 
 test("alignChoicesAt: the right picture on a shared line, and none for pictures that cannot float", () => {
   const two = ["![[a.jpg]] ![[b.jpg|pw:float=left,30]]"];
-  assert.equal(alignChoicesAt(two, 0, 1, 40, null)!.align[0].current, true);
-  assert.equal(alignChoicesAt(two, 0, 0, 40, null)!.align[3].current, true);
-  assert.deepEqual(alignChoicesAt(two, 0, 1, 40, null)!.align[2].edit, { line: 0, from: 11, to: 38, insert: "![[b.jpg|pw:float=right,30]]" });
-  assert.equal(alignChoicesAt(["![[a.jpg]]", "![[b.jpg]]"], 0, 0, 40, { sameLine: true }), null, "in a gallery");
-  assert.equal(alignChoicesAt(["- ![[a.jpg]]"], 0, 0, 40, null), null, "in a list");
-  assert.equal(alignChoicesAt(["Text"], 0, 0, 40, null), null);
+  assert.equal(alignChoicesAt(readNote(two), 0, 1, 40, null)!.align[0].current, true);
+  assert.equal(alignChoicesAt(readNote(two), 0, 0, 40, null)!.align[3].current, true);
+  assert.deepEqual(alignChoicesAt(readNote(two), 0, 1, 40, null)!.align[2].edit, { line: 0, from: 11, to: 38, insert: "![[b.jpg|pw:float=right,30]]" });
+  assert.equal(alignChoicesAt(readNote(["![[a.jpg]]", "![[b.jpg]]"]), 0, 0, 40, { sameLine: true }), null, "in a gallery");
+  assert.equal(alignChoicesAt(readNote(["- ![[a.jpg]]"]), 0, 0, 40, null), null, "in a list");
+  assert.equal(alignChoicesAt(readNote(["Text"]), 0, 0, 40, null), null);
 });
 
 test("singleCropOf: a picture's pw:crop gives its shape and focus; none without pw:crop", () => {
@@ -323,11 +324,11 @@ test("cropPosition: the focus point is kept as centred as the crop allows", () =
 });
 
 test("findFloatablePictures: a single picture carries its crop when it has pw:crop", () => {
-  const found = findFloatablePictures(["![[a.jpg|pw:crop=4:3|pw:focus=30,40]]", "", "![[b.jpg]]"], 40, { sameLine: false });
+  const found = findFloatablePictures(readNote(["![[a.jpg|pw:crop=4:3|pw:focus=30,40]]", "", "![[b.jpg]]"]), 40, { sameLine: false });
   assert.deepEqual(found[0].crop, { ratio: "4 / 3", aspect: 4 / 3, focus: { x: 30, y: 40 } });
   assert.equal("crop" in found[1], false);
   // Floated lines leave the crop out.
-  assert.equal("crop" in findFloatLines(["![[a.jpg|pw:float=left|pw:crop=1:1]]"], 40)[0], false);
+  assert.equal("crop" in findFloatLines(readNote(["![[a.jpg|pw:float=left|pw:crop=1:1]]"]), 40)[0], false);
 });
 
 test("singleCaptionOf: shown only with pw:captions and a caption to show", () => {
@@ -340,8 +341,8 @@ test("singleCaptionOf: shown only with pw:captions and a caption to show", () =>
 
 test("findFloatablePictures carries a shown caption; findFloatLines leaves it out", () => {
   const lines = ["![[a.jpg|Dawn|pw:float=left|pw:captions]]"];
-  assert.equal(findFloatablePictures(lines, 40, null)[0].caption, "Dawn");
-  assert.equal("caption" in findFloatLines(lines, 40)[0], false);
+  assert.equal(findFloatablePictures(readNote(lines), 40, null)[0].caption, "Dawn");
+  assert.equal("caption" in findFloatLines(readNote(lines), 40)[0], false);
 });
 
 test("noFloatSelector: one selector naming every place a picture may not float, in core's order (PAT-169)", async () => {
@@ -360,14 +361,14 @@ test("pictures in indented code or under a list item: neither a gallery nor floa
   ];
   for (const lines of notes) {
     assert.deepEqual(findImageRuns(lines, true), [], lines.join("|"));
-    assert.deepEqual(findFloatablePictures(lines, 40, ON), [], lines.join("|"));
-    assert.deepEqual(findFloatablePictures(lines, 40, null), [], lines.join("|"));
-    assert.equal(alignChoicesAt(lines, lines.length - 1, 0, 40, ON), null, lines.join("|"));
+    assert.deepEqual(findFloatablePictures(readNote(lines), 40, ON), [], lines.join("|"));
+    assert.deepEqual(findFloatablePictures(readNote(lines), 40, null), [], lines.join("|"));
+    assert.equal(alignChoicesAt(readNote(lines), lines.length - 1, 0, 40, ON), null, lines.join("|"));
   }
 });
 
 test("findFloatablePictures: an unindented line straight after a list item or quote belongs to it; a code block ends it", () => {
-  const at = (lines: string[]) => findFloatablePictures(lines, 40, null).map((p) => p.line);
+  const at = (lines: string[]) => findFloatablePictures(readNote(lines), 40, null).map((p) => p.line);
   assert.deepEqual(at(["- item", "![[a.jpg]]", "more ![[b.jpg]]", "", "![[c.jpg]]"]), [4]);
   assert.deepEqual(at(["> quote", "![[a.jpg]]", "## Title", "![[b.jpg]]"]), [3]);
   assert.deepEqual(at(["- item", "  under", "![[a.jpg]]"]), []);

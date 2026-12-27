@@ -2,16 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { applyActionInBlock, applyPictureAction, MENU_ACTIONS, movePicture, pictureActions, pictureBlockKind, removeFromBlock, type PictureAction } from "../src/core/regroup.ts";
 import { readBlockLines } from "../src/core/block.ts";
-import { readNote } from "../src/core/noteIndex.ts";
 import { pictureAtCursor, pictureInBlock } from "../src/core/noteLines.ts";
 import { textChange } from "../src/core/textChange.ts";
+import { readNote } from "./read-note.ts";
 
 const ON = { sameLine: true };
-const note = (text: string) => text.split("\n");
+const linesOf = (text: string) => text.split("\n");
 const run = (text: string, line: number, index: number, action: PictureAction, g: { sameLine: boolean } | null = ON) =>
-  applyPictureAction(note(text), { line, index }, action, g)?.join("\n") ?? null;
+  applyPictureAction(readNote(text), { line, index }, action, g)?.join("\n") ?? null;
 const offered = (text: string, line: number, index = 0, g: { sameLine: boolean } | null = ON) =>
-  pictureActions(note(text), { line, index }, g).map((a) => a.action);
+  pictureActions(readNote(text), { line, index }, g).map((a) => a.action);
 
 test("split: a gallery is split before the picture, with a blank line", () => {
   const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
@@ -157,19 +157,19 @@ test("the actions offered for a picture", () => {
 });
 
 test("finding a picture in a block and at the cursor", () => {
-  const lines = note("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
+  const lines = linesOf("![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]");
   assert.deepEqual(pictureInBlock(lines, 0, 1, 1), { line: 0, index: 1 });
   assert.deepEqual(pictureInBlock(lines, 0, 1, 2), { line: 1, index: 0 });
   assert.equal(pictureInBlock(lines, 0, 1, 3), null);
   assert.deepEqual(pictureAtCursor(lines, 0, 13), { line: 0, index: 1 });
   assert.deepEqual(pictureAtCursor(lines, 1, 0), { line: 1, index: 0 });
-  assert.equal(pictureAtCursor(note("Text"), 0, 0), null);
+  assert.equal(pictureAtCursor(linesOf("Text"), 0, 0), null);
 });
 
 test("the kind of block a picture is in", () => {
-  assert.equal(pictureBlockKind(note("![[a.jpg]]\n![[b.jpg]]"), { line: 0, index: 0 }, ON), "gallery");
-  assert.equal(pictureBlockKind(note("![[a.jpg]]"), { line: 0, index: 0 }, ON), "single");
-  assert.equal(pictureBlockKind(note("> [!collage]\n> ![[a.jpg]]"), { line: 1, index: 0 }, ON), "collage");
+  assert.equal(pictureBlockKind(readNote("![[a.jpg]]\n![[b.jpg]]"), { line: 0, index: 0 }, ON), "gallery");
+  assert.equal(pictureBlockKind(readNote("![[a.jpg]]"), { line: 0, index: 0 }, ON), "single");
+  assert.equal(pictureBlockKind(readNote("> [!collage]\n> ![[a.jpg]]"), { line: 1, index: 0 }, ON), "collage");
 });
 
 test("textChange is the smallest single replacement", () => {
@@ -183,17 +183,17 @@ test("textChange is the smallest single replacement", () => {
 });
 
 test("movePicture says where the picture went, for the cursor", () => {
-  const r = movePicture(note("![[x.jpg]]\n\nText.\n\nEnd."), { line: 0, index: 0 }, ON, 1)!;
+  const r = movePicture(readNote("![[x.jpg]]\n\nText.\n\nEnd."), { line: 0, index: 0 }, ON, 1)!;
   assert.equal(r.lines[r.line], "![[x.jpg]]");
   assert.equal(r.line, 2);
-  const up = movePicture(note("Text.\n\n![[x.jpg]]"), { line: 2, index: 0 }, ON, -1)!;
+  const up = movePicture(readNote("Text.\n\n![[x.jpg]]"), { line: 2, index: 0 }, ON, -1)!;
   assert.equal(up.lines[up.line], "![[x.jpg]]");
   assert.equal(up.line, 0);
 });
 
 const counts: Record<string, number> = { "3a": 3, "2a": 2 };
 const remove = (text: string, line: number, index = 0, g: { sameLine: boolean } | null = ON) =>
-  removeFromBlock(note(text), { line, index }, g, (id) => counts[id])?.join("\n") ?? null;
+  removeFromBlock(readNote(text), { line, index }, g, (id) => counts[id])?.join("\n") ?? null;
 
 test("remove: a gallery picture's embed goes, and the rest stay one gallery", () => {
   assert.equal(remove("Intro\n\n![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n\nAfter", 3), "Intro\n\n![[a.jpg]]\n![[c.jpg]]\n\nAfter");
@@ -249,7 +249,7 @@ test("remove: a single picture, or no picture, is not offered", () => {
 
 test("menu actions: no moves, and Split stays where it gives the same note as Move out (PAT-157)", () => {
   const menu = (text: string, line: number, index = 0) =>
-    pictureActions(note(text), { line, index }, ON, MENU_ACTIONS).map((a) => a.action);
+    pictureActions(readNote(text), { line, index }, ON, MENU_ACTIONS).map((a) => a.action);
   const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
   // Before the last picture, Split gives what Move out gave; with Move out left out, Split is kept.
   assert.deepEqual(menu(g, 2), ["split"]);
@@ -268,8 +268,8 @@ test("actions leave a collage shown in code unchanged (PAT-158)", () => {
     assert.equal(run(fenced, 3, 0, action), null, action);
   }
   assert.deepEqual(offered(fenced, 3), []);
-  assert.equal(removeFromBlock(note(fenced), { line: 3, index: 0 }, ON, () => undefined), null);
-  assert.equal(pictureBlockKind(note(fenced), { line: 3, index: 0 }, ON), "single");
+  assert.equal(removeFromBlock(readNote(fenced), { line: 3, index: 0 }, ON, () => undefined), null);
+  assert.equal(pictureBlockKind(readNote(fenced), { line: 3, index: 0 }, ON), "single");
   const indented = "Text\n\n    > [!collage]\n    > ![[a.jpg]]\n    > ![[b.jpg]]";
   assert.equal(run(indented, 4, 0, "split"), null);
   const props = "---\nx: >\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n---";
@@ -288,9 +288,9 @@ test("pictures in indented code or under a list item get no actions (PAT-222)", 
       assert.equal(run(text, line, 0, action), null, `${action}: ${text}`);
     }
     assert.deepEqual(offered(text, line), [], text);
-    assert.equal(removeFromBlock(note(text), { line, index: 0 }, ON, () => undefined), null, text);
-    assert.equal(pictureBlockKind(note(text), { line, index: 0 }, ON), "single", text);
-    assert.equal(movePicture(note(text), { line, index: 0 }, ON, 1), null, text);
+    assert.equal(removeFromBlock(readNote(text), { line, index: 0 }, ON, () => undefined), null, text);
+    assert.equal(pictureBlockKind(readNote(text), { line, index: 0 }, ON), "single", text);
+    assert.equal(movePicture(readNote(text), { line, index: 0 }, ON, 1), null, text);
   }
 });
 
@@ -308,14 +308,14 @@ test("move down: the first picture passing a divider leaves it a divider, and Mo
   const two = "![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.";
   assert.equal(run(one, 0, 0, "moveDown"), "\n---\n\n![[x.jpg]]\n\nText.");
   assert.equal(run(two, 0, 0, "moveDown"), "\n---\n\n![[x.jpg]]\n\nText.\n\n---\n\nEnd.");
-  const down = movePicture(note(two), { line: 0, index: 0 }, ON, 1)!;
+  const down = movePicture(readNote(two), { line: 0, index: 0 }, ON, 1)!;
   assert.equal(down.line, 3);
-  assert.equal(movePicture(down.lines, { line: down.line, index: 0 }, ON, -1)?.lines.join("\n"), "\n![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.");
+  assert.equal(movePicture(readNote(down.lines), { line: down.line, index: 0 }, ON, -1)?.lines.join("\n"), "\n![[x.jpg]]\n\n---\n\nText.\n\n---\n\nEnd.");
 });
 
 // The editor dialog names a picture by its place in its block, the commands and the picture menu by its line.
 const inBlock = (text: string, line: number, n: number, action: PictureAction, g: { sameLine: boolean } | null = ON) =>
-  applyActionInBlock(note(text), readBlockLines(note(text), line, true)!, n, action, g)?.join("\n") ?? null;
+  applyActionInBlock(readNote(text), readBlockLines(readNote(text), line, true)!, n, action, g)?.join("\n") ?? null;
 
 test("Move out leaves the same blank lines from the dialog as from the command, whatever is below (PAT-225)", () => {
   const g = "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]";
@@ -343,8 +343,8 @@ test("Split and Move out give the same note from the dialog and from the command
       for (const below of ["", "\n# Heading", "\n- A list", "\n\nBelow."]) {
         const text = above + block + below;
         const start = above.split("\n").length - 1;
-        const lines = note(text);
-        const { startLine, endLine } = readBlockLines(lines, start, true)!;
+        const lines = linesOf(text);
+        const { startLine, endLine } = readBlockLines(readNote(lines), start, true)!;
         for (let n = 0, at = pictureInBlock(lines, startLine, endLine, n); at; at = pictureInBlock(lines, startLine, endLine, ++n)) {
           for (const action of ["split", "takeOut"] as const) {
             assert.equal(inBlock(text, start, n, action), run(text, at.line, at.index, action), `${action} ${n} in ${JSON.stringify(text)}`);
@@ -358,6 +358,6 @@ test("Split and Move out give the same note from the dialog and from the command
 test("a picture the block does not have gets no action, and a note already read is taken as it is (PAT-225)", () => {
   const text = "![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n![[d.jpg]]";
   assert.equal(inBlock(text, 0, 2, "split"), null); // c is in the next gallery
-  const index = readNote(note(text));
-  assert.deepEqual(applyActionInBlock(index, readBlockLines(index, 3, true)!, 1, "split", ON), note("![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n\n![[d.jpg]]"));
+  const index = readNote(text);
+  assert.deepEqual(applyActionInBlock(index, readBlockLines(index, 3, true)!, 1, "split", ON), linesOf("![[a.jpg]]\n![[b.jpg]]\n\n![[c.jpg]]\n\n![[d.jpg]]"));
 });

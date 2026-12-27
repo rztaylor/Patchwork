@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { embedForCollage, replaceKeepingLayout, setEmbedAlign, setEmbedCaption, setEmbedFloat, setEmbedFloatWidth, setEmbedParam } from "../src/core/embedEdit.ts";
 import { setTemplateId, withChoice, withOverride, withTemplateId } from "../src/core/layoutEdit.ts";
 import { applyPictureAction } from "../src/core/regroup.ts";
+import { readNote } from "./read-note.ts";
 
 const SETTERS: [string, (e: string) => string][] = [
   ["setEmbedParam", (e) => setEmbedParam(e, "solo", "")],
@@ -68,20 +69,20 @@ test("repeated header edits keep a titled, folded header byte-identical", () => 
 test("a gallery split and joined again is the note it was", () => {
   const ON = { sameLine: true };
   const note = ["Intro", "", "![[a.jpg]]", "![[b.jpg|cap]]", "![[c.jpg]]", "", "After"];
-  const split = applyPictureAction(note, { line: 3, index: 0 }, "split", ON)!;
+  const split = applyPictureAction(readNote(note), { line: 3, index: 0 }, "split", ON)!;
   assert.deepEqual(split, ["Intro", "", "![[a.jpg]]", "", "![[b.jpg|cap]]", "![[c.jpg]]", "", "After"]);
-  assert.deepEqual(applyPictureAction(split, { line: 4, index: 0 }, "joinAbove", ON), note);
+  assert.deepEqual(applyPictureAction(readNote(split), { line: 4, index: 0 }, "joinAbove", ON), note);
   // Pictures sharing a line: split, then joined, as a gallery of lines.
   const line = ["![[a.jpg]] ![[b.jpg]]"];
-  const parts = applyPictureAction(line, { line: 0, index: 1 }, "split", ON)!;
+  const parts = applyPictureAction(readNote(line), { line: 0, index: 1 }, "split", ON)!;
   assert.deepEqual(parts, ["![[a.jpg]]", "", "![[b.jpg]]"]);
-  assert.deepEqual(applyPictureAction(parts, { line: 2, index: 0 }, "joinAbove", ON), ["![[a.jpg]]", "![[b.jpg]]"]);
+  assert.deepEqual(applyPictureAction(readNote(parts), { line: 2, index: 0 }, "joinAbove", ON), ["![[a.jpg]]", "![[b.jpg]]"]);
 });
 
 test("a collage split keeps its title, fold marker and own settings on the first part only", () => {
   const ON = { sameLine: true };
   const note = [HEADER, "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]", "Next"];
-  assert.deepEqual(applyPictureAction(note, { line: 2, index: 0 }, "split", ON), [
+  assert.deepEqual(applyPictureAction(readNote(note), { line: 2, index: 0 }, "split", ON), [
     "> [!collage|pw:gap=4]- My *title* | with a bar", "> ![[a.jpg]]", "",
     "> [!collage|pw:gap=4]", "> ![[b.jpg]]", "> ![[c.jpg]]", "", "Next",
   ]);

@@ -16,6 +16,7 @@ import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
 import { COLLAGE_CALLOUT, EDITOR, IMAGE_EMBED, notePlace } from "../gallery/embeds";
 import { findEmbedSpans } from "../core/embed";
+import { docIndex } from "../livePreview/docLines";
 import { PATCHWORK_ICON } from "./icons";
 import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";
@@ -48,11 +49,12 @@ interface Entry {
 
 /** Every item Patchwork offers for the picture at `at`; empty when there is none. */
 function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSettings, countOf: TemplateCount): Entry[] {
-  const lines = view.state.doc.toString().split("\n");
+  const note = docIndex(view.state.doc);
+  const { lines } = note;
   if (!mayActIn(lines)) return [];
   const before = lines.join("\n");
   const galleries = galleriesWhenOn(settings);
-  const kind = pictureBlockKind(lines, at, galleries);
+  const kind = pictureBlockKind(note, at, galleries);
   // Only if the note is as it was when the menu opened; otherwise the change could land elsewhere.
   const write = (change: { from: number; to: number; insert: string } | null) => () => {
     if (!change || view.state.doc.toString() !== before) return;
@@ -64,7 +66,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     return { from: from + edit.from, to: from + edit.to, insert: edit.insert };
   };
   const entries: Entry[] = [];
-  const choices = kind === "single" ? alignChoicesAt(lines, at.line, at.index, settings.floatWidth, galleries) : null;
+  const choices = kind === "single" ? alignChoicesAt(note, at.line, at.index, settings.floatWidth, galleries) : null;
   if (choices) {
     for (const c of choices.align) {
       entries.push({ ...ALIGN_ACTIONS[alignValue(c.value)].menu, section: "patchwork-align", checked: c.current, run: write(lineChange(c.edit)) });
@@ -78,7 +80,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
       });
     }
   }
-  for (const { action, lines: after } of pictureActions(lines, at, galleries, MENU_ACTIONS)) {
+  for (const { action, lines: after } of pictureActions(note, at, galleries, MENU_ACTIONS)) {
     const { title, icon } = REGROUP_ACTIONS[action as MenuAction].menu; // only menu actions were asked for
     entries.push({ title: title(kind), icon, section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
   }
@@ -92,7 +94,7 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     const pos = view.state.doc.line(at.line + 1).from;
     entries.push({ title: EDIT_BLOCK.menu.title(kind), icon: EDIT_BLOCK.menu.icon, section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
     // Last, on its own: takes the picture out of the note (never the file), as one undo step.
-    const removed = removeFromBlock(lines, at, galleries, countOf);
+    const removed = removeFromBlock(note, at, galleries, countOf);
     if (removed) entries.push({ title: REMOVE_FROM_BLOCK.menu.title(kind), icon: REMOVE_FROM_BLOCK.menu.icon, section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
   }
   return entries;
@@ -159,28 +161,28 @@ export function openPictureMenu(anchor: HTMLElement, view: EditorView, at: Pictu
 function galleryPicture(view: EditorView, wrap: HTMLElement, n: number, sameLine: boolean): PictureRef | null {
   let pos: number;
   try { pos = view.posAtDOM(wrap); } catch { return null; }
-  const lines = view.state.doc.toString().split("\n");
+  const note = docIndex(view.state.doc);
   const start = view.state.doc.lineAt(pos).number - 1;
-  const block = readBlockLines(lines, start, sameLine);
-  return block ? pictureInBlock(lines, block.startLine, block.endLine, n) : null;
+  const block = readBlockLines(note, start, sameLine);
+  return block ? pictureInBlock(note.lines, block.startLine, block.endLine, n) : null;
 }
 
 /** The picture an element Obsidian drew stands for: a collage cell's, by its note order, or a single picture's. */
 function drawnPicture(view: EditorView, el: HTMLElement, sameLine: boolean): PictureRef | null {
-  const lines = view.state.doc.toString().split("\n");
+  const note = docIndex(view.state.doc);
   const callout = el.closest<HTMLElement>(COLLAGE_CALLOUT);
   if (callout) {
     const ref = refFromCollage(callout);
     const n = notePlace(el);
     if (!ref || n === undefined) return null;
-    const block = readBlockLines(lines, view.state.doc.lineAt(ref.pos).number - 1, sameLine);
-    return block?.kind === "collage" ? pictureInBlock(lines, block.startLine, block.endLine, n) : null;
+    const block = readBlockLines(note, view.state.doc.lineAt(ref.pos).number - 1, sameLine);
+    return block?.kind === "collage" ? pictureInBlock(note.lines, block.startLine, block.endLine, n) : null;
   }
   if (el.closest(".callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote")) return null;
   let pos: number;
   try { pos = view.posAtDOM(el); } catch { return null; }
   const line = view.state.doc.lineAt(pos);
-  return pictureAtCursor(lines, line.number - 1, pos - line.from);
+  return pictureAtCursor(note.lines, line.number - 1, pos - line.from);
 }
 
 /** The picture a right-clicked element in the editor stands for, with its editor. */

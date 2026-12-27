@@ -3,7 +3,7 @@
 // block or onto a drawn one. No DOM, no Obsidian imports.
 import { isQuoted, parseCollageHeader } from "./header.ts";
 import { headerOverrides, type CollageOverrides } from "./overrides.ts";
-import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
+import type { NoteIndex } from "./noteIndex.ts";
 import { findEmbedSpans, type EmbedSpan } from "./embed.ts";
 
 /** The kinds of block Patchwork draws. A new kind is added here first (PAT-167). */
@@ -23,8 +23,7 @@ export interface BlockLines {
  * The block containing `lineIndex`: a collage callout (the line is in its quote block, whose first
  * line is a collage header) or an auto-gallery run. Null if the line is in neither.
  */
-export function readBlockLines(note: Note, lineIndex: number, sameLine = false): BlockLines | null {
-  const index = readNote(note);
+export function readBlockLines(index: NoteIndex, lineIndex: number, sameLine = false): BlockLines | null {
   if (isQuoted(index.lines[lineIndex])) {
     const c = index.collageAt(lineIndex);
     return c ? { kind: "collage", startLine: c.start, endLine: c.end, templateId: c.header.templateId } : null;
@@ -42,9 +41,8 @@ export function readBlockLines(note: Note, lineIndex: number, sameLine = false):
  * another block is skipped; null when neither side will do.
  */
 export function cursorBesideBlock(
-  note: Note, startLine: number, endLine: number, nearTop: boolean, sameLine = false,
+  index: NoteIndex, startLine: number, endLine: number, nearTop: boolean, sameLine = false,
 ): { line: number; ch: number } | null {
-  const index = readNote(note);
   const { lines } = index;
   const blank = (i: number) => lines[i].trim() === "";
   const free = (i: number) => i >= index.bodyStart && i < lines.length && !readBlockLines(index, i, sameLine);
@@ -83,8 +81,7 @@ export function describeBlock(kind: BlockInfo["kind"], text: string): BlockInfo 
 }
 
 /** The block containing `lineIndex`, with its lines and details; null if the line is in none. */
-export function blockAt(note: Note, lineIndex: number, sameLine = false): (BlockInfo & BlockLines) | null {
-  const index = readNote(note);
+export function blockAt(index: NoteIndex, lineIndex: number, sameLine = false): (BlockInfo & BlockLines) | null {
   const r = readBlockLines(index, lineIndex, sameLine);
   if (!r) return null;
   return { ...describeBlock(r.kind, index.lines.slice(r.startLine, r.endLine + 1).join("\n")), startLine: r.startLine, endLine: r.endLine };
@@ -96,7 +93,7 @@ export function blockAt(note: Note, lineIndex: number, sameLine = false): (Block
  * change. It is kept on the side before an insert at `pos` (assoc -1), so a block rewritten whole still
  * starts where it did, and followBlock then checks the result.
  */
-export function followChange(before: string | NoteIndex, pos: number, after: string | NoteIndex, mapPos: (pos: number, assoc: -1 | 1) => number, sameLine: boolean): number {
+export function followChange(before: NoteIndex, pos: number, after: NoteIndex, mapPos: (pos: number, assoc: -1 | 1) => number, sameLine: boolean): number {
   return followBlock(before, pos, after, mapPos(pos, -1), sameLine);
 }
 
@@ -115,8 +112,7 @@ export function startAfterReplace(from: number, replacement: string): number {
  * elsewhere): if a different block with the original images exists, that one is ours. When the block's
  * own images changed there is no such match and `mapped` stands.
  */
-export function followBlock(before: string | NoteIndex, pos: number, after: string | NoteIndex, mapped: number, sameLine = false): number {
-  const read = (text: string | NoteIndex) => (typeof text === "string" ? readNote(text.split("\n")) : text);
+export function followBlock(before: NoteIndex, pos: number, after: NoteIndex, mapped: number, sameLine = false): number {
   const ownBlockAt = (index: NoteIndex, line: number) => {
     const r = readBlockLines(index, line, sameLine);
     if (!r) return null;
@@ -129,16 +125,14 @@ export function followBlock(before: string | NoteIndex, pos: number, after: stri
     for (let left = at; line < lines.length - 1 && left > lines[line].length; line++) left -= lines[line].length + 1;
     return line;
   };
-  const old = read(before);
-  const was = ownBlockAt(old, lineOf(old, pos));
+  const was = ownBlockAt(before, lineOf(before, pos));
   if (!was || !was.body) return mapped;
-  const index = read(after);
-  const { lines } = index;
-  const near = lineOf(index, mapped);
-  if (ownBlockAt(index, near)?.body === was.body) return mapped;
+  const { lines } = after;
+  const near = lineOf(after, mapped);
+  if (ownBlockAt(after, near)?.body === was.body) return mapped;
   const found = new Map<number, string>();
   for (let i = 0; i < lines.length; i++) {
-    const b = ownBlockAt(index, i);
+    const b = ownBlockAt(after, i);
     if (!b) continue;
     if (b.body === was.body) found.set(b.start, b.whole);
     i = b.end;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { lineKinds } from "../src/core/noteStructure.ts";
 import * as core from "../src/core/selection.ts";
 import { widenToCollages } from "../src/core/selection.ts";
+import { readNote } from "./read-note.ts";
 
 /** The selection as a note of its own, unless the test says what its lines are in their note. */
 const own = (selection: string) => lineKinds(selection.split("\n"), 0);
@@ -57,9 +58,9 @@ test("every fully used collage loses its header", () => {
 
 test("a partly selected collage is taken whole", () => {
   const lines = ["text", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]", "after"];
-  assert.deepEqual(widenToCollages(lines, 2, 3), { from: 1, to: 4 });
-  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 4 });
-  assert.deepEqual(widenToCollages(["> [!note]", "> x"], 1, 1), { from: 1, to: 1 });
+  assert.deepEqual(widenToCollages(readNote(lines), 2, 3), { from: 1, to: 4 });
+  assert.deepEqual(widenToCollages(readNote(lines), 0, 2), { from: 0, to: 4 });
+  assert.deepEqual(widenToCollages(readNote(["> [!note]", "> x"]), 1, 1), { from: 1, to: 1 });
 });
 
 test("the block goes where the first used image was, even when that is the first line", () => {
@@ -114,8 +115,8 @@ test("of two collages, one fully and one partly used, only the fully used one lo
 
 test("widening stops at the start and end of the note", () => {
   const lines = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
-  assert.deepEqual(widenToCollages(lines, 1, 1), { from: 0, to: 2 });
-  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 2 });
+  assert.deepEqual(widenToCollages(readNote(lines), 1, 1), { from: 0, to: 2 });
+  assert.deepEqual(widenToCollages(readNote(lines), 0, 2), { from: 0, to: 2 });
 });
 
 test("images in a plain quote stay where they are (PAT-125)", () => {

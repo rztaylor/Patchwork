@@ -386,8 +386,10 @@ export class Collages {
   }
 
   /**
-   * Bring the collages on the page inside `root` up to date: after a setting changed, and when a note is
-   * turned off or on. A collage out of the page that has its owner is brought up to date when it comes back.
+   * Bring the collages on the page inside `root` up to date: when Patchwork loads, after a setting changed, and
+   * when a note is turned off or on. The first gives an owner to collages an earlier copy drew where there is
+   * no editor (a canvas card). A collage out of the page that has its owner is brought up to date when it
+   * comes back.
    */
   redrawIn(root: ParentNode): void { this.found(root).forEach((callout) => this.ownerOf(callout).draw()); }
 

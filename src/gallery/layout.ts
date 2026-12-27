@@ -4,10 +4,11 @@ import { focusToPosition, type Point } from "../core/focus";
 import { planGallery } from "../core/galleryPlan";
 import { layoutLoop } from "../core/layoutLoop";
 import { frameValues } from "../core/frame";
-import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
+import type { GalleryCaptions, GalleryRowSettings } from "../core/settings";
 
 export interface MountOptions {
-  settings: PatchworkSettings;
+  /** Only a gallery's own settings: a caller that redraws by a key can then key on all of them. */
+  settings: GalleryRowSettings;
   /** One element per image; each already contains its image (or embed). */
   cells: HTMLElement[];
   /** Aspect ratio of image i, or NaN while unknown. */

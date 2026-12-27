@@ -12,6 +12,12 @@
     "reason": "a stored entry is an object, always truthy"
   },
   {
+    "file": "collageInputs.ts",
+    "op": "?? → ||",
+    "text": "captions: own.captions ?? settings.collageCaptions,",
+    "reason": "a collage's own captions setting is a name or undefined, never an empty string"
+  },
+  {
     "file": "draft.ts",
     "op": "?? → ||",
     "text": "return `patchwork-pending-${n}.${/\\.([a-z0-9]+)$/i.exec(name)?.[1] ?? \"png\"}`;",
@@ -38,7 +44,7 @@
   {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !FENCE_LINE.test(lines[i]);",
+    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !isCode(kinds[i]);",
     "reason": "an empty line gives an empty string either way"
   },
   {
@@ -56,7 +62,7 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body; i < lines.length; i++) {",
+    "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which is no fence line, so it changes nothing"
   },
   {
@@ -68,32 +74,14 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
+    "text": "for (let i = 1; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which has no pipe, so it is skipped"
-  },
-  {
-    "file": "selection.ts",
-    "op": "+ 1 → - 1",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
-    "reason": "the two extra steps (i = body - 1 and i = body) need a pipe on line i - 1 or i, but those are line -1 (undefined) or the frontmatter's closing ---, which has no pipe"
   },
   {
     "file": "params.ts",
     "op": "true → false",
     "text": "center?: true;",
     "reason": "a type annotation in an interface, not code that runs"
-  },
-  {
-    "file": "block.ts",
-    "op": ">= → >",
-    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
-    "reason": "a line index past the end reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
-  },
-  {
-    "file": "block.ts",
-    "op": "|| → &&",
-    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
-    "reason": "a line index outside the note reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
   },
   {
     "file": "block.ts",
@@ -127,9 +115,9 @@
   },
   {
     "file": "overrides.ts",
-    "op": "drop .trim()",
-    "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
-    "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
+    "op": "< → <=",
+    "text": "for (let i = 0; i < parts.length; i += 2) {",
+    "reason": "a split that keeps its separators has an odd number of parts, so the even index never equals the length"
   },
   {
     "file": "params.ts",
@@ -254,7 +242,7 @@
   {
     "file": "selection.ts",
     "op": "> → >=",
-    "text": "if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
+    "text": "if (open >= 0 && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
     "reason": "both changes only differ at column 0 of the unclosed fence's opening line, where this returns { line: open, ch: 0 } and the rules after it return the position unchanged, which is the same; a fence line is never a quote, table or image link (PAT-124)"
   },
   {
@@ -292,12 +280,6 @@
     "op": "?? → ||",
     "text": "focus: p.focus ?? { x: 50, y: 50 },",
     "reason": "a stored focus is an object, always truthy"
-  },
-  {
-    "file": "block.ts",
-    "op": "?? → ||",
-    "text": "if (!q || (code ?? codeLines(lines))[at]) return null;",
-    "reason": "code is an array when given, always truthy"
   },
   {
     "file": "embedEdit.ts",
@@ -348,6 +330,12 @@
     "reason": "both callers check the result by truthiness"
   },
   {
+    "file": "header.ts",
+    "op": "?? → ||",
+    "text": "return parseCollageHeader(line)?.rest.replace(/^\\][+-]?/, \"\").trim() ?? \"\";",
+    "reason": "the title is a string or undefined; an empty one stays empty either way"
+  },
+  {
     "file": "noteLines.ts",
     "op": "?? → ||",
     "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
@@ -366,33 +354,15 @@
     "reason": "value is a string or undefined; an empty string gives \"\" either way"
   },
   {
-    "file": "params.ts",
-    "op": "false → true",
-    "text": "let indented = false;",
-    "reason": "indented is only read after a blank or a line that resets it"
-  },
-  {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const grow = (at: number): { start: number; end: number } => collageAt(lines, at) ?? { start: at, end: at };",
+    "text": "const grow = (at: number): { start: number; end: number } => index.collageAt(at) ?? { start: at, end: at };",
     "reason": "collageAt returns an object or null"
-  },
-  {
-    "file": "settings.ts",
-    "op": "?? → ||",
-    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
-    "reason": "no choice list holds an empty string"
-  },
-  {
-    "file": "drop.ts",
-    "op": "&& → ||",
-    "text": "return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end) ? { kind: \"single\" } : null;",
-    "reason": "a movable picture's line is never blank and is in the note's body, so it is always in a chunk: the range check inside some() cannot fail"
   },
   {
     "file": "drop.ts",
     "op": "true → false",
-    "text": "const own = parseImageLine(lines[line], true);",
+    "text": "const own = parseImageLine(index.lines[line], true);",
     "reason": "a line with several pictures gives null instead of a longer list, and both are refused"
   },
   {
@@ -406,12 +376,6 @@
     "op": "< → <=",
     "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra turn reads undefined past the last line, which is no fence and no heading"
-  },
-  {
-    "file": "drop.ts",
-    "op": ">= → >",
-    "text": "if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\\s/.test(lines[i])) starts.add(i);",
-    "reason": "a heading on the body's first line starts a chunk, so it is in starts already"
   },
   {
     "file": "drop.ts",
@@ -440,7 +404,7 @@
   {
     "file": "drop.ts",
     "op": "> → >=",
-    "text": "if (t.kind === \"line\") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);",
+    "text": "if (t.kind === \"line\") return !stays(t.line > at.line ? lifted.map(t.line) : t.line);",
     "reason": "map leaves the picture's own line as it is"
   },
   {
@@ -464,13 +428,13 @@
   {
     "file": "drop.ts",
     "op": "?? → ||",
-    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "text": "const b = readBlockLines(index, collage.startLine, g?.sameLine ?? false);",
     "reason": "sameLine is a boolean or undefined, and the fallback is false"
   },
   {
     "file": "drop.ts",
     "op": "false → true",
-    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "text": "const b = readBlockLines(index, collage.startLine, g?.sameLine ?? false);",
     "reason": "sameLine only decides galleries, and a block that is no collage is refused either way"
   },
   {
@@ -496,5 +460,35 @@
     "op": "> → >=",
     "text": "const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
     "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "< → <=",
+    "text": "for (let i = at + 1; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, where the kind is undefined, which ends the loop"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "?? → ||",
+    "text": "const deep = indent - (within[within.length - 1] ?? 0) >= 4;",
+    "reason": "the text of an item never starts at 0, as its marker comes first, so only a missing item gives 0"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "< → <=",
+    "text": "while (head < rest.length && rest[head] === lines[head]) head++;",
+    "reason": "the extra step only counts the ends of two notes of one length as alike, and no place is past the end"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "< → <=",
+    "text": "while (tail < rest.length && rest[rest.length - 1 - tail] === lines[lines.length - 1 - tail]) tail++;",
+    "reason": "the extra step only counts the starts of two notes of one length as alike, and no place is before the start"
+  },
+  {
+    "file": "noteIndex.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0; i < this.lines.length; i++) {",
+    "reason": "the extra turn reads undefined past the last line, which is not quoted"
   }
 ]

@@ -209,6 +209,35 @@ test("remove: a collage picture goes; a layout that no longer fits switches to A
   assert.equal(remove("Text\n\n> [!collage-2a]\n> ![[a.jpg|Sea]]\n> ![[b.jpg]]\n\nMore", 4), "Text\n\n![[a.jpg|Sea]]\n\nMore");
 });
 
+test("remove: a collage left with one picture keeps its title and its text (PAT-216)", () => {
+  // Words written inside the collage stay, and so does its title: the collage is kept with one picture.
+  assert.equal(
+    remove("> [!collage] My title\n> ![[a.png]]\n> Some words I wrote\n> ![[b.png]]\n\nafter", 1),
+    "> [!collage] My title\n> Some words I wrote\n> ![[b.png]]\n\nafter",
+  );
+  // A title alone keeps the callout, whatever fold marker comes before it; so does text alone.
+  assert.equal(remove("> [!collage-2a] My title\n> ![[a.png]]\n> ![[b.png]]", 2), "> [!collage] My title\n> ![[a.png]]");
+  assert.equal(remove("> [!collage]- My title\n> ![[a.png]]\n> ![[b.png]]", 2), "> [!collage]- My title\n> ![[a.png]]");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]]\n> Words", 1), "> [!collage]\n> ![[b.png]]\n> Words");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]] and words", 1), "> [!collage]\n> ![[b.png]] and words");
+  // A fold marker or own settings are not a title: nothing the user wrote is lost with the callout.
+  assert.equal(remove("> [!collage]+\n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  assert.equal(remove("> [!collage|pw:gap=4] \n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  // A header left inside by joining two collages counts too, if it has a title.
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> [!collage] Second\n> ![[b.png]]", 1), "> [!collage]\n> [!collage] Second\n> ![[b.png]]");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> [!collage]\n> ![[b.png]]", 1), "![[b.png]]");
+});
+
+test("remove: the picture a collage becomes is kept apart from the text around it (PAT-216)", () => {
+  assert.equal(remove("before\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]\nafter", 2), "before\n\n![[b.png]]\n\nafter");
+  // Pictures above would take it into their gallery; blank lines already there are not doubled.
+  assert.equal(remove("![[x.png]]\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]", 2), "![[x.png]]\n\n![[b.png]]");
+  assert.equal(remove("before\n\n> [!collage]\n> ![[a.png]]\n> ![[b.png]]\n\nafter", 3), "before\n\n![[b.png]]\n\nafter");
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n> ![[b.png]]", 1), "![[b.png]]");
+  // Spaces around it in the callout do not come out with it: four before it would make it code.
+  assert.equal(remove("> [!collage]\n> ![[a.png]]\n>     ![[b.png]] ", 1), "![[b.png]]");
+});
+
 test("remove: a single picture, or no picture, is not offered", () => {
   assert.equal(remove("Text\n\n![[a.jpg]]\n\nText", 2), null);
   assert.equal(remove("Text", 0), null);
@@ -243,6 +272,33 @@ test("actions leave a collage shown in code unchanged (PAT-158)", () => {
   assert.equal(run(indented, 4, 0, "split"), null);
   const props = "---\nx: >\n> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n---";
   assert.equal(run(props, 4, 0, "split"), null);
+});
+
+test("pictures in indented code or under a list item get no actions (PAT-222)", () => {
+  const notes: [string, number][] = [
+    ["Text\n\n    ![[a.jpg]]\n    ![[b.jpg]]\n\nafter", 3],
+    ["Text\n\n\t![[a.jpg]]\n\nafter", 2],
+    ["- item\n  ![[a.jpg]]\n  ![[b.jpg]]\n\nafter", 2],
+    ["1. item\n\n    ![[a.jpg]]\n\n![[b.jpg]]", 2],
+  ];
+  for (const [text, line] of notes) {
+    for (const action of ["split", "joinAbove", "joinBelow", "takeOut", "moveUp", "moveDown", "moveToStart", "moveToEnd"] as const) {
+      assert.equal(run(text, line, 0, action), null, `${action}: ${text}`);
+    }
+    assert.deepEqual(offered(text, line), [], text);
+    assert.equal(removeFromBlock(note(text), { line, index: 0 }, ON, () => undefined), null, text);
+    assert.equal(pictureBlockKind(note(text), { line, index: 0 }, ON), "single", text);
+    assert.equal(movePicture(note(text), { line, index: 0 }, ON, 1), null, text);
+  }
+});
+
+test("a picture next to indented code or a list still has its actions (PAT-222)", () => {
+  assert.equal(run("    code\n\n![[x.jpg]]\n\nText.", 2, 0, "moveDown"), "    code\n\nText.\n\n![[x.jpg]]");
+  assert.equal(run("- item\n\n![[a.jpg]]\n![[b.jpg]]", 3, 0, "split"), "- item\n\n![[a.jpg]]\n\n![[b.jpg]]");
+  // Moving up, a picture passes a whole indented code block or list as one block.
+  assert.equal(run("Text.\n\n    one\n    two\n\n![[x.jpg]]", 5, 0, "moveUp"), "Text.\n\n![[x.jpg]]\n\n    one\n    two");
+  // A line straight after a list item is drawn as its own line in the editor, and can be moved.
+  assert.equal(run("- item\n![[x.jpg]]\n\nText.", 1, 0, "moveDown"), "- item\n\nText.\n\n![[x.jpg]]");
 });
 
 test("move down: the first picture passing a divider leaves it a divider, and Move up brings the picture back (PAT-213)", () => {

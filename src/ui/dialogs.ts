@@ -14,20 +14,32 @@ import type { PictureDialogController } from "./pictureDialog";
 const mayOpen = (view: EditorView): boolean => mayActIn(view.state.doc.toString().split("\n"));
 
 export class Dialogs {
+  /** Where a dialog is about to open, while the one open before it closes. */
+  private opening: { view: EditorView; pos: number } | null = null;
+
   constructor(private panel: EditPanelController, private pictures: PictureDialogController) {}
 
-  /** Edit the gallery or collage at `pos`. */
+  /** Edit the gallery or collage at `pos`. In the same editor the image tray stays as it was. */
   editBlock(view: EditorView, pos: number): void {
     if (!mayOpen(view)) return;
-    this.pictures.close();
-    this.panel.open(view, pos);
+    const tray = this.panel.trayIn(view);
+    this.panel.open(view, this.closeBefore(view, pos), tray);
   }
 
   /** Edit the single picture at `pos`. */
   editPicture(view: EditorView, pos: number): void {
     if (!mayOpen(view)) return;
-    this.panel.close();
-    this.pictures.open(view, pos);
+    this.pictures.open(view, this.closeBefore(view, pos));
+  }
+
+  /**
+   * Close the dialog that is open, and return where `pos` is after that: closing writes a caption or focus
+   * point that was waiting, which can move everything below it.
+   */
+  private closeBefore(view: EditorView, pos: number): number {
+    const at = this.opening = { view, pos };
+    try { this.close(); } finally { this.opening = null; }
+    return at.pos;
   }
 
   /** Start new images, a gallery or a collage in the editor dialog. */
@@ -44,7 +56,11 @@ export class Dialogs {
   maxCollageCount(): number { return this.panel.maxCollageCount(); }
 
   /** Keep an open dialog pinned to its block as the note changes. */
-  onUpdate(u: ViewUpdate): void { this.panel.onUpdate(u); this.pictures.onUpdate(u); }
+  onUpdate(u: ViewUpdate): void {
+    if (this.opening?.view === u.view) this.opening.pos = u.changes.mapPos(this.opening.pos, -1);
+    this.panel.onUpdate(u);
+    this.pictures.onUpdate(u);
+  }
 
   /** Close an open dialog whose note is no longer shown. */
   closeIfLeft(): void { this.panel.closeIfLeft(); this.pictures.closeIfLeft(); }

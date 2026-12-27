@@ -21,6 +21,16 @@ test("every control's name leads back to its setting: the slider, a choice and t
   }
 });
 
+test("an empty part is what a setting's choices begin with, and no other setting's", () => {
+  for (const setting of SETTINGS) {
+    const begin = focusKey(setting, "");
+    for (const other of SETTINGS) {
+      assert.equal(focusKey(other, "white").startsWith(begin), other === setting, `${begin} ${other}`);
+    }
+    assert.equal(focusKey(setting).startsWith(begin), false, setting);
+  }
+});
+
 test("each control of a setting has a name of its own", () => {
   assert.equal(focusKey("gap"), "gap");
   assert.equal(focusKey("frameColor", "white"), "frameColor:white");

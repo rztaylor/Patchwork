@@ -1,7 +1,8 @@
 // The picture panel: one picture's settings as labelled sections, one under another: Caption, Show caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
+import { widthChoices } from "../core/float";
+import type { PictureChange, PictureState } from "../core/picture";
 import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
 import { ALIGN_ACTIONS, alignValue, type AlignValue } from "./pictureActions";

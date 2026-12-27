@@ -1,7 +1,6 @@
 // Pure helpers for writing a collage block into a note. No DOM, no Obsidian imports.
 import { collageHeaderLine } from "./header.ts";
-
-const ID = /^[a-z0-9][a-z0-9_-]*$/;
+import { isTemplateId } from "./templates.ts";
 
 /** Make sure a link is an embed (`![[x]]` rather than `[[x]]`). */
 export function ensureEmbed(link: string): string {
@@ -13,7 +12,7 @@ export function ensureEmbed(link: string): string {
  * Every line is quoted, so the whole block is one callout.
  */
 export function buildCollageBlock(templateId: string | null, embeds: string[]): string {
-  const header = collageHeaderLine(templateId && ID.test(templateId) ? templateId : null);
+  const header = collageHeaderLine(templateId && isTemplateId(templateId) ? templateId : null);
   return [header, ...embeds.map((e) => `> ${ensureEmbed(e)}`)].join("\n");
 }
 

@@ -70,6 +70,10 @@ test("removeEmbed removes the embed and its now-empty quote line", () => {
   assert.equal(removeEmbed(block, 2), "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]");
 });
 
+test("removeEmbed takes the whole line of a picture in a quote in a quote", () => {
+  assert.equal(removeEmbed("> > ![[a.jpg]]\n> > ![[b.jpg]]", 1), "> > ![[a.jpg]]");
+});
+
 test("removeEmbed takes a gallery's first picture without leaving a blank first line", () => {
   assert.equal(removeEmbed("![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]", 0), "![[b.jpg]]\n![[c.jpg]]");
   assert.equal(removeEmbed("![[a.jpg]]", 0), "");
@@ -185,6 +189,7 @@ test("insertEmbed puts an image before the one at the gap, on its own line", () 
 
 test("insertEmbed keeps a callout's quote marker and embeds sharing a line", () => {
   assert.equal(insertEmbed("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, "![[n.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[n.jpg]]\n> ![[b.jpg]]");
+  assert.equal(insertEmbed("> > ![[a.jpg]]", 0, "![[n.jpg]]"), "> > ![[n.jpg]]\n> > ![[a.jpg]]"); // a quote in a quote
   assert.equal(insertEmbed("![[a.jpg]] ![[b.jpg]]", 1, "![[n.jpg]]"), "![[a.jpg]] ![[n.jpg]] ![[b.jpg]]");
   assert.equal(insertEmbed("", 0, "![[n.jpg]]"), "![[n.jpg]]"); // an empty gallery draft
 });

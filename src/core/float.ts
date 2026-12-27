@@ -114,8 +114,8 @@ export function noFloatSelector(selectors: NoFloatSelectors): string {
   return NO_FLOAT_PLACES.map((p) => selectors[p]).join(", ");
 }
 
-/** The alignment a picture shows: its float, else centred, else none. */
-export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? "center" : undefined);
+/** The alignment a picture's settings give it: its float, else centred, else none (null). */
+export const alignOf = (p: EmbedParams): Align | null => p.float ?? (p.center ? "center" : null);
 
 /**
  * Every floated picture that may float: an image embed with `pw:float=left|right` on a top-level
@@ -177,13 +177,20 @@ export function alignEditAt(
 /** Widths offered for a floated picture, in percent. Any width in FLOAT_WIDTH_RANGE may be typed by hand. */
 export const FLOAT_WIDTH_PRESETS = [25, 33, 40, 50] as const;
 
+/** The widths to choose from for a picture `width` wide (null: not floated): the presets, plus its own when it is not one of them. */
+export function widthChoices(width: number | null): number[] {
+  const all: number[] = [...FLOAT_WIDTH_PRESETS];
+  if (width !== null && !all.includes(width)) all.push(width);
+  return all.sort((a, b) => a - b);
+}
+
 /** One alignment or width choice for a picture: whether it is the current one, and the edit it makes (null: none). */
 export interface AlignChoice<T> { value: T; current: boolean; edit: LineEdit | null }
 
 /** What the picture menu offers to align a picture and size its float. */
 export interface AlignChoices {
   align: AlignChoice<Align | null>[];
-  /** Only for a floated picture: the presets, plus its own width when it is not one of them. */
+  /** Only for a floated picture: `widthChoices`. */
   width: AlignChoice<number>[];
 }
 
@@ -200,16 +207,14 @@ export function alignChoicesAt(
   if (!span) return null;
   const picture = findFloatablePictures(read, defaultWidth, galleries).find((p) => p.line === line && p.from === span.from);
   if (!picture) return null;
-  const now = alignOf(picture) ?? null;
+  const now = alignOf(span.embed.params);
   const old = lines[line].slice(picture.from, picture.to);
   const lineEdit = (insert: string): LineEdit | null => (insert === old ? null : { line, from: picture.from, to: picture.to, insert });
   const align = (["left", "center", "right", null] as const).map((value) => ({
     value, current: value === now, edit: lineEdit(setEmbedAlign(old, value, defaultWidth)),
   }));
-  const widths: number[] = [...FLOAT_WIDTH_PRESETS];
-  if (picture.side && !widths.includes(picture.width)) widths.push(picture.width);
   const width = picture.side
-    ? widths.sort((a, b) => a - b).map((value) => ({ value, current: value === picture.width, edit: value === picture.width ? null : lineEdit(setEmbedFloatWidth(old, value)) }))
+    ? widthChoices(picture.width).map((value) => ({ value, current: value === picture.width, edit: value === picture.width ? null : lineEdit(setEmbedFloatWidth(old, value)) }))
     : [];
   return { align, width };
 }

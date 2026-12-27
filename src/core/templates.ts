@@ -16,6 +16,11 @@ export interface Template {
 
 export type Validation = { ok: true; template: Template } | { ok: false; reason: string };
 
+/** Whether `id` can name a layout: lower-case letters, digits, `-` and `_`, starting with a letter or digit. */
+export function isTemplateId(id: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]*$/.test(id);
+}
+
 const FR = /^\d+(?:\.\d+)?fr$/;
 const LETTERS = "abcdefghi";
 
@@ -45,7 +50,7 @@ export function validateTemplate(x: unknown): Validation {
   const bad = (reason: string): Validation => ({ ok: false, reason });
   if (typeof x !== "object" || x === null) return bad("not an object");
   const t = x as Record<string, unknown>;
-  if (typeof t.id !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(t.id)) return bad("id must be lowercase letters, digits, - or _");
+  if (typeof t.id !== "string" || !isTemplateId(t.id)) return bad("id must be lowercase letters, digits, - or _");
   if (typeof t.count !== "number" || !Number.isInteger(t.count) || t.count < 2 || t.count > 9) return bad("count must be an integer from 2 to 9");
   if (typeof t.name !== "string" || !t.name) return bad("name is required");
   if (typeof t.aspect !== "string" || parseAspect(t.aspect) === null) return bad("aspect must look like 3/2");

@@ -123,8 +123,8 @@ export function findEmbedSpans(text: string): EmbedSpan[] {
 interface EmbedParts { before: string; segments: string[]; after: string; kind: "wiki" | "markdown" }
 
 /**
- * A markdown embed's end is known here, so any address will do: a link Obsidian wrote for a new picture may have
- * one that is not recognised within a note (`a((1)).jpg`), and must still take the old picture's settings.
+ * A markdown embed's end is known here, so any address will do, also one that is not recognised within a note, as
+ * Obsidian may write it for a new picture (`a((1)).jpg`): `drawableEmbed` puts that right.
  */
 function splitEmbed(embed: string): EmbedParts | null {
   const wiki = wikiAt(embed);
@@ -133,6 +133,22 @@ function splitEmbed(embed: string): EmbedParts | null {
   if (!md || !embed.endsWith(")")) return null;
   // What markdownAt matched ends in `](`, which goes with the address.
   return { kind: "markdown", before: "![", segments: md.segments, after: embed.slice(md.length - 2) };
+}
+
+/**
+ * A whole embed as Obsidian wrote it for a file, in a form that Obsidian draws in both views and that is recognised
+ * here: in a markdown embed's address, brackets that are nested or uneven (`a((1)).jpg`) are encoded. Angle brackets
+ * around the address would not do: Live Preview (1.16.2) does not draw `![](<a((1)).jpg>)`. Any other embed is
+ * returned as it is.
+ */
+export function drawableEmbed(embed: string): string {
+  const parts = splitEmbed(embed);
+  if (parts?.kind !== "markdown") return embed;
+  const address = parts.after.slice(2, -1);
+  if (!/[()]/.test(address.replace(/\([^()]*\)/g, ""))) return embed;
+  // A `%` that encodes nothing would keep the whole address from being decoded.
+  const encoded = address.replace(/%(?![\da-f]{2})/gi, "%25").replace(/\(/g, "%28").replace(/\)/g, "%29");
+  return `${embed.slice(0, embed.length - address.length - 1)}${encoded})`;
 }
 
 /** The segments of a whole embed: after a wikilink's target, or a markdown embed's alt text. Empty for anything else. */

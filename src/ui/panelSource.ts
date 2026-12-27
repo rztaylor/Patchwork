@@ -10,7 +10,7 @@ import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
 import type { NoteIndex } from "../core/noteIndex";
-import type { EmbedSpan } from "../core/embed";
+import { drawableEmbed, type EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { docIndex } from "../livePreview/docLines";
@@ -108,8 +108,9 @@ export function followUpdate(u: ViewUpdate, pos: number, sameLine: boolean): num
   return follow(docIndex(u.startState.doc), pos, docIndex(u.state.doc), (p, assoc) => u.changes.mapPos(p, assoc), sameLine);
 }
 
+/** An embed of `file` for the note at `sourcePath`, in the user's own kind of link. Every link Patchwork writes for a file is made here. */
 export function fileLink(app: App, file: TFile, sourcePath: string): string {
-  return ensureEmbed(app.fileManager.generateMarkdownLink(file, sourcePath));
+  return drawableEmbed(ensureEmbed(app.fileManager.generateMarkdownLink(file, sourcePath)));
 }
 
 /** A gallery or collage already in a note: every change is applied to the note at once. */

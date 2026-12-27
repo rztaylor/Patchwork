@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, linkPath, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
+import { drawableEmbed, findEmbedSpans, hasInvertFlag, isImageTarget, mapSegments, linkPath, matchEmbedAt, parseImageLine, segmentsOf, targetFile } from "../src/core/embed.ts";
 import { shownCaption } from "../src/core/caption.ts";
 import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { pictureName } from "../src/core/keyboard.ts";
@@ -184,4 +184,32 @@ test("which file a link names, and what the picture is called, with ^ or ? in th
   // The name Obsidian puts in a picture's alt text is not a caption.
   for (const name of ["a^b.png", "a?b.png", "a.png#invert"]) assert.equal(shownCaption(name), undefined, name);
   assert.equal(shownCaption("Who is this?"), "Who is this?");
+});
+
+test("drawableEmbed: uneven or nested brackets in a markdown link are encoded, and read back (PAT-247)", () => {
+  for (const [name, address] of [
+    ["a((1)).jpg", "a%28%281%29%29.jpg"], ["b(1.jpg", "b%281.jpg"], ["c)1.jpg", "c%291.jpg"], [")d(.jpg", "%29d%28.jpg"],
+    ["Trip (2026 (May))/e ((2)) f(3).jpg", "Trip%20%282026%20%28May%29%29/e%20%28%282%29%29%20f%283%29.jpg"],
+    ["w^x?((1.jpg", "w^x?%28%281.jpg"],
+    // A lone % would keep the brackets from being decoded.
+    ["100%((.jpg", "100%25%28%28.jpg"],
+  ]) {
+    // As Obsidian writes it: only spaces are encoded.
+    const written = drawableEmbed(`![](${name.replace(/ /g, "%20")})`);
+    assert.equal(written, `![](${address})`);
+    assert.equal(drawableEmbed(written), written);
+    const [span] = findEmbedSpans(`See ${written}) and`);
+    assert.equal(span?.text, written);
+    assert.equal(targetFile(span.embed.target), name);
+    assert.equal(pictureName(null, span.embed.target), name.split("/").pop());
+    const settled = mapSegments(written, () => ["cap", "pw:solo", "300"]);
+    assert.equal(settled, `![cap|pw:solo|300](${address})`);
+    assert.equal(parseImageLine(settled)?.[0].params.caption, "cap");
+  }
+});
+
+test("drawableEmbed: every other link stays as Obsidian writes it (PAT-247)", () => {
+  for (const link of ["![[a((1)).jpg]]", "![[b(1.jpg|cap (x]]", "![](a.jpg)", "![](photo%20(1).jpg)", "![](a(1)(2).jpg)", "![](a().jpg)", "![](100%.jpg)", "![cap (((](a.jpg)", "![](w^x?.jpg)", "not an embed (("]) {
+    assert.equal(drawableEmbed(link), link);
+  }
 });

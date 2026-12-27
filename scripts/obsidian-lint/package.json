@@ -1,0 +1,16 @@
+{
+  "name": "patchwork-obsidian-lint",
+  "description": "The tools scripts/obsidian-lint.mjs installs in its scratch folder. Exact versions; change them as .agents/facts/testing.md says.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@types/node": "24.19.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "obsidian": "1.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

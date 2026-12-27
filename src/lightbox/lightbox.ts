@@ -4,7 +4,7 @@
 // the background closes it.
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
-import { EDITOR, embedCaption, embedHost, notePlace } from "../gallery/embeds";
+import { EDITOR, embedCaption, embedHost, isOwn, notePlace } from "../gallery/embeds";
 import { markScroll, restoreScroll, type ScrollMark } from "../core/scroll";
 import {
   MAX_SCALE, MIN_SCALE, classifySwipe, clamp, clampPan, distance, inNoteOrder, isDoubleTap, midpoint, pinchTo, scaleFromWheel, stepIndex, zoomAt, type Tap,
@@ -48,12 +48,15 @@ function captionOf(img: HTMLImageElement): string | undefined {
   return shownCaption(img.dataset.patchworkCaption) ?? embedCaption(embedHost(img));
 }
 
-/** The images an image opens with (its gallery or collage) and its place among them. */
-function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: number } | null {
-  const group = img.closest(COLLAGE) ?? img.closest(GALLERY);
-  if (!group || img.closest("a")) return null;
+/**
+ * The gallery or collage an image belongs to, the images it opens with (that block's own) and its place among
+ * them. A collage can embed a note: what is in that note belongs to the note's own blocks, or to none.
+ */
+function groupOf(img: HTMLImageElement): { block: HTMLElement; entries: LightboxEntry[]; index: number } | null {
+  const block = [COLLAGE, GALLERY].map((s) => img.closest<HTMLElement>(s)).find((b) => b && isOwn(b, img));
+  if (!block || img.closest("a")) return null;
   // Collage cells are drawn band by band; each carries its place in the note.
-  const imgs = inNoteOrder(Array.from(group.querySelectorAll("img")), notePlace);
+  const imgs = inNoteOrder(Array.from(block.querySelectorAll("img")).filter((i) => isOwn(block, i)), notePlace);
   const index = imgs.indexOf(img);
   if (index < 0) return null;
   const entries = imgs.map((i) => {
@@ -63,7 +66,7 @@ function groupOf(img: HTMLImageElement): { entries: LightboxEntry[]; index: numb
     const invert = getComputedStyle(i).filter.includes("invert(");
     return { src: i.currentSrc || i.src, caption, name: caption ?? pictureName(null, file), invert };
   });
-  return { entries, index };
+  return { block, entries, index };
 }
 
 /**
@@ -99,8 +102,7 @@ export function handleImageClick(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
-    const block = img.closest<HTMLElement>(COLLAGE) ?? img.closest<HTMLElement>(GALLERY);
-    const returnFocus = block ? openFromBlock(block, e.clientY) : null;
+    const returnFocus = openFromBlock(found.block, e.clientY);
     openLightbox(img.ownerDocument, found.entries, found.index, img, returnFocus);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);

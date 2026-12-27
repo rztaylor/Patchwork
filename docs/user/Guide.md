@@ -338,7 +338,7 @@ Click or tap a picture in a gallery or collage to see it full size, with its cap
 
 ![A photo of a hornbill shown full size over the dimmed note, with its caption on a band, arrows at either side and a 5 of 6 counter](../media/lightbox.jpg)
 
-- **Move** with the on-screen arrows, the left and right arrow keys, or a swipe. The lightbox stops at the first and last picture rather than wrapping round.
+- **Move** with the on-screen arrows, the left and right arrow keys, or a swipe. The lightbox stops at the first and last picture rather than wrapping round. It shows only the pictures of the gallery or collage you clicked, not those of a note embedded in it (`![[Another note]]`).
 - **Zoom** by scrolling or pinching, double-click to zoom in and out, or press `+` and `-` (and `0` to reset). Drag to look around while zoomed. The caption hides while you are zoomed in.
 - **Close** with ×, Escape, a tap on the background, or a swipe down.
 

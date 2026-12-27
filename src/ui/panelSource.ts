@@ -1,5 +1,5 @@
-// What the editor dialog is editing: a block in the open note (here) or a new collage that is not in
-// the note yet (draftSource.ts). The dialog reads and rewrites the note only through this.
+// What the editor dialog is editing: a block in the open note (here), or a draft that is not in the note yet
+// (draftSource.ts, collageDropSource.ts). The dialog reads and rewrites the note only through this.
 import { App, MarkdownView, TFile } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";

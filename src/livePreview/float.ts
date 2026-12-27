@@ -1,8 +1,9 @@
 // Live Preview: a floated picture is shown at its width, against its side, with the text below it and a
-// hint in the space beside it. A picture with pw:crop is shown at that shape. Text never wraps in the editor: a floated line has no height there, so
-// the lines after it would paint over the picture. Every picture that can float also gets a Patchwork
-// button in its hover bar, which opens the picture menu. Obsidian draws the picture itself; this finds it, matches it to its place
-// in the note and styles it.
+// hint in the space beside it. A centred, cropped or captioned picture is shown as such. Text never wraps in
+// the editor: a floated line has no height there, so the lines after it would paint over the picture. Every
+// picture that can float also gets a Patchwork button in its hover bar, which opens the picture menu, and a
+// drag grip if it can move. Obsidian draws the picture itself; this finds it, matches it to its place in the
+// note and styles it.
 import type { Text } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { findFloatablePictures, floatableAt, galleriesWhenOn, noFloatSelector, type FloatablePicture } from "../core/float";

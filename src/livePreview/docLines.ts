@@ -1,6 +1,6 @@
-// The note as Live Preview reads it, once per version of the note, shared by the gallery widget, floated
-// pictures and dragging (PAT-168). CodeMirror never changes a document in place (each change makes a new
-// one), so a version is its own cache key, and an old one is forgotten with it.
+// The note as Live Preview reads it, once per version of the note, shared by the gallery widget, single
+// pictures, dragging and the lightbox's cursor (PAT-168). CodeMirror never changes a document in place (each
+// change makes a new one), so a version is its own cache key, and an old one is forgotten with it.
 import type { Text } from "@codemirror/state";
 import { NoteIndex, type NoteGalleries } from "../core/noteIndex";
 

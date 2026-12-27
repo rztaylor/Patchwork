@@ -1,6 +1,7 @@
 // Pure: what kind of line each line of a note is (properties, code, a list or quote, a heading, plain
 // text). The one reading of a note's structure: every feature that needs to know asks it, through the note's
-// index (`noteIndex.ts`), so two of them cannot disagree about a line. No DOM, no Obsidian imports.
+// index (`noteIndex.ts`), so two of them cannot disagree about a line. Not here: what an embed, a collage or
+// a gallery is. No DOM, no Obsidian imports.
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
 

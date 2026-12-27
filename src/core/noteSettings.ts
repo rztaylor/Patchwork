@@ -6,7 +6,9 @@
 //   ---
 // Anything not set follows the plugin-wide gallery settings. Images per row stays plugin-wide, since rows
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
-// these are ordinary properties. Pure; no DOM, no Obsidian.
+// these are ordinary properties. Also whether a note turns Patchwork off, one rule for both views.
+// Adding a setting takes what a collage's own does (overrides.ts), with its field in `NOTE_FIELDS`.
+// Pure; no DOM, no Obsidian.
 import { frontmatterLines } from "./frontmatter.ts";
 import { clampToStep, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, pickChoice, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings, type SettingRange } from "./settings.ts";
 

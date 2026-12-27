@@ -1,5 +1,6 @@
-// Pure: keyboard movement in a grid of items, which picture of a block the cursor is on, and the
-// name a picture is announced by. No DOM, no Obsidian imports.
+// Pure: keyboard movement in a grid of items, Tab order in a dialog, which picture of a block the cursor is
+// on, which pictures the view command opens in the lightbox, and the name a picture is announced by.
+// No DOM, no Obsidian imports.
 import { isImageTarget, parseAlt } from "./params.ts";
 
 /**

@@ -2,7 +2,8 @@
 // that should stay in view when a cell crops the image. CSS `object-position` instead aligns a
 // percentage of the image with the same percentage of the box, so for each cell we convert the
 // focal point into the object-position that centres it as far as the crop allows. Only the image
-// and cell shapes (width / height) are needed. Pure; no DOM.
+// and cell shapes (width / height) are needed. Also the arrow-key steps of a focus point and how it is read out,
+// the same in both dialogs, and the shared `clamp` and `Point`. Pure; no DOM.
 
 export interface Point { x: number; y: number }
 

@@ -1,6 +1,7 @@
 // The editor dialog's rearranging rules: where a dragged or tapped picture goes, what Alt+Arrow does,
 // when a picture may be removed, how new images go in, and when an Auto collage's layout is locked so it
-// does not jump. The dialog asks these and applies the answer; the text rewrites are in `edit.ts` and `layoutEdit.ts`. Pure.
+// does not jump. The dialog asks these and applies the answer; the text rewrites are in `edit.ts` and `layoutEdit.ts`.
+// Also where the marker of a drop between pictures is drawn (`gapMarks`), here and in the note (`dropAim.ts`). Pure.
 import { appendEmbed, insertEmbed, moveEmbed, moveToGap, removeEmbed, replaceEmbed, swapEmbeds } from "./edit.ts";
 import { fitTemplateToCount, pinLayout } from "./layoutEdit.ts";
 

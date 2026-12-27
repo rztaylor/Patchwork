@@ -1,5 +1,6 @@
-// Pure: what "Insert collage" may take from the selected text, and how to put the block back
-// without losing anything else. No DOM, no Obsidian imports.
+// Pure: what "Insert collage" may take from the selected text, how to put the block back without
+// losing anything else, and where a new block may go without cutting something in two. No DOM, no
+// Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { type Note, readNote } from "./noteIndex.ts";

@@ -1,6 +1,9 @@
 // The floating editor panel for one gallery or collage, or for a new one. It never owns state about
 // the block: every action rewrites the block's text through its source (the note, or a draft), and the
-// panel redraws from that text afterwards.
+// panel redraws from that text afterwards. Its parts (tray, previews, Position view, side controls) reach it
+// only through `PanelContext`, and keep nothing between redraws but what it holds for them, as the tray's state.
+// What it is doing is one value, changed only by core/dialogState.ts. It decides when a redraw nobody asked for
+// may run: not during a press, nor while a caption is typed.
 import { App, Editor, MarkdownView, Modal, Notice, Scope, TFile } from "obsidian";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { canInsertDraft, convertDraft, draftHint } from "../core/draft";

@@ -1,4 +1,5 @@
-// Pure parsing of embed lines and per-image parameters. No DOM, no Obsidian imports.
+// Pure parsing: embeds, their parameters and crop shapes, link targets, and which pictures form a gallery, in the
+// note's lines (`findImageRuns`) and in a Reading view paragraph (`planParagraph`). No DOM, no Obsidian imports.
 import { FLOAT_WIDTH_RANGE, floatParts, floatWidthOf, readSegment } from "./embedSegments.ts";
 import { isParagraphLine, type LineKind, lineKinds } from "./noteStructure.ts";
 

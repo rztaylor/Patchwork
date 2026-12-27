@@ -1,5 +1,5 @@
 // Pure helpers for image files: telling them by path, naming ones that arrive from the clipboard, a drop or
-// the file picker, and listing the vault's for the image tray.
+// the file picker, whether a text mentions a file, and listing the vault's pictures for the image tray, in order.
 // No DOM, no Obsidian imports.
 import { isImageTarget } from "./params.ts";
 

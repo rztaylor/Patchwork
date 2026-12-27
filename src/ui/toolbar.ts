@@ -1,5 +1,5 @@
-// The small toolbar shown on each gallery and collage in Live Preview: Edit and Source (Settings
-// is added with the settings popover). Hidden until hover, always visible on touch devices.
+// The small toolbar shown on each gallery and collage in Live Preview: Edit, Source and Settings.
+// Hidden until hover, always visible on touch devices.
 import { setIcon } from "obsidian";
 
 export interface ToolbarActions {

@@ -5,7 +5,7 @@ import { type Editor, MarkdownView, Notice } from "obsidian";
 import { BLOCK_KINDS, blockAt, type BlockKind, shownPictures } from "../core/block";
 import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
-import { lightboxPicks, spanIndexAt } from "../core/keyboard";
+import { lightboxPicks, pictureName, spanIndexAt } from "../core/keyboard";
 import { editorIndex } from "../livePreview/docLines";
 import { showGalleryLines } from "../livePreview/gallery";
 import { findEmbedSpans } from "../core/embed";
@@ -16,7 +16,7 @@ import { textChange } from "../core/textChange";
 import { openLightbox, type LightboxEntry } from "../lightbox/lightbox";
 import type PatchworkPlugin from "../main";
 import { mayActIn } from "../noteOff";
-import { editorView, invertsInDark, resolveImage } from "../obsidian";
+import { editorView, invertsInDark, pictureSrc } from "../obsidian";
 import type { Dialogs } from "./dialogs";
 import { ALIGN_ACTIONS, EDIT_BLOCK, EDIT_PICTURE, REGROUP_ACTIONS, type AlignValue } from "./pictureActions";
 import { openSettingsAtCursor } from "./settingsPopover";
@@ -53,12 +53,12 @@ function blockAtCursor(plugin: PatchworkPlugin, editor: Editor, v: unknown): Cur
 function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): void {
   const spans = shownPictures(b.kind, b.text);
   const at = spanIndexAt(spans, editor.posToOffset(editor.getCursor()) - b.from);
-  const files = spans.map((span) => resolveImage(plugin.app, span.embed.target, b.view.file!.path));
-  const { picks, start } = lightboxPicks(files.map((f) => f !== null), at);
+  const srcs = spans.map((span) => pictureSrc(plugin.app, span.embed, b.view.file!.path));
+  const { picks, start } = lightboxPicks(srcs.map((src) => src !== null), at);
   const entries: LightboxEntry[] = picks.map((i) => {
-    const file = files[i]!;
-    const caption = shownCaption(spans[i].embed.params.caption);
-    return { src: plugin.app.vault.getResourcePath(file), caption, name: caption ?? file.name, invert: invertsInDark(spans[i].embed.target) };
+    const { target, params } = spans[i].embed;
+    const caption = shownCaption(params.caption);
+    return { src: srcs[i]!, caption, name: caption ?? pictureName(null, target), invert: invertsInDark(target) };
   });
   if (!entries.length) { new Notice("None of these images were found in the vault."); return; }
   openLightbox(b.view.containerEl.ownerDocument, entries, start);

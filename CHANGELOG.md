@@ -44,6 +44,8 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **Pictures with `^` or `?` in the file name form galleries.** They were left out, though Obsidian shows them, and were missing from the editor's image list.
 - **Pictures with uneven brackets in the name are drawn after you insert them.** In a vault that uses markdown links, a picture such as `a((1)).jpg` was not drawn once inserted.
 - **The lightbox shows only the pictures of the collage you clicked.** It also stepped through the pictures of a note embedded in the collage, and counted a picture written in the collage's title, which is hidden.
+- **Opening the lightbox with a command includes pictures from the web.** "Show the gallery or collage at the cursor in the image viewer" left them out, though clicking a picture showed them.
+- **The lightbox skips a missing picture in a gallery you are editing.** In Live Preview, clicking a picture also stepped through an empty page for each picture whose file was missing, and counted it.
 - **A picture marked `#invert` no longer gets its file name as a caption.** Without a caption of its own, such a picture showed text like "diagram.png > invert" in the lightbox, and over or under the picture where captions show in the note.
 - **The height limit leaves small images alone.** With the limit on, small images sized by a theme, a snippet or another plugin, such as emoji and avatars, were drawn too large.
 - **Split and Move out no longer say they worked when the note had closed.** You now see only that the change was not saved.

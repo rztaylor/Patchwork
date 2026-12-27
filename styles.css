@@ -695,9 +695,9 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 }
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
-   bands of a collage, never through a picture, and the lines introducing a block stay with it. */
+   bands of a collage, never through a picture, and the lines introducing a block stay with it. No control has
+   to be hidden: the toolbar, buttons, grips and hints show only in the editor, and an export has none in it. */
 @media print {
-  .patchwork-toolbar, .cm-editor .patchwork-toolbar, .patchwork-badge, .patchwork-picture-button, .patchwork-float-hint { display: none; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
   .patchwork-gallery { height: auto; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row
@@ -720,8 +720,8 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
      block), and a heading just above that paragraph. Reading view wraps each top-level block in a div.
      :has stays here: the rule is about a block's neighbours, which the plugin does not see when it draws
      one section, and it is print-only, so it costs nothing on screen. */
-  div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
-  div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
+  .markdown-preview-view div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
+  .markdown-preview-view div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
 }
 
 /* Picture dialog (src/ui/pictureDialog.ts): the whole picture on the left, its panel on the right. */
@@ -821,7 +821,6 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 .patchwork-cell-grip .svg-icon { width: 16px; height: 16px; }
 .cm-editor .patchwork-cell:hover > .patchwork-cell-grip, .patchwork-cell-grip.is-dragging { opacity: .95; }
 .markdown-reading-view .patchwork-cell-grip, .markdown-rendered .patchwork-cell-grip { display: none; }
-@media print { .patchwork-drag-grip { display: none; } }
 /* A collage a dragged picture would be added to (PAT-156): outlined whole, with a label. Drawn inside the
    callout, as Obsidian's block clips anything outside it. */
 .cm-content .callout.patchwork-drop-collage { position: relative; }

@@ -108,3 +108,15 @@ test("shownCaption: a caption read from parameters is shown unless it is only a 
   assert.equal(shownCaption(undefined), undefined);
   assert.equal(shownCaption(""), undefined);
 });
+
+test("the name Obsidian gives a picture whose link has an ending is not a caption (PAT-256)", async () => {
+  const { noteCaption, shownCaption } = await import("../src/core/caption.ts");
+  const { pictureName } = await import("../src/core/keyboard.ts");
+  // Its alt text for ![[images/a b.jpg#invert]], ![[a.jpg#One#Two]] and ![[a.jpg#invert|300]].
+  for (const alt of ["images/a b.jpg > invert", "a.jpg > One > Two", "a.jpg#invert"]) {
+    assert.equal(noteCaption(alt), undefined, alt);
+    assert.equal(shownCaption(alt), undefined, alt);
+  }
+  assert.equal(pictureName("images/a b.jpg > invert", "images/a b.jpg#invert"), "a b.jpg");
+  for (const caption of ["Peru > Huacachina", "Day 1 > invert", "Trip #1 > a.jpg"]) assert.equal(noteCaption(caption), caption);
+});

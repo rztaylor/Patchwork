@@ -80,9 +80,12 @@ export function captionVariables(s: PatchworkSettings): Record<string, string> {
   };
 }
 
-/** A caption already read from a picture's parameters, unless it is only an image file name. */
+/**
+ * A caption already read from a picture's parameters, unless it is only an image file name. Obsidian names a
+ * picture whose link has an ending `a.jpg > invert` (for `![[a.jpg#invert]]`): that is a file name too.
+ */
 export function shownCaption(caption: string | undefined): string | undefined {
-  return caption && !isImageTarget(caption) ? caption : undefined;
+  return caption && !isImageTarget(caption) && !isImageTarget(caption.split(" > ")[0]) ? caption : undefined;
 }
 
 /**

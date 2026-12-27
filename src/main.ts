@@ -114,7 +114,6 @@ export default class PatchworkPlugin extends Plugin {
     this.settings = sanitizeSettings(await this.loadData());
     registerIcons();
     this.addSettingTab(new PatchworkSettingTab(this.app, this));
-    this.app.workspace.onLayoutReady(() => this.applySettings());
     configureLightbox(() => this.settings.lightbox, (block, y) => cursorBesidePicture(block, y, this.settings.sameLine));
     this.register(() => configureLightbox(() => true));
     // A change saved shortly after it is made is written now if the plugin unloads first.
@@ -235,5 +234,8 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
     this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
     registerCommands(this, dialogs);
+    // Last, because it runs at once when Patchwork is turned on or updated in an open window, and it draws:
+    // that needs the templates above, and the mark on the editors of notes that are off.
+    this.app.workspace.onLayoutReady(() => this.applySettings());
   }
 }

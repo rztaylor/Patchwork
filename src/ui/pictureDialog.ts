@@ -41,11 +41,13 @@ export class PictureDialog {
 
   constructor(readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
     this.shell = new DialogShell({
-      doc: source.doc, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
+      page: source.page, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
       onOutside: () => this.close(),
       onEscape: () => this.close(),
       history: (kind) => { this.endDrag(); this.source.history(kind); },
       onResize: () => this.showFrame(),
+      // A redraw asked for in the window left may never come.
+      onMoved: () => { this.endDrag(); this.cancelRedraw?.(); this.cancelRedraw = null; this.render(); },
     });
     this.el = this.shell.el;
 

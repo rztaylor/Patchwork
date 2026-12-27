@@ -22,7 +22,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   readonly initialSelected = null;
   // The whole window, so the note cannot be left or changed by a stray click.
   readonly cover = null;
-  readonly doc: Document;
+  readonly page: HTMLElement;
   /** Opened by Insert images: its images can go in even with galleries turned off. */
   readonly forImages: boolean;
   /** The image embeds selected when the dialog opened, in order. */
@@ -32,7 +32,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   constructor(app: App, private editor: Editor, private view: MarkdownView, what: NewBlock, private galleriesOn: () => boolean) {
     super(app, view.file);
     this.forImages = what === "images";
-    this.doc = view.containerEl.ownerDocument;
+    this.page = view.containerEl;
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();

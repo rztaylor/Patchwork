@@ -17,7 +17,7 @@ export class PictureSource {
     this.note = new NoteSource(app, view, pos, getSettings);
   }
 
-  get doc(): Document { return this.note.doc; }
+  get page(): HTMLElement { return this.note.page; }
   get cover(): HTMLElement | null { return this.note.cover; }
 
   /** The embed that starts at our position, or the one around it. */

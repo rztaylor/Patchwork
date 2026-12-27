@@ -169,7 +169,7 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
   }
   const pageWidth = ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
   // Made in the dialog's document, so its layout is on that window's clock from the start.
-  const inner = divIn(ctx.source.doc);
+  const inner = divIn(ctx.source.page);
   inner.className = "patchwork-gallery-inner";
   inner.style.width = `${pageWidth}px`;
   const mounted = mountRows(inner, {
@@ -186,7 +186,7 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     const w = wrap.clientWidth;
     if (w > 0) inner.style.setProperty("--patchwork-fit", String(Math.min(1, w / pageWidth)));
   };
-  const ro = new (windowOf(ctx.source.doc).ResizeObserver)(fit);
+  const ro = new (windowOf(ctx.source.page).ResizeObserver)(fit);
   ro.observe(wrap);
   ctx.addCleanup(() => { ro.disconnect(); mounted.dispose(); });
   return wrap;

@@ -18,7 +18,7 @@ import { followPictures, selectedAfterUndo } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
-import { nextFrame } from "../dom";
+import { followWindow, nextFrame } from "../dom";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
@@ -57,7 +57,9 @@ export class EditPanel {
   /** Where each picture drawn is in the block now, as the note may change before a redraw. */
   private drawn = drawnPictures();
   /** A press in the dialog: a redraw would end its drag, or lose its click. */
-  private press: PressWatch;
+  private press!: PressWatch;
+  /** Stops listening in the window the dialog is shown in. */
+  private stopListening: () => void;
   /**
    * What the dialog itself is in the middle of, for the events that sets off: a change of its own, in which
    * the pictures keep their places or not, or putting a new drawing on the page, where a field taken off it
@@ -94,16 +96,17 @@ export class EditPanel {
       geometry: (b) => this.geometry(b),
       head: (o) => this.shell.head(o).head,
     };
-    const doc = source.doc;
     // A dimmed overlay with the dialog centred in it: over the note's pane when editing (every edit is
     // already in the note, so clicking outside simply closes), over the window for a new collage.
     this.shell = new DialogShell({
-      doc, cover: source.cover, nameId: "patchwork-panel-name",
+      page: source.page, cover: source.cover, nameId: "patchwork-panel-name",
       onOutside: () => this.requestClose(),
       onEscape: () => { if (this.state.view.name === "position") this.leavePosition(); else this.requestClose(); },
       history: (kind) => this.history(kind),
       onTab: (e) => this.keepFocusInside(e),
       onKey: (e) => this.onKey(e),
+      // The question whether to discard a draft stayed in the window left: it can be asked again.
+      onMoved: () => { this.confirm?.close(); this.render(); },
     });
     this.el = this.shell.el;
     if (this.draft) {
@@ -114,10 +117,13 @@ export class EditPanel {
       app.keymap.pushScope(this.scope);
     }
     this.body = this.el.createDiv({ cls: "patchwork-panel-body" });
-    doc.addEventListener("paste", this.onPaste, true);
     // A redraw that waited runs when a press ends, a key is let go or a field is left.
     const settle = () => { if (this.state.redraw !== "none") this.scheduleRender(); };
-    this.press = watchPresses(this.el, doc, settle);
+    this.stopListening = followWindow(source.page, ({ document: doc }) => {
+      doc.addEventListener("paste", this.onPaste, true);
+      const press = this.press = watchPresses(this.el, doc, settle);
+      return () => { doc.removeEventListener("paste", this.onPaste, true); press.stop(); };
+    });
     this.el.addEventListener("focusout", settle);
     this.el.addEventListener("keyup", settle);
     this.stopWatchingTray = watchTray(app, this.tray, () => source.sourcePath());
@@ -180,8 +186,7 @@ export class EditPanel {
     this.shell.pending.flush();
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
-    this.el.ownerDocument.removeEventListener("paste", this.onPaste, true);
-    this.press.stop();
+    this.stopListening();
     this.stopWatchingTray();
     this.shell.close();
     if (this.scope) this.app.keymap.popScope(this.scope);

@@ -38,15 +38,16 @@ export function quoteBlockAround(lines: readonly string[], at: number): { start:
 
 /**
  * A collage block's lines after its header, as `raw` (written) and `line` (without the quote marker).
- * Blank lines and collage headers left inside by joining two collages are skipped. Null when the first
- * line is not a collage header. The one walk over a collage's body (PAT-162).
+ * Blank lines and collage headers left inside by joining two collages are skipped, but not such a header with
+ * an embed in its title, which the collage shows (PAT-239). Null when the first line is not a collage header.
+ * The one walk over a collage's body (PAT-162).
  */
 export function collageBody(text: string): { raw: string; line: string }[] | null {
   const lines = text.split("\n");
   if (!isCollageHeader(lines[0])) return null;
   const out: { raw: string; line: string }[] = [];
   for (const raw of lines.slice(1)) {
-    if (isCollageHeader(raw)) continue;
+    if (isCollageHeader(raw) && !hasEmbedMark(collageTitle(raw))) continue;
     const line = unquote(raw);
     if (line.trim() !== "") out.push({ raw, line });
   }
@@ -99,6 +100,11 @@ export function calloutTypeOf(line: string): string | null {
 /** The title written on a collage header line, or "" when it has none or the line is not one. */
 export function collageTitle(line: string): string {
   return parseCollageHeader(line)?.rest.replace(/^\][+-]?/, "").trim() ?? "";
+}
+
+/** True if text has the start of an embed, of anything: a picture, a video, a note, a web address. */
+export function hasEmbedMark(text: string): boolean {
+  return text.includes("![");
 }
 
 /** True if the line is a collage header. */

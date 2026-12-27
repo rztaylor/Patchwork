@@ -55,8 +55,10 @@ function captionOf(img: HTMLImageElement): string | undefined {
 function groupOf(img: HTMLImageElement): { block: HTMLElement; entries: LightboxEntry[]; index: number } | null {
   const block = [COLLAGE, GALLERY].map((s) => img.closest<HTMLElement>(s)).find((b) => b && isOwn(b, img));
   if (!block || img.closest("a")) return null;
+  // A collage's title is in the page but hidden, and a picture in it is not one the collage shows (PAT-257).
+  const shown = block.matches(COLLAGE) ? block.querySelector(":scope > .callout-content") ?? block : block;
   // Collage cells are drawn band by band; each carries its place in the note.
-  const imgs = inNoteOrder(Array.from(block.querySelectorAll("img")).filter((i) => isOwn(block, i)), notePlace);
+  const imgs = inNoteOrder(Array.from(shown.querySelectorAll("img")).filter((i) => isOwn(shown, i)), notePlace);
   const index = imgs.indexOf(img);
   if (index < 0) return null;
   const entries = imgs.map((i) => {

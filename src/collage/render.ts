@@ -96,6 +96,23 @@ function readCollage(callout: HTMLElement, templateId: string | null, items: Ite
   };
 }
 
+/** What shows something without any text: embeds (a video, a sound, a PDF), maths, and media or controls written as HTML. */
+const SHOWN_WITHOUT_TEXT = `${EMBED}, .math, img, video, audio, iframe, object, embed, svg, canvas, hr, input, button, select, textarea, progress, meter`;
+
+/**
+ * Clear up a paragraph once its pictures are in the grid: removed if nothing in it shows any more, whatever
+ * tags stood around the pictures. A video, a sound or a PDF stays below the pictures, without the line breaks
+ * that stood between them. A paragraph with text is left as it is.
+ */
+function tidyParagraph(p: HTMLElement): void {
+  if ((p.textContent ?? "").trim()) return;
+  if (!p.querySelector(SHOWN_WITHOUT_TEXT)) { p.remove(); return; }
+  p.querySelectorAll(":scope > br").forEach((br) => {
+    const next = br.nextElementSibling;
+    if (!br.previousElementSibling || !next || next.tagName === "BR") br.remove();
+  });
+}
+
 /**
  * Draw a collage from its inputs, moving its pictures (`items`, in note order) into the grid. The header,
  * the pictures' parameters and the settings reach it only through `d`; `callout` is where it draws, and
@@ -217,10 +234,7 @@ function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], 
     });
   }
 
-  // Remove paragraphs that only held the embeds we moved (leftover <br>s).
-  content.querySelectorAll(":scope > p").forEach((p) => {
-    if (!p.querySelector("img") && !(p.textContent ?? "").trim()) p.remove();
-  });
+  content.querySelectorAll<HTMLElement>(":scope > p").forEach(tidyParagraph);
   return gallery;
 }
 

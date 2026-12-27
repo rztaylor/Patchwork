@@ -3,7 +3,7 @@
 // setting it down elsewhere with blank lines around it. No DOM, no Obsidian imports.
 import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
-import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
+import { NoteIndex } from "./noteIndex.ts";
 import { isParagraphLine } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 import type { ImageRun } from "./galleryRuns.ts";
@@ -45,8 +45,8 @@ export function indexInBlock(lines: readonly string[], start: number, at: Pictur
 }
 
 /** The gallery line `line` is in; none while galleries are off. */
-export const runAt = (note: Note, line: number, g: Galleries): ImageRun | undefined =>
-  g ? readNote(note).galleryAt(line, g.sameLine) : undefined;
+export const runAt = (index: NoteIndex, line: number, g: Galleries): ImageRun | undefined =>
+  g ? index.galleryAt(line, g.sameLine) : undefined;
 
 /**
  * The lines of a gallery with a break before each picture numbered in `cuts` (counted within the run):
@@ -91,8 +91,7 @@ export function cutOut(lines: readonly string[], run: RunLines, at: PictureRef):
 }
 
 /** The picture's own block for joining: its gallery, or its line when the line holds only pictures. */
-export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: number; end: number } | null {
-  const index = readNote(note);
+export function ownBlock(index: NoteIndex, at: PictureRef, g: Galleries): { start: number; end: number } | null {
   const { lines } = index;
   const run = runAt(index, at.line, g);
   if (run) return { start: run.startLine, end: run.endLine };
@@ -104,8 +103,7 @@ export function ownBlock(note: Note, at: PictureRef, g: Galleries): { start: num
  * Whether the picture can be moved on its own (Move up/down, or dragged): a line holding only that
  * picture, in no gallery, quote, list, code block or the properties.
  */
-export function movable(note: Note, at: PictureRef, g: Galleries): boolean {
-  const index = readNote(note);
+export function movable(index: NoteIndex, at: PictureRef, g: Galleries): boolean {
   const span = at.index === 0 ? findEmbedSpans(index.lines[at.line] ?? "")[0] : undefined;
   return span !== undefined && movableSpan(index, { line: at.line, from: span.from, to: span.to }, g);
 }
@@ -131,7 +129,7 @@ export function liftLine(lines: readonly string[], at: PictureRef, g: Galleries)
     if (below !== undefined) { rest.splice(at.line, 1); shift = 1; }
     else if (above !== undefined) rest.splice(at.line - 1, 1);
   } else if (g && above !== undefined && below !== undefined && !blank(above) && !blank(below)) {
-    const after = runAt(rest, at.line - 1, g);
+    const after = runAt(new NoteIndex(rest), at.line - 1, g);
     if (after && after.endLine >= at.line) { rest.splice(at.line, 0, ""); shift = -1; }
   }
   return { rest, map: (i) => (i > at.line ? i - 1 - shift : i) };

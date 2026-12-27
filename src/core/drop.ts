@@ -5,7 +5,7 @@ import { readBlockLines } from "./block.ts";
 import { embedForGallery } from "./embedEdit.ts";
 import { editorBodyStart } from "./frontmatter.ts";
 import { blank, cutPicture, type Galleries, indexInBlock, keepDivider, liftLine, movable, movableSpan, moveLine, pictureInBlock, type PictureRef, replaceLines, runAt, same, setDown, setsDownAs } from "./noteLines.ts";
-import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
+import { NoteIndex } from "./noteIndex.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 import type { ImageRun } from "./galleryRuns.ts";
 import { standsAlone } from "./params.ts";
@@ -21,8 +21,7 @@ export type DropTarget =
 export type DragSource = { kind: "single" } | { kind: "gallery"; run: ImageRun };
 
 /** What is dragged: a single picture Move up/down can move, or a picture of a gallery. Null otherwise. */
-export function dragSource(note: Note, at: PictureRef, g: Galleries): DragSource | null {
-  const index = readNote(note);
+export function dragSource(index: NoteIndex, at: PictureRef, g: Galleries): DragSource | null {
   const { lines } = index;
   if (at.line < index.bodyStart || at.line >= lines.length) return null;
   if (at.index < 0 || at.index >= findEmbedSpans(lines[at.line]).length) return null;
@@ -32,16 +31,15 @@ export function dragSource(note: Note, at: PictureRef, g: Galleries): DragSource
 }
 
 /** Whether the picture can be dragged to another place: a single picture, as Move up/down, or a gallery picture. */
-export function canDragPicture(note: Note, at: PictureRef, g: Galleries): boolean {
-  return dragSource(note, at, g) !== null;
+export function canDragPicture(index: NoteIndex, at: PictureRef, g: Galleries): boolean {
+  return dragSource(index, at, g) !== null;
 }
 
 /**
  * The lines of those single pictures (as `findFloatablePictures` gives them) that can be dragged: the same
  * answer as `canDragPicture` for each, without searching their lines again.
  */
-export function draggableLines(note: Note, pictures: readonly { line: number; from: number; to: number }[], g: Galleries): ReadonlySet<number> {
-  const index = readNote(note);
+export function draggableLines(index: NoteIndex, pictures: readonly { line: number; from: number; to: number }[], g: Galleries): ReadonlySet<number> {
   return new Set(pictures.filter((p) => movableSpan(index, p, g)).map((p) => p.line));
 }
 
@@ -77,8 +75,7 @@ function candidates(index: NoteIndex, at: PictureRef, g: Galleries, src: DragSou
 }
 
 /** The note after dropping the picture at `target`, with the line it is on; null when nothing changes. */
-export function drop(note: Note, at: PictureRef, g: Galleries, src: DragSource, target: DropTarget): { lines: string[]; line: number } | null {
-  const index = readNote(note);
+export function drop(index: NoteIndex, at: PictureRef, g: Galleries, src: DragSource, target: DropTarget): { lines: string[]; line: number } | null {
   const { lines } = index;
   const text = lines[at.line];
   const span = findEmbedSpans(text)[at.index];
@@ -131,7 +128,7 @@ export function drop(note: Note, at: PictureRef, g: Galleries, src: DragSource, 
     out = keepDivider(lines, { lines: rest, line: line > from.line ? map(line) : line });
   } else {
     // Within its own gallery it is in that gallery still, and only its line is cut: no need to read the changed note.
-    const own = target.line === src.run.startLine ? { startLine: from.line, endLine: from.line } : runAt(added, from.line, g);
+    const own = target.line === src.run.startLine ? { startLine: from.line, endLine: from.line } : runAt(new NoteIndex(added), from.line, g);
     if (!own) return null;
     const { rest, map } = cutPicture(added, from, own);
     out = { lines: rest, line: line > from.line ? map(line) : line };
@@ -153,8 +150,7 @@ export function drop(note: Note, at: PictureRef, g: Galleries, src: DragSource, 
  * Empty when the picture cannot be dragged (a collage, list, quote or code picture, or one sharing its
  * line with text).
  */
-export function dropTargets(note: Note, at: PictureRef, g: Galleries): DropTarget[] {
-  const index = readNote(note);
+export function dropTargets(index: NoteIndex, at: PictureRef, g: Galleries): DropTarget[] {
   const { lines } = index;
   const src = dragSource(index, at, g);
   if (!src) return [];
@@ -176,8 +172,7 @@ export function dropTargets(note: Note, at: PictureRef, g: Galleries): DropTarge
  * Drop the dragged picture at `target` (one of `dropTargets`), with the line it is on afterwards.
  * Only that picture's embed moves. Null when it cannot be dragged there or nothing would change.
  */
-export function dropPicture(note: Note, at: PictureRef, g: Galleries, target: DropTarget): { lines: string[]; line: number } | null {
-  const index = readNote(note);
+export function dropPicture(index: NoteIndex, at: PictureRef, g: Galleries, target: DropTarget): { lines: string[]; line: number } | null {
   const src = dragSource(index, at, g);
   if (!src) return null;
   const known = candidates(index, at, g, src).some((t) => t.kind === target.kind && t.line === target.line
@@ -192,8 +187,7 @@ export interface CollageTarget { startLine: number; endLine: number }
  * The collages the dragged picture can be dropped onto: every collage in the note's body that has a
  * layout for one more picture (fewer than `maxCount`). Empty when the picture cannot be dragged.
  */
-export function collageDropTargets(note: Note, at: PictureRef, g: Galleries, maxCount: number): CollageTarget[] {
-  const index = readNote(note);
+export function collageDropTargets(index: NoteIndex, at: PictureRef, g: Galleries, maxCount: number): CollageTarget[] {
   const { lines } = index;
   if (!dragSource(index, at, g)) return [];
   const out: CollageTarget[] = [];
@@ -213,8 +207,7 @@ export function collageDropTargets(note: Note, at: PictureRef, g: Galleries, max
  * (the user may have removed it from the draft); the collage is written either way. Null if the picture or the collage is no longer
  * where they were, or nothing would change.
  */
-export function moveIntoCollage(note: Note, at: PictureRef, g: Galleries, collage: CollageTarget, collageText: string, embed: string): string[] | null {
-  const index = readNote(note);
+export function moveIntoCollage(index: NoteIndex, at: PictureRef, g: Galleries, collage: CollageTarget, collageText: string, embed: string): string[] | null {
   const { lines } = index;
   const src = dragSource(index, at, g);
   const b = readBlockLines(index, collage.startLine, g?.sameLine ?? false);

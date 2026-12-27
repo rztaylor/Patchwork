@@ -6,9 +6,9 @@ import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setPar
 import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
 import { readBlockLines } from "../src/core/block.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
-import { readNote } from "../src/core/noteIndex.ts";
 import { findEmbedSpans } from "../src/core/embed.ts";
 import { parseAlt } from "../src/core/params.ts";
+import { readNote } from "./read-note.ts";
 
 const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
 
@@ -531,7 +531,7 @@ test("convertBlock: the note with its block as the other kind, blank lines added
   const gallery = "![[a.jpg]]\n![[b.jpg]]", collage = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
   const convert = (text: string, line: number) => {
     const lines = text.split("\n");
-    return convertBlock(lines, readBlockLines(lines, line)!)!.join("\n");
+    return convertBlock(readNote(lines), readBlockLines(readNote(lines), line)!)!.join("\n");
   };
   assert.equal(convert(gallery, 0), collage);
   assert.equal(convert(collage, 0), gallery);
@@ -542,7 +542,7 @@ test("convertBlock: the note with its block as the other kind, blank lines added
   // A header left inside by joining two collages goes; text would be lost, so nothing is converted.
   assert.equal(convert(`${collage}\n> [!collage]\n> ![[c.jpg]]`, 0), `${gallery}\n![[c.jpg]]`);
   const words = `${collage}\n> Words.`.split("\n");
-  assert.equal(convertBlock(words, readBlockLines(words, 0)!), null);
-  const index = readNote(`${gallery}\n\n${gallery}`.split("\n"));
+  assert.equal(convertBlock(readNote(words), readBlockLines(readNote(words), 0)!), null);
+  const index = readNote(`${gallery}\n\n${gallery}`);
   assert.equal(convertBlock(index, readBlockLines(index, 3)!)!.join("\n"), `${gallery}\n\n${collage}`);
 });

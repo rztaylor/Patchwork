@@ -9,5 +9,5 @@ Patchwork's part of Obsidian's Live Preview editor, built on CodeMirror:
 
 - Not here: gallery layout (`gallery/`), how a single picture is styled (`float/`), what a drag aims at and other rules (`core/`), collages (`collage/`).
 - Depends on: `core/`, `float/`, `gallery/`, `ui/` (controls on the page, the drag gesture, the edit bridge), `obsidian.ts`, `dom.ts`, `obsidian`, `@codemirror/`.
-- Used by: `main.ts`, `ui/` (showing a gallery's lines).
-- What needs the whole note takes it from `docLines.ts`, which reads each version of it once.
+- Used by: `main.ts`, `ui/` (showing a gallery's lines, reading the open note).
+- What needs the whole note takes it from `docLines.ts`, which reads each version of it once. A drag shares that reading, and so does everything in `ui/` that acts on an open note.

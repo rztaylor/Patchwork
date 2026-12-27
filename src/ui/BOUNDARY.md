@@ -3,7 +3,7 @@
 User controls: commands, toolbar, picture menu, the editor dialog and the Picture dialog, settings popover and tab, dragging, and saving new images to the vault. Each file's header says what it owns.
 
 - Not here: rules and text rewriting (`core/`), drawing blocks on the page (`gallery/`, `collage/`).
-- Depends on: `core/`, `gallery/` (previews, drawn pictures), `lightbox/` (the view command), `livePreview/` (showing a gallery's lines), `main.ts` (the plugin's type only), `noteOff.ts`, `obsidian.ts`, `dom.ts`, `obsidian`, `@codemirror/`.
+- Depends on: `core/`, `gallery/` (previews, drawn pictures), `lightbox/` (the view command), `livePreview/` (`livePreview/gallery.ts` to show a gallery's lines, `livePreview/docLines.ts` to read the open note), `main.ts` (the plugin's type only), `noteOff.ts`, `obsidian.ts`, `dom.ts`, `obsidian`, `@codemirror/`.
 - Used by: `main.ts`, `collage/`, `livePreview/`.
 - `collage/` and `livePreview/` import only the controls they show on the page, the drag gesture and `editBridge.ts`, which they ask for a dialog or the popover.
 - Both dialogs open through `dialogs.ts`, one at a time. The editor dialog's parts do not import it: it hands them a `PanelContext` and callbacks.

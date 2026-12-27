@@ -1,8 +1,11 @@
-// The note as Live Preview reads it, once per version of the note, shared by the gallery widget, single
-// pictures, dragging and the lightbox's cursor (PAT-168). CodeMirror never changes a document in place (each
-// change makes a new one), so a version is its own cache key, and an old one is forgotten with it.
+// The note as an editor holds it, read once per version of the note and shared by everything that acts on it
+// there: Live Preview's galleries, single pictures, dragging and the lightbox's cursor (PAT-168), and in `ui/`
+// the picture menu, the commands, the dialogs and the popover (PAT-223). CodeMirror never changes a document
+// in place (each change makes a new one), so a version is its own cache key, and an old one is forgotten with it.
 import type { Text } from "@codemirror/state";
+import type { Editor } from "obsidian";
 import { NoteIndex, type NoteGalleries } from "../core/noteIndex";
+import { editorView } from "../obsidian";
 
 const indexOf = new WeakMap<Text, NoteIndex>();
 
@@ -14,6 +17,12 @@ export function docIndex(doc: Text): NoteIndex {
     indexOf.set(doc, index);
   }
   return index;
+}
+
+/** The note in an Obsidian editor; read afresh each time only if Obsidian no longer gives its CodeMirror view. */
+export function editorIndex(editor: Editor): NoteIndex {
+  const cm = editorView(editor);
+  return cm ? docIndex(cm.state.doc) : new NoteIndex(editor.getValue().split("\n"));
 }
 
 /** The note's lines. */

@@ -1,7 +1,7 @@
 // Pure: one reading of a note, shared by everything that asks about its lines: what kind each line is, which
 // gallery or collage it is in, and where the note's blocks start and end. A function that needs these takes a
-// `Note` and asks the index, so a note already read is not read again. Not here: what may be done with a picture
-// or block. No DOM, no Obsidian imports.
+// `NoteIndex`, not the lines, so a note already read is not read again unnoticed; it makes a new one only for a
+// note it has changed. Not here: what may be done with a picture or block. No DOM, no Obsidian imports.
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { type CollageHeader, isQuoted, parseCollageHeader, quoteBlockAround } from "./header.ts";
 import { isCode, type LineKind, lineKinds, writingKinds } from "./noteStructure.ts";
@@ -105,12 +105,4 @@ export class NoteIndex {
     }
     return at;
   }
-}
-
-/** A note as its lines, or already read. Whoever asks more than one thing about a note reads it once and passes that. */
-export type Note = readonly string[] | NoteIndex;
-
-/** The note read: the index given, or one made from the lines. */
-export function readNote(note: Note): NoteIndex {
-  return note instanceof NoteIndex ? note : new NoteIndex(note);
 }

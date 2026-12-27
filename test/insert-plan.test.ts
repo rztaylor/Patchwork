@@ -4,6 +4,7 @@ import { draftSelection, draftSelectionRange, planDraftInsert, rangeText } from 
 import { findEmbedSpans } from "../src/core/embed.ts";
 import { findImageRuns } from "../src/core/galleryRuns.ts";
 import type { Position } from "../src/core/selection.ts";
+import { readNote } from "./read-note.ts";
 
 /** A note with « » around the selection, or ^ at a bare cursor. */
 function parse(marked: string): { lines: string[]; from: Position; to: Position; selected: boolean } {
@@ -27,15 +28,15 @@ const placedOf = (text: string) => findEmbedSpans(text).map((s) => ({ key: s.emb
 /** What the dialog opened with: the widened selection's text and its images. */
 function opened(marked: string) {
   const n = parse(marked);
-  const r = draftSelectionRange(n.lines, n.from, n.to, n.selected);
-  const { text: original, embeds } = n.selected ? draftSelection(n.lines, r.from, r.to) : { text: "", embeds: [] };
+  const r = draftSelectionRange(readNote(n.lines), n.from, n.to, n.selected);
+  const { text: original, embeds } = n.selected ? draftSelection(readNote(n.lines), r.from, r.to) : { text: "", embeds: [] };
   return { original, sources: embeds.map((e) => ({ key: e.target, text: e.text })) };
 }
 
 /** Insert `block` into `now` (marked) for a dialog opened on `then` (marked); the note afterwards. */
 function insert(now: string, block: string, then = now): string {
   const n = parse(now);
-  const plan = planDraftInsert({ ...n, ...opened(then), block, placed: placedOf(block) });
+  const plan = planDraftInsert({ ...n, note: readNote(n.lines), ...opened(then), block, placed: placedOf(block) });
   const text = n.lines.join("\n");
   const offset = (p: Position) => n.lines.slice(0, p.line).reduce((s, l) => s + l.length + 1, 0) + p.ch;
   return text.slice(0, offset(plan.from)) + plan.insert + text.slice(offset(plan.to));
@@ -53,11 +54,11 @@ test("rangeText reads one line, several lines and an empty range", () => {
 
 test("a selection is widened to whole collages and to whole quoted lines; a cursor is left alone", () => {
   const lines = ["text", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "after"];
-  assert.deepEqual(draftSelectionRange(lines, { line: 2, ch: 3 }, { line: 2, ch: 5 }, true), { from: { line: 1, ch: 0 }, to: { line: 3, ch: 12 } });
-  assert.deepEqual(draftSelectionRange(lines, { line: 0, ch: 1 }, { line: 4, ch: 2 }, true), { from: { line: 0, ch: 1 }, to: { line: 4, ch: 2 } });
-  assert.deepEqual(draftSelectionRange(lines, { line: 2, ch: 3 }, { line: 2, ch: 3 }, false), { from: { line: 2, ch: 3 }, to: { line: 2, ch: 3 } });
+  assert.deepEqual(draftSelectionRange(readNote(lines), { line: 2, ch: 3 }, { line: 2, ch: 5 }, true), { from: { line: 1, ch: 0 }, to: { line: 3, ch: 12 } });
+  assert.deepEqual(draftSelectionRange(readNote(lines), { line: 0, ch: 1 }, { line: 4, ch: 2 }, true), { from: { line: 0, ch: 1 }, to: { line: 4, ch: 2 } });
+  assert.deepEqual(draftSelectionRange(readNote(lines), { line: 2, ch: 3 }, { line: 2, ch: 3 }, false), { from: { line: 2, ch: 3 }, to: { line: 2, ch: 3 } });
   // A quoted line that is not a collage is taken whole too.
-  assert.deepEqual(draftSelectionRange(["> note", "x"], { line: 0, ch: 3 }, { line: 0, ch: 4 }, true), { from: { line: 0, ch: 0 }, to: { line: 0, ch: 6 } });
+  assert.deepEqual(draftSelectionRange(readNote(["> note", "x"]), { line: 0, ch: 3 }, { line: 0, ch: 4 }, true), { from: { line: 0, ch: 0 }, to: { line: 0, ch: 6 } });
 });
 
 test("an unchanged selection whose images are all used is replaced by the block", () => {

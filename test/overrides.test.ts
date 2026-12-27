@@ -6,6 +6,7 @@ import {
 import { fitLayoutShape, fitTemplateToCount, setTemplateId, withTemplateId, pinLayout } from "../src/core/layoutEdit.ts";
 import { collageToGallery, splitCollage } from "../src/core/convert.ts";
 import { readBlockLines } from "../src/core/block.ts";
+import { readNote } from "./read-note.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
   assert.deepEqual(parseCollageMetadata("pw:gap=2 pw:radius=12 pw:height=1.2"), { gap: 2, radius: 12, height: 1.2 });
@@ -53,7 +54,7 @@ test("the existing header editors keep the metadata", () => {
 
 test("a block with metadata in its header is still found as a collage", () => {
   const lines = ["text", "> [!collage-3d|pw:gap=2]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
-  assert.deepEqual(readBlockLines(lines, 2), { kind: "collage", startLine: 1, endLine: 3, templateId: "3d" });
+  assert.deepEqual(readBlockLines(readNote(lines), 2), { kind: "collage", startLine: 1, endLine: 3, templateId: "3d" });
 });
 
 test("clearCollageOverrides returns a collage to the plugin defaults, keeping type, fold marker and title", () => {

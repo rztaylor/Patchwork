@@ -6,7 +6,7 @@ import { padBlock } from "./collage.ts";
 import { usedSources, type Placed } from "./draft.ts";
 import { placeCollage, safeInsertPosition, selectedEmbeds, type SelectedEmbed, widenToCollages, type Position } from "./selection.ts";
 import { isQuoted } from "./header.ts";
-import { type Note, readNote } from "./noteIndex.ts";
+import type { NoteIndex } from "./noteIndex.ts";
 import { itemEnd } from "./noteStructure.ts";
 
 /** The text between two positions in a note's lines, as an editor's getRange gives it. */
@@ -20,9 +20,8 @@ export function rangeText(lines: readonly string[], from: Position, to: Position
  * The selected range the dialog takes images from: widened to whole collages where it touches one, and
  * to whole lines where it starts or ends on a quoted line. With nothing selected it is the cursor.
  */
-export function draftSelectionRange(note: Note, from: Position, to: Position, selected: boolean): { from: Position; to: Position } {
+export function draftSelectionRange(index: NoteIndex, from: Position, to: Position, selected: boolean): { from: Position; to: Position } {
   if (!selected) return { from, to };
-  const index = readNote(note);
   const { lines } = index;
   const wide = widenToCollages(index, from.line, to.line);
   return {
@@ -42,15 +41,14 @@ function meetsEdge(rows: readonly string[], line: string): boolean {
 }
 
 /** The text of a range `draftSelectionRange` gave, and the images in it a new block may take, as the whole note reads them. */
-export function draftSelection(note: Note, from: Position, to: Position): { text: string; embeds: SelectedEmbed[] } {
-  const index = readNote(note);
+export function draftSelection(index: NoteIndex, from: Position, to: Position): { text: string; embeds: SelectedEmbed[] } {
   const text = rangeText(index.lines, from, to);
   return { text, embeds: selectedEmbeds(text, index.writingKinds.slice(from.line, to.line + 1)) };
 }
 
 export interface DraftInsertInput {
   /** The note now. */
-  lines: Note;
+  note: NoteIndex;
   /** The editor's selection (or cursor) now. */
   from: Position;
   to: Position;
@@ -84,7 +82,7 @@ export interface DraftInsertPlan {
  * in two.
  */
 export function planDraftInsert(o: DraftInsertInput): DraftInsertPlan {
-  const index = readNote(o.lines);
+  const index = o.note;
   const { lines, writingKinds: kinds } = index;
   let { from, to } = draftSelectionRange(index, o.from, o.to, o.selected);
   const now = draftSelection(index, from, to);

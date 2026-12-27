@@ -8,6 +8,7 @@ import { readBlockLines } from "../src/core/block.ts";
 import { headerOverrides, setCollageOverride } from "../src/core/overrides.ts";
 import { fitLayoutShape, pinLayout, setTemplateId, withTemplateId } from "../src/core/layoutEdit.ts";
 import { widenToCollages } from "../src/core/selection.ts";
+import { readNote } from "./read-note.ts";
 
 test("parseCollageHeader: plain, templated, metadata, fold markers and titles", () => {
   assert.deepEqual(parseCollageHeader("> [!collage]"), { prefix: "> [!", type: "collage", templateId: null, meta: "", rest: "]" });
@@ -74,8 +75,8 @@ test("splitHeader and mapHeader keep the rest, newline included", () => {
 test("every feature agrees on upper case, fold markers, titles and metadata", () => {
   const header = "> [!COLLAGE-3B|pw:gap=2]- My trip";
   const block = [header, "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]"];
-  assert.equal(readBlockLines(block, 2)?.templateId, "3b");
-  assert.deepEqual(widenToCollages(block, 2, 2), { from: 0, to: 3 });
+  assert.equal(readBlockLines(readNote(block), 2)?.templateId, "3b");
+  assert.deepEqual(widenToCollages(readNote(block), 2, 2), { from: 0, to: 3 });
   assert.deepEqual(headerOverrides(header), { gap: 2 });
   assert.equal(setCollageOverride(header, "radius", 8), "> [!COLLAGE-3B|pw:gap=2 pw:radius=8]- My trip");
   assert.equal(setTemplateId(header, null), "> [!collage|pw:gap=2]- My trip");

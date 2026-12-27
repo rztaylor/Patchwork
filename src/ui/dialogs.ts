@@ -4,6 +4,7 @@
 // is off for; starting a new block is not held back, as it is plain markdown either way.
 import type { Editor, MarkdownView } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
+import { docLines } from "../livePreview/docLines";
 import type { CollageDrop } from "./collageDropSource";
 import type { NewBlock } from "./draftSource";
 import type { EditPanelController } from "./editPanel";
@@ -11,7 +12,7 @@ import { mayActIn } from "../noteOff";
 import type { PictureDialogController } from "./pictureDialog";
 
 /** Whether Patchwork may act in the note `view` shows. */
-const mayOpen = (view: EditorView): boolean => mayActIn(view.state.doc.toString().split("\n"));
+const mayOpen = (view: EditorView): boolean => mayActIn(docLines(view.state.doc));
 
 export class Dialogs {
   /** Where a dialog is about to open, while the one open before it closes. */

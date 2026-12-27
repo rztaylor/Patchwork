@@ -7,7 +7,7 @@ import { type BlockKind, type BlockLines, readBlockLines } from "./block.ts";
 import { blankAfter, convertPadding, splitCollage } from "./convert.ts";
 import { collageBody, collageTitle } from "./header.ts";
 import { blank, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, pictureInBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
-import { type Note, type NoteIndex, readNote } from "./noteIndex.ts";
+import { NoteIndex } from "./noteIndex.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 export type PictureAction = "split" | "takeOut" | "moveToStart" | "moveToEnd" | "joinAbove" | "joinBelow" | "moveUp" | "moveDown";
@@ -78,7 +78,7 @@ function join(index: NoteIndex, at: PictureRef, g: Galleries, dir: -1 | 1): stri
   const removed = to - from + 1;
   const ownLine = dir < 0 ? own.start - removed : own.start;
   const otherLine = dir < 0 ? other : other - removed;
-  const joined = runAt(out, ownLine, g);
+  const joined = runAt(new NoteIndex(out), ownLine, g);
   return joined && joined.startLine <= otherLine && otherLine <= joined.endLine ? out : null;
 }
 
@@ -88,11 +88,7 @@ function join(index: NoteIndex, at: PictureRef, g: Galleries, dir: -1 | 1): stri
  * it. It lands with a blank line on each side, so it joins nothing, and where it was the lines left
  * behind are kept apart if they would otherwise become one gallery. Null when there is nothing to pass.
  */
-export function movePicture(note: Note, at: PictureRef, g: Galleries, dir: -1 | 1): { lines: string[]; line: number } | null {
-  return move(readNote(note), at, g, dir);
-}
-
-function move(index: NoteIndex, at: PictureRef, g: Galleries, dir: -1 | 1): { lines: string[]; line: number } | null {
+export function movePicture(index: NoteIndex, at: PictureRef, g: Galleries, dir: -1 | 1): { lines: string[]; line: number } | null {
   if (!movable(index, at, g)) return null;
   const { lines } = index;
   let near = at.line + dir;
@@ -120,8 +116,7 @@ function onlyPicture(collage: string): string | null {
  * picture and nothing else becomes that picture, out of the callout (PAT-141), with a blank line between
  * it and text beside it; one with a title or other text stays a collage, so no words go (PAT-216).
  */
-export function removeFromBlock(note: Note, at: PictureRef, galleries: Galleries, countOf: TemplateCount): string[] | null {
-  const index = readNote(note);
+export function removeFromBlock(index: NoteIndex, at: PictureRef, galleries: Galleries, countOf: TemplateCount): string[] | null {
   const { lines } = index;
   if (at.line < index.bodyStart || at.line >= lines.length) return null;
   if (at.index < 0 || at.index >= findEmbedSpans(lines[at.line]).length) return null;
@@ -143,8 +138,7 @@ export function removeFromBlock(note: Note, at: PictureRef, galleries: Galleries
  * The note's lines after `action` on the picture `at`, or null when the action does not apply there
  * (so it is not offered).
  */
-export function applyPictureAction(note: Note, at: PictureRef, action: PictureAction, galleries: Galleries): string[] | null {
-  const index = readNote(note);
+export function applyPictureAction(index: NoteIndex, at: PictureRef, action: PictureAction, galleries: Galleries): string[] | null {
   const { lines } = index;
   if (at.line < index.bodyStart || at.line >= lines.length) return null;
   if (at.index < 0 || at.index >= findEmbedSpans(lines[at.line]).length) return null;
@@ -155,8 +149,8 @@ export function applyPictureAction(note: Note, at: PictureRef, action: PictureAc
     case "moveToEnd": return moveInGallery(index, at, galleries, "end");
     case "joinAbove": return join(index, at, galleries, -1);
     case "joinBelow": return join(index, at, galleries, 1);
-    case "moveUp": return move(index, at, galleries, -1)?.lines ?? null;
-    case "moveDown": return move(index, at, galleries, 1)?.lines ?? null;
+    case "moveUp": return movePicture(index, at, galleries, -1)?.lines ?? null;
+    case "moveDown": return movePicture(index, at, galleries, 1)?.lines ?? null;
   }
 }
 
@@ -164,8 +158,7 @@ export function applyPictureAction(note: Note, at: PictureRef, action: PictureAc
  * `applyPictureAction` for the editor dialog, which names a picture by its number (zero-based) in its
  * block: the same rules on the same note, so the action writes the same text wherever it is started.
  */
-export function applyActionInBlock(note: Note, block: BlockLines, n: number, action: PictureAction, galleries: Galleries): string[] | null {
-  const index = readNote(note);
+export function applyActionInBlock(index: NoteIndex, block: BlockLines, n: number, action: PictureAction, galleries: Galleries): string[] | null {
   const at = pictureInBlock(index.lines, block.startLine, block.endLine, n);
   return at && applyPictureAction(index, at, action, galleries);
 }
@@ -174,8 +167,7 @@ export function applyActionInBlock(note: Note, block: BlockLines, n: number, act
  * The actions that apply to the picture, each with the note's lines after it. An action whose result is
  * the same as an earlier one's is left out (splitting before a gallery's last picture is taking it out).
  */
-export function pictureActions(note: Note, at: PictureRef, galleries: Galleries, only: readonly PictureAction[] = ALL_ACTIONS): { action: PictureAction; lines: string[] }[] {
-  const index = readNote(note);
+export function pictureActions(index: NoteIndex, at: PictureRef, galleries: Galleries, only: readonly PictureAction[] = ALL_ACTIONS): { action: PictureAction; lines: string[] }[] {
   const out: { action: PictureAction; lines: string[] }[] = [];
   const seen = new Set<string>();
   // Move out is tried before Split, so where they give the same note the one dropped is the Split.
@@ -208,8 +200,7 @@ export type MenuAction = (typeof MENU_ACTIONS)[number];
 const MENU_ORDER: readonly PictureAction[] = ["moveToStart", "moveToEnd", "moveUp", "moveDown", "takeOut", "split", "joinAbove", "joinBelow"];
 
 /** What kind of block the picture is in, for wording the actions. */
-export function pictureBlockKind(note: Note, at: PictureRef, galleries: Galleries): BlockKind | "single" {
-  const index = readNote(note);
+export function pictureBlockKind(index: NoteIndex, at: PictureRef, galleries: Galleries): BlockKind | "single" {
   const block = readBlockLines(index, at.line, galleries?.sameLine ?? false);
   if (block?.kind === "collage") return "collage";
   return runAt(index, at.line, galleries) ? "gallery" : "single";

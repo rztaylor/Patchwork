@@ -6,6 +6,7 @@ import { buildGalleryBlock, draftBlock, draftKind, draftNoun, EMPTY_GALLERY, new
 import { describeBlock } from "../core/block";
 import { findEmbedSpans, type EmbedSpan } from "../core/embed";
 import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/insertPlan";
+import { editorIndex } from "../livePreview/docLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { resolveImage } from "../obsidian";
@@ -35,7 +36,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();
-      const { text, embeds: selected } = draftSelection(editor.getValue().split("\n"), from, to);
+      const { text, embeds: selected } = draftSelection(editorIndex(editor), from, to);
       this.selection = text;
       for (const e of selected) {
         const span = findEmbedSpans(e.text)[0];
@@ -58,7 +59,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   /** The selected range, widened to whole collages where it touches one. */
   private selectionRange() {
     const e = this.editor;
-    return draftSelectionRange(e.getValue().split("\n"), e.getCursor("from"), e.getCursor("to"), !!e.getSelection());
+    return draftSelectionRange(editorIndex(e), e.getCursor("from"), e.getCursor("to"), !!e.getSelection());
   }
 
   pageWidth(): number { return Math.floor(this.view.contentEl.querySelector(".cm-content")?.clientWidth ?? 0); }
@@ -101,7 +102,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   private write(block: string, spans: EmbedSpan[]): void {
     const e = this.editor;
     const plan = planDraftInsert({
-      lines: e.getValue().split("\n"),
+      note: editorIndex(e),
       from: e.getCursor("from"),
       to: e.getCursor("to"),
       selected: !!e.getSelection(),

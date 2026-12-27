@@ -12,6 +12,12 @@
     "reason": "a stored entry is an object, always truthy"
   },
   {
+    "file": "collageInputs.ts",
+    "op": "?? → ||",
+    "text": "captions: own.captions ?? settings.collageCaptions,",
+    "reason": "a collage's own captions setting is a name or undefined, never an empty string"
+  },
+  {
     "file": "draft.ts",
     "op": "?? → ||",
     "text": "return `patchwork-pending-${n}.${/\\.([a-z0-9]+)$/i.exec(name)?.[1] ?? \"png\"}`;",
@@ -109,9 +115,9 @@
   },
   {
     "file": "overrides.ts",
-    "op": "drop .trim()",
-    "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
-    "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
+    "op": "< → <=",
+    "text": "for (let i = 0; i < parts.length; i += 2) {",
+    "reason": "a split that keeps its separators has an odd number of parts, so the even index never equals the length"
   },
   {
     "file": "params.ts",
@@ -352,12 +358,6 @@
     "op": "?? → ||",
     "text": "const grow = (at: number): { start: number; end: number } => index.collageAt(at) ?? { start: at, end: at };",
     "reason": "collageAt returns an object or null"
-  },
-  {
-    "file": "settings.ts",
-    "op": "?? → ||",
-    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
-    "reason": "no choice list holds an empty string"
   },
   {
     "file": "drop.ts",

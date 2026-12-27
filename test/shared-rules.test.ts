@@ -192,6 +192,16 @@ test("the image tray narrows pictures by filter, then sorts by search score or t
   assert.deepEqual(run("folder", "zzz"), []);
 });
 
+test("the image tray leaves out pictures with #, ^ or ? in their path: the link written for one may not load", () => {
+  const files = [trayFile("Trip #1/a.jpg", 1), trayFile("a^b/c.png", 2), trayFile("what?/d.webp", 3), trayFile("holiday #1.jpg", 4), trayFile("Trip 1/e.jpg", 5)];
+  const run = (filter: TrayFilter, sourcePath: string) => trayPictures(files, {
+    filter, order: "modified-old", sourcePath, query: "", linked: () => true, score: () => () => null,
+  }).map((x) => x.path);
+  assert.deepEqual(run("all", "Note.md"), ["Trip 1/e.jpg"]);
+  assert.deepEqual(run("note", "Note.md"), ["Trip 1/e.jpg"]);
+  assert.deepEqual(run("folder", "Trip #1/Day 1.md"), []);
+});
+
 test("the image tray's six orders: file name, modified time and created time, each both ways (PAT-203)", () => {
   // Modified and created times disagree, and the folder differs from the name order.
   const files = [trayFile("z/IMG_10.jpg", 30, 1), trayFile("a/img_9.jpg", 10, 3), trayFile("m/Beach.png", 20, 2)];

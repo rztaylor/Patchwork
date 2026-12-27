@@ -1,19 +1,30 @@
 // Turning Patchwork off for one note: `patchwork: false` in its properties. Reads and writes that
-// property, and watches which notes are off. Reading view re-renders only the sections whose text
+// property, answers whether Patchwork may act in a note, and watches which notes are off. Reading view re-renders only the sections whose text
 // changed, so a collage's section keeps how it was drawn: when a note is turned off or on, its open
 // Reading views are rendered again. (Live Preview's side is `livePreview/noteSwitch.ts`.)
 import type { App, Plugin, TFile } from "obsidian";
 import { rerenderReadingViews } from "./obsidian";
-import { NOTE_OFF_KEY, isOffProperties } from "./core/noteSettings";
+import { NOTE_OFF_KEY, isDisabledByFrontmatter, isOffProperties } from "./core/noteSettings";
 
 /** Whether a note's parsed properties turn Patchwork off (`patchwork: false`, `no` or `off`). */
 export function isOffNote(frontmatter: unknown): boolean {
   return typeof frontmatter === "object" && isOffProperties(frontmatter as Record<string, unknown> | null);
 }
 
-/** Whether Patchwork is on for a note (always, for no note). */
+/** Whether Patchwork is on for a note by its parsed properties (always, for no note). */
 export function noteEnabled(app: App, file: TFile | null): boolean {
   return !file || !isOffNote(app.metadataCache.getFileCache(file)?.frontmatter);
+}
+
+/**
+ * Whether Patchwork may act in a note that is open in an editor, given its lines as the editor holds
+ * them. The picture menu, the commands at the cursor and the dialogs all ask here, so an action is
+ * never offered one way and refused another. It goes by the text, as Live Preview's drawing does, and
+ * so follows an edit at once: the parsed properties (`noteEnabled`) are read again only a moment after
+ * an edit, and are for where there is no editor (Reading view, the popover's switch).
+ */
+export function mayActIn(lines: readonly string[]): boolean {
+  return !isDisabledByFrontmatter(lines);
 }
 
 /** Turn Patchwork off or on for one note by writing or removing `patchwork: false` in its properties. */

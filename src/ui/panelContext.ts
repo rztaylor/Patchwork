@@ -3,6 +3,7 @@
 // each take this instead of reaching into the dialog.
 import { setIcon, type App } from "obsidian";
 import type { TrayOrder } from "../core/files";
+import type { PendingSave } from "../core/pendingSave";
 import type { PatchworkSettings } from "../core/settings";
 import type { CollageGeometry, Template } from "../core/templates";
 import type { HeadOptions } from "./dialogShell";
@@ -21,16 +22,21 @@ export interface PanelContext {
   setTrayOrder(order: TrayOrder): void;
   /** True for a new block that is not in the note yet. */
   readonly isDraft: boolean;
-  /** True while a new block is being inserted: buttons that write are disabled. */
-  readonly saving: boolean;
   /** Each picture's shape (width / height) by link target, filled in as pictures load. */
   readonly aspects: Map<string, number>;
-  /** Rewrite the block's text as one undo step. */
+  /** Rewrite the block's text as one undo step, leaving its pictures in their places. */
   edit(fn: (text: string) => string): void;
+  /**
+   * Rewrite the picture drawn as number `i`, as one undo step. The note may have changed since the dialog
+   * was drawn, so `fn` is given the picture's index now; nothing is written if it cannot be told.
+   */
+  editPicture(i: number, fn: (text: string, i: number) => string): void;
+  /** The dialog's one waiting save: a caption being typed, or a focus point not written yet. */
+  readonly pending: PendingSave;
   history(kind: "undo" | "redo"): void;
   /** Close at the user's request (a new block with images asks first). */
   requestClose(): void;
-  /** Redraw on the next frame. */
+  /** Redraw on the next frame, or once a press or a caption being typed has ended. */
   scheduleRender(): void;
   /** Run `fn` when the dialog next redraws or closes. */
   addCleanup(fn: () => void): void;

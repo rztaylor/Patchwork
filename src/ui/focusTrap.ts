@@ -1,18 +1,18 @@
 // Keeping Tab inside a dialog: its focus stops, and moving between them with wrap-around at the ends.
 import { tabTarget } from "../core/keyboard";
 
-/** The controls Tab can reach inside `root`, in document order: shown, enabled and not taken out of the order. */
+/** The controls Tab can reach inside `root`, in document order: shown, not switched off and not taken out of the order. */
 export function tabStops(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]"))
-    .filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && !n.hasClass("patchwork-hidden") && n.getClientRects().length > 0);
+    .filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && !n.closest("[inert]") && !n.hasClass("patchwork-hidden") && n.getClientRects().length > 0);
 }
 
 /** Move focus for a Tab or Shift+Tab press to the next or previous of `stops`, wrapping at the ends. */
 export function moveTab(e: KeyboardEvent, stops: HTMLElement[]): void {
+  e.preventDefault(); // with nowhere to go, focus stays: it never leaves for what is behind
   if (!stops.length) return;
   const active = stops.indexOf(stops[0].ownerDocument.activeElement as HTMLElement);
   const next = stops[tabTarget(active, stops.length, e.shiftKey)];
-  e.preventDefault();
   next.focus({ preventScroll: true });
 }
 
@@ -29,8 +29,9 @@ export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, red
   const inside = !!was && area.contains(was);
   redraw();
   if (!inside || !was) return;
-  const own = findAgain?.(was);
-  if (own) { own.focus({ preventScroll: true }); return; }
+  /** Focus `n`; false if it cannot take it (switched off, say). */
+  const land = (n: HTMLElement | null | undefined): boolean => { n?.focus({ preventScroll: true }); return !!n && area.ownerDocument.activeElement === n; };
+  if (land(findAgain?.(was))) return;
   const selectors: string[] = [];
   const key = was.dataset.key;
   if (key) {
@@ -42,8 +43,7 @@ export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, red
   if (label) selectors.push(`[aria-label="${CSS.escape(label)}"]`);
   if (was.classList.length) selectors.push(`.${CSS.escape(was.classList[0])}`);
   for (const selector of selectors) {
-    const next = area.querySelector<HTMLElement>(selector);
-    if (next) { next.focus({ preventScroll: true }); return; }
+    if (land(area.querySelector<HTMLElement>(selector))) return;
   }
   fallback.focus({ preventScroll: true });
 }

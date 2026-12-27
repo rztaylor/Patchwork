@@ -9,17 +9,18 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+
+  # The ruleset on main requires a check named "test". A called workflow's checks are named after both
+  # jobs ("verify / checks"), so this job carries the required name and passes only when verify did.
+  # Without `always()` a failed verify would skip it, and a skipped required check counts as passed.
   test:
+    needs: verify
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      # Obsidian's lint rules, as the community directory's scan runs them (about 10 seconds).
-      - name: Obsidian lint
-        run: node scripts/obsidian-lint.mjs
+      - name: Verify passed
+        env:
+          RESULT: ${{ needs.verify.result }}
+        run: test "$RESULT" = success

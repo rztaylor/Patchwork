@@ -192,13 +192,14 @@ test("the image tray narrows pictures by filter, then sorts by search score or t
   assert.deepEqual(run("folder", "zzz"), []);
 });
 
-test("the image tray leaves out pictures with #, ^ or ? in their path: the link written for one may not load", () => {
+test("the image tray offers pictures with ^ or ? in their path, but not #: a link ends there (PAT-246)", () => {
   const files = [trayFile("Trip #1/a.jpg", 1), trayFile("a^b/c.png", 2), trayFile("what?/d.webp", 3), trayFile("holiday #1.jpg", 4), trayFile("Trip 1/e.jpg", 5)];
   const run = (filter: TrayFilter, sourcePath: string) => trayPictures(files, {
     filter, order: "modified-old", sourcePath, query: "", linked: () => true, score: () => () => null,
   }).map((x) => x.path);
-  assert.deepEqual(run("all", "Note.md"), ["Trip 1/e.jpg"]);
-  assert.deepEqual(run("note", "Note.md"), ["Trip 1/e.jpg"]);
+  assert.deepEqual(run("all", "Note.md"), ["a^b/c.png", "what?/d.webp", "Trip 1/e.jpg"]);
+  assert.deepEqual(run("note", "Note.md"), ["a^b/c.png", "what?/d.webp", "Trip 1/e.jpg"]);
+  assert.deepEqual(run("folder", "a^b/Note.md"), ["a^b/c.png"]);
   assert.deepEqual(run("folder", "Trip #1/Day 1.md"), []);
 });
 

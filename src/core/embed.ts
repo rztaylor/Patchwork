@@ -11,35 +11,31 @@ export interface ImageEmbed {
   params: EmbedParams;
 }
 
-/**
- * The marks that end the path in a link, by what the link is read for:
- * - `picture`, whether it is a picture at all: any mark, so that a web picture with a query (`a.png?w=300`) is
- *   one. This misses a file with `^` or `?` in its name (`a^b.png`), though Obsidian shows it: a gap, not a
- *   choice (PAT-246).
- * - `file`, which vault file it names: only `#`, as in Obsidian. A `?` or `^` is part of the name there, and
- *   cutting at it would find another file, or none.
- * - `address`, the name to say for a drawn picture, from its address or its link: a query, which Obsidian adds
- *   to every file's address (`a.jpg?1712`), or `#`. A `^` is part of the name.
- */
-const ENDINGS = { picture: /[#^?]/, file: /#/, address: /[?#]/ };
+/** An address with a scheme (`https:`, or `app:` for a drawn picture), not a path in the vault, which cannot hold a colon. */
+const ADDRESS_START = /^\s*[a-z][a-z\d+.-]*:/i;
 
-/** A link target or address without its ending: a `#heading`, a `^block`, a `?query`, as `use` reads them. */
-export function cutEnding(link: string, use: keyof typeof ENDINGS): string {
-  return link.split(ENDINGS[use])[0];
+/**
+ * The path in a link or in a drawn picture's address, without its ending. In the vault only `#` starts one
+ * (`#heading`, `#^block`, `#invert`), as in Obsidian: a `^` or `?` is part of a file's name. An address may also
+ * have a query (`a.png?w=300`, or the time Obsidian adds to a file's own address).
+ */
+export function linkPath(link: string): string {
+  return link.split(ADDRESS_START.test(link) ? /[?#]/ : "#")[0];
 }
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif|heic|heif|tiff?)$/i;
 
 export function isImageTarget(target: string): boolean {
-  return IMAGE_EXT.test(cutEnding(target, "picture").trim());
+  return IMAGE_EXT.test(linkPath(target).trim());
 }
 
 /**
  * The file a link target names: without its `#…` ending (a heading, a `^block`, or a flag such as
- * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding.
+ * Obsidian 1.16's `#invert`), and with `%20` and the like decoded where they are an encoding. A web picture
+ * keeps its query, which tells it from others at the same address.
  */
 export function targetFile(target: string): string {
-  const path = cutEnding(target, "file").trim();
+  const path = target.split("#")[0].trim();
   try { return decodeURI(path); } catch { return path; }
 }
 
@@ -127,8 +123,8 @@ export function findEmbedSpans(text: string): EmbedSpan[] {
 interface EmbedParts { before: string; segments: string[]; after: string; kind: "wiki" | "markdown" }
 
 /**
- * A markdown embed's end is known here, so any address will do: a link Obsidian wrote for a new picture may have
- * one that is not recognised within a note (`a((1)).jpg`), and must still take the old picture's settings.
+ * A markdown embed's end is known here, so any address will do, also one that is not recognised within a note, as
+ * Obsidian may write it for a new picture (`a((1)).jpg`): `drawableEmbed` puts that right.
  */
 function splitEmbed(embed: string): EmbedParts | null {
   const wiki = wikiAt(embed);
@@ -137,6 +133,22 @@ function splitEmbed(embed: string): EmbedParts | null {
   if (!md || !embed.endsWith(")")) return null;
   // What markdownAt matched ends in `](`, which goes with the address.
   return { kind: "markdown", before: "![", segments: md.segments, after: embed.slice(md.length - 2) };
+}
+
+/**
+ * A whole embed as Obsidian wrote it for a file, in a form that Obsidian draws in both views and that is recognised
+ * here: in a markdown embed's address, brackets that are nested or uneven (`a((1)).jpg`) are encoded. Angle brackets
+ * around the address would not do: Live Preview (1.16.2) does not draw `![](<a((1)).jpg>)`. Any other embed is
+ * returned as it is.
+ */
+export function drawableEmbed(embed: string): string {
+  const parts = splitEmbed(embed);
+  if (parts?.kind !== "markdown") return embed;
+  const address = parts.after.slice(2, -1);
+  if (!/[()]/.test(address.replace(/\([^()]*\)/g, ""))) return embed;
+  // A `%` that encodes nothing would keep the whole address from being decoded.
+  const encoded = address.replace(/%(?![\da-f]{2})/gi, "%25").replace(/\(/g, "%28").replace(/\)/g, "%29");
+  return `${embed.slice(0, embed.length - address.length - 1)}${encoded})`;
 }
 
 /** The segments of a whole embed: after a wikilink's target, or a markdown embed's alt text. Empty for anything else. */

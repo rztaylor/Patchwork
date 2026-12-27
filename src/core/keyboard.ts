@@ -2,7 +2,7 @@
 // on, which pictures the view command opens in the lightbox, and the name a picture is announced by.
 // No DOM, no Obsidian imports.
 import { noteCaption } from "./caption.ts";
-import { cutEnding } from "./embed.ts";
+import { linkPath } from "./embed.ts";
 
 /**
  * Where an arrow, Home or End key moves focus in a grid of `count` items laid out `cols` to a row.
@@ -33,7 +33,7 @@ export function spanIndexAt(spans: readonly { from: number; to: number }[], offs
 
 /** The last part of a path or address, without its ending, decoded where possible. */
 function fileName(src: string): string {
-  const last = cutEnding(src, "address").split(/[\\/]/).pop() ?? "";
+  const last = linkPath(src).split(/[\\/]/).pop() ?? "";
   try { return decodeURIComponent(last); } catch { return last; }
 }
 

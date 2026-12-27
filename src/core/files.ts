@@ -36,7 +36,7 @@ export function cleanFileName(name: string): string {
 
 /**
  * True when the file at a vault path (or with this name on disk) is an image, by its extension. A path is
- * not link text: a `#`, `^` or `?` in it is part of a name, so only the extension is put to `isImageTarget`.
+ * not link text: a `#` in it is part of a name, so only the extension is put to `isImageTarget`.
  */
 export function isImagePath(path: string): boolean {
   const ext = /\.[a-z0-9]+$/i.exec(path);
@@ -131,7 +131,7 @@ export function trayPictures<F extends TrayCandidate>(
   files: readonly F[],
   o: { filter: TrayFilter; order: TrayOrder; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
 ): F[] {
-  // Not `isImagePath`: a picture with #, ^ or ? in its path is left out, as the link written for it may not load.
+  // Not `isImagePath`: a picture with # in its path is left out, as a link ends there and would not load.
   let list = files.filter((f) => isImageTarget(f.path));
   if (o.filter === "note") list = list.filter((f) => o.linked(f.path));
   else if (o.filter === "folder") list = list.filter((f) => folderOf(f.path) === folderOf(o.sourcePath));

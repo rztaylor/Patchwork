@@ -4,13 +4,13 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-26
+## [1.3.0] - 2026-12-28
 
-This release makes adding pictures quicker. A new command lets you choose pictures from thumbnails or bring in new ones from your device, and the editor is ready for you to type a file name the moment it opens.
+Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: a new command lets you choose them from thumbnails or bring in new ones from your device, and you can type a file name the moment it opens.
 
-It also fixes many faults, including several where Patchwork could change the wrong picture or lose words you had written.
+This release also fixes many faults, including several where Patchwork could change the wrong picture or lose words you had written.
 
-Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 and are listed below.
+Patchwork is up to date with Obsidian 1.16: the fixes for it arrived in 1.2.1.
 
 ### Added
 - **Insert images: choose pictures from thumbnails.** The new **Insert images** command shows thumbnails of the pictures already in your vault. Click the ones you want, or bring in new ones from your device. One picture goes into the note on its own; two or more go in as a gallery. It works when you have turned galleries off in Settings too: the pictures then go in one under another.
@@ -44,6 +44,7 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **Undo right after moving a picture's position takes back only that move.** Pressed quickly after an arrow key, it also undid the change before. Replacing a picture in the Picture dialog no longer gives the new picture a position you had just set for the old one.
 - **A collage's settings open under its gear when you use the command.** "Show the settings of the gallery or collage at the cursor" could open them on top of the pictures you were adjusting.
 - **Resetting a collage's height with the keyboard keeps your place in the editor.** The focus jumped to the reset arrow for captions, so pressing Enter again reset those too. After a height reset, Fit to pictures or Use layout's shape, it is now on the Height slider.
+- **You can reach every setting in a low window.** The settings popover ran off the bottom of a low window or a small canvas card. It now scrolls.
 - **You can see which frame colour the keyboard is on.** In the settings popover, a colour turned square when you reached it with Tab, and the chosen one hardly changed. Colours now stay round, and the chosen one gets a second ring around it.
 - **Screen readers can tell the settings apart.** The sliders for gap, corner radius and height were all read out as just "slider". Each is now read with its name. The editor's Position view now says what it is too, and where the picture's focus point is.
 - **Moving the first picture in a note no longer hides the rest of it.** If a note began with a picture followed by a divider line (`---`), moving that picture further down left the divider as the note's first line. Obsidian then mistook the text below it for the note's properties and showed it as plain text, without pictures. The divider now stays a divider, and the note looks as it should.

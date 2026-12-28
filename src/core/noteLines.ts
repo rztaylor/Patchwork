@@ -2,7 +2,7 @@
 // dragging pictures share: cutting a picture out of a gallery, lifting a single picture's line and
 // setting it down elsewhere with blank lines around it. No DOM, no Obsidian imports.
 import { editorBodyStart } from "./frontmatter.ts";
-import { isQuoted } from "./header.ts";
+import { isQuoted, onlyQuoteMarkers } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
 import { isParagraphLine, lineKinds } from "./noteStructure.ts";
 import { findEmbedSpans, isImageTarget, parseImageLine, targetFile } from "./embed.ts";
@@ -96,15 +96,25 @@ export const replaceLines = (lines: readonly string[], start: number, end: numbe
   [...lines.slice(0, start), ...by, ...lines.slice(end + 1)];
 
 /**
+ * A line without its `index`-th picture, what stood either side joined by a space. The indentation or quote marker
+ * the line starts with stays as written, so the line stays in the list item or quote it is in (PAT-273).
+ */
+export function cutEmbed(text: string, index: number): string {
+  const span = findEmbedSpans(text)[index];
+  const before = text.slice(0, span.from);
+  const right = text.slice(span.to).trimStart();
+  if (onlyQuoteMarkers(before)) return before + right;
+  return right ? `${before.trimEnd()} ${right}` : before.trimEnd();
+}
+
+/**
  * The gallery's lines without the picture `at`, and the picture's embed. A picture sharing a line is
- * cut out of it, the pictures either side joined by a space; a line left empty goes.
+ * cut out of it; a line left empty goes.
  */
 export function cutOut(lines: readonly string[], run: RunLines, at: PictureRef): { gallery: string[]; picture: string } {
   const text = lines[at.line];
   const span = findEmbedSpans(text)[at.index];
-  const left = text.slice(0, span.from).trimEnd();
-  const right = text.slice(span.to).trimStart();
-  const rest = left && right ? `${left} ${right}` : left || right;
+  const rest = cutEmbed(text, at.index);
   const gallery = lines.slice(run.startLine, run.endLine + 1);
   gallery.splice(at.line - run.startLine, 1, ...(rest.trim() ? [rest] : []));
   return { gallery, picture: text.slice(span.from, span.to) };

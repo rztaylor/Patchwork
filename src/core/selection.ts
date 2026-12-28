@@ -2,10 +2,11 @@
 // losing anything else, and where a new block may go without cutting something in two. No DOM, no
 // Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
-import { calloutTypeOf, collageTitle, hasEmbedMark, isCollageHeader, isEmptyCollage, isQuoted, mapHeader, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
+import { calloutTypeOf, collageTitle, hasEmbedMark, isCollageHeader, isEmptyCollage, isQuoted, mapHeader, parseCalloutType, quoteBlockAround, unquote } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
 import { fenceTracker, isCode, itemEnd, type LineKind, listItems } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
+import { cutEmbed } from "./noteLines.ts";
 
 export interface SelectedEmbed {
   /** The embed exactly as written, so captions and settings survive. */
@@ -67,8 +68,8 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     if (left.length === line.embeds.length) return line.raw;
     if (at < 0) at = line.header ?? i;
     if (!left.length) return null;
-    const quote = quoteMarker(line.raw);
-    return quote + left.map((e) => e.text).join(" ");
+    // From the last, so the others keep their number.
+    return line.embeds.reduceRight((raw, embed, k) => (left.includes(embed) ? raw : cutEmbed(raw, k)), line.raw);
   });
   // A collage whose images all moved into the new block leaves no empty header behind.
   const titled: number[] = [];

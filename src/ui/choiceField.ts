@@ -78,12 +78,9 @@ export function choiceField<T extends string>(parent: HTMLElement, o: {
   onReset?: () => void;
 }): HTMLElement {
   const field = parent.createDiv({ cls: "patchwork-pop-field" });
-  const { label } = fieldHeader(field, {
+  const { labelId } = fieldHeader(field, {
     label: o.label, value: o.choices.find((c) => c.value === o.value)?.label ?? "", overridden: o.overridden, key: o.key, onReset: o.onReset,
   });
-  label.id = `patchwork-choice-${++choiceLabels}`;
-  choiceButtons(field, { ...o, labelledBy: label.id });
+  choiceButtons(field, { ...o, labelledBy: labelId });
   return field;
 }
-
-let choiceLabels = 0;

@@ -65,7 +65,7 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   };
   settingSlider(parent, {
     label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
-    key: "height", overridden: own !== undefined, ariaLabel: "Collage height",
+    key: "height", overridden: own !== undefined,
     onInput: preview,
     onChange: (v) => ctx.edit((t) => withOverride(t, "height", v)),
     onReset: () => ctx.edit((t) => withOverride(t, "height", null)),

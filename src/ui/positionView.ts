@@ -6,6 +6,7 @@
 import { dragPosition, focusReadout, focusToPosition, focusToWrite, formatFocus, nudgePosition, overflowPx, positionToFocus, type Point } from "../core/focus";
 import { setParamOnEmbed } from "../core/embedEdit";
 import { LEAVE } from "./dialogShell";
+import { describeFocus } from "./focusSlider";
 import type { PanelContext } from "./panelContext";
 import { markInverted } from "../obsidian";
 import type { Block } from "./panelSource";
@@ -38,6 +39,9 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   frame.style.aspectRatio = String(ca);
   frame.style.setProperty("--patchwork-frame-aspect", String(ca));
   frame.tabIndex = 0;
+  // Named through a hidden label: Obsidian would show an aria-label as a tooltip over the picture.
+  const name = frame.createSpan({ cls: "patchwork-sr-only", text: "Focus point", attr: { id: "patchwork-position-name" } });
+  frame.setAttribute("aria-labelledby", name.id);
   const img = frame.createEl("img");
   img.draggable = false;
   img.alt = "";
@@ -54,8 +58,9 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
   const show = () => {
     img.style.objectPosition = `${pos.x}% ${pos.y}%`;
     const a = ia();
-    if (!Number.isFinite(a)) { readout.setText(""); return; }
-    const f = positionToFocus(pos, a, ca);
+    const f = Number.isFinite(a) ? positionToFocus(pos, a, ca) : null;
+    describeFocus(frame, f);
+    if (!f) { readout.setText(""); return; }
     readout.setText(focusReadout(f) + (formatFocus(f) === "50,50" ? " (centred)" : ""));
   };
   const init = () => {
@@ -66,6 +71,7 @@ export function positionView(ctx: PanelContext, o: PositionOptions): { nodes: HT
     show();
   };
   if (img.complete && img.naturalWidth) init();
+  else describeFocus(frame, null);
   img.addEventListener("load", init);
 
   const overflow = (): Point => overflowPx(ia(), ca, frame.clientWidth, frame.clientHeight);

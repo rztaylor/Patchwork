@@ -270,11 +270,11 @@ class CollageOwner {
     if (content) numberPictures(callout, content);
     this.watch();
     // Come into another window's page, it is drawn, and watched, from there.
-    this.unfollow = callout.onWindowMigrated(this.request);
+    this.unfollow = callout.onWindowMigrated(this.schedule);
   }
 
   /** Draw on the next frame, once however many ask. */
-  request = (): void => {
+  schedule = (): void => {
     if (this.released) return;
     const win = windowOf(this.callout);
     if (this.frame?.win === win) return;
@@ -282,7 +282,7 @@ class CollageOwner {
     this.frame = { win, id: win.requestAnimationFrame(() => { this.frame = null; this.draw(); }) };
   };
 
-  private loaded = (e: Event): void => { if (isOwn(this.callout, e.target as Element)) this.request(); };
+  private loaded = (e: Event): void => { if (isOwn(this.callout, e.target as Element)) this.schedule(); };
 
   /** Draw now, if anything the collage is drawn from changed since the last draw. */
   draw(): void {
@@ -351,11 +351,11 @@ class CollageOwner {
     this.unwatch();
     this.win = win;
     // Reports when the callout comes into the page, and at every new width, where a draw finds nothing changed.
-    this.arrival = new win.ResizeObserver(() => { if (this.callout.isConnected) this.request(); });
+    this.arrival = new win.ResizeObserver(() => { if (this.callout.isConnected) this.schedule(); });
     this.arrival.observe(this.callout);
     const content = this.content();
     if (this.settled || !content) return;
-    this.embeds = new win.MutationObserver((changes) => { if (changes.some((c) => isOwn(content, c.target as Element))) this.request(); });
+    this.embeds = new win.MutationObserver((changes) => { if (changes.some((c) => isOwn(content, c.target as Element))) this.schedule(); });
     this.embeds.observe(content, { childList: true, subtree: true });
   }
 
@@ -386,7 +386,7 @@ export class Collages {
   /** Draw a callout as a collage and keep it up to date. Returns what to call when Obsidian discards it. */
   attach(callout: HTMLElement): () => void {
     const owner = this.ownerOf(callout);
-    owner.request();
+    owner.schedule();
     return () => {
       owner.release();
       if (this.owners.get(callout) === owner) this.owners.delete(callout);

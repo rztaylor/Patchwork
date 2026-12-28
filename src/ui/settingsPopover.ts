@@ -73,14 +73,14 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     const own = t.own(f.key);
     const value = fieldValue(t, f, plugin.settings);
     const overridden = own !== undefined;
-    const save = (v: FieldValue | null) => { t.write(f.key, v); refresh(); };
+    const save = (v: FieldValue | null) => written(t.write(f.key, v));
     if (f.kind === "slider") {
       settingSlider(el, {
         label: f.label, range: SETTING_RANGES[f.setting], value: value as number, overridden, key: f.key,
         // A preview while dragging; saved to the note when the slider is released: one undo step.
         onInput: (v) => t.preview?.(f.key, v),
         onChange: save,
-        onReset: () => { t.write(f.key, null); t.preview?.(f.key, null); refresh(); },
+        onReset: () => { const done = t.write(f.key, null); t.preview?.(f.key, null); written(done); },
       });
     } else {
       choiceField(el, {
@@ -147,7 +147,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
         last = f.kind;
         field(target, f);
       }
-      addReset("Reset to plugin defaults", !target.hasOwn(), () => { target.clear(); refresh(); });
+      addReset("Reset to plugin defaults", !target.hasOwn(), () => written(target.clear()));
     } else {
       // Nothing to save to here: the settings for every gallery and collage are in the settings tab.
       el.createDiv({ cls: "patchwork-pop-hint", text: kindInfo(o.kind).popoverHint });
@@ -157,7 +157,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     if (o.file) {
       const file = o.file;
       const foot = el.createDiv({ cls: "patchwork-pop-foot" });
-      check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v); },
+      check(foot, "Use Patchwork in this note", plugin.noteEnabled(file), (v) => { void plugin.setNoteEnabled(file, v).then(redrawIfFailed); },
         "Off adds patchwork: false to this note's properties.");
       foot.createDiv({ cls: "patchwork-pop-foot-hint", text: "Off shows this note's pictures as plain Obsidian images." });
     }
@@ -171,6 +171,11 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     redrawKeepingFocus(el, el, () => { build(); }, (was) =>
       (was.dataset.key ? findByFocusKey(el, was.dataset.key) : null) ?? el.querySelector<HTMLElement>("input"));
   };
+
+  /** Show the saved values again when a write failed (a notice has said so). */
+  const redrawIfFailed = (saved: boolean) => { if (!saved && el.isConnected) refresh(); };
+  /** After a write: show it at once, and what is really saved if it then fails. */
+  const written = (done: Promise<boolean> | void) => { refresh(); void done?.then(redrawIfFailed); };
 
   build();
   doc.body.appendChild(el);

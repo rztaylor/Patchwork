@@ -13,8 +13,6 @@ export interface SettingSliderOptions {
   overridden?: boolean;
   /** Marks the slider and its reset arrow (`focusKey`) so focus can be found again after a redraw. */
   key: string;
-  /** Accessible name of the slider; defaults to the label. */
-  ariaLabel?: string;
   /** While dragging. */
   onInput: (value: number) => void;
   /** When the slider is released. */
@@ -26,10 +24,10 @@ export interface SettingSliderOptions {
 export function settingSlider(parent: HTMLElement, o: SettingSliderOptions): HTMLInputElement {
   const [lo, hi, step] = o.range;
   const field = parent.createDiv({ cls: "patchwork-pop-field" });
-  const readout = fieldHeader(field, { label: o.label, value: String(o.value), overridden: o.overridden, key: o.key, onReset: o.onReset }).value;
+  const { labelId, value: readout } = fieldHeader(field, { label: o.label, value: String(o.value), overridden: o.overridden, key: o.key, onReset: o.onReset });
   const input = field.createEl("input", { type: "range" });
   input.dataset.key = focusKey(o.key);
-  if (o.ariaLabel) input.setAttribute("aria-label", o.ariaLabel);
+  input.setAttribute("aria-labelledby", labelId);
   input.min = String(lo); input.max = String(hi); input.step = String(step);
   input.value = String(o.value);
   input.addEventListener("input", () => {

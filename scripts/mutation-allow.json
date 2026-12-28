@@ -556,5 +556,113 @@
     "op": "?? → ||",
     "text": "return lines.flatMap((l, i) => (i > 0 && isCollageHeader(l) ? titlePictures(l)?.map((p) => `> ${p}`) ?? [l] : [l])).join(\"\\n\");",
     "reason": "a list of lines is always truthy, also when empty"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "&& → ||",
+    "text": "} else if (g && above !== undefined && below !== undefined && !blank(above) && !blank(below)) {",
+    "reason": "the gallery looked up inside decides: there is none across a blank or missing line, nor with galleries off"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "> → >=",
+    "text": "return { rest, map: (i) => (i > at.line ? i - 1 - shift : i) };",
+    "reason": "the picture's own line is where it is already, and no move or drop asks for the line after taking it out"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "> → >=",
+    "text": "const out = keepDivider(lines, setDown(rest, to > at.line ? map(to) : to, lines[at.line]));",
+    "reason": "map leaves the picture's own line as it is"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "> → >=",
+    "text": "return { rest: replaceLines(lines, run.startLine, run.endLine, gallery), map: (i) => (i > at.line ? i - removed : i) };",
+    "reason": "the picture's own line is where it is already, and no move or drop asks for the line after taking it out"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "?? → ||",
+    "text": "const spans = findEmbedSpans(lines[line] ?? \"\");",
+    "reason": "an empty line gives the same empty text either way"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "> → >=",
+    "text": "return moveLine(lines, at, g, dir > 0 ? target.end + 1 : target.start);",
+    "reason": "dir is -1 or 1"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "< → <=",
+    "text": "let other = dir < 0 ? own.start - 1 : own.end + 1;",
+    "reason": "dir is -1 or 1"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "< → <=",
+    "text": "const [from, to] = dir < 0 ? [other + 1, own.start - 1] : [own.end + 1, other - 1];",
+    "reason": "dir is -1 or 1"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "< → <=",
+    "text": "const ownLine = dir < 0 ? own.start - removed : own.start;",
+    "reason": "dir is -1 or 1"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "< → <=",
+    "text": "const otherLine = dir < 0 ? other : other - removed;",
+    "reason": "dir is -1 or 1"
+  },
+  {
+    "file": "selection.ts",
+    "op": "&& → ||",
+    "text": "if (!mine.some((j) => lines[j].embeds.length && kept[j] !== lines[j].raw)) return;",
+    "reason": "a collage that keeps its pictures is not empty below, so nothing is done to it either way"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const left = mine.flatMap((j) => kept[j] ?? []);",
+    "reason": "a collage's lines start with a quote marker, so none is empty"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "?? → ||",
+    "text": "const block = readBlockLines(index, at.line, g?.sameLine ?? false);",
+    "reason": "both give false for a missing or false value"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "false → true",
+    "text": "const block = readBlockLines(index, at.line, g?.sameLine ?? false);",
+    "reason": "only a collage is looked for, and only galleries read this setting"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "?? → ||",
+    "text": "const block = readBlockLines(index, at.line, galleries?.sameLine ?? false);",
+    "reason": "both give false for a missing or false value"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "false → true",
+    "text": "const block = readBlockLines(index, at.line, galleries?.sameLine ?? false);",
+    "reason": "only a collage is looked for, and only galleries read this setting"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "?? → ||",
+    "text": "case \"moveUp\": return movePicture(index, at, galleries, -1)?.lines ?? null;",
+    "reason": "a list of lines is never falsy"
+  },
+  {
+    "file": "regroup.ts",
+    "op": "?? → ||",
+    "text": "case \"moveDown\": return movePicture(index, at, galleries, 1)?.lines ?? null;",
+    "reason": "a list of lines is never falsy"
   }
 ]

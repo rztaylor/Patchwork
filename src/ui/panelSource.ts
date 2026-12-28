@@ -1,6 +1,6 @@
 // What the editor dialog is editing: a block in the open note (here), or a draft that is not in the note yet
 // (draftSource.ts, collageDropSource.ts). The dialog reads and rewrites the note only through this.
-import { App, MarkdownView, TFile, type View } from "obsidian";
+import { App, TFile, type View } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { blockAt, describeBlock, followChange, followHistory, startAfterReplace, type BlockInfo, type BlockLines } from "../core/block";
@@ -15,7 +15,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { docIndex } from "../livePreview/docLines";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
-import { beforeNoteLeaves, changedInOtherTab, pictureSrc, resolveImage, tabViewFor } from "../obsidian";
+import { beforeNoteLeaves, changedInOtherTab, noteIn, pictureSrc, resolveImage, tabViewFor } from "../obsidian";
 
 /** The block the dialog edits, as core reads it. */
 export type Block = BlockInfo;
@@ -147,9 +147,7 @@ export class NoteSource implements NotePanelSource {
     this.file = this.noteFile();
   }
 
-  private noteView(): MarkdownView | null { return this.tab instanceof MarkdownView ? this.tab : null; }
-
-  private noteFile(): TFile | null { return this.noteView()?.file ?? null; }
+  private noteFile(): TFile | null { return noteIn(this.view.state)?.file ?? null; }
 
   /** Not either once the note is deleted: what is written into its editor then goes nowhere. */
   sameNote(): boolean {
@@ -158,10 +156,7 @@ export class NoteSource implements NotePanelSource {
 
   beforeLeaving(fn: () => void): void { if (this.tab) this.stopWaiting = beforeNoteLeaves(this.tab, this.view, fn); }
 
-  changedElsewhere(): boolean {
-    const v = this.noteView();
-    return !!v && changedInOtherTab(this.app, v);
-  }
+  changedElsewhere(): boolean { return changedInOtherTab(this.app, this.view); }
 
   stillShown(): boolean {
     return this.view.dom.isConnected && this.view.dom.offsetParent !== null && this.sameNote();
@@ -221,8 +216,7 @@ export class NoteSource implements NotePanelSource {
   }
 
   history(kind: "undo" | "redo"): void {
-    const v = this.noteView();
-    if (v) kind === "undo" ? v.editor.undo() : v.editor.redo();
+    noteIn(this.view.state)?.editor?.[kind]();
   }
 
   sourcePath(): string { return this.noteFile()?.path ?? ""; }

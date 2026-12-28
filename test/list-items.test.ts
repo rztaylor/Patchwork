@@ -6,6 +6,7 @@ import { dropPicture, dropTargets } from "../src/core/drop.ts";
 import { planDraftInsert } from "../src/core/insertPlan.ts";
 import { lineKinds, listItems } from "../src/core/noteStructure.ts";
 import { movePicture } from "../src/core/regroup.ts";
+import { selectedEmbeds } from "../src/core/selection.ts";
 import { readNote } from "./read-note.ts";
 
 const NEW = "> [!collage]\n> ![[n.jpg]]\n> ![[m.jpg]]";
@@ -113,4 +114,29 @@ test("text far in under a picture stays text when the picture moves away", () =>
   const down = movePicture(readNote("Top.\n\n![[x.jpg]]\n    far in\n    and on\n\nEnd."), { line: 2, index: 0 }, null, 1);
   assert.deepEqual(lineKinds(down!.lines).filter((k) => k === "code"), []);
   assert.ok(down!.lines.join("\n").includes("far in\n    and on"));
+});
+
+test("insert: a line that keeps some of its pictures keeps its indentation, and the item stays whole (PAT-273)", () => {
+  const some = (text: string, from: number, to: number, placed: number[]) => {
+    const lines = text.split("\n");
+    const original = lines.slice(from, to + 1).join("\n");
+    const sources = selectedEmbeds(original, lineKinds(lines).slice(from, to + 1)).map((e) => ({ text: e.text, key: e.target }));
+    const plan = planDraftInsert({
+      note: readNote(lines), from: { line: from, ch: 0 }, to: { line: to, ch: lines[to].length }, selected: true, original,
+      block: NEW, sources, placed: placed.map((i) => sources[i]),
+    });
+    return [...lines.slice(0, plan.from.line), plan.insert, ...lines.slice(plan.to.line + 1)].join("\n");
+  };
+  for (const pad of ["    ", "\t", "   "]) {
+    const item = (pictures: string) => `1. item\n\n${pad}${pictures}\n\n${pad}More words.`;
+    const y = `\n${pad}![[y.jpg]]`;
+    assert.equal(some(item(`![[x.jpg]] ![[b.jpg]]${y}`), 2, 3, [0, 2]), `${item("![[b.jpg]]")}\n\n${NEW}`);
+    assert.equal(some(item(`![[b.jpg]] ![[x.jpg]]${y}`), 2, 3, [1, 2]), `${item("![[b.jpg]]")}\n\n${NEW}`);
+    // Between two that stay, and with their own spacing kept.
+    assert.equal(some(item(`![[b.jpg]]  ![[c.jpg]] ![[x.jpg]] ![[d.jpg]]${y}`), 2, 3, [2, 4]), `${item("![[b.jpg]]  ![[c.jpg]] ![[d.jpg]]")}\n\n${NEW}`);
+  }
+});
+
+test("insert: in the indentation of a list's first item, the block goes above the item", () => {
+  assert.equal(insert(" ^- one\n - two"), `${NEW}\n\n - one\n - two`);
 });

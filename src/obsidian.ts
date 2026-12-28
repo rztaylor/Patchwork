@@ -1,7 +1,7 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, Component, type Editor, editorInfoField, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
+import { type App, type CachedMetadata, Component, type Editor, editorInfoField, FileView, type MarkdownFileInfo, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
@@ -115,13 +115,12 @@ export function markInverted(img: HTMLElement, target: string): void {
   img.classList.toggle(INVERT_CLASS, invertsInDark(target));
 }
 
-/** The note view that holds a CodeMirror editor, or null (for example once its tab has closed). */
-export function markdownViewFor(app: App, view: EditorView): MarkdownView | null {
-  for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-    const v = leaf.view;
-    if (v instanceof MarkdownView && v.containerEl.contains(view.dom)) return v;
-  }
-  return null;
+/**
+ * The note an editor shows, in a tab or on a canvas card: its file, and Obsidian's own editor for it. Null file on a
+ * canvas's text card, and once the note has left the editor. Ask this, not the tab: on a canvas the tab is the canvas.
+ */
+export function noteIn(state: EditorState): MarkdownFileInfo | null {
+  return state.field(editorInfoField, false) ?? null;
 }
 
 /**
@@ -163,58 +162,94 @@ export function beforeNoteLeaves(tab: View, editor: EditorView, fn: () => void):
     }));
   } else {
     // A canvas card has a preview of its own (not public).
-    const card = editor.state.field(editorInfoField, false) as { showPreview?: (...args: unknown[]) => unknown } | undefined;
+    const card = noteIn(editor.state) as { showPreview?: (...args: unknown[]) => unknown } | undefined;
     if (typeof card?.showPreview === "function") undo.push(goFirst(card as Required<typeof card>, "showPreview", leaving));
   }
   return () => { on = false; tab.removeChild(child); undo.forEach((fn) => fn()); };
 }
 
-/** Whether another tab has the note of `view` open with changes that have not reached `view` yet. */
-export function changedInOtherTab(app: App, view: MarkdownView): boolean {
-  const text = view.getViewData();
+/** Whether a tab other than the one holding the editor `view` has its note open with changes that have not reached `view` yet. */
+export function changedInOtherTab(app: App, view: EditorView): boolean {
+  const note = noteIn(view.state);
+  const text = note?.editor?.getValue();
+  if (!note?.file || text === undefined) return false;
   return app.workspace.getLeavesOfType("markdown").some(({ view: other }) =>
-    other !== view && other instanceof MarkdownView && other.file === view.file && other.getViewData() !== text);
+    other instanceof MarkdownView && other.file === note.file && !other.containerEl.contains(view.dom) && other.getViewData() !== text);
 }
 
-/** Draw every open Reading view again (or only those of the note at `path`), so they pick up a change. */
+/** What Patchwork reads of a note on a canvas card. Not public: it is a note as Obsidian embeds it. */
+interface CardNote {
+  /** Null on a text card, whose text is in the canvas. */
+  file?: TFile | null;
+  /** Its Reading view. */
+  previewMode?: { renderer?: { getScroll?: () => number | null; rerender?: (full: boolean) => void; applyScrollDelayed?: (scroll: number) => void } };
+  /** Its editor, while the card is edited. */
+  editMode?: { updateOptions?: () => void } | null;
+  /** Whether it has words that are not in its file yet. */
+  dirty?: boolean;
+  /** Write those now, instead of a moment after the last of them. */
+  saveImmediately?: () => Promise<void> | void;
+  /** Take in the text its file has now. Does nothing if that is what it has already. */
+  loadFileInternal?: (data: string, cache: CachedMetadata) => void;
+}
+
+/**
+ * Run `fn` on the note of every card of the open canvases, also those a canvas keeps off the page (out of view or
+ * zoomed far out). A card that holds no note is left out. Not public, see `CardNote`.
+ */
+function forCardNotes(app: App, fn: (note: CardNote) => void): void {
+  for (const leaf of app.workspace.getLeavesOfType("canvas")) {
+    try {
+      const nodes = (leaf.view as unknown as { canvas?: { nodes?: Map<string, { child?: CardNote }> } }).canvas?.nodes;
+      nodes?.forEach(({ child }) => { if (child) fn(child); });
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Draw every open Reading view again, in tabs and on canvas cards (or only those of the note at `path`), so they
+ * pick up a change. Each keeps where it is scrolled to.
+ */
 export function rerenderReadingViews(app: App, path?: string): void {
   for (const leaf of app.workspace.getLeavesOfType("markdown")) {
     const view = leaf.view;
     if (view instanceof MarkdownView && (path === undefined || view.file?.path === path)) view.previewMode?.rerender(true);
   }
-}
-
-/** What Patchwork reads of a canvas card. Not public: its `child` is a note as Obsidian embeds it. */
-interface CanvasCard {
-  child?: {
-    /** Its Reading view. */
-    previewMode?: { renderer?: { getScroll?: () => number | null; rerender?: (full: boolean) => void; applyScrollDelayed?: (scroll: number) => void } };
-    /** Its editor, while the card is edited. */
-    editMode?: { updateOptions?: () => void } | null;
-  };
+  forCardNotes(app, ({ file, previewMode }) => {
+    if (path !== undefined && file?.path !== path) return;
+    const reading = previewMode?.renderer;
+    const scroll = reading?.getScroll?.();
+    reading?.rerender?.(true);
+    if (scroll) reading?.applyScrollDelayed?.(scroll);
+  });
 }
 
 /**
- * Draw every card of the open canvases again, also those a canvas keeps off the page (out of view or zoomed far
- * out), and give the editor of a card being edited the plugins' current editor extensions. Obsidian does both for
- * notes only when a plugin is turned on. A card keeps its text and where it is scrolled to. A card that holds no
- * note is left as it is. Not public, see `CanvasCard`.
+ * Save what was just typed on canvas cards into the note `file`. Do so before changing that file: a card with unsaved
+ * words does not take the change in, as a tab does, but writes over it (seen in Obsidian 1.16.2).
  */
-export function refreshCanvasCards(app: App): void {
-  for (const leaf of app.workspace.getLeavesOfType("canvas")) {
-    try {
-      const nodes = (leaf.view as unknown as { canvas?: { nodes?: Map<string, CanvasCard> } }).canvas?.nodes;
-      nodes?.forEach(({ child }) => {
-        const reading = child?.previewMode?.renderer;
-        const scroll = reading?.getScroll?.();
-        reading?.rerender?.(true);
-        if (scroll) reading?.applyScrollDelayed?.(scroll);
-        child?.editMode?.updateOptions?.();
-      });
-    } catch {
-      /* ignore */
-    }
-  }
+export async function saveCards(app: App, file: TFile): Promise<void> {
+  const saves: unknown[] = [];
+  forCardNotes(app, (note) => { if (note.file === file && note.dirty) saves.push(note.saveImmediately?.()); });
+  await Promise.all(saves);
+}
+
+/**
+ * Give the canvas cards that show the note `file` its new text. Obsidian does, but not when the note goes back to the
+ * text a card first loaded (seen in 1.16.2), as it does when Patchwork is turned off in it and on again.
+ */
+export function reloadCards(app: App, file: TFile, data: string, cache: CachedMetadata): void {
+  forCardNotes(app, (note) => { if (note.file === file && !note.dirty) note.loadFileInternal?.(data, cache); });
+}
+
+/**
+ * Give the editor of a canvas card being edited the plugins' current editor extensions. When a plugin is turned on,
+ * Obsidian does so only for notes in tabs.
+ */
+export function updateCardEditors(app: App): void {
+  forCardNotes(app, ({ editMode }) => editMode?.updateOptions?.());
 }
 
 /**

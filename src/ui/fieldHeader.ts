@@ -14,10 +14,16 @@ export interface FieldHeaderOptions {
   onReset?: () => void;
 }
 
-/** Add the label line to `field`; returns its label and value elements. */
-export function fieldHeader(field: HTMLElement, o: FieldHeaderOptions): { label: HTMLElement; value: HTMLElement } {
+let labels = 0;
+
+/**
+ * Add the label line to `field`; returns the value element, and the id of the label, which names the control below it
+ * (`aria-labelledby`). Not aria-label: Obsidian would show that as a tooltip.
+ */
+export function fieldHeader(field: HTMLElement, o: FieldHeaderOptions): { labelId: string; value: HTMLElement } {
   const top = field.createDiv({ cls: "patchwork-pop-fieldtop" });
-  const label = top.createSpan({ cls: "patchwork-pop-label", text: o.label });
+  const labelId = `patchwork-field-${++labels}`;
+  top.createSpan({ cls: "patchwork-pop-label", text: o.label, attr: { id: labelId } });
   if (o.overridden !== undefined) top.createSpan({ cls: "patchwork-pop-tag" + (o.overridden ? " is-custom" : ""), text: o.overridden ? "custom" : "default" });
   const value = top.createSpan({ cls: "patchwork-pop-value", text: o.value });
   if (o.overridden && o.onReset) {
@@ -26,5 +32,5 @@ export function fieldHeader(field: HTMLElement, o: FieldHeaderOptions): { label:
     reset.dataset.key = focusKey(o.key, "reset");
     reset.addEventListener("click", o.onReset);
   }
-  return { label, value };
+  return { labelId, value };
 }

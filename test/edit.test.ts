@@ -588,3 +588,12 @@ test("convertBlock: the note with its block as the other kind, blank lines added
   const index = readNote(`${gallery}\n\n${gallery}`);
   assert.equal(convertBlock(index, readBlockLines(index, 3)!)!.join("\n"), `${gallery}\n\n${collage}`);
 });
+
+test("a broken link leaves the words after it out of every edit of the next picture (PAT-272)", () => {
+  const text = "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[b.jpg]]\n![[c.jpg]]";
+  assert.equal(removeEmbed(text, 1), "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[c.jpg]]");
+  assert.equal(swapEmbeds(text, 0, 1), "![[b.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[a.jpg]]\n![[c.jpg]]");
+  assert.equal(replaceEmbed(text, 1, "![[n.jpg]]"), "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[n.jpg]]\n![[c.jpg]]");
+  const md = "![broken\nA sentence.\n![b](b.jpg)\n![c](c.jpg)";
+  assert.equal(removeEmbed(md, 0), "![broken\nA sentence.\n![c](c.jpg)");
+});

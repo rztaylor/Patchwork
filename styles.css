@@ -472,6 +472,8 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
   position: fixed; z-index: var(--layer-popover, 30); width: 300px; padding: 12px;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
+  /* A low window, or a canvas card, which is a window of its own: scroll to the rest. */
+  max-height: calc(100vh - 16px); overflow-y: auto;
 }
 .patchwork-popover-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .patchwork-popover-title { margin-right: auto; font-weight: var(--font-semibold); }

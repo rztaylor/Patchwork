@@ -11,11 +11,6 @@ export function isQuoted(line: string | undefined): boolean {
   return line !== undefined && /^\s*>/.test(line);
 }
 
-/** The line's quote marker as written (with its space), or "" when it has none. */
-export function quoteMarker(line: string): string {
-  return QUOTE_MARKER.exec(line)?.[0] ?? "";
-}
-
 /** The line without its quote marker. */
 export function unquote(line: string): string {
   return line.replace(QUOTE_MARKER, "");

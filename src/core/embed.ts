@@ -57,12 +57,14 @@ export function addressOutsideVault(embed: ImageEmbed, localFiles: string): stri
   return embed.target.replace(/^\s*file:\/\/\//i, () => localFiles);
 }
 
+// An embed never goes on past the end of its line, also where a whole block is searched at once: after a broken
+// link, the lines up to the next picture would count as part of that picture, and go with it (PAT-272).
 /** A wikilink embed at the start of a text: its target and its segments. */
-const WIKI = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]/;
+const WIKI = /^!\[\[([^\]|\n]+?)((?:\|[^\]\n]*)?)\]\]/;
 /** A markdown embed at the start of a text, as far as its address: its alt text, which holds its segments. */
-const MARKDOWN = /^!\[([^\]]*)\]\(/;
+const MARKDOWN = /^!\[([^\]\n]*)\]\(/;
 /** The rest of a markdown embed: its address, a title if it has one, and the bracket that ends it. */
-const ADDRESS = /^\s*(<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\s*\)/;
+const ADDRESS = /^[^\S\n]*(<[^>\n]+>|(?:[^()\s]|\([^()\s]*\))+)(?:[^\S\n]+"[^"\n]*")?[^\S\n]*\)/;
 
 function wikiAt(s: string): { target: string; segments: string[]; length: number } | null {
   const m = WIKI.exec(s);

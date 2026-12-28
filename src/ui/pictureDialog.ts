@@ -8,8 +8,9 @@
 import { type App, Notice } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { changePicture, cropFrame, focusAt, pictureState, type PictureChange, type PictureState } from "../core/picture";
-import { focusReadout, focusWhere, nudgeFocus, type Point } from "../core/focus";
+import { focusReadout, nudgeFocus, type Point } from "../core/focus";
 import type { PatchworkSettings } from "../core/settings";
+import { describeFocus } from "./focusSlider";
 import { DialogShell, LEAVE, NOTE_LEFT, pictureIcon, SAVING } from "./dialogShell";
 import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
@@ -265,7 +266,7 @@ export class PictureDialog {
     const ia = this.img.naturalWidth && this.img.naturalHeight ? this.img.naturalWidth / this.img.naturalHeight : NaN;
     const cropped = s.shapeAspect !== undefined && Number.isFinite(ia);
     this.picture.toggleClass("is-cropped", cropped);
-    this.picture.setAttribute("role", cropped ? "slider" : "img");
+    describeFocus(this.picture, cropped ? this.pending ?? s.focus : null);
     if (!s.shapeAspect) {
       this.picture.setAttribute("aria-label", "The whole picture");
       this.hint.setText("Pick a shape to crop the picture. Then drag on it to choose what stays in view.");
@@ -276,9 +277,7 @@ export class PictureDialog {
     const f = cropFrame(focus, ia, s.shapeAspect);
     Object.assign(this.frame.style, { left: `${f.left}%`, top: `${f.top}%`, width: `${f.width}%`, height: `${f.height}%` });
     Object.assign(this.dot.style, { left: `${focus.x}%`, top: `${focus.y}%` });
-    const where = focusWhere(focus);
     this.picture.setAttribute("aria-label", "Focus point");
-    this.picture.setAttribute("aria-valuetext", where);
     this.hint.setText(f.width >= 100 && f.height >= 100
       ? "The shape matches the picture, so all of it shows."
       : `Drag on the picture, or use the arrow keys, to choose what stays in view. ${focusReadout(focus)}.`);

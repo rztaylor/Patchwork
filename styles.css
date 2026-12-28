@@ -1,7 +1,17 @@
-/* Patchwork styles. Filled in from milestone 4 onward. */
+/* Patchwork's styles: galleries, collages and single pictures in the note, the lightbox, the dialogs, the settings and print. */
+
+/* Values used in more than one place. The collage gap here holds until the plugin writes the one from its
+   settings on the body (src/core/pageStyle.ts); a collage with a gap of its own sets it on itself. */
+body {
+  /* The space above and below a gallery, a collage and a picture left stacked. */
+  --patchwork-block-margin: 14px;
+  --patchwork-collage-gap: 8px;
+  /* The text of a caption in the note, over or under its picture; the scale is a setting. */
+  --patchwork-note-caption-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+}
 
 /* Auto-gallery rows (Live Preview) */
-.patchwork-gallery { position: relative; width: 100%; margin: 0; padding: var(--patchwork-block-margin, 14px) 0; box-sizing: content-box; display: block; overflow: hidden; }
+.patchwork-gallery { position: relative; width: 100%; margin: 0; padding: var(--patchwork-block-margin) 0; box-sizing: content-box; display: block; overflow: hidden; }
 /* Hidden for the moment before the first layout, so the pictures do not flash at their own size. */
 .patchwork-gallery.patchwork-laying-out { visibility: hidden; }
 /* The cursor is in the gallery: it stays drawn and is outlined (PAT-142). */
@@ -33,16 +43,17 @@
 .callout[data-callout^="collage"]:not(.patchwork-off *) {
   background: none;
   border: 0;
-  padding: var(--patchwork-block-margin, 14px) 0;
+  padding: var(--patchwork-block-margin) 0;
   box-shadow: none;
   mix-blend-mode: normal;
   overflow: visible;
 }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-title { display: none; }
-/* Live Preview outlines a callout's block on hover, padding and all; a collage, like a gallery, shows only its toolbar. */
-.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *):hover { box-shadow: none; }
+/* Live Preview outlines a callout's block on hover, padding and all; a collage, like a gallery, shows only its toolbar.
+   The block's class is set where the collage is drawn (src/collage/render.ts). */
+.markdown-source-view.mod-cm6 .cm-embed-block.patchwork-collage-block:not(.patchwork-off *):hover { box-shadow: none; }
 /* Obsidian's own "Edit this block" button repeats the toolbar's Edit source. */
-.markdown-source-view.mod-cm6 .cm-embed-block:has(.callout[data-callout^="collage"]):not(.patchwork-off *) .edit-block-button { display: none; }
+.markdown-source-view.mod-cm6 .cm-embed-block.patchwork-collage-block:not(.patchwork-off *) .edit-block-button { display: none; }
 .callout[data-callout^="collage"]:not(.patchwork-off *) > .callout-content { padding: 0; margin: 0; border: 0; overflow: visible; }
 /* Obsidian 1.16 gives the first thing inside a callout a top margin. A collage takes none, so it keeps
    the same space above it as a gallery (PAT-208). */
@@ -55,15 +66,15 @@
   flex-direction: column;
   width: 100%;
   aspect-ratio: var(--patchwork-aspect);
-  gap: var(--patchwork-collage-gap, 8px);
+  gap: var(--patchwork-collage-gap);
   margin: 0;
 }
 .patchwork-collage-band {
   display: grid;
-  gap: var(--patchwork-collage-gap, 8px);
+  gap: var(--patchwork-collage-gap);
   min-height: 0;
   /* Basis: the band's own row gaps. Grow: its share of the row height left once all gaps are taken. */
-  flex: calc(var(--patchwork-share, 1) * 1000) 0 calc((var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap, 8px));
+  flex: calc(var(--patchwork-share, 1) * 1000) 0 calc((var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap));
 }
 .patchwork-collage-cell {
   min-width: 0;
@@ -111,7 +122,9 @@ body.theme-dark {
    and colours, at most two lines. Underneath (galleries): a one-line band below every picture of a row
    that has a caption, so the row stays aligned, centred in the caption font but in the theme's muted text
    colour (the caption colours are for text on a photo). The editor dialog's previews (slots) look the same. */
-body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1) * 1.35 + 6px); }
+/* The font of every caption, in the note and in the lightbox. */
+.patchwork-cell-caption, .patchwork-single-caption, .patchwork-lb-caption { font-family: var(--patchwork-caption-font, var(--font-interface)); }
+body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px); }
 .patchwork-cell-caption {
   /* Inside the picture's frame, following the frame's inner corners. */
   --patchwork-caption-inside: var(--patchwork-frame-width, 0px);
@@ -120,8 +133,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   z-index: 1; pointer-events: none; padding: .35em .6em .4em;
   border-radius: 0 0 max(0px, var(--patchwork-caption-corner) - var(--patchwork-caption-inside)) max(0px, var(--patchwork-caption-corner) - var(--patchwork-caption-inside));
   background: var(--patchwork-caption-band-bg, transparent);
-  font-family: var(--patchwork-caption-font, var(--font-interface));
-  font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+  font-size: var(--patchwork-note-caption-size);
   line-height: 1.3; text-align: center; color: var(--patchwork-caption-color, #fff);
   text-shadow: var(--patchwork-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
 }
@@ -146,7 +158,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   --patchwork-caption-inside: 0px; --patchwork-caption-corner: 0px;
   position: absolute; top: auto; height: var(--patchwork-band, 0px); box-sizing: border-box; padding: 3px 1px 0;
   background: none; text-shadow: none; color: var(--text-muted); text-align: center;
-  font-family: var(--patchwork-caption-font, var(--font-interface)); line-height: 1.35;
+  line-height: 1.35;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 :is(.patchwork-gallery, .patchwork-gallery-inner).patchwork-captions-under .patchwork-cell-caption > span { display: inline; background: none; padding: 0; }
@@ -163,9 +175,9 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
    keeps them selectable, for copying across them. */
 .cm-editor :is(.patchwork-gallery, .patchwork-collage) { -webkit-user-select: none; user-select: none; }
 
-/* Lightbox */
+/* Lightbox: over everything Obsidian draws, its modals, notices, menus and tooltips included. */
 .patchwork-lightbox {
-  position: fixed; inset: 0; z-index: 10000; outline: none;
+  position: fixed; inset: 0; z-index: calc(var(--layer-tooltip, 70) + 1); outline: none;
   background: rgba(0, 0, 0, .88); color: #fff;
   touch-action: none; user-select: none; -webkit-user-select: none;
   animation: patchwork-fade .14s ease-out;
@@ -206,7 +218,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   display: flex; justify-content: center; align-items: flex-end;
   padding: .6em calc(1em + var(--patchwork-caption-inset, 0px)) max(.75em, env(safe-area-inset-bottom));
   background: var(--patchwork-caption-band-bg, transparent);
-  font-family: var(--patchwork-caption-font, var(--font-interface));
   font-size: calc(var(--font-ui-medium, 15px) * var(--patchwork-caption-scale, 1));
   line-height: 1.35; text-align: center; color: var(--patchwork-caption-color, #fff);
   text-shadow: var(--patchwork-caption-shadow, 0 0 4px #000, 0 1px 3px #000);
@@ -228,6 +239,12 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-caption-preview .patchwork-lb-caption { font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-caption-scale, 1)); }
 
+/* The ring of keyboard focus, the same on every control that draws its own: the editor dialog's pictures, the
+   choice buttons, and the sliders, links and checkboxes, which show no ring of Obsidian's here. */
+.patchwork-imgtile:focus-visible, .patchwork-slot:focus-visible, .patchwork-choices > button:focus-visible,
+.patchwork-pop-field input[type="range"]:focus-visible,
+.patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+
 /* Template picker and image tiles */
 .patchwork-tile.is-selected {
   outline: 2px solid var(--interactive-accent); outline-offset: -2px;
@@ -239,7 +256,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   border-radius: var(--radius-m); background: var(--background-secondary); cursor: pointer; box-shadow: none;
 }
 .patchwork-tile:hover { background: var(--background-modifier-hover); }
-.patchwork-tile-label { font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: center; }
 .patchwork-thumb { display: grid; gap: 2px; width: 100%; }
 .patchwork-thumb-cell {
   display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0;
@@ -258,7 +274,7 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-imgname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .patchwork-hidden { display: none; }
 .patchwork-imgtile.is-used img { opacity: .45; }
-.patchwork-imgtile:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.patchwork-imgtile:focus-visible { outline-offset: 1px; }
 .patchwork-used-mark {
   position: absolute; top: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;
   border-radius: 50%; color: var(--text-on-accent); background: var(--interactive-accent);
@@ -271,8 +287,10 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
   border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: var(--shadow-s); opacity: 0; transition: opacity .12s;
 }
 /* A gallery's pictures start below its top padding; inset the toolbar from the pictures, as on a collage. */
-.patchwork-gallery > .patchwork-toolbar { top: calc(var(--patchwork-block-margin, 14px) + 6px); }
+.patchwork-gallery > .patchwork-toolbar { top: calc(var(--patchwork-block-margin) + 6px); }
 .cm-editor .patchwork-toolbar { display: flex; }
+/* What an embedded note shows is written in that note, not in the one being edited: nothing here can change it. */
+.cm-editor .internal-embed .patchwork-toolbar { display: none; }
 .patchwork-gallery:hover > .patchwork-toolbar, .patchwork-collage:hover > .patchwork-toolbar, .patchwork-toolbar:focus-within { opacity: .95; }
 @media (hover: none) { .patchwork-toolbar { opacity: .8; } }
 .patchwork-tb-btn {
@@ -300,6 +318,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 @media (max-width: 600px) { .patchwork-overlay { padding: 0; } .patchwork-panel { width: 100%; height: 100%; border-radius: 0; } }
 .patchwork-panel-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .patchwork-panel-main { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; }
+/* Switched off while images are being saved; the delay keeps a quick save from flickering. */
+.patchwork-panel-body [inert] { opacity: .5; transition: opacity .1s .15s; }
 .patchwork-panel-footer {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;
   border-top: 1px solid var(--background-modifier-border);
@@ -365,19 +385,19 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-slot-x .svg-icon { width: 14px; height: 14px; }
 /* Gallery drops land between pictures: a bar in the gap shows where (placed by dragSwap.ts, fixed to the viewport). */
 .patchwork-drop-marker {
-  position: fixed; z-index: 10000; width: 4px; transform: translateX(-50%); pointer-events: none;
+  position: fixed; z-index: var(--layer-dragged-item, 80); width: 4px; transform: translateX(-50%); pointer-events: none;
   border-radius: 2px; background: var(--interactive-accent); box-shadow: 0 0 0 2px var(--background-primary);
 }
-/* The editor dialog's drag preview, centred on the pointer above the dialog. The note's drag has its own (.patchwork-drag-ghost). */
+/* The editor dialog's drag preview, centred on the pointer above the dialog and the drop marker. The note's drag has its own (.patchwork-drag-ghost). */
 .patchwork-slot-ghost {
-  position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none; opacity: .85;
+  position: fixed; left: 0; top: 0; z-index: calc(var(--layer-dragged-item, 80) + 1); pointer-events: none; opacity: .85;
   transform: translate(var(--patchwork-drag-x, 0), var(--patchwork-drag-y, 0)) translate(-50%, -50%);
   border-radius: var(--radius-s); overflow: hidden; box-shadow: var(--shadow-l);
 }
-.patchwork-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.patchwork-panel-actions { display: flex; flex-flow: column wrap; align-items: stretch; gap: 8px; }
 .patchwork-panel-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .patchwork-panel { container: patchwork-panel / inline-size; }
-.patchwork-panel-main h4 { margin: 14px 0 8px; }
+.patchwork-panel-main h4 { margin: 10px 0 6px; }
 .patchwork-panel-main .patchwork-picker { margin-top: 0; }
 .patchwork-panel-main.has-side { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 @container patchwork-panel (max-width: 720px) { .patchwork-panel-main.has-side { display: block; } .patchwork-panel-main.has-side > .patchwork-col + .patchwork-col { margin-top: 12px; } }
@@ -398,7 +418,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-imgname { display: block; max-width: 100%; }
 
 /* Position view and caption */
-.patchwork-panel-actions { flex-direction: column; align-items: stretch; }
 .patchwork-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .patchwork-caption { flex: 1; min-width: 200px; }
 .patchwork-spacer { flex: 1; }
@@ -408,12 +427,13 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-focus-frame.is-dragging { cursor: grabbing; }
 .patchwork-focus-frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
-.patchwork-focus-grid {
-  position: absolute; inset: 0; pointer-events: none;
+/* A rule-of-thirds grid, on the Position view's picture and on the Picture dialog's crop frame. */
+.patchwork-focus-grid, .patchwork-picture-frame {
   background-image:
-    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
-    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px));
+    linear-gradient(to right, transparent calc(33.33% - .5px), var(--patchwork-thirds) calc(33.33% - .5px), var(--patchwork-thirds) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), var(--patchwork-thirds) calc(66.66% - .5px), var(--patchwork-thirds) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), var(--patchwork-thirds) calc(33.33% - .5px), var(--patchwork-thirds) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), var(--patchwork-thirds) calc(66.66% - .5px), var(--patchwork-thirds) calc(66.66% + .5px), transparent calc(66.66% + .5px));
 }
+.patchwork-focus-grid { --patchwork-thirds: rgba(255, 255, 255, .55); position: absolute; inset: 0; pointer-events: none; }
 .patchwork-focus-readout { text-align: center; }
 .patchwork-panel-actions > button { align-self: flex-start; }
 
@@ -442,15 +462,18 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-swatch[data-color="grey"] { --patchwork-swatch: var(--patchwork-frame-grey); }
 .patchwork-swatch[data-color="accent"] { --patchwork-swatch: var(--patchwork-frame-accent); }
 .patchwork-choices > .patchwork-swatch.is-active { box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--interactive-accent); }
-.patchwork-choices > button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
-.patchwork-swatch.is-active:focus-visible { outline-offset: 4px; }
-.patchwork-popover .patchwork-swatch:focus-visible { border-radius: 50%; }
+/* Focused: still round, and on the chosen one the focus ring is outside the ring above, with a gap between
+   them. Written this deep to win over the popover's rules for any focused control. */
+.patchwork-popover .patchwork-choices > .patchwork-swatch:focus-visible { border-radius: 50%; }
+.patchwork-choices > .patchwork-swatch.is-active:focus-visible { outline-offset: 6px; }
 
 /* Settings popover from the block toolbar */
 .patchwork-popover {
   position: fixed; z-index: var(--layer-popover, 30); width: 300px; padding: 12px;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l);
   background: var(--background-primary); box-shadow: var(--shadow-l); outline: none;
+  /* A low window, or a canvas card, which is a window of its own: scroll to the rest. */
+  max-height: calc(100vh - 16px); overflow-y: auto;
 }
 .patchwork-popover-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .patchwork-popover-title { margin-right: auto; font-weight: var(--font-semibold); }
@@ -472,7 +495,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-pop-foot { margin: 12px -12px 0; padding: 10px 12px 0; border-top: 1px solid var(--background-modifier-border); }
 .patchwork-pop-foot .patchwork-pop-check { margin: 0; }
 .patchwork-pop-foot-hint { margin: 2px 0 0 calc(var(--checkbox-size, 15px) + 8px); color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.patchwork-pop-label { color: var(--text-muted); }
 .patchwork-pop-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--font-ui-small); cursor: pointer; }
 .patchwork-pop-more { font-size: var(--font-ui-smaller); white-space: nowrap; }
 
@@ -501,10 +523,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-pop-revert:not(:disabled):hover { background: var(--background-modifier-hover); color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
 .patchwork-pop-revert:not(:disabled):active { background: var(--interactive-accent); color: var(--text-on-accent); }
 .patchwork-pop-revert:disabled:hover { background: var(--interactive-normal); box-shadow: none; }
-/* Keyboard focus in the popover and on the shared setting sliders: Obsidian's sliders, links and
-   checkboxes show no ring of their own here. */
 .patchwork-pop-field input[type="range"]:focus-visible,
-.patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; border-radius: var(--radius-s); }
+.patchwork-popover :is(button, a, input[type="checkbox"]):focus-visible { border-radius: var(--radius-s); }
 /* Obsidian 1.16 also rings the handle of a focused slider; the outline above is the one indicator. */
 .patchwork-pop-field input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 0; }
 
@@ -521,8 +541,8 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 
 /* Plain stacked images (pw:solo and leftovers) get the same spacing as a gallery block.
    Live Preview: padding on the line (CodeMirror ignores vertical margins). Reading view: block host. */
-.markdown-source-view .cm-content > .cm-line.patchwork-stacked { padding-top: var(--patchwork-block-margin, 14px) !important; }
-.internal-embed.patchwork-stacked { display: block; margin-top: var(--patchwork-block-margin, 14px); }
+.markdown-source-view .cm-content > .cm-line.patchwork-stacked { padding-top: var(--patchwork-block-margin) !important; }
+.internal-embed.patchwork-stacked { display: block; margin-top: var(--patchwork-block-margin); }
 
 /* Extra images past a collage's ninth: room around the explanation */
 .patchwork-schematic-extra { margin-top: 20px; }
@@ -541,7 +561,6 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 }
 .patchwork-panel-main .patchwork-picker { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
 .patchwork-panel-main .patchwork-tile { width: 64px; padding: 4px; flex: 0 0 auto; }
-.patchwork-panel-main h4 { margin: 10px 0 6px; }
 
 /* Editor, wide layout: one scroller per list. The left column never scrolls itself: the extra images
    take the remaining height and scroll in their own box (a gallery preview scrolls inside itself). */
@@ -585,17 +604,22 @@ body { --patchwork-under-h: calc(var(--font-ui-small, 13px) * var(--patchwork-no
 .patchwork-picker .patchwork-auto { align-self: stretch; height: auto; min-width: 64px; justify-content: center; font-size: var(--font-ui-small); }
 .patchwork-picker .patchwork-auto.is-selected { background: var(--interactive-accent); color: var(--text-on-accent); }
 
-.patchwork-slot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; z-index: 2; }
+.patchwork-slot:focus-visible { z-index: 2; }
 
 .patchwork-panel .patchwork-insert:disabled { opacity: .4; cursor: default; }
 
 /* Height limit for single pictures (opt-in setting): a picture with no size of its own is no taller than
    the limit and keeps its shape, on screen and on paper. Display only; the note is never changed. Left
-   alone: a size in the embed (Obsidian's width attribute) or set by another plugin (an inline width),
-   pictures in galleries, collages and floats, and notes with patchwork: false. */
-body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-live-preview)
-  img:not([width], [style*="width"], .patchwork-gallery img, .patchwork-collage img, .callout[data-callout^="collage"] img, .patchwork-float img, .patchwork-off img) {
-  max-height: var(--patchwork-max-height, 500px); width: auto; height: auto;
+   alone: a size in the embed (Obsidian's width attribute) or an attribute or inline size from elsewhere,
+   pictures in galleries, collages and floats, and notes with patchwork: false.
+   Only a note in its own tab or on paper (.print is Obsidian's PDF export): not hover previews, canvas
+   cards or other plugins' views. It never sets a width or a height, and sits inside :where() so it has
+   no specificity: any theme, snippet or plugin rule that sizes an image (an emoji, an avatar) wins over
+   it. Where such a rule makes a picture taller than the limit, its box is capped and object-fit shows the
+   whole picture inside the box instead of squashing it. */
+:where(body.patchwork-limit-height :is(.workspace-leaf-content[data-type="markdown"], .print) :is(.markdown-rendered, .markdown-source-view.is-live-preview)
+  img:not([width], [height], [style*="width"], [style*="height"], .patchwork-gallery img, .patchwork-collage img, .callout[data-callout^="collage"] img, .patchwork-float img, .patchwork-off img)) {
+  max-height: var(--patchwork-max-height, 500px); object-fit: contain;
 }
 
 /* Floated pictures (pw:float). The classes are set only while the column leaves a readable line beside
@@ -605,6 +629,8 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   margin-top: .25em; margin-bottom: 1em; break-inside: avoid;
 }
 .patchwork-float img { display: block; width: 100% !important; height: auto !important; max-width: 100%; border-radius: var(--patchwork-float-radius, 4px); }
+/* As specific as Obsidian's own radius for pictures in the editor, which would win over the rule above. */
+.markdown-source-view .cm-content .patchwork-float img { border-radius: var(--patchwork-float-radius, 4px); }
 /* The line break after the picture would leave an empty line beside it. */
 .patchwork-float + br { display: none; }
 /* Reading view and print: the picture floats and the text after it wraps. A second floated picture,
@@ -612,22 +638,30 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .markdown-preview-view .patchwork-float { clear: both; }
 .markdown-preview-view .patchwork-float-left { float: left; margin-right: 1em; }
 .markdown-preview-view .patchwork-float-right { float: right; margin-left: 1em; }
-/* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched. */
-.markdown-preview-view:has(.patchwork-float) :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .patchwork-gallery),
-/* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. */
-.markdown-preview-view:has(.patchwork-float) :is(.el-table, .table-wrapper, div:has(> table)),
-.markdown-preview-view:has(.patchwork-float) p:has(> .patchwork-float),
-.markdown-preview-view:has(.patchwork-float) p:has(> :is(.internal-embed, img):not(.patchwork-float)) { clear: both; }
+/* Where the wrap ends: only in notes that float a picture, so other plugins' and snippets' floats are untouched.
+   The view's class is set while it holds a floated picture (src/float/apply.ts). */
+.markdown-preview-view.patchwork-has-float :is(h1, h2, h3, h4, h5, h6, pre, table, blockquote, .callout, hr, .math-block, .patchwork-gallery),
+/* A table scrolls inside its own wrapper, which would sit beside the picture: clear the wrapper. And a
+   paragraph with a picture in it, floated or not (both classes are set in src/float/reading.ts). */
+.markdown-preview-view.patchwork-has-float :is(.el-table, .table-wrapper, .patchwork-table-box, .patchwork-picture-para) { clear: both; }
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
-.markdown-preview-view:has(.patchwork-float) :is(ul, ol) { display: flow-root; }
-/* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
-   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. While
-   Obsidian highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
-   picture may sit one level down (PAT-153). Position is set here too: the hint and the hover bar are placed
-   from the picture, and Obsidian's own rule for that stops matching inside the wrapper. */
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; position: relative; }
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { margin-right: auto; }
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { margin-left: auto; }
+.markdown-preview-view.patchwork-has-float :is(ul, ol) { display: flow-root; }
+/* Live Preview: the text wraps too (src/livePreview/floatWrap.ts). Obsidian draws the picture inside its
+   line; while it highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
+   picture may sit one level down (PAT-153). Position is set here too: the hover bar is placed from the
+   picture, and Obsidian's own rule for that stops matching inside the wrapper. The z-index keeps the
+   lines after the picture, which are positioned, from covering it and taking its clicks. */
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; position: relative; z-index: 1; clear: both; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { float: left; margin-right: 1em; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { float: right; margin-left: 1em; }
+/* A line holding only floated pictures takes no height, so the text starts level with the picture's top. The
+   line has this class only while its picture floats. */
+.markdown-source-view .cm-content > .cm-line.patchwork-float-line { height: 0; padding-top: 0; padding-bottom: 0; }
+/* A list line moves over as a whole, as lists do in Reading view. */
+.markdown-source-view .cm-content > .cm-line.patchwork-float-list { display: flow-root; }
+/* Where a wrap ends: as tall as the rest of the picture. It must start where the text ends, beside the
+   picture, so Obsidian's containment of blocks in the editor is off: contained, it would move below. */
+.markdown-source-view .cm-content > .patchwork-float-end { height: var(--patchwork-float-room, 0); margin: 0 !important; padding: 0; contain: none !important; overflow: visible; }
 /* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
    in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
    below it. A bare <img> (a Markdown link) keeps its own width. */
@@ -647,21 +681,6 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   object-fit: cover; object-position: var(--patchwork-crop-position, 50% 50%);
 }
 
-/* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
-   picture's element, so it is placed from the picture's edge and sized as a share of its width. */
-.patchwork-float-hint { display: none; }
-.markdown-source-view .patchwork-float > .patchwork-float-hint {
-  position: absolute; top: 0; bottom: 0; width: var(--patchwork-hint-width, 150%); box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--size-4-2, 8px);
-  padding: var(--size-4-3, 12px); border: 1px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m, 8px);
-  color: var(--text-faint); font-size: var(--font-ui-small); line-height: var(--line-height-tight, 1.3); text-align: center;
-  pointer-events: none; user-select: none;
-}
-.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="right"] { right: calc(100% + 1em); }
-.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="left"] { left: calc(100% + 1em); }
-.patchwork-float-hint-text { margin-block: auto; }
-.patchwork-float-hint-arrow { display: flex; opacity: 0.7; }
-.patchwork-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
 .markdown-source-view [data-patchwork-float] .image-resize-corner { display: none; }
 /* The Patchwork button, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
@@ -677,9 +696,9 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 }
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
-   bands of a collage, never through a picture, and the lines introducing a block stay with it. */
+   bands of a collage, never through a picture, and the lines introducing a block stay with it. No control has
+   to be hidden: the toolbar, buttons and grips show only in the editor, and an export has none in it. */
 @media print {
-  .patchwork-toolbar, .cm-editor .patchwork-toolbar, .patchwork-badge, .patchwork-picture-button, .patchwork-float-hint { display: none; }
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
   .patchwork-gallery { height: auto; overflow: visible; container-type: inline-size; }
   /* Rows were laid out at the export window's width, which is wider than the page: resize each row
@@ -695,13 +714,15 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
   .patchwork-collage { display: block; aspect-ratio: auto; container-type: inline-size; }
   .patchwork-collage-band {
     break-inside: avoid;
-    height: calc((100cqw / var(--patchwork-aspect, 1.5) - var(--patchwork-row-gaps, 0) * var(--patchwork-collage-gap, 8px)) * var(--patchwork-share, 1) + (var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap, 8px));
+    height: calc((100cqw / var(--patchwork-aspect, 1.5) - var(--patchwork-row-gaps, 0) * var(--patchwork-collage-gap)) * var(--patchwork-share, 1) + (var(--patchwork-tracks, 1) - 1) * var(--patchwork-collage-gap));
   }
-  .patchwork-collage-band + .patchwork-collage-band { margin-top: var(--patchwork-collage-gap, 8px); }
+  .patchwork-collage-band + .patchwork-collage-band { margin-top: var(--patchwork-collage-gap); }
   /* A block's lead-in stays with its first row: the heading or paragraph just above it (not another
-     block), and a heading just above that paragraph. Reading view wraps each top-level block in a div. */
-  div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
-  div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
+     block), and a heading just above that paragraph. Reading view wraps each top-level block in a div.
+     :has stays here: the rule is about a block's neighbours, which the plugin does not see when it draws
+     one section, and it is print-only, so it costs nothing on screen. */
+  .markdown-preview-view div:not(:has(> :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery))):has(+ div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)),
+  .markdown-preview-view div:has(> :is(h1, h2, h3, h4, h5, h6)):has(+ div + div > :first-child:is(.callout[data-callout^="collage"], .patchwork-gallery)) { break-after: avoid; }
 }
 
 /* Picture dialog (src/ui/pictureDialog.ts): the whole picture on the left, its panel on the right. */
@@ -727,10 +748,8 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-picture-view.is-cropped .patchwork-picture-frame, .patchwork-picture-view.is-cropped .patchwork-picture-dot { display: block; }
 /* The frame dims what the shape leaves out, and carries a rule-of-thirds grid and corner marks. */
 .patchwork-picture-frame {
+  --patchwork-thirds: rgba(255, 255, 255, .6);
   box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5);
-  background-image:
-    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
-    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% - .5px), rgba(255,255,255,.6) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% - .5px), rgba(255,255,255,.6) calc(66.66% + .5px), transparent calc(66.66% + .5px));
 }
 .patchwork-picture-corner { position: absolute; width: 10px; height: 10px; background: #fff; border-radius: 2px; }
 .patchwork-picture-corner.is-tl { left: -6px; top: -6px; }
@@ -769,12 +788,14 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-captioned { position: relative; }
 .patchwork-captioned:not(.patchwork-float, .patchwork-center) { display: inline-block; vertical-align: top; }
 .patchwork-captioned img { display: block; }
+/* In the editor Obsidian draws the picture in an inline box, which leaves room for letter tails below it: the caption would
+   sit below the picture's edge instead of on it. */
+.patchwork-captioned > .image-wrapper { vertical-align: top; }
 .patchwork-single-caption { pointer-events: none; }
 .patchwork-single-caption.patchwork-cell-caption { border-radius: 0 0 var(--patchwork-float-radius, 4px) var(--patchwork-float-radius, 4px); }
 .patchwork-single-caption.is-under {
   width: 0; min-width: 100%; box-sizing: border-box; padding: 4px 2px 2px;
-  font-family: var(--patchwork-caption-font, var(--font-interface));
-  font-size: calc(var(--font-ui-small, 13px) * var(--patchwork-note-caption-scale, 1));
+  font-size: var(--patchwork-note-caption-size);
   line-height: 1.35; text-align: center; color: var(--text-muted); overflow-wrap: break-word;
 }
 
@@ -785,7 +806,7 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .embed-actions .patchwork-drag-grip::after { content: ""; position: absolute; inset: -6px; }
 .embed-actions .patchwork-drag-grip:not(:last-child) { margin-inline-end: var(--size-2-2, 4px); }
 .embed-actions .patchwork-drag-grip.is-dragging { cursor: grabbing; }
-.cm-content .image-embed.patchwork-dragging { opacity: 0.35; outline: 2px dashed var(--interactive-accent); outline-offset: 2px; }
+.cm-content .image-embed.patchwork-dragging, .patchwork-gallery .patchwork-cell.patchwork-dragging { opacity: 0.35; outline: 2px dashed var(--interactive-accent); outline-offset: 2px; }
 /* The note drag's faded copy, below and right of the pointer (pictureDrag.ts). The editor dialog's is .patchwork-slot-ghost. */
 .patchwork-drag-ghost { position: fixed; left: 0; top: 0; transform: translate(var(--patchwork-drag-x, 0), var(--patchwork-drag-y, 0)); z-index: var(--layer-dragged-item, 80); pointer-events: none; opacity: 0.8; }
 .patchwork-drag-ghost img { display: block; width: 96px; border-radius: var(--radius-s); box-shadow: var(--shadow-l); }
@@ -804,8 +825,6 @@ body.patchwork-limit-height :is(.markdown-rendered, .markdown-source-view.is-liv
 .patchwork-cell-grip .svg-icon { width: 16px; height: 16px; }
 .cm-editor .patchwork-cell:hover > .patchwork-cell-grip, .patchwork-cell-grip.is-dragging { opacity: .95; }
 .markdown-reading-view .patchwork-cell-grip, .markdown-rendered .patchwork-cell-grip { display: none; }
-.patchwork-gallery .patchwork-cell.patchwork-dragging { opacity: 0.35; outline: 2px dashed var(--interactive-accent); outline-offset: 2px; }
-@media print { .patchwork-drag-grip { display: none; } }
 /* A collage a dragged picture would be added to (PAT-156): outlined whole, with a label. Drawn inside the
    callout, as Obsidian's block clips anything outside it. */
 .cm-content .callout.patchwork-drop-collage { position: relative; }

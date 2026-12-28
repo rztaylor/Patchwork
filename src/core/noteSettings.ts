@@ -6,9 +6,11 @@
 //   ---
 // Anything not set follows the plugin-wide gallery settings. Images per row stays plugin-wide, since rows
 // are fitted to the pictures' shapes, and collages keep their own header overrides. Without the plugin
-// these are ordinary properties. Pure; no DOM, no Obsidian.
+// these are ordinary properties. Also whether a note turns Patchwork off, one rule for both views.
+// Adding a setting takes what a collage's own does (overrides.ts), with its field in `NOTE_FIELDS`.
+// Pure; no DOM, no Obsidian.
 import { frontmatterLines } from "./frontmatter.ts";
-import { clampToStep, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, pickChoice, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings } from "./settings.ts";
+import { clampToStep, FRAME_COLORS, FRAME_STYLES, GALLERY_CAPTIONS, pickChoice, SETTING_RANGES, type FrameColor, type FrameStyle, type GalleryCaptions, type PatchworkSettings, type SettingRange } from "./settings.ts";
 
 /** The note property that turns Patchwork off for a note. */
 export const NOTE_OFF_KEY = "patchwork";
@@ -62,42 +64,44 @@ export const NOTE_OFF_CLASS = "patchwork-off";
 
 export type NoteGalleryKey = keyof NoteGalleryOverrides;
 
-/** The property name for each setting. */
-export const NOTE_KEYS: Record<NoteGalleryKey, string> = {
-  gap: "patchwork-gap",
-  radius: "patchwork-radius",
-  frame: "patchwork-frame",
-  frameColor: "patchwork-frame-color",
-  galleryCaptions: "patchwork-captions",
-  rowHeight: "patchwork-row-height",
-};
+type Spec<T> = { property: string } & ({ kind: "number"; range: SettingRange } | { kind: "choice"; choices: readonly T[] });
 
-const number = (v: unknown, range: readonly [number, number, number]): number | undefined => {
+/**
+ * Every note gallery setting, once: the property that holds it and what it may be. Each lies over the
+ * plugin setting of the same name, so its range or choices are that setting's.
+ */
+const SPECS = {
+  gap: { property: "patchwork-gap", kind: "number", range: SETTING_RANGES.gap },
+  radius: { property: "patchwork-radius", kind: "number", range: SETTING_RANGES.radius },
+  frame: { property: "patchwork-frame", kind: "choice", choices: FRAME_STYLES },
+  frameColor: { property: "patchwork-frame-color", kind: "choice", choices: FRAME_COLORS },
+  galleryCaptions: { property: "patchwork-captions", kind: "choice", choices: GALLERY_CAPTIONS },
+  rowHeight: { property: "patchwork-row-height", kind: "number", range: SETTING_RANGES.rowHeight },
+} as const satisfies { [K in NoteGalleryKey]-?: Spec<NonNullable<NoteGalleryOverrides[K]>> };
+
+/** Every note gallery setting. */
+export const NOTE_GALLERY_KEYS = Object.keys(SPECS) as NoteGalleryKey[];
+
+/** The property name for each setting. */
+export const NOTE_KEYS = Object.fromEntries(NOTE_GALLERY_KEYS.map((key) => [key, SPECS[key].property])) as Record<NoteGalleryKey, string>;
+
+const number = (v: unknown, range: SettingRange): number | undefined => {
   if (typeof v === "string" && v.trim() === "") return undefined;
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
   return Number.isFinite(n) ? clampToStep(n, range) : undefined;
 };
 
-const choice = pickChoice;
-
 /** The gallery settings a note's properties set (Obsidian's parsed frontmatter). Bad values are ignored. */
 export function noteGalleryOverrides(frontmatter: unknown): NoteGalleryOverrides {
   if (typeof frontmatter !== "object" || frontmatter === null) return {};
   const fm = frontmatter as Record<string, unknown>;
-  const out: NoteGalleryOverrides = {};
-  const gap = number(fm[NOTE_KEYS.gap], SETTING_RANGES.gap);
-  const radius = number(fm[NOTE_KEYS.radius], SETTING_RANGES.radius);
-  const rowHeight = number(fm[NOTE_KEYS.rowHeight], SETTING_RANGES.rowHeight);
-  const frame = choice(FRAME_STYLES, fm[NOTE_KEYS.frame]);
-  const frameColor = choice(FRAME_COLORS, fm[NOTE_KEYS.frameColor]);
-  const captions = choice(GALLERY_CAPTIONS, fm[NOTE_KEYS.galleryCaptions]);
-  if (captions !== undefined) out.galleryCaptions = captions;
-  if (gap !== undefined) out.gap = gap;
-  if (radius !== undefined) out.radius = radius;
-  if (rowHeight !== undefined) out.rowHeight = rowHeight;
-  if (frame !== undefined) out.frame = frame;
-  if (frameColor !== undefined) out.frameColor = frameColor;
-  return out;
+  const out: Partial<Record<NoteGalleryKey, string | number>> = {};
+  for (const key of NOTE_GALLERY_KEYS) {
+    const spec: (typeof SPECS)[NoteGalleryKey] = SPECS[key];
+    const value = spec.kind === "number" ? number(fm[spec.property], spec.range) : pickChoice(spec.choices as readonly string[], fm[spec.property]);
+    if (value !== undefined) out[key] = value;
+  }
+  return out as NoteGalleryOverrides;
 }
 
 /**
@@ -113,9 +117,6 @@ export function withNoteGallery(settings: PatchworkSettings, o: NoteGalleryOverr
   if (Object.keys(o).length === 0) return settings;
   return { ...settings, ...o };
 }
-
-/** Every note gallery setting. */
-export const NOTE_GALLERY_KEYS = Object.keys(NOTE_KEYS) as NoteGalleryKey[];
 
 /** Settings to save (a value) or return to the plugin default (null). */
 export type NoteGalleryChange = readonly (readonly [NoteGalleryKey, number | string | null])[];

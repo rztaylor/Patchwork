@@ -1,8 +1,8 @@
 // Pure helpers that rewrite a block's pictures for the editor dialog: swap, move, remove, replace and
 // add image embeds. Every action is a rewrite of the source, so these are what the UI calls; the UI
 // only decides which text range to replace. No DOM, no Obsidian imports.
-import { isQuoted } from "./header.ts";
-import { findEmbedSpans } from "./params.ts";
+import { isQuoted, onlyQuoteMarkers } from "./header.ts";
+import { findEmbedSpans } from "./embed.ts";
 
 /** Swap the text of the a-th and b-th image embeds in a block of text. */
 export function swapEmbeds(text: string, a: number, b: number): string {
@@ -45,7 +45,7 @@ export function removeEmbed(text: string, i: number): string {
   const nl = removed.indexOf("\n", from);
   const lineEnd = nl === -1 ? removed.length : nl;
   const line = removed.slice(lineStart, lineEnd);
-  if (/^[\s>]*$/.test(line)) {
+  if (onlyQuoteMarkers(line)) {
     // Drop the line and one adjoining newline.
     return lineStart > 0
       ? removed.slice(0, lineStart - 1) + removed.slice(lineEnd)
@@ -64,7 +64,7 @@ export function replaceEmbed(text: string, i: number, newEmbed: string): string 
   return text.slice(0, spans[i].from) + newEmbed + text.slice(spans[i].to);
 }
 
-/** Add an image as a new last line, quoted if the block is a callout. */
+/** Add an image as a new last line, quoted if the block is a callout, as every line Patchwork writes in one is. */
 export function appendEmbed(text: string, newEmbed: string): string {
   if (!text) return newEmbed; // an empty gallery draft
   const lastLine = text.slice(text.lastIndexOf("\n") + 1);
@@ -82,7 +82,7 @@ export function insertEmbed(text: string, at: number, newEmbed: string): string 
   if (at >= spans.length) return appendEmbed(text, newEmbed);
   const { from } = spans[Math.max(0, at)];
   const lead = text.slice(text.lastIndexOf("\n", from - 1) + 1, from);
-  const sep = /^[\s>]*$/.test(lead) ? `\n${lead}` : " ";
+  const sep = onlyQuoteMarkers(lead) ? `\n${lead}` : " ";
   return text.slice(0, from) + newEmbed + sep + text.slice(from);
 }
 

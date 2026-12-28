@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  clearCollageOverrides, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageOverride, setHeaderAspect,
+  clearCollageOverrides, formatCollageMetadata, headerOverrides, parseCollageMetadata, setCollageChoice, setCollageOverride, setHeaderAspect,
 } from "../src/core/overrides.ts";
-import { fitTemplateToCount, setTemplateId, withTemplateId, pinLayout } from "../src/core/layoutEdit.ts";
+import { fitLayoutShape, fitTemplateToCount, setTemplateId, withTemplateId, pinLayout } from "../src/core/layoutEdit.ts";
 import { collageToGallery, splitCollage } from "../src/core/convert.ts";
 import { readBlockLines } from "../src/core/block.ts";
+import { readNote } from "./read-note.ts";
 
 test("parseCollageMetadata reads gap, radius and fit tokens (with or without the pw: prefix)", () => {
   assert.deepEqual(parseCollageMetadata("pw:gap=2 pw:radius=12 pw:height=1.2"), { gap: 2, radius: 12, height: 1.2 });
@@ -53,7 +54,7 @@ test("the existing header editors keep the metadata", () => {
 
 test("a block with metadata in its header is still found as a collage", () => {
   const lines = ["text", "> [!collage-3d|pw:gap=2]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
-  assert.deepEqual(readBlockLines(lines, 2), { kind: "collage", startLine: 1, endLine: 3, templateId: "3d" });
+  assert.deepEqual(readBlockLines(readNote(lines), 2), { kind: "collage", startLine: 1, endLine: 3, templateId: "3d" });
 });
 
 test("clearCollageOverrides returns a collage to the plugin defaults, keeping type, fold marker and title", () => {
@@ -118,4 +119,75 @@ test("setHeaderAspect sets, replaces and clears the shape; clearing none leaves 
 
 test("reverting a collage's settings keeps its locked shape", () => {
   assert.equal(clearCollageOverrides("> [!collage-2a|pw:gap=2 pw:aspect=1.2]"), "> [!collage-2a|pw:aspect=1.2]");
+});
+
+test("setting one override leaves every other word after the bar as written, in order", () => {
+  const line = "> [!collage-3a|wide pw:gap=4 pw:future=1]+ T";
+  assert.equal(setCollageOverride(line, "radius", 8), "> [!collage-3a|wide pw:gap=4 pw:future=1 pw:radius=8]+ T");
+  assert.equal(setCollageOverride(line, "gap", 6), "> [!collage-3a|wide pw:gap=6 pw:future=1]+ T");
+  assert.equal(setCollageOverride(line, "gap", null), "> [!collage-3a|wide pw:future=1]+ T");
+  assert.equal(setCollageChoice(line, "frame", "thick"), "> [!collage-3a|wide pw:gap=4 pw:future=1 pw:frame=thick]+ T");
+  assert.equal(setCollageChoice("> [!collage|pw:Frame-Color=White wide]", "frameColor", "black"), "> [!collage|pw:frame-color=black wide]");
+  assert.equal(setCollageChoice("> [!collage|pw:captions=overlay wide]", "captions", null), "> [!collage|wide]");
+  assert.equal(setHeaderAspect(line, 1.23456), "> [!collage-3a|wide pw:gap=4 pw:future=1 pw:aspect=1.235]+ T");
+});
+
+test("the separators between the words that stay are kept as written", () => {
+  assert.equal(setCollageOverride("> [!collage|a,  pw:gap=2,b]", "gap", 3), "> [!collage|a,  pw:gap=3,b]");
+  assert.equal(setCollageOverride("> [!collage|a,  pw:gap=2,b]", "gap", null), "> [!collage|a,b]");
+  assert.equal(setCollageOverride("> [!collage|pw:gap=2, b c]", "gap", null), "> [!collage|b c]");
+  assert.equal(setCollageOverride("> [!collage|a pw:gap=2]", "gap", null), "> [!collage|a]");
+  assert.equal(setCollageOverride("> [!collage|wide ]", "gap", 2), "> [!collage|wide pw:gap=2]");
+  assert.equal(setCollageOverride("> [!collage| pw:gap=2 ]", "gap", null), "> [!collage]");
+  assert.equal(setCollageOverride("> [!collage| ]", "gap", 2), "> [!collage| pw:gap=2]");
+});
+
+test("a setting written without pw:, with a bad value or more than once becomes one token in the first one's place", () => {
+  assert.equal(setCollageOverride("> [!collage|pw:gap=abc wide gap=3]", "gap", 5), "> [!collage|pw:gap=5 wide]");
+  assert.equal(setCollageOverride("> [!collage|gap=3 wide pw:gap=]", "gap", null), "> [!collage|wide]");
+});
+
+test("a word that only looks like a setting is not one: no value, or a name Patchwork does not have", () => {
+  assert.equal(setCollageOverride("> [!collage|gap pw:gap radius-x=1]", "gap", 2), "> [!collage|gap pw:gap radius-x=1 pw:gap=2]");
+  assert.equal(setCollageOverride("> [!collage|gap pw:gap pw:gap=2]", "gap", null), "> [!collage|gap pw:gap]");
+});
+
+test("clearCollageOverrides removes only Patchwork's own settings", () => {
+  assert.equal(clearCollageOverrides("> [!collage|wide pw:gap=2]"), "> [!collage|wide]");
+  assert.equal(
+    clearCollageOverrides("> [!collage-2a|wide pw:gap=2 radius=4 pw:height=1.2 pw:future=1 pw:frame=thick pw:frame-color=white pw:captions=overlay pw:aspect=1.2 fit pw:nofit PW:Fit PW:GAP=3 tall theme.dark]- T"),
+    "> [!collage-2a|wide pw:future=1 pw:aspect=1.2 fit tall theme.dark]- T",
+  );
+});
+
+test("reset removes an earlier version's fit setting with or without a value, and keeps a plain fit", () => {
+  assert.equal(clearCollageOverrides("> [!collage|pw:fit=false pw:gap=2]"), "> [!collage]");
+  assert.equal(clearCollageOverrides("> [!collage|wide pw:fit=1 pw:nofit=x PW:NoFit pw:fit]"), "> [!collage|wide]");
+  assert.equal(clearCollageOverrides("> [!collage|fit fit=2 nofit=1 pw:gap=2]"), "> [!collage|fit fit=2 nofit=1]");
+});
+
+test("formatCollageMetadata writes every setting under its header name, in one order", () => {
+  assert.equal(
+    formatCollageMetadata({ aspect: 1.23456, captions: "overlay", frameColor: "white", frame: "thick", height: 1.2, radius: 12, gap: 2 }),
+    "pw:gap=2 pw:radius=12 pw:height=1.2 pw:frame=thick pw:frame-color=white pw:captions=overlay pw:aspect=1.235",
+  );
+  assert.equal(formatCollageMetadata({ gap: 0, radius: undefined }), "pw:gap=0");
+});
+
+test("picking, pinning and fitting a layout keep words Patchwork does not know", () => {
+  const auto = "> [!collage|wide pw:gap=2 pw:future=1]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const pinned = pinLayout(auto, "2a", 1.5);
+  assert.equal(pinned.split("\n")[0], "> [!collage-2a|wide pw:gap=2 pw:future=1 pw:aspect=1.5]");
+  assert.equal(withTemplateId(pinned, "2b").split("\n")[0], "> [!collage-2b|wide pw:gap=2 pw:future=1]");
+  assert.equal(fitLayoutShape(pinned, 2, 1.2).split("\n")[0], "> [!collage-2a|wide pw:gap=2 pw:future=1 pw:aspect=2 pw:height=1]");
+  assert.equal(fitLayoutShape("> [!collage-2a|wide pw:height=1.3]\n> ![[a.jpg]]", 2, 1).split("\n")[0], "> [!collage-2a|wide pw:aspect=2]");
+  assert.equal(fitTemplateToCount(pinned + "\n> ![[c.jpg]]", () => 2).split("\n")[0], "> [!collage|wide pw:gap=2 pw:future=1]");
+});
+
+test("splitting a collage keeps words Patchwork does not know in every part", () => {
+  const text = "> [!collage-3a|wide pw:gap=2 pw:aspect=1.2 pw:future=1]- T\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
+  assert.equal(
+    splitCollage(text, [2, 1]),
+    "> [!collage|wide pw:gap=2 pw:future=1]- T\n> ![[a.jpg]]\n> ![[b.jpg]]\n\n> [!collage|wide pw:gap=2 pw:future=1]\n> ![[c.jpg]]",
+  );
 });

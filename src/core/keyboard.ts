@@ -1,6 +1,8 @@
-// Pure: keyboard movement in a grid of items, which picture of a block the cursor is on, and the
-// name a picture is announced by. No DOM, no Obsidian imports.
-import { isImageTarget, parseAlt } from "./params.ts";
+// Pure: keyboard movement in a grid of items, Tab order in a dialog, which picture of a block the cursor is
+// on, which pictures the view command opens in the lightbox, and the name a picture is announced by.
+// No DOM, no Obsidian imports.
+import { noteCaption } from "./caption.ts";
+import { linkPath } from "./embed.ts";
 
 /**
  * Where an arrow, Home or End key moves focus in a grid of `count` items laid out `cols` to a row.
@@ -29,20 +31,18 @@ export function spanIndexAt(spans: readonly { from: number; to: number }[], offs
   return found;
 }
 
-/** The last part of a path or address, without a query, decoded where possible. */
+/** The last part of a path or address, without its ending, decoded where possible. */
 function fileName(src: string): string {
-  const last = src.split(/[?#]/)[0].split(/[\\/]/).pop() ?? "";
+  const last = linkPath(src).split(/[\\/]/).pop() ?? "";
   try { return decodeURIComponent(last); } catch { return last; }
 }
 
 /**
  * What a picture is called for assistive technology: its caption (from the embed's alt text), or its
- * file name. An alt that is only a file name, as Obsidian writes when there is no caption, is not a caption.
+ * file name.
  */
 export function pictureName(alt: string | null, src: string): string {
-  const caption = alt ? parseAlt(alt).caption : undefined;
-  if (caption && !isImageTarget(caption)) return caption;
-  return fileName(src);
+  return noteCaption(alt) ?? fileName(src);
 }
 
 /**

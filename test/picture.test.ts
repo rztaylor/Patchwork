@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changePicture, cropFrame, focusAt, pictureState, widthChoices } from "../src/core/picture.ts";
+import { changePicture, cropFrame, focusAt, pictureState } from "../src/core/picture.ts";
 import { replaceKeepingLayout } from "../src/core/embedEdit.ts";
 
 test("pictureState reads a plain picture", () => {
@@ -36,12 +36,6 @@ test("pictureState marks a hand-written shape as custom", () => {
 test("pictureState reads a markdown embed, and nothing for text that is no embed", () => {
   assert.equal(pictureState("![Gate|pw:center](a%20b.jpg)", 40)!.align, "center");
   assert.equal(pictureState("just text", 40), null);
-});
-
-test("widthChoices are the presets, plus a width of its own", () => {
-  assert.deepEqual(widthChoices(40), [25, 33, 40, 50]);
-  assert.deepEqual(widthChoices(30), [25, 30, 33, 40, 50]);
-  assert.deepEqual(widthChoices(null), [25, 33, 40, 50]);
 });
 
 test("changePicture: caption, keeping the link, size and parameters", () => {

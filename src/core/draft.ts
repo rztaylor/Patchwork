@@ -6,8 +6,7 @@ import { collageToGallery, galleryToCollage } from "./convert.ts";
 import { setEmbedParam } from "./embedEdit.ts";
 import type { BlockKind } from "./block.ts";
 import { collageHeaderLine, isQuoted } from "./header.ts";
-import { mapSegments, segmentsOf } from "./embedSegments.ts";
-import { findEmbedSpans } from "./params.ts";
+import { findEmbedSpans, mapSegments, segmentsOf } from "./embed.ts";
 
 /** A collage with no images. The text helpers in edit.ts, layoutEdit.ts and convert.ts build on it. */
 export const EMPTY_COLLAGE = collageHeaderLine(null);
@@ -25,6 +24,11 @@ export function draftKind(text: string): BlockKind {
  */
 export function buildGalleryBlock(embeds: string[]): string {
   return embeds.map((e) => setEmbedParam(ensureEmbed(e), "solo", null)).join("\n");
+}
+
+/** The block a finished draft writes: a gallery is written afresh, one image per line, and a collage as it is. */
+export function draftBlock(text: string): string {
+  return draftKind(text) === "gallery" ? buildGalleryBlock(findEmbedSpans(text).map((s) => s.text)) : text;
 }
 
 /** A draft as the other kind of block. Unlike a block in a note, it may have no images yet. */

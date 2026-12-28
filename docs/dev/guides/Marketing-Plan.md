@@ -18,7 +18,7 @@ The community directory's listing page opens with an icon, the short description
 
 ## 2. Capturing screenshots
 
-- Use `test-vault` with the default theme, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting.
+- Use `test-vault` with the default theme, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting. A shot about writing is taken in Live Preview with the cursor in the text, so it cannot be mistaken for Reading view.
 - Most shots are in dark mode, where photos stand out best; a few are in light mode, so readers see both. The table below gives each file's theme. A composite (markdown, an arrow, the result) is drawn on the same theme's page colour, with the markdown on a slightly lighter panel.
 - Zoom Obsidian in (View, Zoom in, four steps) so the note lays out as a narrower pane at higher pixel density: text stays readable when an image is shown at about 400 px wide. For a collage taller than the window, open the right sidebar to narrow the pane instead.
 - Crop each image to the content: no sidebars, tab bar or status bar. One theme per image.
@@ -37,10 +37,11 @@ The community directory's listing page opens with an icon, the short description
 | `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
-| `editor.jpg` | The editor on a collage with one picture selected, images filtered to `sa-` | Highlights reel, Wide views, Live Preview, left sidebar hidden so the dialog has two columns | Dark |
+| `editor.jpg` | The editor on a collage with one picture selected, images filtered to `sa-`, with the Sort button and the count (retaken in PAT-267) | Highlights reel, Wide views, Live Preview, left sidebar hidden so the dialog has two columns | Dark |
 | `drag.jpg` | A single picture dragged over a gallery, the upright line in a gap (PAT-179) | A temporary note of Kruger pictures, Live Preview; the mouse button is held while the capture is taken | Dark |
 | `picture-dialog.jpg` | The Picture dialog with the 1:1 shape chosen, so the crop frame shows (PAT-179) | China, Day 2's moon gate, Live Preview; restore the note afterwards | Light |
-| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate | China, Day 2 | Light |
+| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate while a sentence is typed, with the cursor and the bold marks showing (PAT-267) | China, Day 2, Live Preview; the last sentence retyped with `**even better**` | Light |
+| `guide/insert.jpg` | Insert images with three pictures chosen, in Quick start (PAT-267). The guide uses it too | A note in Live Preview, images filtered to `sa-` | Dark |
 | `settings-popover.jpg` | A collage's popover with a thick frame | Highlights reel, Live Preview | Light |
 | `captions.jpg` | A gallery row with captions underneath | Highlights reel, captions set to Underneath | Dark |
 | `lightbox.jpg` | A portrait photo in the lightbox with its caption on a band, arrows and counter | Highlights reel, Animals (the hornbill), caption background Band | Dark |
@@ -58,7 +59,7 @@ Each capture sits whole inside its slide, with all four rounded corners showing 
 | `slide-1.png` | Notes full of pictures, *beautifully laid out.* (with the icon and name; the subtitle is the short description) | Highlights reel from the top: the Favourite frames gallery | Dark |
 | `slide-2.png` | Plain markdown in. *A collage out.* | The Wide views callout as markdown beside the collage it makes | Dark |
 | `slide-3.png` | Drag pictures *where you want them.* | A temporary note of Kruger pictures in Live Preview, a single picture held mid-drag over a gallery: dimmed in its old place, the upright line in the gap (PAT-181) | Dark |
-| `slide-4.png` | Crop, caption and place *every picture.* | China note, the Picture dialog on Day 2's moon gate, 1:1 chosen so the crop frame shows, alignment Right (PAT-181) | Light |
+| `slide-4.png` | Crop, caption and place *every picture.* | China note, the Picture dialog on Day 2's moon gate, 1:1 chosen so the crop frame shows, alignment Right (PAT-181); the note behind it is scrolled so the text wrapping beside the picture shows above the dialog (PAT-267) | Light |
 | `slide-5.png` | Turn it off and *nothing is lost.* | Doorways and arches with Patchwork on and off, side by side (off is `patchwork: false` added to the note for the capture) | Light |
 
 How they are made (PAT-90):
@@ -66,6 +67,7 @@ How they are made (PAT-90):
 - The captures in `docs/media/listing/captures/` are taken from the test vault with the plugin's default settings and Reading view (Live Preview for the editor). To keep text sharp once scaled onto a slide, Obsidian is zoomed in (each Cmd+= step is 1.2 times) in a window narrowed to match: Window, Move & Resize, Left (1280 points wide), left sidebar hidden, at 144% for slide 1 and 120% for the others, with the right edge dragged in to set the note's width. The editor is taken at the window's full height, where the dialog leaves room for more rows of the image picker. Captures include the window's tab bar but not the menu bar or status bar, and are saved as JPEG without metadata.
 - Restore what a capture changed afterwards: the note (`git checkout`), the vault's plugin settings, the zoom (Cmd+0), the theme and the sidebar.
 - The deck was changed for 1.1.0 (chosen by the user 2026-12-12, PAT-181): the directory allows five desktop slides, so the drag slide replaced "Or arrange it yourself" (the editor) and the Picture dialog slide replaced "Text that flows beside your pictures". Their captures (`3-drag.jpg`, `4-picture.jpg`) are the whole 1280 by 1410 window with the left sidebar hidden. A drag is captured with the mouse button held down; a hover bar or a drag cannot be captured by background clicks.
+- For 1.3.0 (PAT-267) the user kept the five slides: they show new visitors what the plugin does, and what is new belongs in the README's news paragraph. Only slide 4 was retaken. Its capture is a page capture of a separate copy of Obsidian (900 by 991 at 2x), which leaves out the system's three window buttons, so they were drawn in their usual place.
 
 The icon is a Lucide icon and a background colour chosen in the listing form, not an uploaded image. Chosen with the user on 2026-12-07: `layout-panel-left` on blue (PAT-89), see 5.2.
 
@@ -108,7 +110,7 @@ Since May 2026 plugins are listed in the community directory at community.obsidi
 ### 5.4 README outline
 Use absolute `raw.githubusercontent.com` URLs for media, since relative paths do not resolve in the in-app plugin browser.
 
-1. Name, then the hero straight under it: an animation of the plugin in use, so the page shows its breadth before any text (PAT-200; a screenshot of a real note until then, PAT-190), then a short pitch, then "New in x.y" for the latest minor release: one low-key prose paragraph led by "✨ **New in x.y** ✨", with no heading, version requirement or changelog link, which put readers off at the top (PAT-190). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
+1. Name, then the hero straight under it: an animation of the plugin in use, so the page shows its breadth before any text (PAT-200; a screenshot of a real note until then, PAT-190), then the news for the latest minor release, then a short pitch. The news comes first because readers on the community directory or in Obsidian have already seen the description, and it shows the plugin is maintained (PAT-215; it sat below the pitch until 1.3). It is one conversational prose paragraph led by "🎉 **Fresh in x.y.**", with no heading, version requirement or changelog link, which put readers off at the top (PAT-190). Replaced at each minor release (PAT-189). The pitch: Patchwork arranges the pictures in a note into galleries and collages that fit their shapes and crop as little as possible, for notes full of pictures (travel journals, recipes, how-to guides); then galleries, collages, the single-picture touches, the lightbox, the editor and printing.
 2. The install steps from inside Obsidian in one short paragraph, pointing to Manual install near the end (PAT-190).
 3. The plain markdown next to the gallery it makes (with overlaid captions, so the captions line can point back to it), and the guiding principle: Patchwork invents no new markdown and degrades gracefully.
 4. A tour, each with an image and one or two sentences: galleries; collages (with the layout sheets); the visual editor; dragging pictures in the note; single pictures (floating, centred, cropped, captions and the Picture dialog, the height limit); settings; captions; the lightbox; works without the plugin (on and off side by side); narrow panes.

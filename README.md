@@ -2,11 +2,11 @@
 
 ![Patchwork in Obsidian, in six short clips: pictures dragged into a gallery, a collage built from pictures picked in the editor, a picture cropped with text wrapped round it, a collage restyled, a picture opened full size, and the note shown as plain markdown](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.webp)
 
+🎉 **Fresh in 1.3.** Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: the new **Insert images** command shows thumbnails of the pictures in your vault, so you can type part of a file name, click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
+
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
-
-✨ **New in 1.2** ✨ The editor's image list now holds every image in your vault, not just the most recent ones. Scroll to browse them all, and sort them by file name, modified time or created time to find the one you're after.
 
 To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 
@@ -59,9 +59,9 @@ In Live Preview every picture has a four-way arrow. Drag by it to move a picture
 
 ## Single pictures
 
-A picture on its own can float left or right, with your text wrapping beside it as in a magazine. On a narrow screen it settles back into an ordinary picture.
+A picture on its own can float left or right, with your text wrapping beside it as in a magazine, while you write as well as when you read. On a narrow screen it settles back into an ordinary picture.
 
-![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
+![A travel note being written in the editor: the text wraps beside a photo of a round moon gate, and the cursor stands after the last words typed, still showing their bold marks](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
 A picture can also sit centred at its own size, be cropped to a shape such as a square, and show its caption under or over it. **Edit picture…** in the picture's menu opens it in a dialog, where you drag a frame to choose the part that stays in view and set its alignment, width and caption.
 
@@ -102,6 +102,8 @@ In a sidebar, a split pane or a small window, rows hold fewer pictures so they n
 ## Quick start
 
 The quickest way in is the command palette. Run **Patchwork: Insert images**, pick from thumbnails of the pictures in your vault or add some from your device, and press the **Insert** button. One picture goes in on its own; two or more go in as a gallery. **Patchwork: Insert collage** makes a collage instead.
+
+![Adding pictures with Insert images: three safari pictures chosen from the thumbnails on the right, and the Insert gallery button at the bottom](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/guide/insert.jpg)
 
 From there, everything is a hover away in Live Preview:
 
@@ -151,7 +153,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 
 - Desktop only for now. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
 - Galleries aren't laid out inside tables.
-- In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
+- In Live Preview, only top-level paragraphs become galleries.
 - Images wrapped in links are left as they are.
 
 ## Manual install

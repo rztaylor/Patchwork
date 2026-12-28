@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { editorBodyStart, frontmatterClose, frontmatterLines, headLines } from "../src/core/frontmatter.ts";
-import { findImageRuns } from "../src/core/params.ts";
+import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { findFloatablePictures } from "../src/core/float.ts";
 import { isDisabledByFrontmatter, noteGalleryOverridesFromLines } from "../src/core/noteSettings.ts";
 import { safeInsertPosition } from "../src/core/selection.ts";
+import { readNote } from "./read-note.ts";
 
 const closed = ["---", "tags: trip", "---", "", "![[a.jpg]]", "![[b.jpg]]"];
 // The reproduction from PAT-111: a first line of --- used as a divider, never closed.
@@ -72,16 +73,16 @@ test("head lines stop where frontmatter is settled, and agree with the whole not
 
 test("in the editor, a note starting with an unclosed --- draws no galleries or floats, as Obsidian draws no pictures there", () => {
   assert.deepEqual(findImageRuns(divider), []);
-  assert.deepEqual(findFloatablePictures(divider, 40, { sameLine: false }), []);
+  assert.deepEqual(findFloatablePictures(readNote(divider), 40, { sameLine: false }), []);
   // Closing it turns the rest back into the note's body.
   const fixed = ["---", "title: x", "---", ...divider.slice(2)];
   assert.deepEqual(findImageRuns(fixed).map((r) => [r.startLine, r.endLine]), [[4, 5]]);
-  assert.deepEqual(findFloatablePictures(fixed, 40, { sameLine: false }).filter((f) => f.side === "right").map((f) => f.line), [7]);
+  assert.deepEqual(findFloatablePictures(readNote(fixed), 40, { sameLine: false }).filter((f) => f.side === "right").map((f) => f.line), [7]);
 });
 
 test("image-like lines inside frontmatter are never galleries or floats", () => {
   assert.deepEqual(findImageRuns(imagey).map((r) => [r.startLine, r.endLine]), [[5, 6]]);
-  assert.deepEqual(findFloatablePictures(["---", "![[a.jpg|pw:float=left]]", "---", "text"], 40, null), []);
+  assert.deepEqual(findFloatablePictures(readNote(["---", "![[a.jpg|pw:float=left]]", "---", "text"]), 40, null), []);
   // One line before the closing fence would still be frontmatter; one after is body.
   assert.deepEqual(findImageRuns(["---", "a: 1", "---", "![[a.jpg]]", "![[b.jpg]]"]).map((r) => r.startLine), [3]);
 });
@@ -100,8 +101,8 @@ test("note gallery settings are read only from closed frontmatter", () => {
 });
 
 test("insert position leaves closed frontmatter, and ignores an unclosed ---", () => {
-  assert.deepEqual(safeInsertPosition(closed, { line: 1, ch: 3 }), { line: 2, ch: 3 });
-  assert.deepEqual(safeInsertPosition(closed, { line: 2, ch: 0 }), { line: 2, ch: 3 });
-  assert.deepEqual(safeInsertPosition(closed, { line: 3, ch: 0 }), { line: 3, ch: 0 });
-  assert.deepEqual(safeInsertPosition(divider, { line: 1, ch: 5 }), { line: 1, ch: 5 });
+  assert.deepEqual(safeInsertPosition(readNote(closed), { line: 1, ch: 3 }), { line: 2, ch: 3 });
+  assert.deepEqual(safeInsertPosition(readNote(closed), { line: 2, ch: 0 }), { line: 2, ch: 3 });
+  assert.deepEqual(safeInsertPosition(readNote(closed), { line: 3, ch: 0 }), { line: 3, ch: 0 });
+  assert.deepEqual(safeInsertPosition(readNote(divider), { line: 1, ch: 5 }), { line: 1, ch: 5 });
 });

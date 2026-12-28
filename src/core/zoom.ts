@@ -1,4 +1,5 @@
-// Pure maths for the lightbox: zoom about a point, pan limits, swipe classification, stepping.
+// Pure maths for the lightbox: zoom about a point, pan limits, pinch, swipe and double-tap, stepping, and
+// putting a block's pictures in note order. Which pictures the view command opens is `lightboxPicks` in keyboard.ts.
 // No DOM, no Obsidian imports.
 
 import { clamp, type Point } from "./focus.ts";

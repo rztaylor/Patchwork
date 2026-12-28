@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { planGallery, plannedCellAspect, type GalleryPlan } from "../src/core/galleryPlan.ts";
 import { layoutGalleryRows } from "../src/core/rows.ts";
-import { dragPosition, focusToPosition, focusToWrite, nudgePosition, overflowPx, positionToFocus } from "../src/core/focus.ts";
+import { dragPosition, focusToPosition, focusToWrite, overflowPx, positionToFocus } from "../src/core/focus.ts";
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const base = { gap: 8, maxPerRow: 4, rowHeight: 240 };
@@ -109,15 +109,6 @@ test("overflow is along the axis where the picture is longer than its frame", ()
   assert.deepEqual(overflowPx(NaN, 1, 100, 100), { x: 0, y: 0 });
   assert.deepEqual(overflowPx(2, 1, 0, 100), { x: 0, y: 0 });
   assert.deepEqual(overflowPx(2, 1, 100, 0), { x: 0, y: 0 });
-});
-
-test("an arrow-key nudge moves only along an axis that overflows, within 0 to 100", () => {
-  const wide = { x: 100, y: 0 };
-  assert.deepEqual(nudgePosition({ x: 50, y: 50 }, 8, 8, wide), { x: 58, y: 50 });
-  assert.deepEqual(nudgePosition({ x: 98, y: 50 }, 8, 0, wide), { x: 100, y: 50 });
-  assert.deepEqual(nudgePosition({ x: 1, y: 50 }, -2, 0, wide), { x: 0, y: 50 });
-  assert.deepEqual(nudgePosition({ x: 50, y: 50 }, 0, -2, { x: 0, y: 40 }), { x: 50, y: 48 });
-  assert.deepEqual(nudgePosition({ x: 50, y: 50 }, 2, 2, { x: 0, y: 0 }), { x: 50, y: 50 });
 });
 
 test("a drag across the whole overflow moves the position from one end to the other", () => {

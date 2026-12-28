@@ -4,7 +4,9 @@
 // fixed in one place.
 import { noteCaption } from "../core/caption";
 import { pictureName } from "../core/keyboard";
-import { isImageTarget, parseAlt } from "../core/params";
+import { isImageTarget } from "../core/embed";
+import { parseAlt } from "../core/params";
+import { inNoteOrder } from "../core/zoom";
 
 /** Obsidian's element for a drawn image embed, in Reading view and Live Preview. */
 export const IMAGE_EMBED = ".internal-embed.image-embed";
@@ -17,6 +19,10 @@ export const MEDIA_EMBEDS = "span.internal-embed.image-embed, span.internal-embe
  * its own rules (styles.css), and must change with it.
  */
 export const COLLAGE_CALLOUT = '.callout[data-callout^="collage"]';
+/** The editor (Live Preview) a drawn element is in, for `closest`; Reading view has none around it. */
+export const EDITOR = ".cm-editor";
+/** Obsidian's hover bar on an image embed in the editor, a child of the embed's element. Not public API. */
+export const EMBED_BAR = ".embed-actions";
 
 /** The element Obsidian draws for an image embed: an `<img>`, or an embed marked as, holding or linking an image. */
 export function isImageEmbed(node: Element): boolean {
@@ -26,9 +32,36 @@ export function isImageEmbed(node: Element): boolean {
   return node.classList.contains("image-embed") || !!node.querySelector("img") || isImageTarget(node.getAttribute("src") ?? "");
 }
 
-/** The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone. */
+/** Embeds that show something with pictures of its own: a note, a canvas or a base. */
+const CONTAINER_EMBEDS = ".markdown-embed, .canvas-embed, .bases-embed";
+
+/**
+ * The embed element that holds an <img> (Obsidian's span), or the <img> itself when it stands alone, as a
+ * web picture does. A web picture in an embedded note stands alone too: that embed is the note's.
+ */
 export function embedHost(img: HTMLImageElement): HTMLElement {
-  return img.closest<HTMLElement>(`span${EMBED}`) ?? img;
+  const embed = img.closest<HTMLElement>(`span${EMBED}`);
+  return embed && !embed.matches(CONTAINER_EMBEDS) ? embed : img;
+}
+
+/**
+ * Whether an element inside `block` (a picture, an embed, or anything else in it) is the block's own, and
+ * not part of a note or the like that the block embeds.
+ */
+export function isOwn(block: Element, el: Element): boolean {
+  let outermost: Element | null = null;
+  for (let n: Element | null = el; n && n !== block; n = n.parentElement) if (n.matches(EMBED)) outermost = n;
+  return !outermost || (outermost === el.closest(EMBED) && !outermost.matches(CONTAINER_EMBEDS));
+}
+
+/**
+ * What a collage's content (`.callout-content`) embeds itself, in note order: its pictures, and the boxes Obsidian
+ * draws for missing files and videos. `collage/` writes each one's place on it before moving any.
+ */
+export function ownEmbeds(content: Element): HTMLElement[] {
+  const drawn = Array.from(content.querySelectorAll<HTMLElement>(`span${EMBED}, img`)).filter((el) => isOwn(content, el));
+  const hosts = new Set(drawn.map((el) => (el.tagName === "IMG" ? embedHost(el as HTMLImageElement) : el)));
+  return inNoteOrder([...hosts], (host) => (host.dataset.patchworkPlace === undefined ? notePlace(host) : Number(host.dataset.patchworkPlace)));
 }
 
 /** The <img> of a drawn picture, or null until Obsidian has added it. */

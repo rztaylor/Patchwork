@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { appendEmbed, insertEmbed, moveToGap, replaceEmbed, moveEmbed, removeEmbed, swapEmbeds } from "../src/core/edit.ts";
-import { blankAfter, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
+import { blankAfter, convertBlock, convertPadding, collageToGallery, galleryToCollage, splitCollage, removeStrayCollageHeaders } from "../src/core/convert.ts";
 import { cleanCaption, setCaptionOnEmbed, setEmbedCaption, setEmbedParam, setParamOnEmbed, setEmbedFloat, setEmbedAlign, embedForCollage, embedForGallery } from "../src/core/embedEdit.ts";
 import { fitTemplateToCount, withTemplateId, setTemplateId, withOverride, fitLayoutShape, useLayoutShape } from "../src/core/layoutEdit.ts";
+import { readBlockLines } from "../src/core/block.ts";
 import { quoteBlockAround } from "../src/core/header.ts";
-import { findEmbedSpans, parseAlt } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
+import { parseAlt } from "../src/core/params.ts";
+import { readNote } from "./read-note.ts";
 
 const block = "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)";
 
@@ -65,6 +68,10 @@ test("removeEmbed removes the embed and its now-empty quote line", () => {
   assert.equal(removeEmbed(block, 1), "> [!collage-3b]\n> ![[a.jpg]]\n> ![c](img/c.png)");
   assert.equal(removeEmbed(block, 0), "> [!collage-3b]\n> ![[b.jpg|Caption]]\n> ![c](img/c.png)");
   assert.equal(removeEmbed(block, 2), "> [!collage-3b]\n> ![[a.jpg]]\n> ![[b.jpg|Caption]]");
+});
+
+test("removeEmbed takes the whole line of a picture in a quote in a quote", () => {
+  assert.equal(removeEmbed("> > ![[a.jpg]]\n> > ![[b.jpg]]", 1), "> > ![[a.jpg]]");
 });
 
 test("removeEmbed takes a gallery's first picture without leaving a blank first line", () => {
@@ -182,6 +189,7 @@ test("insertEmbed puts an image before the one at the gap, on its own line", () 
 
 test("insertEmbed keeps a callout's quote marker and embeds sharing a line", () => {
   assert.equal(insertEmbed("> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", 1, "![[n.jpg]]"), "> [!collage]\n> ![[a.jpg]]\n> ![[n.jpg]]\n> ![[b.jpg]]");
+  assert.equal(insertEmbed("> > ![[a.jpg]]", 0, "![[n.jpg]]"), "> > ![[n.jpg]]\n> > ![[a.jpg]]"); // a quote in a quote
   assert.equal(insertEmbed("![[a.jpg]] ![[b.jpg]]", 1, "![[n.jpg]]"), "![[a.jpg]] ![[n.jpg]] ![[b.jpg]]");
   assert.equal(insertEmbed("", 0, "![[n.jpg]]"), "![[n.jpg]]"); // an empty gallery draft
 });
@@ -263,6 +271,46 @@ test("removeStrayCollageHeaders keeps the real header and drops headers left ins
   const clean = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
   assert.equal(removeStrayCollageHeaders(clean), clean);
   assert.equal(removeStrayCollageHeaders("![[a.jpg]]\n> [!collage]"), "![[a.jpg]]\n> [!collage]");
+});
+
+test("a picture in a collage's title stays when the collage becomes a gallery (PAT-239)", () => {
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]"), "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]");
+  // Its settings stay, words beside it go with the title, and several go on a line each.
+  assert.equal(
+    collageToGallery("> [!collage-3b|pw:gap=2]- Trip ![[a.jpg|Dawn|pw:focus=1,2]] and ![b](b.png)\n> ![[c.jpg]]"),
+    "![[a.jpg|Dawn|pw:focus=1,2]]\n![b](b.png)\n![[c.jpg]]",
+  );
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]] ![[b.jpg]]"), "![[a.jpg]]\n![[b.jpg]]");
+  // The title of a collage joined below the first: its picture stays where it was written.
+  assert.equal(
+    collageToGallery("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> [!collage-2a] Then ![[c.jpg]]\n> ![[d.jpg]]"),
+    "![[a.jpg]]\n![[b.jpg]]\n![[c.jpg]]\n![[d.jpg]]",
+  );
+  assert.equal(collageToGallery("> [!collage] ![[a.jpg]]\n> Some words\n> ![[b.jpg]]"), null);
+});
+
+test("removeStrayCollageHeaders keeps the pictures in the title of a header left inside (PAT-239)", () => {
+  assert.equal(
+    removeStrayCollageHeaders("> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> [!collage] Then ![[c.jpg|Dusk]] ![[d.jpg]]\n> ![[e.jpg]]"),
+    "> [!collage] ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg|Dusk]]\n> ![[d.jpg]]\n> ![[e.jpg]]",
+  );
+});
+
+test("an embed in a title that is not read as a picture is never dropped: Convert and Split refuse, and the header stays (PAT-239)", () => {
+  const pictures = "> ![[a.jpg]]\n> ![[b.jpg]]";
+  for (const embed of ["![Sea](http://example.com/photo)", "![[clip.mp4]]", "![[Note]]", "![[c.jpg]] ![Sea](http://example.com/photo)"]) {
+    assert.equal(collageToGallery(`> [!collage] Trip ${embed}\n${pictures}`), null, embed);
+    const joined = `> [!collage]\n${pictures}\n> [!collage] Then ${embed}\n> ![[d.jpg]]`;
+    assert.equal(collageToGallery(joined), null, embed);
+    assert.equal(removeStrayCollageHeaders(joined), joined, embed);
+    assert.equal(splitCollage(joined, [1, 2]), null, embed);
+  }
+  // Only the header with the embed stays, and words with brackets are words.
+  assert.equal(
+    removeStrayCollageHeaders("> [!collage]\n> ![[a.jpg]]\n> [!collage] ![Sea](http://example.com/photo)\n> [!collage] Words\n> ![[b.jpg]]"),
+    "> [!collage]\n> ![[a.jpg]]\n> [!collage] ![Sea](http://example.com/photo)\n> ![[b.jpg]]",
+  );
+  assert.equal(collageToGallery(`> [!collage] Trip [1] [[Note]]!\n${pictures}`), "![[a.jpg]]\n![[b.jpg]]");
 });
 
 test("a numeric caption survives, can be changed, and leaves a width alone", () => {
@@ -517,4 +565,35 @@ test("a new parameter or float goes before a size, which Obsidian reads only las
   assert.equal(setEmbedParam("![[a.jpg|300x200]]", "focus", "10,20"), "![[a.jpg|pw:focus=10,20|300x200]]");
   assert.equal(setEmbedFloat("![[a.jpg|Dawn|300]]", "left", 40), "![[a.jpg|Dawn|pw:float=left,40|300]]");
   assert.equal(setEmbedParam("![[a.jpg|300|pw:crop=1:1]]", "crop", "16:9"), "![[a.jpg|pw:crop=16:9|300]]");
+});
+
+test("convertBlock: the note with its block as the other kind, blank lines added only where it would run into its neighbours (PAT-225)", () => {
+  const gallery = "![[a.jpg]]\n![[b.jpg]]", collage = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const convert = (text: string, line: number) => {
+    const lines = text.split("\n");
+    return convertBlock(readNote(lines), readBlockLines(readNote(lines), line)!)!.join("\n");
+  };
+  assert.equal(convert(gallery, 0), collage);
+  assert.equal(convert(collage, 0), gallery);
+  assert.equal(convert(`Top.\n\n${gallery}\n\nEnd.`, 3), `Top.\n\n${collage}\n\nEnd.`);
+  assert.equal(convert(`# Top\n${gallery}\n# End`, 1), `# Top\n${collage}\n\n# End`);
+  assert.equal(convert(`> A quote.\n${gallery}`, 1), `> A quote.\n\n${collage}`);
+  assert.equal(convert(`Top.\n${collage}\n# End`, 1), `Top.\n\n${gallery}\n\n# End`);
+  // A header left inside by joining two collages goes; text would be lost, so nothing is converted.
+  assert.equal(convert(`${collage}\n> [!collage]\n> ![[c.jpg]]`, 0), `${gallery}\n![[c.jpg]]`);
+  // A picture in either title stays (PAT-239).
+  assert.equal(convert("> [!collage] ![[t.jpg]]\n> ![[a.jpg]]\n> [!collage] ![[u.jpg]]\n> ![[b.jpg]]", 0), "![[t.jpg]]\n![[a.jpg]]\n![[u.jpg]]\n![[b.jpg]]");
+  const words = `${collage}\n> Words.`.split("\n");
+  assert.equal(convertBlock(readNote(words), readBlockLines(readNote(words), 0)!), null);
+  const index = readNote(`${gallery}\n\n${gallery}`);
+  assert.equal(convertBlock(index, readBlockLines(index, 3)!)!.join("\n"), `${gallery}\n\n${collage}`);
+});
+
+test("a broken link leaves the words after it out of every edit of the next picture (PAT-272)", () => {
+  const text = "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[b.jpg]]\n![[c.jpg]]";
+  assert.equal(removeEmbed(text, 1), "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[c.jpg]]");
+  assert.equal(swapEmbeds(text, 0, 1), "![[b.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[a.jpg]]\n![[c.jpg]]");
+  assert.equal(replaceEmbed(text, 1, "![[n.jpg]]"), "![[a.jpg]]\nA broken link ![[ here\nand a sentence after it\n![[n.jpg]]\n![[c.jpg]]");
+  const md = "![broken\nA sentence.\n![b](b.jpg)\n![c](c.jpg)";
+  assert.equal(removeEmbed(md, 0), "![broken\nA sentence.\n![c](c.jpg)");
 });

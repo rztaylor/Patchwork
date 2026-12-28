@@ -2,9 +2,9 @@
 // events instead of HTML5 drag-and-drop so the same code works with a mouse, a finger or a pen, and never
 // starts the browser's own image drag. Items are dragged onto drop targets anywhere inside `scope`, or, with
 // `between`, into the gap before or after a target, shown by a marker in that gap.
-import { dropSide, markerX, sameRow, type Side } from "../core/arrange";
+import { dropSide, GAP_REACH, markerX, probePoints, sameRow, type Side } from "../core/arrange";
 import { startGesture, type Gesture } from "./dragGesture";
-import { isHTMLElement } from "../dom";
+import { isHTMLElement, pointerLeft } from "../dom";
 export type { Side };
 
 export interface DragOptions {
@@ -30,8 +30,19 @@ export interface DragOptions {
 }
 
 const THRESHOLD = 6;
-/** How far from the pointer to look for a target when it is over the gap between two of them. */
-const GAP_REACH = 14;
+
+/**
+ * The element matching `selector` at a point. With `between` (an ordered row, where drops go into gaps), a
+ * point in the thin gap between two of them finds the nearest one (`probePoints`). A dragged item and a file
+ * dropped from outside both find their target with this.
+ */
+export function dropTargetAt(doc: Document, selector: string, x: number, y: number, between: boolean): HTMLElement | null {
+  for (const [px, py] of probePoints(x, y, between ? GAP_REACH : 0)) {
+    const hit = doc.elementFromPoint(px, py)?.closest<HTMLElement>(selector);
+    if (hit) return hit;
+  }
+  return null;
+}
 
 export function enableDrag(o: DragOptions): () => void {
   const closest = (el: EventTarget | null, sel: string): HTMLElement | null =>
@@ -52,14 +63,10 @@ export function enableDrag(o: DragOptions): () => void {
 
   /** The drop target at a point; between targets, the nearest one within GAP_REACH (gaps are thin). */
   const targetAt = (item: HTMLElement, x: number, y: number): HTMLElement | null => {
-    const at = (px: number, py: number) => closest(item.ownerDocument.elementFromPoint(px, py), o.dropSelector);
-    const hit = at(x, y);
+    const hit = dropTargetAt(item.ownerDocument, o.dropSelector, x, y, false);
     if (hit || !o.between) return valid(hit, item) ? hit : null;
-    for (const [dx, dy] of [[-GAP_REACH, 0], [GAP_REACH, 0], [0, -GAP_REACH], [0, GAP_REACH]]) {
-      const near = at(x + dx, y + dy);
-      if (near) return valid(near, item) || near === item ? near : null;
-    }
-    return null;
+    const near = dropTargetAt(item.ownerDocument, o.dropSelector, x, y, true);
+    return near && (valid(near, item) || near === item) ? near : null;
   };
 
   /** A neighbour target in the same row, on the given side, if there is one. */
@@ -125,6 +132,8 @@ export function enableDrag(o: DragOptions): () => void {
       threshold: THRESHOLD,
       cancelOnLostCapture: true,
       onStart: () => {
+        // No tooltip during the drag: it would stay over the item's old place until the drop.
+        pointerLeft(item);
         const r = item.getBoundingClientRect();
         // Copied before the item is dimmed, so the preview is not dimmed with it.
         const ghost = item.cloneNode(true) as HTMLElement;

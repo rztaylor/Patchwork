@@ -2,6 +2,13 @@
 
 Product and design decisions, newest first. Each records what was decided, why, and what it rules out. Tickets are on the Flashheart board (project `PAT`).
 
+## 2026-12-28: Text wraps beside a floated picture in Live Preview too (PAT-264)
+
+- Decision: Live Preview wraps text beside a floated picture as Reading view does, and the dashed "Text wraps here" box is gone. This reverses the Live Preview part of PAT-63 and the hint of PAT-65. Asked for by the user on 2026-12-28.
+- Why: we had ruled it out because a floated line has no height in the editor. The gogoga Image plugin (MIT; read for ideas, no code taken) shows that this can be worked with: the picture is raised above the lines after it, and a measured spacer stands where the wrap ends, so the editor's record of line heights stays true and clicks land where they should.
+- Different from gogoga Image: Patchwork floats the picture Obsidian already draws instead of replacing it with a widget of its own, so Obsidian's buttons and menu stay. The settings stay in the picture's link (`pw:float`); no HTML comment is written below the picture.
+- Cost: one more guarded use of an editor internal (`drawFrom`), so the picture is always drawn with the text beside it.
+
 ## 2026-12-26: One picture is inserted through the gallery editor, not a picker of its own (PAT-202)
 
 - Decision: a new command, Insert images, opens the editor on an empty gallery draft. One image is inserted as an ordinary image line, two or more as a gallery, and the dialog names what will go in. Insert gallery accepts one image too. Collages keep their minimum of two. With galleries turned off, Insert images still works and says the images will show separately. Agreed with the user on 2026-12-23.

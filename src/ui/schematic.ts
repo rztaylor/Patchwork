@@ -1,19 +1,23 @@
 // The editor dialog's previews of the block: a collage drawn on its template's grid, or a gallery laid
 // out in the same justified rows as the page and scaled to fit. Each picture is a slot that can be
 // selected, dragged and removed, cropped as the page would crop it.
-import { setIcon } from "obsidian";
 import { markInverted } from "../obsidian";
+import { divIn, windowOf } from "../dom";
 import { shownCaption } from "../core/caption";
 import { focusToPosition } from "../core/focus";
 import { pictureName } from "../core/keyboard";
 import { noteGalleryOverrides, withNoteGallery } from "../core/noteSettings";
-import { cropAspect } from "../core/params";
+import { cropAspect } from "../core/crop";
 import { planGallery, plannedCellAspect } from "../core/galleryPlan";
 import type { PatchworkSettings } from "../core/settings";
 import { cellArea, gridAreas, UNKNOWN_ASPECT } from "../core/templates";
 import { addCellCaption, mountRows } from "../gallery/layout";
+import { iconButton } from "./iconButton";
 import { GALLERY_PREVIEW_WIDTH, type PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
+
+/** Marks the collage preview's grid, which the layout column reshapes while Height is dragged. */
+export const PREVIEW_GRID = "patchwork-schematic-grid";
 
 export interface SlotOptions {
   /** The selected slot, or null. */
@@ -89,12 +93,7 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
   place();
   s.append(img);
   s.createSpan({ cls: "patchwork-slot-num", text: String(i + 1) });
-  const rm = s.createEl("button", { cls: "patchwork-slot-x" });
-  rm.type = "button";
-  rm.setAttribute("aria-label", `Remove image ${i + 1}`);
-  rm.title = ctx.isDraft ? "Remove this image" : "Remove from this note";
-  setIcon(rm, "x");
-  rm.addEventListener("click", (e) => { e.stopPropagation(); o.remove(i); });
+  iconButton(s, "x", `Remove image ${i + 1}${ctx.isDraft ? "" : " from this note"}`, (e) => { e.stopPropagation(); o.remove(i); }, { cls: "patchwork-slot-x" });
   return s;
 }
 
@@ -127,7 +126,7 @@ export function collageSchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     b.spans.forEach((_, i) => wrap.append(slot(ctx, b, i, o)));
     return wrap;
   }
-  const grid = wrap.createDiv({ cls: "patchwork-schematic-grid" });
+  const grid = wrap.createDiv({ cls: PREVIEW_GRID });
   // Same shape the page uses: Auto's chosen shape, or the template's own.
   grid.style.aspectRatio = String(r.shape);
   // The CSS scales the preview down to fit the room it has; it needs the shape as a number.
@@ -169,7 +168,8 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     return wrap;
   }
   const pageWidth = ctx.source.pageWidth() || GALLERY_PREVIEW_WIDTH;
-  const inner = createDiv();
+  // Made in the dialog's document, so its layout is on that window's clock from the start.
+  const inner = divIn(ctx.source.page);
   inner.className = "patchwork-gallery-inner";
   inner.style.width = `${pageWidth}px`;
   const mounted = mountRows(inner, {
@@ -186,7 +186,7 @@ export function gallerySchematic(ctx: PanelContext, b: Block, o: SlotOptions): H
     const w = wrap.clientWidth;
     if (w > 0) inner.style.setProperty("--patchwork-fit", String(Math.min(1, w / pageWidth)));
   };
-  const ro = new ResizeObserver(fit);
+  const ro = new (windowOf(ctx.source.page).ResizeObserver)(fit);
   ro.observe(wrap);
   ctx.addCleanup(() => { ro.disconnect(); mounted.dispose(); });
   return wrap;

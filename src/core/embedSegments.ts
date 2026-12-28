@@ -1,6 +1,7 @@
 // The `|`-separated segments of an image embed (`![[a.jpg|Caption|pw:focus=30,20|300]]`, or a
-// markdown embed's alt text): the one grammar that reading a picture's settings and every edit to
-// them go through, so the two can never disagree (PAT-163). Pure, no DOM, no Obsidian imports.
+// markdown embed's alt text): what each one means, for reading a picture's settings and for every edit
+// to them, so the two can never disagree (PAT-163). Taking an embed apart into its segments, and putting
+// it back, is in `embed.ts`. Pure, no DOM, no Obsidian imports.
 
 /** A floated picture's width, in percent of the column: the range the parser clamps to and the settings allow. */
 export const FLOAT_WIDTH_RANGE = [20, 60] as const;
@@ -63,35 +64,4 @@ export function floatParts(value: string): { side: string; width: string } {
 export function floatWidthOf(text: string): number | null {
   const n = /^(\d+(?:\.\d+)?)\s*%?$/.exec(text.trim());
   return n ? +n[1] : null;
-}
-
-/** An embed taken apart: everything before its segments, the segments, and everything after them. */
-interface EmbedParts { before: string; segments: string[]; after: string; kind: "wiki" | "markdown" }
-
-const WIKI = /^!\[\[([^\]|]+?)((?:\|[^\]]*)?)\]\]$/;
-const MARKDOWN = /^!\[([^\]]*)\]\(([\s\S]*)\)$/;
-
-function splitEmbed(embed: string): EmbedParts | null {
-  const wiki = WIKI.exec(embed);
-  if (wiki) return { kind: "wiki", before: `![[${wiki[1]}`, segments: wiki[2] ? wiki[2].slice(1).split("|") : [], after: "]]" };
-  const md = MARKDOWN.exec(embed);
-  if (md) return { kind: "markdown", before: "![", segments: md[1] ? md[1].split("|") : [], after: `](${md[2]})` };
-  return null;
-}
-
-/** The segments of a whole embed: after a wikilink's target, or a markdown embed's alt text. Empty for anything else. */
-export function segmentsOf(embed: string): string[] {
-  return splitEmbed(embed)?.segments ?? [];
-}
-
-/**
- * Rewrite an embed's segments, leaving its link (and a markdown embed's title) exactly as written. Text that
- * is not a whole embed is returned unchanged, so a malformed embed is never damaged.
- */
-export function mapSegments(embed: string, apply: (segments: string[]) => string[]): string {
-  const parts = splitEmbed(embed);
-  if (!parts) return embed;
-  const next = apply(parts.segments);
-  if (parts.kind === "wiki") return `${parts.before}${next.length ? "|" + next.join("|") : ""}${parts.after}`;
-  return `${parts.before}${next.join("|")}${parts.after}`;
 }

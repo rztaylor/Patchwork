@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { appendEmbed, removeEmbed } from "../src/core/edit.ts";
-import { buildGalleryBlock, canInsertDraft, convertDraft, draftHint, draftKind, draftNoun, EMPTY_COLLAGE, EMPTY_GALLERY } from "../src/core/draft.ts";
+import { buildGalleryBlock, canInsertDraft, convertDraft, draftBlock, draftHint, draftKind, draftNoun, EMPTY_COLLAGE, EMPTY_GALLERY } from "../src/core/draft.ts";
 import { padBlock } from "../src/core/collage.ts";
-import { findImageRuns } from "../src/core/params.ts";
+import { findImageRuns } from "../src/core/galleryRuns.ts";
 import { placeCollage } from "../src/core/selection.ts";
 
 const block = buildGalleryBlock(["![[a.jpg]]", "![[b.jpg|Hi]]"]);
@@ -46,7 +46,7 @@ test("padded against images, quotes and paragraphs, the block stays its own gall
 });
 
 test("selected images move into the gallery and unused ones stay apart from it", () => {
-  assert.equal(placeCollage("![[x.jpg]]\n![[a.jpg]]\n![[b.jpg|Hi]]", block, new Set([1, 2])), `![[x.jpg]]\n\n${block}`);
+  assert.equal(placeCollage("![[x.jpg]]\n![[a.jpg]]\n![[b.jpg|Hi]]", block, new Set([1, 2]), ["text", "text", "text"]), `![[x.jpg]]\n\n${block}`);
 });
 
 // What a draft goes in as (PAT-202): `on` is galleries drawn, `images` is a draft opened by Insert images.
@@ -82,4 +82,11 @@ test("the draft's hint says what Insert will write, or what it still needs", () 
   assert.equal(draftHint("collage", 0, true), "Add at least 2 images to make a collage.");
   assert.equal(draftHint("collage", 1, true), "Add one more image to insert the collage.");
   assert.equal(draftHint("collage", 2, true), null);
+});
+
+test("what a finished draft writes: a gallery with one image per line, a collage as it is (PAT-225)", () => {
+  assert.equal(draftBlock("![[a.jpg|Hi]] ![[b.jpg]]\n\n![[c.jpg|pw:solo]]"), "![[a.jpg|Hi]]\n![[b.jpg]]\n![[c.jpg]]");
+  assert.equal(draftBlock(block), block);
+  const collage = "> [!collage-2a|pw:gap=2]- Trip\n> ![[a.jpg|Hi]]\n> ![[b.jpg]]";
+  assert.equal(draftBlock(collage), collage);
 });

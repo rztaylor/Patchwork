@@ -6,22 +6,23 @@
 // Rename and the rest) stay. A collage picture, whose menu is Obsidian's callout menu, gets the picture
 // menu on its own, as does a single picture's Patchwork button.
 import { type App, type EventRef, Menu, type TAbstractFile } from "obsidian";
-import { EditorView } from "@codemirror/view";
-import { readBlockLines, type BlockKind } from "../core/block";
-import { kindInfo } from "./blockKinds";
-import { alignChoicesAt, galleriesWhenOn, type Align, type LineEdit } from "../core/float";
-import { isDisabledByFrontmatter } from "../core/noteSettings";
+import type { EditorView } from "@codemirror/view";
+import { alignChoicesAt, galleriesWhenOn, type LineEdit } from "../core/float";
 import type { TemplateCount } from "../core/arrange";
 import { MENU_ACTIONS, pictureActions, pictureBlockKind, removeFromBlock, type MenuAction } from "../core/regroup";
-import { pictureAtCursor, pictureInBlock, type PictureRef } from "../core/noteLines";
+import type { PictureRef } from "../core/noteLines";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import type { PatchworkSettings } from "../core/settings";
-import { COLLAGE_CALLOUT, IMAGE_EMBED, notePlace } from "../gallery/embeds";
-import { findEmbedSpans } from "../core/params";
+import { COLLAGE_CALLOUT, EDITOR, IMAGE_EMBED } from "../gallery/embeds";
+import { findEmbedSpans } from "../core/embed";
+import { docIndex } from "../livePreview/docLines";
+import { blockPicture, singlePicture, type DrawnPicture } from "../livePreview/drawnPlace";
 import { PATCHWORK_ICON } from "./icons";
-import { refFromCollage, requestEdit, requestPictureEdit } from "./editBridge";
+import { requestEdit, requestPictureEdit } from "./editBridge";
 import { isHTMLElement } from "../dom";
+import { mayActIn } from "../noteOff";
 import { sectionBeforeDanger } from "../obsidian";
+import { ALIGN_ACTIONS, EDIT_BLOCK, EDIT_PICTURE, REGROUP_ACTIONS, REMOVE_FROM_BLOCK, WIDTH_GROUP, alignValue } from "./pictureActions";
 
 /** The section Patchwork's entry takes in one of Obsidian's menus. */
 const PATCHWORK_SECTION = "patchwork";
@@ -34,27 +35,6 @@ declare module "obsidian" {
   }
 }
 
-const ICONS: Record<MenuAction, string> = {
-  split: "scissors",
-  joinAbove: "merge",
-  joinBelow: "merge",
-};
-
-function label(action: MenuAction, kind: BlockKind | "single"): string {
-  switch (action) {
-    case "split": return `Split ${kind === "single" ? "gallery" : kindInfo(kind).noun} before this picture`;
-    case "joinAbove": return kind === "gallery" ? "Join gallery with the pictures above" : "Join with the pictures above";
-    case "joinBelow": return kind === "gallery" ? "Join gallery with the pictures below" : "Join with the pictures below";
-  }
-}
-
-const ALIGN_ITEMS: Record<Align | "none", { title: string; icon: string }> = {
-  left: { title: "Float left", icon: "patchwork-float-left" },
-  center: { title: "Centre", icon: "patchwork-center" },
-  right: { title: "Float right", icon: "patchwork-float-right" },
-  none: { title: "Don't float or centre", icon: "patchwork-no-align" },
-};
-
 /** One menu item: an action, or a group (Width) shown as a submenu where Obsidian has them. */
 interface Entry {
   title: string;
@@ -63,15 +43,18 @@ interface Entry {
   checked?: boolean;
   run?: () => void;
   children?: Entry[];
+  /** A group whose items need its title to be understood ("Width 50%") where there are no submenus and they are drawn flat. */
+  namesChildren?: boolean;
 }
 
 /** Every item Patchwork offers for the picture at `at`; empty when there is none. */
 function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSettings, countOf: TemplateCount): Entry[] {
-  const lines = view.state.doc.toString().split("\n");
-  if (isDisabledByFrontmatter(lines)) return [];
+  const note = docIndex(view.state.doc);
+  const { lines } = note;
+  if (!mayActIn(lines)) return [];
   const before = lines.join("\n");
   const galleries = galleriesWhenOn(settings);
-  const kind = pictureBlockKind(lines, at, galleries);
+  const kind = pictureBlockKind(note, at, galleries);
   // Only if the note is as it was when the menu opened; otherwise the change could land elsewhere.
   const write = (change: { from: number; to: number; insert: string } | null) => () => {
     if (!change || view.state.doc.toString() !== before) return;
@@ -83,37 +66,36 @@ function pictureEntries(view: EditorView, at: PictureRef, settings: PatchworkSet
     return { from: from + edit.from, to: from + edit.to, insert: edit.insert };
   };
   const entries: Entry[] = [];
-  const choices = kind === "single" ? alignChoicesAt(lines, at.line, at.index, settings.floatWidth, galleries) : null;
+  const choices = kind === "single" ? alignChoicesAt(note, at.line, at.index, settings.floatWidth, galleries) : null;
   if (choices) {
     for (const c of choices.align) {
-      const { title, icon } = ALIGN_ITEMS[c.value ?? "none"];
-      entries.push({ title, icon, section: "patchwork-align", checked: c.current, run: write(lineChange(c.edit)) });
+      entries.push({ ...ALIGN_ACTIONS[alignValue(c.value)].menu, section: "patchwork-align", checked: c.current, run: write(lineChange(c.edit)) });
     }
     if (choices.width.length) {
       entries.push({
-        title: "Width", icon: "move-horizontal", section: "patchwork-align",
+        ...WIDTH_GROUP.menu, section: "patchwork-align", namesChildren: true,
         children: choices.width.map((w) => ({
           title: `${w.value}%${w.value === settings.floatWidth ? " (default)" : ""}`, section: "patchwork-width", checked: w.current, run: write(lineChange(w.edit)),
         })),
       });
     }
   }
-  for (const { action, lines: after } of pictureActions(lines, at, galleries, MENU_ACTIONS)) {
-    const a = action as MenuAction; // only menu actions were asked for
-    entries.push({ title: label(a, kind), icon: ICONS[a], section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
+  for (const { action, lines: after } of pictureActions(note, at, galleries, MENU_ACTIONS)) {
+    const { title, icon } = REGROUP_ACTIONS[action as MenuAction].menu; // only menu actions were asked for
+    entries.push({ title: title(kind), icon, section: "patchwork-regroup", run: write(textChange(before, after.join("\n"))) });
   }
   if (choices) {
     // After the quick choices and Join, as Edit sits in a gallery's menu.
     const span = findEmbedSpans(lines[at.line])[at.index];
     const pos = view.state.doc.line(at.line + 1).from + span.from;
-    entries.push({ title: "Edit picture…", icon: "pencil", section: "patchwork-edit", run: () => requestPictureEdit({ view, pos }) });
+    entries.push({ ...EDIT_PICTURE.menu, section: "patchwork-edit", run: () => requestPictureEdit({ view, pos }) });
   }
   if (kind !== "single") {
     const pos = view.state.doc.line(at.line + 1).from;
-    entries.push({ title: `Edit ${kindInfo(kind).noun}…`, icon: "pencil", section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
+    entries.push({ title: EDIT_BLOCK.menu.title(kind), icon: EDIT_BLOCK.menu.icon, section: "patchwork-edit", run: () => requestEdit({ view, pos }) });
     // Last, on its own: takes the picture out of the note (never the file), as one undo step.
-    const removed = removeFromBlock(lines, at, galleries, countOf);
-    if (removed) entries.push({ title: `Remove from ${kindInfo(kind).noun}`, icon: "image-minus", section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
+    const removed = removeFromBlock(note, at, galleries, countOf);
+    if (removed) entries.push({ title: REMOVE_FROM_BLOCK.menu.title(kind), icon: REMOVE_FROM_BLOCK.menu.icon, section: "patchwork-remove", run: write(textChange(before, removed.join("\n"))) });
   }
   return entries;
 }
@@ -130,7 +112,7 @@ function addEntries(menu: Menu, entries: Entry[], section?: string): void {
   for (const e of entries) {
     if (e.children) {
       if (!hasSubmenus()) {
-        addEntries(menu, e.children.map((c) => ({ ...c, title: e.title === "Patchwork" ? c.title : `${e.title} ${c.title}` })), section ?? e.section);
+        addEntries(menu, e.children.map((c) => ({ ...c, title: e.namesChildren ? `${e.title} ${c.title}` : c.title })), section ?? e.section);
         continue;
       }
       menu.addItem((item) => {
@@ -175,50 +157,12 @@ export function openPictureMenu(anchor: HTMLElement, view: EditorView, at: Pictu
   menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, anchor.ownerDocument);
 }
 
-/** The picture a gallery cell shows: picture `n` of the gallery drawn in `wrap`. */
-function galleryPicture(view: EditorView, wrap: HTMLElement, n: number, sameLine: boolean): PictureRef | null {
-  let pos: number;
-  try { pos = view.posAtDOM(wrap); } catch { return null; }
-  const lines = view.state.doc.toString().split("\n");
-  const start = view.state.doc.lineAt(pos).number - 1;
-  const block = readBlockLines(lines, start, sameLine);
-  return block ? pictureInBlock(lines, block.startLine, block.endLine, n) : null;
-}
-
-/** The picture an element Obsidian drew stands for: a collage cell's, by its note order, or a single picture's. */
-function drawnPicture(view: EditorView, el: HTMLElement, sameLine: boolean): PictureRef | null {
-  const lines = view.state.doc.toString().split("\n");
-  const callout = el.closest<HTMLElement>(COLLAGE_CALLOUT);
-  if (callout) {
-    const ref = refFromCollage(callout);
-    const n = notePlace(el);
-    if (!ref || n === undefined) return null;
-    const block = readBlockLines(lines, view.state.doc.lineAt(ref.pos).number - 1, sameLine);
-    return block?.kind === "collage" ? pictureInBlock(lines, block.startLine, block.endLine, n) : null;
-  }
-  if (el.closest(".callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote")) return null;
-  let pos: number;
-  try { pos = view.posAtDOM(el); } catch { return null; }
-  const line = view.state.doc.lineAt(pos);
-  return pictureAtCursor(lines, line.number - 1, pos - line.from);
-}
-
-/** The picture a right-clicked element in the editor stands for, with its editor. */
-function pictureFor(target: HTMLElement, sameLine: boolean): { view: EditorView; at: PictureRef } | null {
-  const editorEl = target.closest<HTMLElement>(".cm-editor");
-  const view = editorEl ? EditorView.findFromDOM(editorEl) : null;
-  if (!view) return null;
-  const wrap = target.closest<HTMLElement>(".patchwork-gallery");
-  if (wrap) {
-    const cell = target.closest(".patchwork-cell");
-    const n = cell ? Array.from(wrap.querySelectorAll(".patchwork-cell")).indexOf(cell) : -1;
-    const at = n < 0 ? null : galleryPicture(view, wrap, n, sameLine);
-    return at ? { view, at } : null;
-  }
-  // A collage cell may hold only the <img>: its cell carries its place in note order.
-  const embed = target.closest<HTMLElement>(`${COLLAGE_CALLOUT} [data-patchwork-index]`) ?? target.closest<HTMLElement>(IMAGE_EMBED);
-  const at = embed ? drawnPicture(view, embed, sameLine) : null;
-  return at ? { view, at } : null;
+/** The picture of the open note a right-clicked element in the editor stands for, with its editor. */
+function pictureFor(target: HTMLElement, sameLine: boolean): DrawnPicture | null {
+  const inBlock = blockPicture(target, sameLine);
+  if (inBlock) return inBlock;
+  const embed = target.closest(IMAGE_EMBED);
+  return embed && !embed.closest(".callout, .cm-table-widget, .HyperMD-list-line, .HyperMD-quote") ? singlePicture(embed) : null;
 }
 
 /**
@@ -252,7 +196,7 @@ export function registerPictureMenu(app: App, register: (ref: EventRef) => void,
     last = isHTMLElement(t) ? { el: t, at: Date.now() } : null;
     // A collage picture gets Obsidian's callout menu, which no plugin can add to: show the picture
     // menu instead (the collage's toolbar still edits it and shows its source).
-    if (!last || !last.el.closest(`.cm-editor ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;
+    if (!last || !last.el.closest(`${EDITOR} ${COLLAGE_CALLOUT} [data-patchwork-index]`)) return;
     const s = settings();
     const found = pictureFor(last.el, s.sameLine);
     if (!found) return;

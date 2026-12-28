@@ -43,8 +43,8 @@ test("layoutLoop: lays out one frame after a size report, once for a burst of re
   const p = page();
   p.width = 921.6;
   p.frame(); // the size is reported
-  p.loop.request(); // a picture loads in the same frame
-  p.loop.request();
+  p.loop.schedule(); // a picture loads in the same frame
+  p.loop.schedule();
   assert.equal(p.pending(), 1);
   assert.deepEqual(p.layouts, []);
   p.frame();
@@ -66,7 +66,7 @@ test("layoutLoop: a gallery out of the page at the frame it measures is laid out
 
 test("layoutLoop: a gallery with no width asks for nothing until it has one", () => {
   const p = page();
-  p.loop.request(); // mounted before it is in the page
+  p.loop.schedule(); // mounted before it is in the page
   for (let i = 0; i < 5; i++) p.frame();
   assert.equal(p.rearms, 0);
   assert.equal(p.pending(), 0);
@@ -119,7 +119,7 @@ test("layoutLoop: nothing runs after dispose", () => {
   assert.equal(p.pending(), 1);
   p.loop.dispose();
   assert.equal(p.pending(), 0);
-  p.loop.request();
+  p.loop.schedule();
   assert.equal(p.pending(), 0);
   p.frame();
   assert.deepEqual(p.layouts, []);
@@ -129,10 +129,10 @@ test("layoutLoop: nothing runs after dispose", () => {
 test("layoutLoop: leaving a window whose frame never comes, a layout is asked for afresh in the next (PAT-227)", () => {
   const p = page();
   p.width = 921;
-  p.loop.request(); // a minimised window: the frame never runs
+  p.loop.schedule(); // a minimised window: the frame never runs
   p.loop.leave();
   assert.equal(p.pending(), 0); // nothing left behind in the window it left
-  p.loop.request();
+  p.loop.schedule();
   assert.equal(p.pending(), 1);
   p.frame();
   assert.deepEqual(p.layouts, [921]);
@@ -142,7 +142,7 @@ test("layoutLoop: a width reported in the window it left does not count in the n
   const p = page();
   p.loop.sized(921);
   p.loop.leave();
-  p.loop.request(); // in the next window, before it has a width there
+  p.loop.schedule(); // in the next window, before it has a width there
   p.frame();
   assert.equal(p.rearms, 0); // the new window's observer has reported nothing yet, and will
 });

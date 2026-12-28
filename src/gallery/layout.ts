@@ -157,7 +157,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     layout,
     rearm: () => { ro?.unobserve(wrap); ro?.observe(wrap); },
   });
-  const relayout = loop.request;
+  const relayout = loop.schedule;
 
   if (o.hideUntilLaidOut) {
     wrap.addClass("patchwork-laying-out");

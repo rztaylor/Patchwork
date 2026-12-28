@@ -17,7 +17,7 @@ export interface LayoutLoopHost {
 
 export interface LayoutLoop {
   /** Ask for a layout on the next frame. */
-  request: () => void;
+  schedule: () => void;
   /** The size observer reported this width: ask for a layout on the next frame. */
   sized: (width: number) => void;
   /**
@@ -46,10 +46,10 @@ export function layoutLoop(host: LayoutLoopHost): LayoutLoop {
     else if (reported > 0) { reported = 0; host.rearm(); }
   };
   const leave = () => { if (frame) host.cancelFrame(frame); frame = 0; reported = 0; };
-  const request = () => { if (!frame && !disposed) frame = host.requestFrame(run); };
+  const schedule = () => { if (!frame && !disposed) frame = host.requestFrame(run); };
   return {
-    request,
-    sized: (width) => { reported = width; request(); },
+    schedule,
+    sized: (width) => { reported = width; schedule(); },
     leave,
     dispose: () => { disposed = true; leave(); },
   };

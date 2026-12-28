@@ -16,4 +16,4 @@ Files. The header of each says what it owns:
 - Layout and styling: `rows.ts`, `galleryPlan.ts`, `layoutLoop.ts`, `templates.ts`, `crop.ts`, `collageInputs.ts`, `float.ts`, `focus.ts`, `frame.ts`, `caption.ts`, `pageStyle.ts`.
 - The lightbox: `zoom.ts`, `scroll.ts`.
 - Settings: `settings.ts`, `settingsCatalog.ts`, `noteSettings.ts`, `overrides.ts`.
-- Shared: `files.ts`, `keyboard.ts`, `focusKey.ts`, `boundedCache.ts`.
+- Shared: `files.ts`, `goFirst.ts`, `keyboard.ts`, `focusKey.ts`, `boundedCache.ts`.

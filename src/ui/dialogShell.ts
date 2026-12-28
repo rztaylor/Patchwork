@@ -7,8 +7,8 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
-// When its note moves to another window, the dialog goes with it (PAT-245). When its note's tab closes, the dialog
-// writes what is waiting first (PAT-261), and no tooltip of its buttons outlives them (PAT-262).
+// When its note moves to another window, the dialog goes with it (PAT-245). When its note's tab closes or goes to
+// Reading view, the dialog writes what is waiting first (PAT-261), and no tooltip of its buttons outlives them (PAT-262).
 // It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
 // editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
 // change before it.

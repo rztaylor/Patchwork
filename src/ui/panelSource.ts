@@ -15,7 +15,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { docIndex } from "../livePreview/docLines";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
-import { beforeTabLeaves, changedInOtherTab, pictureSrc, resolveImage, tabViewFor } from "../obsidian";
+import { beforeNoteLeaves, changedInOtherTab, pictureSrc, resolveImage, tabViewFor } from "../obsidian";
 
 /** The block the dialog edits, as core reads it. */
 export type Block = BlockInfo;
@@ -62,7 +62,7 @@ export interface NotePanelSource extends PanelSource {
   readonly view: EditorView;
   /** Whether our editor still shows the same note (writing is only safe then). */
   sameNote(): boolean;
-  /** Run `fn` when the note's tab is about to close or to show another note: writing is still safe then. Until `dispose`. */
+  /** Run `fn` when the note's tab is about to close, show another note or go to Reading view: writing is still safe then. Until `dispose`. */
   beforeLeaving(fn: () => void): void;
   /** Whether the note was changed in another tab and that is not here yet. */
   changedElsewhere(): boolean;
@@ -156,7 +156,7 @@ export class NoteSource implements NotePanelSource {
     return this.noteFile() === this.file && (!this.file || this.app.vault.getFileByPath(this.file.path) === this.file);
   }
 
-  beforeLeaving(fn: () => void): void { if (this.tab) this.stopWaiting = beforeTabLeaves(this.tab, fn); }
+  beforeLeaving(fn: () => void): void { if (this.tab) this.stopWaiting = beforeNoteLeaves(this.tab, this.view, fn); }
 
   changedElsewhere(): boolean {
     const v = this.noteView();

@@ -1,9 +1,10 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, Component, type Editor, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
+import { type App, Component, type Editor, editorInfoField, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
+import { goFirst } from "./core/goFirst";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
 export function editorView(editor: Editor): EditorView | null {
@@ -101,12 +102,13 @@ export function tabViewFor(app: App, view: EditorView): View | null {
 }
 
 /**
- * Run `fn` once, when the tab of `view` closes or goes on to another file, while the editor in it can still be
- * changed: Obsidian writes the note to its file right after (PAT-261). Its events for this come too late, so this
- * takes part in the closing itself, as a child of the view (unloaded before the view's own parts), and goes ahead
- * of `onUnloadFile`, which a view that stays for another file calls. Returns what stops it.
+ * Run `fn` once, when the note in `editor` is about to leave it, while that can still be changed: the tab, whose view
+ * is `tab`, closes, goes on to another file or changes to Reading view. Obsidian writes the note to its file right
+ * after, and shows that text (PAT-261). Its events for this come too late, so this takes part in it: as a child of
+ * the view (unloaded before the view's own parts when it closes), and in front of what it calls for the other two.
+ * Returns what stops it.
  */
-export function beforeTabLeaves(view: View, fn: () => void): () => void {
+export function beforeNoteLeaves(tab: View, editor: EditorView, fn: () => void): () => void {
   let on = true;
   const leaving = () => {
     if (!on) return;
@@ -116,16 +118,20 @@ export function beforeTabLeaves(view: View, fn: () => void): () => void {
   };
   const child = new Component();
   child.onunload = leaving;
-  view.addChild(child);
-  let restore = () => {};
-  if (view instanceof FileView) {
-    const unload = view.onUnloadFile.bind(view);
-    const first = (file: TFile) => { leaving(); return unload(file); };
-    view.onUnloadFile = first;
-    // Another plugin may have put its own in front since: ours then stays behind it, and only passes on.
-    restore = () => { if (view.onUnloadFile === first) view.onUnloadFile = unload; };
+  tab.addChild(child);
+  const undo: (() => void)[] = [];
+  if (tab instanceof FileView) undo.push(goFirst(tab, "onUnloadFile", leaving));
+  if (tab instanceof MarkdownView) {
+    // Also for a tab that goes back to a note it showed in Reading view: that changes over before it unloads the file.
+    undo.push(goFirst(tab, "setState", (state: unknown) => {
+      if ((state as { mode?: unknown } | null)?.mode === "preview") leaving();
+    }));
+  } else {
+    // A canvas card has a preview of its own (not public).
+    const card = editor.state.field(editorInfoField, false) as { showPreview?: (...args: unknown[]) => unknown } | undefined;
+    if (typeof card?.showPreview === "function") undo.push(goFirst(card as Required<typeof card>, "showPreview", leaving));
   }
-  return () => { on = false; view.removeChild(child); restore(); };
+  return () => { on = false; tab.removeChild(child); undo.forEach((fn) => fn()); };
 }
 
 /** Whether another tab has the note of `view` open with changes that have not reached `view` yet. */

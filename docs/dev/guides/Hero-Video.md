@@ -1,6 +1,6 @@
 # Patchwork: hero video
 
-The README opens with a looping video of about 85 seconds, `docs/media/hero.webp`, built from six short screen recordings joined with title cards (PAT-200). This guide is the screenplay for those recordings, how to set up for them, and how the video is built from them.
+The README opens with a looping video of about 90 seconds, `docs/media/hero.webp`, built from six short screen recordings joined with title cards (PAT-200). This guide is the screenplay for those recordings, how to set up for them, and how the video is built from them.
 
 The video must be an animated image (WebP) in an ordinary image link: that is the only form that plays by itself on GitHub, on the community site and in Obsidian's plugin browser.
 
@@ -78,19 +78,23 @@ End on: the collage in the note, between the two paragraphs.
 
 ### Clip 3: Crop, align and float
 
-Note: **Havana by taxi**
+Note: **The bronze tortoise**
 
-You should see: the title and a large photo of a blue taxi, with text starting under it.
+You should see: the title and a large photo of a bronze tortoise, with a signpost and a visitor's back at its right edge, and text starting under it.
+
+The photo was chosen so that the crop has a reason: it takes the signpost and the visitor out of the picture (PAT-267).
+
+Before recording, click in the text of the first paragraph, then scroll back to the top. The note opens with the cursor on the photo's own line, and that line keeps its height while the cursor is on it, which would leave a gap above the text.
 
 1. Move the pointer onto the photo. In the bar in its top-right corner, click the Patchwork button (one tall panel beside two small ones), then **Edit picture…**.
-2. Under **Shape**, click **1:1**. A square frame appears on the photo.
-3. Drag on the photo until the front of the car sits inside the frame.
-4. Under **Alignment**, click **Right**.
-5. Under **Width**, click **40%**.
-6. Click **Done**. The photo now sits on the right, with a dashed box beside it.
-7. Press Cmd+E for Reading view. The text wraps beside the photo.
+2. Under **Shape**, click **3:4**. An upright frame appears on the photo, and cuts into the tortoise's shell.
+3. Drag on the photo a little to the right, until the whole tortoise sits inside the frame and the signpost is outside it. The line at the bottom should say about 55% across.
+4. Click **Done**. The cropped photo fills the width of the note.
+5. Click the Patchwork button on the photo again, then **Float right**. The photo shrinks to the right and the text wraps beside it.
+6. Click the Patchwork button once more, then **Float left**. The photo moves to the left and the text wraps on its other side.
+7. Move the pointer into the empty space under the text.
 
-End on: Reading view, with the text beside the square photo. Press Cmd+E again once the recording has stopped.
+End on: the editor, with the text beside the cropped photo. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
 
 ### Clip 4: Make it yours
 

@@ -80,16 +80,17 @@ const SHOW = [
     hold: 1.3,
   },
 
-  // Crop, align and float
+  // Crop, align and float. The click that focuses the window (before 2.6) and a scroll down the note and
+  // back (14.8 to 18.7) are left out.
   { card: 3, seconds: CARD },
   {
-    take: "Screen Recording 2026-12-23 at 15.59.55.mov",
+    take: "Screen Recording 2026-12-28 at 12.01.41.mov",
     crop: [1050, 700, 217, 100],
     cuts: [
-      [5.6, 8.2, 1.5], [10.4, 11.4, 1, 0.3], [12.8, 14.6, 1.2, 0.3], [19.8, 21.0, 1, 0.4], [23.7, 25.0, 1, 0.7],
-      [27.8, 29.0, 1],
+      [2.6, 4.1, 1.3, 0.2], [5.5, 7.3, 1.3, 0.3], [9.3, 9.9, 1, 0.6], [11.2, 12.1, 1, 0.6], [14.2, 14.8, 1, 0.7],
+      [18.7, 19.9, 1.3, 0.2], [20.6, 22.0, 1, 1], [22.9, 24.7, 1.3, 0.2], [25.1, 26.0, 1, 0.5], [26.6, 27.7, 1.5],
     ],
-    hold: 1.6,
+    hold: 1.3,
   },
 
   // Make it yours

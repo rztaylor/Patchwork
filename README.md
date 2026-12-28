@@ -2,7 +2,7 @@
 
 ![Patchwork in Obsidian, in six short clips: pictures dragged into a gallery, a collage built from pictures picked in the editor, a picture cropped with text wrapped round it, a collage restyled, a picture opened full size, and the note shown as plain markdown](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.webp)
 
-🎉 **Fresh in 1.3.** Adding pictures to a note just got quicker. The new **Insert images** command shows thumbnails of the pictures already in your vault: type part of a file name to find one and click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
+🎉 **Fresh in 1.3.** Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: the new **Insert images** command shows thumbnails of the pictures in your vault, so you can type part of a file name, click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
 
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
@@ -61,7 +61,7 @@ In Live Preview every picture has a four-way arrow. Drag by it to move a picture
 
 A picture on its own can float left or right, with your text wrapping beside it as in a magazine, while you write as well as when you read. On a narrow screen it settles back into an ordinary picture.
 
-![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
+![A travel note being written in the editor: the text wraps beside a photo of a round moon gate, and the cursor stands after the last words typed, still showing their bold marks](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
 A picture can also sit centred at its own size, be cropped to a shape such as a square, and show its caption under or over it. **Edit picture…** in the picture's menu opens it in a dialog, where you drag a frame to choose the part that stays in view and set its alignment, width and caption.
 
@@ -102,6 +102,8 @@ In a sidebar, a split pane or a small window, rows hold fewer pictures so they n
 ## Quick start
 
 The quickest way in is the command palette. Run **Patchwork: Insert images**, pick from thumbnails of the pictures in your vault or add some from your device, and press the **Insert** button. One picture goes in on its own; two or more go in as a gallery. **Patchwork: Insert collage** makes a collage instead.
+
+![Adding pictures with Insert images: three safari pictures chosen from the thumbnails on the right, and the Insert gallery button at the bottom](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/guide/insert.jpg)
 
 From there, everything is a hover away in Live Preview:
 

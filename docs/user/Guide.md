@@ -219,14 +219,14 @@ Add `pw:float=left` or `pw:float=right` to a picture and the text after it wraps
 We walked down to the harbour before breakfast. This text wraps to the left of the picture.
 ```
 
-![A paragraph of travel writing wrapping beside a photo of a round moon gate](../media/text-beside-picture.jpg)
+![A travel note being written in the editor: the text wraps beside a photo of a round moon gate, and the cursor stands after the last words typed, still showing their bold marks](../media/text-beside-picture.jpg)
 
 - The number after the comma is the picture's width, from 20 to 60 percent of the column (`40` or `40%`). Without it, the **Default float width** from Settings applies (40% unless you change it).
 - The wrap ends at the next heading, gallery, collage, ordinary picture, table, code block, math block, quote, callout or rule. A second floated picture starts below the first.
 - If the column is too narrow to leave a comfortable line of text beside the picture (about 16 times the text size), as in a narrow pane or a small window, it shows as an ordinary picture instead.
 - Text wraps in Live Preview, Reading view and print. In Live Preview, a blank line after the picture shows as an empty line beside it; leave it out to start the text level with the picture's top.
 
-![In Live Preview, the moon gate photo on the right with the paragraph wrapping beside it, and the picture's hover bar showing](../media/guide/float-live-preview.jpg)
+![In Live Preview, a photo of sand dunes above a lagoon floats on the left, with its hover bar showing and three paragraphs beside it](../media/guide/float-live-preview.jpg)
 
 ### Centred pictures
 

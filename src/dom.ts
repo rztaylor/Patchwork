@@ -16,7 +16,7 @@ export function isHTMLElement(n: unknown): n is HTMLElement {
  * sizes while nothing in it changes. An element not in a page yet is in the window it was made in,
  * usually the main one, and a pane can be moved to another window: what outlives that uses `followWindow`.
  */
-export function windowOf(node: Node): Window & typeof globalThis {
+export function windowOf(node: Node): typeof window {
   return (node.ownerDocument ?? node as Document).defaultView ?? window;
 }
 
@@ -75,7 +75,7 @@ export function whenFound<T>(near: Node, find: () => T | null, ms: number, done:
  * content elements): follow an element around it, or in it, instead. A theme or snippet that turns every
  * animation off also turns this off.
  */
-export function followWindow(el: HTMLElement, start: (win: Window & typeof globalThis) => () => void): () => void {
+export function followWindow(el: HTMLElement, start: (win: typeof window) => () => void): () => void {
   let stop = start(windowOf(el));
   const unfollow = el.onWindowMigrated(() => { stop(); stop = start(windowOf(el)); });
   let stopped = false;

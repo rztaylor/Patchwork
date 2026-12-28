@@ -57,6 +57,7 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **A picture marked `#invert` no longer gets its file name as a caption.** Without a caption of its own, such a picture showed text like "diagram.png > invert" in the lightbox, and over or under the picture where captions show in the note.
 - **The height limit leaves small images alone.** With the limit on, small images sized by a theme, a snippet or another plugin, such as emoji and avatars, were drawn too large.
 - **Split and Move out no longer say they worked when the note had closed.** You now see only that the change was not saved.
+- **The editor follows its note to another window.** If you moved a tab to another window while the editor or the Picture dialog was open, the dialog stayed behind, and closing that window hid it while it was still open. It now moves with the note, and keeps what you were doing.
 - **Move out in the editor keeps the picture apart from the text below.** With a heading, list or quote right under the gallery, it left no blank line between them.
 
 ## [1.2.1] - 2026-12-24

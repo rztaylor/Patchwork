@@ -7,17 +7,19 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
+// When its note moves to another window, the dialog goes with it (PAT-245).
 // It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
 // editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
 // change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
-import { divIn, windowOf } from "../dom";
+import { divIn, followWindow, windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./iconButton";
 
 export interface ShellOptions {
-  doc: Document;
+  /** The note's element whose window the dialog is shown in: see PanelSource.page. */
+  page: HTMLElement;
   /** The note element the overlay covers, or null for the whole window. */
   cover: HTMLElement | null;
   /** Classes added to the dialog element beside `patchwork-panel`. */
@@ -36,6 +38,8 @@ export interface ShellOptions {
   onKey?(e: KeyboardEvent): void;
   /** The covered area changed size. */
   onResize?(): void;
+  /** The dialog has come to another window, with what was waiting written: draw it again, for that window. */
+  onMoved(): void;
 }
 
 /** A dialog's title row: see DialogShell.head. */
@@ -76,11 +80,12 @@ export class DialogShell {
   readonly pending: PendingSave = pendingSave({ set: (run, ms) => this.win.setTimeout(run, ms), clear: (id) => this.win.clearTimeout(id) });
   private nameEl: HTMLElement;
   private ro: ResizeObserver | null = null;
+  private unfollow: (() => void) | null = null;
   private closed = false;
 
   constructor(private o: ShellOptions) {
-    this.win = windowOf(o.doc);
-    this.overlay = divIn(o.doc);
+    this.win = windowOf(o.page);
+    this.overlay = divIn(o.page);
     this.overlay.addClass("patchwork-overlay");
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); o.onOutside(); } });
     this.el = this.overlay.createDiv({ cls: `patchwork-panel${o.cls ? ` ${o.cls}` : ""}` });
@@ -94,14 +99,35 @@ export class DialogShell {
     this.el.addEventListener("keydown", this.onKey);
   }
 
-  /** Put the dialog on screen, covering its area, and give it focus. */
+  /** Put the dialog on screen, covering its area, in the window its note is in and in any it moves to. */
   show(observe: HTMLElement[] = []): void {
-    const doc = this.o.doc;
-    doc.body.appendChild(this.overlay);
-    this.place();
-    this.ro = new this.win.ResizeObserver(() => { this.place(); this.o.onResize?.(); });
-    this.ro.observe(this.o.cover ?? doc.documentElement);
-    for (const el of observe) this.ro.observe(el);
+    this.unfollow = followWindow(this.o.page, (win) => {
+      const moved = win !== this.win;
+      const focused = moved ? this.leaveWindow() : null;
+      this.win = win;
+      win.document.body.appendChild(this.overlay);
+      this.place();
+      this.ro = new win.ResizeObserver(() => { this.place(); this.o.onResize?.(); });
+      this.ro.observe(this.o.cover ?? win.document.documentElement);
+      for (const el of observe) this.ro.observe(el);
+      if (moved) {
+        (focused ?? this.el).focus({ preventScroll: true });
+        this.o.onMoved();
+      }
+      return () => this.ro?.disconnect();
+    });
+  }
+
+  /**
+   * Write what is waiting before the dialog leaves its window, which may be closing and its timers with it.
+   * Returns the control that had the focus: leaving it is what makes a field write the text typed in it.
+   */
+  private leaveWindow(): HTMLElement | null {
+    this.pending.flush();
+    const focused = this.el.ownerDocument.activeElement as HTMLElement | null;
+    if (!focused || !this.el.contains(focused)) return null;
+    focused.blur();
+    return focused;
   }
 
   /** The dialog's name, as assistive technology announces it. */
@@ -175,7 +201,7 @@ export class DialogShell {
     if (this.closed) return;
     this.closed = true;
     this.pending.cancel();
-    this.ro?.disconnect();
+    this.unfollow?.();
     this.overlay.remove();
   }
 }

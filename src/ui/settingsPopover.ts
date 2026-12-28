@@ -200,12 +200,15 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
   function close() {
     doc.removeEventListener("mousedown", onDown, true);
     doc.removeEventListener("keydown", onKey, true);
+    unfollow?.();
     el.remove();
     if (current === popover) current = null;
   }
   // The toolbar button that opened us counts as outside; defer so its own click does not close us.
   windowOf(doc).setTimeout(() => doc.addEventListener("mousedown", onDown, true), 0);
   doc.addEventListener("keydown", onKey, true);
+  // If its note moves to another window, it would stay behind in this one. Its changes are already saved.
+  const unfollow = o.view?.scrollDOM.onWindowMigrated(close);
   const popover = { close, onUpdate: (u: ViewUpdate) => target?.follow?.(u) };
   current = popover;
 }

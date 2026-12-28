@@ -185,7 +185,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
 
   // An empty mark after the last tile: when it comes near the visible part, the next batch is drawn.
   const end = grid.createDiv({ cls: "patchwork-tray-end" });
-  const nearEnd = new (windowOf(ctx.source.doc).IntersectionObserver)((entries) => {
+  const nearEnd = new (windowOf(ctx.source.page).IntersectionObserver)((entries) => {
     if (entries[entries.length - 1].isIntersecting) draw(state.drawn + 1);
   }, { root: grid, rootMargin: `0px 0px ${AHEAD}px 0px` });
   ctx.addCleanup(() => nearEnd.disconnect());

@@ -37,7 +37,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
   readonly askBeforeDiscard = false;
   readonly initialSelected: number;
   readonly cover: HTMLElement | null;
-  readonly doc: Document;
+  readonly page: HTMLElement;
   /** The note as it was when the picture was dropped, as text and as read: Add writes only into that. */
   private before: string;
   private note: NoteIndex;
@@ -47,7 +47,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
   constructor(app: App, private drop: CollageDrop, countOf: TemplateCount) {
     super(app, markdownViewFor(app, drop.view)?.file ?? null);
     const { view, at, collage } = drop;
-    this.doc = view.dom.ownerDocument;
+    this.page = view.scrollDOM;
     this.cover = view.dom.closest<HTMLElement>(".workspace-leaf-content");
     this.before = view.state.doc.toString();
     this.note = docIndex(view.state.doc);

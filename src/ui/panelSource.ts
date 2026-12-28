@@ -28,7 +28,11 @@ export interface PanelSource {
   readonly kind: "note" | "new" | "drop";
   /** The note element the dialog covers, or null to cover the whole window. */
   readonly cover: HTMLElement | null;
-  readonly doc: Document;
+  /**
+   * The element of the note that says which window the note is in: the dialog is shown there, and goes along
+   * when it changes (`followWindow`, which says what element will do).
+   */
+  readonly page: HTMLElement;
   /** Width of the note's text, for previewing gallery rows; 0 if it cannot be measured. */
   pageWidth(): number;
   read(): Block | null;
@@ -119,7 +123,7 @@ export function fileLink(app: App, file: TFile, sourcePath: string): string {
 export class NoteSource implements NotePanelSource {
   readonly kind = "note";
   readonly cover: HTMLElement | null;
-  readonly doc: Document;
+  readonly page: HTMLElement;
   /** The note being edited. The same editor view is reused when its tab opens another note. */
   private file: TFile | null;
 
@@ -130,7 +134,7 @@ export class NoteSource implements NotePanelSource {
     private pos: number | null,
     private getSettings: () => PatchworkSettings,
   ) {
-    this.doc = view.dom.ownerDocument;
+    this.page = view.scrollDOM;
     this.cover = view.dom.closest<HTMLElement>(".workspace-leaf-content");
     this.file = this.noteFile();
   }

@@ -1,8 +1,10 @@
-// Lightbox caption: where it sits over the picture, and the CSS variables that style it.
+// Captions: which text is a picture's caption, never a file name (`shownCaption`, `noteCaption`), the CSS
+// variables that style captions, and where the lightbox's sits over the picture.
 // Pure; no DOM, no Obsidian.
-import type { PatchworkSettings } from "./settings";
-import type { Size } from "./zoom";
-import { isImageTarget, parseAlt } from "./params.ts";
+import type { PatchworkSettings } from "./settings.ts";
+import type { Size } from "./zoom.ts";
+import { isImageTarget } from "./embed.ts";
+import { parseAlt } from "./params.ts";
 
 export interface CaptionBox {
   /** Pixels from the left of the screen to the picture's left edge. */
@@ -78,9 +80,12 @@ export function captionVariables(s: PatchworkSettings): Record<string, string> {
   };
 }
 
-/** A caption already read from a picture's parameters, unless it is only an image file name. */
+/**
+ * A caption already read from a picture's parameters, unless it is only an image file name. Obsidian names a
+ * picture whose link has an ending `a.jpg > invert` (for `![[a.jpg#invert]]`): that is a file name too.
+ */
 export function shownCaption(caption: string | undefined): string | undefined {
-  return caption && !isImageTarget(caption) ? caption : undefined;
+  return caption && !isImageTarget(caption) && !isImageTarget(caption.split(" > ")[0]) ? caption : undefined;
 }
 
 /**

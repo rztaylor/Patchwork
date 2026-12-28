@@ -1,5 +1,6 @@
 // The collage header line, `> [!collage-3b|pw:gap=4]+ Title`: the one place that recognises it and
 // takes it apart. The syntax is Patchwork's public interface, so every feature reads it through here.
+// Also quote markers, how far a quote block reaches and a collage's body lines.
 // Pure, no DOM or Obsidian imports.
 
 /** A quote marker at the start of a line, with the one space after it that belongs to it. */
@@ -20,6 +21,11 @@ export function unquote(line: string): string {
   return line.replace(QUOTE_MARKER, "");
 }
 
+/** True if a line, or the part of it before a picture, holds only quote markers and spaces: one, several (a quote in a quote) or none. */
+export function onlyQuoteMarkers(text: string): boolean {
+  return /^[\s>]*$/.test(text);
+}
+
 /** The quote block (consecutive quoted lines, 0-based and inclusive) around line `at`, or null when it is not quoted. */
 export function quoteBlockAround(lines: readonly string[], at: number): { start: number; end: number } | null {
   if (!isQuoted(lines[at])) return null;
@@ -32,15 +38,16 @@ export function quoteBlockAround(lines: readonly string[], at: number): { start:
 
 /**
  * A collage block's lines after its header, as `raw` (written) and `line` (without the quote marker).
- * Blank lines and collage headers left inside by joining two collages are skipped. Null when the first
- * line is not a collage header. The one walk over a collage's body (PAT-162).
+ * Blank lines and collage headers left inside by joining two collages are skipped, but not such a header with
+ * an embed in its title, which the collage shows (PAT-239). Null when the first line is not a collage header.
+ * The one walk over a collage's body (PAT-162).
  */
 export function collageBody(text: string): { raw: string; line: string }[] | null {
   const lines = text.split("\n");
   if (!isCollageHeader(lines[0])) return null;
   const out: { raw: string; line: string }[] = [];
   for (const raw of lines.slice(1)) {
-    if (isCollageHeader(raw)) continue;
+    if (isCollageHeader(raw) && !hasEmbedMark(collageTitle(raw))) continue;
     const line = unquote(raw);
     if (line.trim() !== "") out.push({ raw, line });
   }
@@ -50,7 +57,10 @@ export function collageBody(text: string): { raw: string; line: string }[] | nul
 /** A callout header line: quote marker and `[!`, type, optional `|metadata`, then `]`, fold marker and title. */
 const CALLOUT_HEADER = /^(\s*>\s*\[!)([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?(\][+-]?[^\n]*)$/;
 
-/** A collage callout type: `collage`, or `collage-<template id>`. */
+/**
+ * A collage callout type: `collage`, or `collage-<template id>`. Looser than a real id (`isTemplateId` in
+ * templates.ts) on purpose: a mistyped one is still a collage, drawn with the layout Auto picks.
+ */
 const COLLAGE_TYPE = /^collage(?:-([a-z0-9_-]+))?$/i;
 
 /** Parse a callout type such as "collage" or "collage-3b". Returns null if not a collage. */
@@ -85,6 +95,16 @@ export function parseCollageHeader(line: string): CollageHeader | null {
 /** The callout type of a callout header line (any callout, not only collages), or null if it is not one. */
 export function calloutTypeOf(line: string): string | null {
   return CALLOUT_HEADER.exec(line)?.[2] ?? null;
+}
+
+/** The title written on a collage header line, or "" when it has none or the line is not one. */
+export function collageTitle(line: string): string {
+  return parseCollageHeader(line)?.rest.replace(/^\][+-]?/, "").trim() ?? "";
+}
+
+/** True if text has the start of an embed, of anything: a picture, a video, a note, a web address. */
+export function hasEmbedMark(text: string): boolean {
+  return text.includes("![");
 }
 
 /** True if the line is a collage header. */

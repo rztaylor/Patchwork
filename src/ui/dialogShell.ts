@@ -7,12 +7,20 @@
 //   back its saved text) keeps it from the dialog.
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
+// When its note moves to another window, the dialog goes with it (PAT-245). When its note's tab closes or goes to
+// Reading view, the dialog writes what is waiting first (PAT-261), and no tooltip of its buttons outlives them (PAT-262).
+// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
+// editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
+// change before it.
 import { setIcon } from "obsidian";
+import { pendingSave, type PendingSave } from "../core/pendingSave";
+import { divIn, followWindow, hoverEnds, windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
-import { iconButton } from "./panelContext";
+import { iconButton } from "./iconButton";
 
 export interface ShellOptions {
-  doc: Document;
+  /** The note's element whose window the dialog is shown in: see PanelSource.page. */
+  page: HTMLElement;
   /** The note element the overlay covers, or null for the whole window. */
   cover: HTMLElement | null;
   /** Classes added to the dialog element beside `patchwork-panel`. */
@@ -31,6 +39,8 @@ export interface ShellOptions {
   onKey?(e: KeyboardEvent): void;
   /** The covered area changed size. */
   onResize?(): void;
+  /** The dialog has come to another window, with what was waiting written: draw it again, for that window. */
+  onMoved(): void;
 }
 
 /** A dialog's title row: see DialogShell.head. */
@@ -45,6 +55,12 @@ export interface HeadOptions {
   close: () => void;
 }
 
+/** What either dialog says when a change comes too late: its tab shows another note by then. */
+export const NOTE_LEFT = "The note was closed before your last change was saved.";
+
+/** Marks a button that leaves the view or the dialog and changes nothing. */
+export const LEAVE = "patchwork-leave";
+
 let shellCount = 0;
 
 /** Whether `el` is a field the user types text into, which keeps Escape and Undo for itself. */
@@ -54,12 +70,24 @@ const isTextField = (el: EventTarget | null): boolean =>
 export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
+  /** The window the dialog is shown in. */
+  private win: Window & typeof globalThis;
+  /**
+   * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
+   * Redo write it first. The dialog writes it before its other changes and before closing (or says that it
+   * came too late, if its tab shows another note by then); Reset to centre drops it, since it replaces the move, and closing drops
+   * what is left.
+   */
+  readonly pending: PendingSave = pendingSave({ set: (run, ms) => this.win.setTimeout(run, ms), clear: (id) => this.win.clearTimeout(id) });
   private nameEl: HTMLElement;
   private ro: ResizeObserver | null = null;
+  private unfollow: (() => void) | null = null;
   private closed = false;
 
   constructor(private o: ShellOptions) {
-    this.overlay = createDiv({ cls: "patchwork-overlay" });
+    this.win = windowOf(o.page);
+    this.overlay = divIn(o.page);
+    this.overlay.addClass("patchwork-overlay");
     this.overlay.addEventListener("mousedown", (e) => { if (e.target === this.overlay) { e.preventDefault(); o.onOutside(); } });
     this.el = this.overlay.createDiv({ cls: `patchwork-panel${o.cls ? ` ${o.cls}` : ""}` });
     this.el.tabIndex = -1;
@@ -72,16 +100,37 @@ export class DialogShell {
     this.el.addEventListener("keydown", this.onKey);
   }
 
-  /** Put the dialog on screen, covering its area, and give it focus. */
+  /** Put the dialog on screen, covering its area, in the window its note is in and in any it moves to. */
   show(observe: HTMLElement[] = []): void {
-    const doc = this.o.doc;
-    doc.body.appendChild(this.overlay);
-    this.place();
-    if (typeof ResizeObserver !== "undefined") {
-      this.ro = new ResizeObserver(() => { this.place(); this.o.onResize?.(); });
-      this.ro.observe(this.o.cover ?? doc.documentElement);
+    this.unfollow = followWindow(this.o.page, (win) => {
+      const moved = win !== this.win;
+      // What is waiting is written before the dialog leaves its window, which may be closing and its timers with it.
+      const focused = moved ? this.saveWaiting() : null;
+      if (moved) hoverEnds(this.overlay);
+      this.win = win;
+      win.document.body.appendChild(this.overlay);
+      this.place();
+      this.ro = new win.ResizeObserver(() => { this.place(); this.o.onResize?.(); });
+      this.ro.observe(this.o.cover ?? win.document.documentElement);
       for (const el of observe) this.ro.observe(el);
-    }
+      if (moved) {
+        (focused ?? this.el).focus({ preventScroll: true });
+        this.o.onMoved();
+      }
+      return () => this.ro?.disconnect();
+    });
+  }
+
+  /**
+   * Write what is waiting, also the text typed in a field that saves it when it is left. Returns the control that
+   * had the focus.
+   */
+  saveWaiting(): HTMLElement | null {
+    this.pending.flush();
+    const focused = this.el.ownerDocument.activeElement as HTMLElement | null;
+    if (!focused || !this.el.contains(focused)) return null;
+    focused.blur();
+    return focused;
   }
 
   /** The dialog's name, as assistive technology announces it. */
@@ -93,14 +142,14 @@ export class DialogShell {
    */
   head(o: HeadOptions): { head: HTMLElement; count: HTMLElement | null } {
     const head = createDiv({ cls: "patchwork-panel-head" });
-    if (o.back) iconButton(head, "arrow-left", "Back", o.back);
+    if (o.back) iconButton(head, "arrow-left", "Back", o.back).addClass(LEAVE);
     const title = head.createDiv({ cls: "patchwork-panel-title" });
     if (o.icon) o.icon.draw(title.createSpan({ cls: `patchwork-panel-icon ${o.icon.cls}` }));
     title.createSpan({ text: o.title });
     const count = o.count === undefined ? null : title.createSpan({ cls: "patchwork-panel-count", text: o.count });
     iconButton(head, "undo-2", "Undo", () => this.history("undo"));
     iconButton(head, "redo-2", "Redo", () => this.history("redo"));
-    iconButton(head, "x", "Close", o.close);
+    iconButton(head, "x", "Close", o.close).addClass(LEAVE);
     return { head, count };
   }
 
@@ -115,15 +164,15 @@ export class DialogShell {
 
   /**
    * Undo or Redo, keeping focus where it was in the dialog: Obsidian's undo focuses the note's editor,
-   * and a redraw may replace the focused control (`refocus` finds it again).
+   * and a redraw may replace the focused control (the dialog itself takes the focus then).
    */
-  history(kind: "undo" | "redo", refocus?: () => void): void {
+  private history(kind: "undo" | "redo"): void {
     const doc = this.el.ownerDocument;
     const back = doc.activeElement as HTMLElement | null;
+    this.pending.flush();
     this.o.history(kind);
     if (this.closed || this.el.contains(doc.activeElement)) return;
     if (back?.isConnected && this.el.contains(back)) back.focus({ preventScroll: true });
-    else if (refocus) refocus();
     else this.el.focus({ preventScroll: true });
   }
 
@@ -154,7 +203,9 @@ export class DialogShell {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.ro?.disconnect();
+    this.pending.cancel();
+    this.unfollow?.();
+    hoverEnds(this.overlay);
     this.overlay.remove();
   }
 }

@@ -3,7 +3,7 @@
 // new images, the note's history and whether the note is still shown are a NoteSource's, reused here.
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
+import { findEmbedSpans, type EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT } from "../core/textChange";
 import { NoteSource } from "./panelSource";
@@ -17,7 +17,7 @@ export class PictureSource {
     this.note = new NoteSource(app, view, pos, getSettings);
   }
 
-  get doc(): Document { return this.note.doc; }
+  get page(): HTMLElement { return this.note.page; }
   get cover(): HTMLElement | null { return this.note.cover; }
 
   /** The embed that starts at our position, or the one around it. */
@@ -49,7 +49,10 @@ export class PictureSource {
   history(kind: "undo" | "redo"): void { this.note.history(kind); }
   sameNote(): boolean { return this.note.sameNote(); }
   stillShown(): boolean { return this.note.stillShown(); }
+  beforeLeaving(fn: () => void): void { this.note.beforeLeaving(fn); }
+  changedElsewhere(): boolean { return this.note.changedElsewhere(); }
+  dispose(): void { this.note.dispose(); }
   fileFor(span: EmbedSpan): TFile | null { return this.note.fileFor(span); }
   imageSrc(span: EmbedSpan): string | null { return this.note.imageSrc(span); }
-  takeFiles(images: File[], stillOpen: () => boolean): Promise<string[] | null> { return this.note.takeFiles(images, stillOpen); }
+  takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> { return this.note.takeFiles(images, cancel); }
 }

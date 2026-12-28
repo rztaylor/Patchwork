@@ -1,6 +1,7 @@
 // The editor dialog's layout column for a collage: the layout strip, the height slider and "Fit to
 // pictures" under it, and where captions show. A gallery only gets a hint: its rows arrange themselves.
 import { setIcon } from "obsidian";
+import { focusKey } from "../core/focusKey";
 import { fitLayoutShape, useLayoutShape, withChoice, withOverride, withTemplateId } from "../core/layoutEdit";
 import { SETTING_RANGES } from "../core/settings";
 import { bestAspect, layoutChoice, layoutFit, parseAspect, scaledAspect, type Template } from "../core/templates";
@@ -64,7 +65,7 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   };
   settingSlider(parent, {
     label: "Height", range: SETTING_RANGES.collageHeight, value: own ?? defaultHeight,
-    overridden: own !== undefined, ariaLabel: "Collage height",
+    key: "height", overridden: own !== undefined, ariaLabel: "Collage height",
     onInput: preview,
     onChange: (v) => ctx.edit((t) => withOverride(t, "height", v)),
     onReset: () => ctx.edit((t) => withOverride(t, "height", null)),
@@ -75,6 +76,7 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   const kept = b.overrides.aspect;
   const state = layoutFit(kept, parseAspect(chosen.aspect) ?? base, fit);
   const row = parent.createDiv({ cls: "patchwork-fit-row" });
+  // Each of these buttons goes once it is used: named as Height's, they hand focus to its slider.
   if (state === "fitted") {
     const status = row.createSpan({ cls: "patchwork-fit-state" });
     setIcon(status.createSpan({ cls: "patchwork-fit-icon" }), "check");
@@ -84,7 +86,8 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
     const btn = row.createEl("button", { cls: "patchwork-fit-btn" });
     setIcon(btn.createSpan({ cls: "patchwork-fit-icon" }), "scan");
     btn.createSpan({ text: "Fit to pictures" });
-    btn.disabled = state === "best" || ctx.saving;
+    btn.dataset.key = focusKey("height", "fit");
+    btn.disabled = state === "best";
     btn.title = state === "best"
       ? "This layout's own shape already crops these pictures least"
       : "Give this layout the shape that crops these pictures least (height goes back to 1)";
@@ -92,7 +95,7 @@ function shapeControls(parent: HTMLElement, ctx: PanelContext, b: Block, chosen:
   }
   if (kept !== undefined) {
     const back = row.createEl("button", { cls: "patchwork-fit-undo", text: "Use layout's shape" });
-    back.disabled = ctx.saving;
+    back.dataset.key = focusKey("height", "shape");
     back.title = "Go back to the shape this layout was designed with (height stays as it is)";
     back.addEventListener("click", () => ctx.edit(useLayoutShape));
   }

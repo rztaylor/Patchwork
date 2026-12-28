@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { findFloatablePictures } from "../src/core/float.ts";
 import { findFloatWraps } from "../src/core/floatWrap.ts";
+import { readNote } from "./read-note.ts";
 
 const PIC = "![[a.jpg|pw:float=left,30]]";
-const wraps = (lines: string[]) => findFloatWraps(lines, findFloatablePictures(lines, 40, { sameLine: true }));
+const wraps = (lines: string[]) => {
+  const index = readNote(lines);
+  return findFloatWraps(index, findFloatablePictures(index, 40, { sameLine: true }));
+};
 /** The line where the wrap of a picture on the first line ends, with `after` as the lines from the third on. */
 const endOf = (...after: string[]) => wraps([PIC, "Beside.", ...after])[0].end;
 
@@ -60,9 +64,31 @@ test("lists wrap: their lines are named, with their continuation lines, and pict
   assert.equal(endOf("", "- ![[b.jpg]]", "", "Text."), 6);
 });
 
+test("what is in a list moves over with it, and nothing in it ends the wrap", () => {
+  const { end, lists } = wraps([PIC, "- One", "straight on", "- Two", "  > Quote", "  ## Heading", "  $$x$$", "", "Text."])[0];
+  assert.deepEqual({ end, lists }, { end: 9, lists: [1, 2, 3, 4, 5, 6] });
+  // Code in an item too, with lines at the margin and blank ones in it, or on the marker's own line.
+  assert.deepEqual(wraps([PIC, "- One", "  ```js", "code", "", "  ```", "- Two", "", "Text."])[0], { line: 0, end: 9, alone: true, lists: [1, 2, 3, 4, 5, 6] });
+  assert.deepEqual(wraps([PIC, "- ```js", "  code", "  ```", "", "Text."])[0].lists, [1, 2, 3]);
+  assert.deepEqual(wraps([PIC, "- One", "", "      code", "", "Text."])[0].lists, [1, 3]);
+  // Code whose fence starts at the margin is not in the list.
+  assert.equal(endOf("- One", "```js", "code", "```"), 3);
+  assert.equal(endOf("- One", "", "```js", "code", "```"), 4);
+  assert.equal(endOf("- One", "  ```", "  code", "  ```", "Text.", "", "    code"), 8);
+  // After a list, a line of dashes is a divider, not the underline of what is above it.
+  assert.equal(endOf("", "- One", "---"), 4);
+});
+
+test("a line of pipes ends a wrap only where it starts a table", () => {
+  assert.equal(endOf("", "| not a table", "More."), 5);
+  assert.equal(endOf("", "| a | b |", "", "| --- | --- |"), 6);
+});
+
 test("indented code ends a wrap, but not an indented line of a list", () => {
   assert.equal(endOf("", "    code"), 3);
   assert.equal(endOf("", "\tcode"), 3);
+  // Straight after the picture, with no list before it.
+  assert.equal(wraps([PIC, "", "    code"])[0].end, 2);
   assert.equal(endOf("", "- One", "", "    still the list"), 6);
   // Without a blank line before it, an indented line belongs to its paragraph.
   assert.equal(endOf("    not code"), 3);

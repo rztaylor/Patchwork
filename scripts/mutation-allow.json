@@ -12,6 +12,12 @@
     "reason": "a stored entry is an object, always truthy"
   },
   {
+    "file": "collageInputs.ts",
+    "op": "?? → ||",
+    "text": "captions: own.captions ?? settings.collageCaptions,",
+    "reason": "a collage's own captions setting is a name or undefined, never an empty string"
+  },
+  {
     "file": "draft.ts",
     "op": "?? → ||",
     "text": "return `patchwork-pending-${n}.${/\\.([a-z0-9]+)$/i.exec(name)?.[1] ?? \"png\"}`;",
@@ -26,14 +32,26 @@
   {
     "file": "keyboard.ts",
     "op": "?? → ||",
-    "text": "const last = src.split(/[?#]/)[0].split(/[\\\\/]/).pop() ?? \"\";",
+    "text": "const last = linkPath(src).split(/[\\\\/]/).pop() ?? \"\";",
     "reason": "pop on a split gives a string; an empty one stays empty either way"
+  },
+  {
+    "file": "keyboard.ts",
+    "op": "?? → ||",
+    "text": "return noteCaption(alt) ?? fileName(src);",
+    "reason": "noteCaption gives undefined for an empty caption, never an empty string"
   },
   {
     "file": "float.ts",
     "op": "?? → ||",
-    "text": "export const alignOf = (p: FloatablePicture): Align | undefined => p.side ?? (p.center ? \"center\" : undefined);",
-    "reason": "side is \"left\", \"right\" or undefined, never an empty string"
+    "text": "export const alignOf = (p: EmbedParams): Align | null => p.float ?? (p.center ? \"center\" : null);",
+    "reason": "float is \"left\", \"right\" or undefined, never an empty string"
+  },
+  {
+    "file": "selection.ts",
+    "op": "?? → ||",
+    "text": "const piped = (lines: readonly string[], kinds: readonly LineKind[], i: number) => (lines[i] ?? \"\").includes(\"|\") && !isCode(kinds[i]);",
+    "reason": "an empty line gives an empty string either way"
   },
   {
     "file": "selection.ts",
@@ -50,7 +68,7 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body; i < lines.length; i++) {",
+    "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which is no fence line, so it changes nothing"
   },
   {
@@ -62,32 +80,14 @@
   {
     "file": "selection.ts",
     "op": "< → <=",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
+    "text": "for (let i = 1; i < lines.length; i++) {",
     "reason": "the extra step reads past the end, undefined, which has no pipe, so it is skipped"
-  },
-  {
-    "file": "selection.ts",
-    "op": "+ 1 → - 1",
-    "text": "for (let i = body + 1; i < lines.length; i++) {",
-    "reason": "the two extra steps (i = body - 1 and i = body) need a pipe on line i - 1 or i, but those are line -1 (undefined) or the frontmatter's closing ---, which has no pipe"
   },
   {
     "file": "params.ts",
     "op": "true → false",
     "text": "center?: true;",
     "reason": "a type annotation in an interface, not code that runs"
-  },
-  {
-    "file": "block.ts",
-    "op": ">= → >",
-    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
-    "reason": "a line index past the end reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
-  },
-  {
-    "file": "block.ts",
-    "op": "|| → &&",
-    "text": "if (lineIndex < 0 || lineIndex >= lines.length) return null;",
-    "reason": "a line index outside the note reads undefined, which is not a quote and lies in no image run, so the result is null without this guard"
   },
   {
     "file": "block.ts",
@@ -121,24 +121,24 @@
   },
   {
     "file": "overrides.ts",
-    "op": "drop .trim()",
-    "text": "const m = /^(?:pw:)?([a-z]+(?:-[a-z]+)*)(?:=(.*))?$/i.exec(raw.trim());",
-    "reason": "the tokens come from splitting on whitespace, so they hold none to trim"
+    "op": "< → <=",
+    "text": "for (let i = 0; i < parts.length; i += 2) {",
+    "reason": "a split that keeps its separators has an odd number of parts, so the even index never equals the length"
   },
   {
-    "file": "params.ts",
+    "file": "crop.ts",
     "op": "< → <=",
     "text": "return Math.abs(w / h - a) < 1e-9;",
     "reason": "the bound only absorbs rounding; two ratios of written numbers never differ by exactly 1e-9"
   },
   {
-    "file": "params.ts",
+    "file": "embed.ts",
     "op": "< → <=",
     "text": "while (i < text.length) {",
     "reason": "at the end of the text text[i] is undefined, not !, so the extra step only moves on"
   },
   {
-    "file": "params.ts",
+    "file": "embed.ts",
     "op": "&& → ||",
     "text": "if (text[i] === \"!\" && text[i + 1] === \"[\") {",
     "reason": "matchEmbedAt only matches text that starts with ![, so trying it at more places finds nothing more"
@@ -248,7 +248,7 @@
   {
     "file": "selection.ts",
     "op": "> → >=",
-    "text": "if (fence.open && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
+    "text": "if (open >= 0 && (line > open || (line === open && ch > 0))) return { line: open, ch: 0 };",
     "reason": "both changes only differ at column 0 of the unclosed fence's opening line, where this returns { line: open, ch: 0 } and the rules after it return the position unchanged, which is the same; a fence line is never a quote, table or image link (PAT-124)"
   },
   {
@@ -278,20 +278,8 @@
   {
     "file": "picture.ts",
     "op": "?? → ||",
-    "text": "align: p.float ?? (p.center ? \"center\" : null),",
-    "reason": "p.float is \"left\", \"right\" or undefined, never a falsy string"
-  },
-  {
-    "file": "picture.ts",
-    "op": "?? → ||",
     "text": "focus: p.focus ?? { x: 50, y: 50 },",
     "reason": "a stored focus is an object, always truthy"
-  },
-  {
-    "file": "block.ts",
-    "op": "?? → ||",
-    "text": "if (!q || (code ?? codeLines(lines))[at]) return null;",
-    "reason": "code is an array when given, always truthy"
   },
   {
     "file": "embedEdit.ts",
@@ -300,13 +288,13 @@
     "reason": "value is a string or undefined; an empty string gives \"\" either way"
   },
   {
-    "file": "embedSegments.ts",
+    "file": "embed.ts",
     "op": "return → undefined",
-    "text": "return null;",
+    "text": "if (!md || !embed.endsWith(\")\")) return null;",
     "reason": "the one caller checks the result by truthiness"
   },
   {
-    "file": "embedSegments.ts",
+    "file": "embed.ts",
     "op": "?? → ||",
     "text": "return splitEmbed(embed)?.segments ?? [];",
     "reason": "segments is an array, always truthy"
@@ -342,6 +330,12 @@
     "reason": "both callers check the result by truthiness"
   },
   {
+    "file": "header.ts",
+    "op": "?? → ||",
+    "text": "return parseCollageHeader(line)?.rest.replace(/^\\][+-]?/, \"\").trim() ?? \"\";",
+    "reason": "the title is a string or undefined; an empty one stays empty either way"
+  },
+  {
     "file": "noteLines.ts",
     "op": "?? → ||",
     "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
@@ -360,33 +354,15 @@
     "reason": "value is a string or undefined; an empty string gives \"\" either way"
   },
   {
-    "file": "params.ts",
-    "op": "false → true",
-    "text": "let indented = false;",
-    "reason": "indented is only read after a blank or a line that resets it"
-  },
-  {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const grow = (at: number): { start: number; end: number } => collageAt(lines, at) ?? { start: at, end: at };",
+    "text": "const grow = (at: number): { start: number; end: number } => index.collageAt(at) ?? { start: at, end: at };",
     "reason": "collageAt returns an object or null"
-  },
-  {
-    "file": "settings.ts",
-    "op": "?? → ||",
-    "text": "const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => pickChoice(list, v) ?? fallback;",
-    "reason": "no choice list holds an empty string"
-  },
-  {
-    "file": "drop.ts",
-    "op": "&& → ||",
-    "text": "return movable(lines, at, g) && chunks(lines).some((c) => c.start <= at.line && at.line <= c.end) ? { kind: \"single\" } : null;",
-    "reason": "a movable picture's line is never blank and is in the note's body, so it is always in a chunk: the range check inside some() cannot fail"
   },
   {
     "file": "drop.ts",
     "op": "true → false",
-    "text": "const own = parseImageLine(lines[line], true);",
+    "text": "const own = parseImageLine(index.lines[line], true);",
     "reason": "a line with several pictures gives null instead of a longer list, and both are refused"
   },
   {
@@ -400,12 +376,6 @@
     "op": "< → <=",
     "text": "for (let i = 0; i < lines.length; i++) {",
     "reason": "the extra turn reads undefined past the last line, which is no fence and no heading"
-  },
-  {
-    "file": "drop.ts",
-    "op": ">= → >",
-    "text": "if (!wasOpen && !fence.open && i >= editorBodyStart(lines) && /^#{1,6}\\s/.test(lines[i])) starts.add(i);",
-    "reason": "a heading on the body's first line starts a chunk, so it is in starts already"
   },
   {
     "file": "drop.ts",
@@ -434,7 +404,7 @@
   {
     "file": "drop.ts",
     "op": "> → >=",
-    "text": "if (t.kind === \"line\") return !same(setDown(lifted.rest, t.line > at.line ? lifted.map(t.line) : t.line, text).lines, lines);",
+    "text": "if (t.kind === \"line\") return !stays(t.line > at.line ? lifted.map(t.line) : t.line);",
     "reason": "map leaves the picture's own line as it is"
   },
   {
@@ -458,13 +428,13 @@
   {
     "file": "drop.ts",
     "op": "?? → ||",
-    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "text": "const b = readBlockLines(index, collage.startLine, g?.sameLine ?? false);",
     "reason": "sameLine is a boolean or undefined, and the fallback is false"
   },
   {
     "file": "drop.ts",
     "op": "false → true",
-    "text": "const b = readBlockLines([...lines], collage.startLine, g?.sameLine ?? false);",
+    "text": "const b = readBlockLines(index, collage.startLine, g?.sameLine ?? false);",
     "reason": "sameLine only decides galleries, and a block that is no collage is refused either way"
   },
   {
@@ -490,5 +460,101 @@
     "op": "> → >=",
     "text": "const moved = !moves ? write(lines) : at.line > collage.endLine ? write(lift(lines)) : lift(write(lines));",
     "reason": "the picture is never on the collage's last line: dragSource refuses a quoted picture"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "< → <=",
+    "text": "for (let i = at + 1; i < lines.length; i++) {",
+    "reason": "the extra step reads past the end, where the kind is undefined, which ends the loop"
+  },
+  {
+    "file": "noteStructure.ts",
+    "op": "?? → ||",
+    "text": "const deep = indent - (within[within.length - 1] ?? 0) >= 4;",
+    "reason": "the text of an item never starts at 0, as its marker comes first, so only a missing item gives 0"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "< → <=",
+    "text": "while (head < rest.length && rest[head] === lines[head]) head++;",
+    "reason": "the extra step only counts the ends of two notes of one length as alike, and no place is past the end"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "< → <=",
+    "text": "while (tail < rest.length && rest[rest.length - 1 - tail] === lines[lines.length - 1 - tail]) tail++;",
+    "reason": "the extra step only counts the starts of two notes of one length as alike, and no place is before the start"
+  },
+  {
+    "file": "noteIndex.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0; i < this.lines.length; i++) {",
+    "reason": "the extra turn reads undefined past the last line, which is not quoted"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "?? → ||",
+    "text": "const span = at.index === 0 ? findEmbedSpans(index.lines[at.line] ?? \"\")[0] : undefined;",
+    "reason": "an empty line gives the same empty text either way"
+  },
+  {
+    "file": "noteLines.ts",
+    "op": "|| → &&",
+    "text": "if (isQuoted(lines[at.line]) || !parseImageLine(lines[at.line] ?? \"\", true)) return null;",
+    "reason": "a quoted line never parses as pictures, and join finds no gallery on a line with other text"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!over) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!target) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "return → undefined",
+    "text": "if (!gallery) return null;",
+    "reason": "none either way: aimDrop goes on to the next kind of place for null and undefined alike"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "?? → ||",
+    "text": "if (below === null) return (above ?? 0) + LINE_OUTSET;",
+    "reason": "0 for no block above and 0 for one that ends at the top of the document are the same"
+  },
+  {
+    "file": "dropAim.ts",
+    "op": "< → <=",
+    "text": "if (fromBottom < EDGE) return MAX_SPEED * Math.min(1, (EDGE - fromBottom) / EDGE);",
+    "reason": "at exactly EDGE from the bottom the speed worked out is 0 too"
+  },
+  {
+    "file": "block.ts",
+    "op": "< → <=",
+    "text": "for (let i = 0, from = 0; i < lines.length; i++) {",
+    "reason": "one step past the last line finds no block there"
+  },
+  {
+    "file": "block.ts",
+    "op": "?? → ||",
+    "text": "?? now.find((n) => from < to && n.from <= from && n.to >= to);",
+    "reason": "a block found is an object, always truthy"
+  },
+  {
+    "file": "block.ts",
+    "op": ">= → >",
+    "text": "return spans.filter((s) => s.from >= title);",
+    "reason": "the header ends at a line break, where no picture starts"
+  },
+  {
+    "file": "convert.ts",
+    "op": "?? → ||",
+    "text": "return lines.flatMap((l, i) => (i > 0 && isCollageHeader(l) ? titlePictures(l)?.map((p) => `> ${p}`) ?? [l] : [l])).join(\"\\n\");",
+    "reason": "a list of lines is always truthy, also when empty"
   }
 ]

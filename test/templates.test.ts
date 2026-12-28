@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  parseTemplateList, validateTemplate, cellAspects, cropLoss,
+  isTemplateId, parseTemplateList, validateTemplate, cellAspects, cropLoss,
   nearestCount, resolveTemplate, collageAspect, parseAspect, bestAspect, layoutFit, pickBestAdaptive, totalCropLoss, type Template,
   cellArea, collageGeometry, gridAreas, UNKNOWN_ASPECT, templateBands, bandCells, AUTO_ASPECT_MAX,
 } from "../src/core/templates.ts";
@@ -87,6 +87,11 @@ test("validateTemplate: accepts counts 2 to 9, decimal fr tracks, padded tracks 
   assert.equal(validateTemplate(nine).ok, true);
   assert.equal(validateTemplate({ ...OK_TEMPLATE, columns: "1.5fr 1fr", rows: " 1fr " }).ok, true);
   assert.equal(validateTemplate({ ...OK_TEMPLATE, id: "a-b_9" }).ok, true);
+});
+
+test("isTemplateId: lower-case letters, digits, - and _, not starting with - or _", () => {
+  for (const id of ["3b", "a-b_9", "x"]) assert.equal(isTemplateId(id), true, id);
+  for (const id of ["", "3B", "-a", "_a", "a b", "a\n"]) assert.equal(isTemplateId(id), false, JSON.stringify(id));
 });
 
 test("validateTemplate: a picture may span several rows and columns when its area is a rectangle", () => {

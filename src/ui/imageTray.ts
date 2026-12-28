@@ -2,12 +2,15 @@
 // searched and sorted, which can be clicked to add (or to replace the selected image) or dragged onto a
 // slot. They are drawn a batch at a time as the tray is scrolled. One Tab stop for the whole tray; arrow
 // keys, Home and End move between its pictures, drawn yet or not.
-import { Menu, prepareFuzzySearch, setIcon, type TFile } from "obsidian";
+import { type App, Menu, prepareFuzzySearch, setIcon, type TAbstractFile, type TFile } from "obsidian";
 import { gridStep } from "../core/keyboard";
 import { trayCount, trayPictures, type TrayFilter, type TrayOrder } from "../core/files";
 import { enableDrag, type DragOptions, type Side } from "./dragSwap";
-import { iconButton, type PanelContext } from "./panelContext";
+import { isImageTarget } from "../core/embed";
+import { iconButton } from "./iconButton";
+import type { PanelContext } from "./panelContext";
 import type { Block } from "./panelSource";
+import { windowOf } from "../dom";
 
 /** The sort menu, in the words and groups of Obsidian's file explorer. */
 const SORT_MENU: [TrayOrder, string][][] = [
@@ -19,12 +22,17 @@ const SORT_MENU: [TrayOrder, string][][] = [
 /** How far below the tray's visible part (px) the next batch is drawn, so scrolling does not run out. */
 const AHEAD = 600;
 
+/** Marks the search box: the editor dialog puts focus there for a new block, and takes it away once images are added. */
+export const SEARCH_BOX = "patchwork-search";
+
 /** What the tray keeps between redraws of the dialog. */
 export interface TrayState {
   query: string;
   filter: TrayFilter;
   /** Every picture that matches, in order; the first `drawn` of them have a tile. */
   list: TFile[];
+  /** What `list` was made for (filter, search, order and note), so a redraw keeps it; "" to list afresh. */
+  listed: string;
   drawn: number;
   /** The picture that Tab lands on. */
   focus: number;
@@ -32,7 +40,20 @@ export interface TrayState {
   scroll: number;
 }
 
-export const newTrayState = (): TrayState => ({ query: "", filter: "all", list: [], drawn: 0, focus: 0, scroll: 0 });
+export const newTrayState = (): TrayState => ({ query: "", filter: "all", list: [], listed: "", drawn: 0, focus: 0, scroll: 0 });
+
+/**
+ * List the pictures afresh at the next redraw once the vault's images change, or the note's links do (for
+ * "In this note"). Returns what stops watching.
+ */
+export function watchTray(app: App, state: TrayState, sourcePath: () => string): () => void {
+  const { vault, metadataCache } = app;
+  const changed = (f: TAbstractFile) => { if (isImageTarget(f.path)) state.listed = ""; };
+  const inVault = [vault.on("create", changed), vault.on("delete", changed), vault.on("modify", changed),
+    vault.on("rename", (f, was) => { if (isImageTarget(was)) state.listed = ""; changed(f); })];
+  const links = metadataCache.on("resolve", (f) => { if (state.filter === "note" && f.path === sourcePath()) state.listed = ""; });
+  return () => { inVault.forEach((ref) => vault.offref(ref)); metadataCache.offref(links); };
+}
 
 export interface TrayOptions {
   /** The block: its pictures are marked as already used, and its kind decides where a drop goes. */
@@ -48,12 +69,16 @@ export interface TrayOptions {
   dropOnSlot(file: TFile, slot: number, side: Side | undefined): void;
 }
 
-/** The vault's images, narrowed by the tray's filter and search. */
-function trayFiles(ctx: PanelContext, state: TrayState): TFile[] {
+/** Bring `state.list` up to date: the vault's images, narrowed by the tray's filter and search. */
+function listFiles(ctx: PanelContext, state: TrayState): void {
   const sourcePath = ctx.source.sourcePath();
+  const order = ctx.getSettings().trayOrder;
+  const wanted = JSON.stringify([state.filter, order, state.query, sourcePath]);
+  if (state.listed === wanted) return;
+  state.listed = wanted;
   const used = ctx.app.metadataCache.resolvedLinks[sourcePath] ?? {};
-  return trayPictures(ctx.app.vault.getFiles(), {
-    filter: state.filter, order: ctx.getSettings().trayOrder, sourcePath, query: state.query,
+  state.list = trayPictures(ctx.app.vault.getFiles(), {
+    filter: state.filter, order, sourcePath, query: state.query,
     linked: (path) => !!used[path],
     score: (q) => { const match = prepareFuzzySearch(q); return (path) => match(path)?.score ?? null; },
   });
@@ -86,7 +111,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
   chip("folder", "This folder");
   const find = parent.createDiv({ cls: "patchwork-tray-find" });
   const search = find.createEl("input", { type: "search", placeholder: "Search images" });
-  search.addClass("patchwork-search");
+  search.addClass(SEARCH_BOX);
   search.setAttribute("aria-label", "Search images");
   search.value = state.query;
   search.addEventListener("input", () => { state.query = search.value; restart(); });
@@ -99,7 +124,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
         menu.addItem((item) => item.setTitle(title).setChecked(order === now).onClick(() => { ctx.setTrayOrder(order); restart(); }));
       }
     });
-    menu.onHide(() => { justClosed = true; window.setTimeout(() => { justClosed = false; }); });
+    menu.onHide(() => { justClosed = true; windowOf(sort).setTimeout(() => { justClosed = false; }); });
     const r = sort.getBoundingClientRect();
     menu.showAtPosition({ x: r.left, y: r.bottom + 4 }, sort.ownerDocument);
   });
@@ -160,7 +185,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
 
   // An empty mark after the last tile: when it comes near the visible part, the next batch is drawn.
   const end = grid.createDiv({ cls: "patchwork-tray-end" });
-  const nearEnd = new IntersectionObserver((entries) => {
+  const nearEnd = new (windowOf(ctx.source.page).IntersectionObserver)((entries) => {
     if (entries[entries.length - 1].isIntersecting) draw(state.drawn + 1);
   }, { root: grid, rootMargin: `0px 0px ${AHEAD}px 0px` });
   ctx.addCleanup(() => nearEnd.disconnect());
@@ -179,7 +204,7 @@ export function buildTray(parent: HTMLElement, ctx: PanelContext, state: TraySta
   /** List the pictures, with at least `want` of them drawn. */
   const fill = (want: number) => {
     grid.replaceChildren(end);
-    state.list = trayFiles(ctx, state);
+    listFiles(ctx, state);
     state.drawn = 0;
     state.focus = Math.max(0, Math.min(state.focus, state.list.length - 1));
     const n = state.list.length;

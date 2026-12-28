@@ -1,6 +1,7 @@
 // The editor dialog's actions for the selected image: its shape (a gallery picture), Position, Replace,
 // Split here and Move out (a block in the note; Move out for a gallery), Remove, and its caption.
-import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/params";
+import { Notice } from "obsidian";
+import { CROP_PRESETS, cropChoice, type CropRatio } from "../core/crop";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../core/embedEdit";
 import { canRemove, MIN_IMAGES } from "../core/arrange";
 import type { PanelContext } from "./panelContext";
@@ -69,7 +70,8 @@ export function imageActions(actions: HTMLElement, ctx: PanelContext, o: ImageAc
     value: b.spans[i].embed.params.caption ?? "",
     placeholder: single ? "Add a caption" : `Caption for image ${i + 1} (shown in the lightbox)`,
     label: `Caption for image ${i + 1}`,
-    save: (next) => ctx.edit((t) => setCaptionOnEmbed(t, i, next)),
+    save: (next) => ctx.editPicture(i, (t, at) => setCaptionOnEmbed(t, at, next)),
+    pending: ctx.pending,
   });
 }
 
@@ -96,7 +98,9 @@ function shapeSelect(row: HTMLElement, ctx: PanelContext, i: number, crop: CropR
   }
   select.value = chosen.value;
   select.addEventListener("change", () => {
+    // Redrawn with its menu open: `i` was this drawing's number.
+    if (!select.isConnected) { new Notice("The editor was redrawn while the menu was open, so the shape was not changed. Pick it again."); return; }
     const next = select.value || null;
-    ctx.edit((t) => setParamOnEmbed(t, i, "crop", next));
+    ctx.editPicture(i, (t, at) => setParamOnEmbed(t, at, "crop", next));
   });
 }

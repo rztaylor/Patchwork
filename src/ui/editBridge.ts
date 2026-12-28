@@ -1,7 +1,8 @@
-// A tiny meeting point so DOM code (gallery widget, collage renderer) can ask for the editor
-// panel without importing it, and so both can reveal a block's source.
+// Where what draws on the page (the gallery widget, a collage, the picture menu, a drag) asks for the editor
+// dialog, the Picture dialog, the settings popover or a drop onto a collage without importing them: `main.ts`
+// sets who answers. Also shows a block's source.
 import type { BlockKind } from "../core/block";
-import { EditorView } from "@codemirror/view";
+import type { EditorView } from "@codemirror/view";
 import type { CollageDrop } from "./collageDropSource";
 
 export interface BlockRef { view: EditorView; pos: number }
@@ -31,14 +32,6 @@ export function collageDrops(): CollageDropHandler | null { return collageDropHa
 export function revealSource(ref: BlockRef): void {
   ref.view.dispatch({ selection: { anchor: ref.pos } });
   ref.view.focus();
-}
-
-/** Resolve a rendered collage (a DOM element inside the editor) to its place in the note. */
-export function refFromCollage(callout: HTMLElement): BlockRef | null {
-  const dom = callout.closest<HTMLElement>(".cm-editor");
-  const view = dom ? EditorView.findFromDOM(dom) : null;
-  if (!view) return null;
-  return { view, pos: view.posAtDOM(callout) };
 }
 
 export interface SettingsRequest {

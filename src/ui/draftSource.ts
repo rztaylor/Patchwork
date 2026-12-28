@@ -2,14 +2,14 @@
 // commit(): changes go to a draft with its own undo history, and images from outside the vault are held in memory.
 import type { App, Editor, MarkdownView, TFile } from "obsidian";
 import { buildCollageBlock } from "../core/collage";
-import { buildGalleryBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
+import { buildGalleryBlock, draftBlock, draftKind, draftNoun, EMPTY_GALLERY, newHistory, type DraftNoun, type Placed } from "../core/draft";
 import { describeBlock } from "../core/block";
-import { findEmbedSpans, type EmbedSpan } from "../core/params";
-import { draftSelectionRange, planDraftInsert } from "../core/insertPlan";
-import { selectedEmbeds } from "../core/selection";
+import { findEmbedSpans, type EmbedSpan } from "../core/embed";
+import { draftSelection, draftSelectionRange, planDraftInsert } from "../core/insertPlan";
+import { editorIndex } from "../livePreview/docLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
-import { resolveImage } from "../obsidian";
+import { pictureSrc } from "../obsidian";
 
 /** What an insert command starts: "images" is a gallery draft that is named for the images in it. */
 export type NewBlock = Block["kind"] | "images";
@@ -22,7 +22,7 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   readonly initialSelected = null;
   // The whole window, so the note cannot be left or changed by a stray click.
   readonly cover = null;
-  readonly doc: Document;
+  readonly page: HTMLElement;
   /** Opened by Insert images: its images can go in even with galleries turned off. */
   readonly forImages: boolean;
   /** The image embeds selected when the dialog opened, in order. */
@@ -32,17 +32,18 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   constructor(app: App, private editor: Editor, private view: MarkdownView, what: NewBlock, private galleriesOn: () => boolean) {
     super(app, view.file);
     this.forImages = what === "images";
-    this.doc = view.containerEl.ownerDocument;
+    this.page = view.containerEl;
     const embeds: string[] = [];
     if (editor.getSelection().trim()) {
       const { from, to } = this.selectionRange();
-      this.selection = editor.getRange(from, to);
-      for (const e of selectedEmbeds(this.selection)) {
+      const { text, embeds: selected } = draftSelection(editorIndex(editor), from, to);
+      this.selection = text;
+      for (const e of selected) {
         const span = findEmbedSpans(e.text)[0];
-        const file = span ? resolveImage(app, span.embed.target, this.sourcePath()) : null;
+        const found = span && pictureSrc(app, span.embed, this.sourcePath()) !== null;
         // An image that cannot be found stays where it is: its key matches nothing in the draft.
-        this.sources.push({ key: file?.path ?? "", text: e.text });
-        if (file) embeds.push(e.text);
+        this.sources.push({ key: found ? this.keyOf(span) : "", text: e.text });
+        if (found) embeds.push(e.text);
       }
     }
     this.draft = newHistory(what === "collage" ? buildCollageBlock(null, embeds) : embeds.length ? buildGalleryBlock(embeds) : EMPTY_GALLERY);
@@ -55,10 +56,13 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
     return draftNoun(b.kind, b.spans.length, { galleries: this.galleriesOn(), images: this.forImages });
   }
 
+  /** What tells an image from others: its vault file, or the address of one from the web. */
+  private keyOf(span: EmbedSpan): string { return this.fileFor(span)?.path ?? span.embed.target; }
+
   /** The selected range, widened to whole collages where it touches one. */
   private selectionRange() {
     const e = this.editor;
-    return draftSelectionRange(e.getValue().split("\n"), e.getCursor("from"), e.getCursor("to"), !!e.getSelection());
+    return draftSelectionRange(editorIndex(e), e.getCursor("from"), e.getCursor("to"), !!e.getSelection());
   }
 
   pageWidth(): number { return Math.floor(this.view.contentEl.querySelector(".cm-content")?.clientWidth ?? 0); }
@@ -89,11 +93,11 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
    * leaving the note and the vault as they were, if that could not be done.
    */
   async commit(stillOpen: () => boolean): Promise<boolean> {
-    const { kind, text, spans } = this.read();
+    const { text, spans } = this.read();
     const noun = this.noun();
     const block = await this.pending.save(text, spans, this.sourcePath(), () => (stillOpen() ? null : `The ${noun} ${wasWere(noun)} not inserted: its note was closed.`));
     if (block === null) return false;
-    this.write(kind === "gallery" ? buildGalleryBlock(findEmbedSpans(block).map((e) => e.text)) : block, spans);
+    this.write(draftBlock(block), spans);
     return true;
   }
 
@@ -101,14 +105,14 @@ export class DraftSource extends DraftBase implements DraftPanelSource {
   private write(block: string, spans: EmbedSpan[]): void {
     const e = this.editor;
     const plan = planDraftInsert({
-      lines: e.getValue().split("\n"),
+      note: editorIndex(e),
       from: e.getCursor("from"),
       to: e.getCursor("to"),
       selected: !!e.getSelection(),
       original: this.selection,
       block,
       sources: this.sources,
-      placed: spans.map((s) => ({ key: this.fileFor(s)?.path ?? s.embed.target, text: s.text })),
+      placed: spans.map((s) => ({ key: this.keyOf(s), text: s.text })),
     });
     e.replaceRange(plan.insert, plan.from, plan.to);
   }

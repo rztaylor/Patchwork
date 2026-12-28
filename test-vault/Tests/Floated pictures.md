@@ -89,6 +89,32 @@ A short paragraph before an ordinary picture.
 
 ![[sa-canyon.jpg]]
 
+## Wrap ends at a callout
+![[sa-hornbill.jpg|pw:float=left,25]]
+A short paragraph before a callout.
+
+> [!note] A note
+> The callout starts below the picture, at the full width.
+
+## A list beside a floated picture
+![[sa-zebra.jpg|pw:float=left,25]]
+A short paragraph, then a list that sits beside the picture with its bullets clear of it.
+
+- First item
+- Second item
+- Third item
+
+## A quote and code inside a list do not end the wrap
+
+![[sa-zebra.jpg|pw:float=right,35]]
+- Best light at the waterhole
+  > Be there before six.
+- Camera settings that worked
+  ```text
+  1/1000 s, f/5.6, ISO 400
+  ```
+- Bring a second battery
+
 ## Wrap ends at a horizontal rule
 ![[peru-alley.jpg|pw:float=right,25]]
 A short paragraph before a rule.

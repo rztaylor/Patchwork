@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dragPosition, focusToPosition, formatFocus, positionToFocus, visibleFraction } from "../src/core/focus.ts";
+import { dragPosition, FOCUS_STEP, FOCUS_STEP_SHIFT, focusReadout, focusToPosition, focusWhere, formatFocus, nudgeFocus, nudgePosition, positionToFocus, visibleFraction } from "../src/core/focus.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
@@ -63,4 +63,65 @@ test("dragPosition: dragging the picture right shows more of its left (position 
 test("formatFocus rounds to whole percentages and clamps", () => {
   assert.equal(formatFocus({ x: 33.4, y: 66.6 }), "33,67");
   assert.equal(formatFocus({ x: -5, y: 120 }), "0,100");
+});
+
+test("nudgeFocus: an arrow key moves the focus point by 1, with Shift by 10, the same in both dialogs", () => {
+  assert.equal(FOCUS_STEP, 1);
+  assert.equal(FOCUS_STEP_SHIFT, 10);
+  const from = { x: 50, y: 50 };
+  assert.deepEqual(nudgeFocus(from, "ArrowLeft", false), { x: 49, y: 50 });
+  assert.deepEqual(nudgeFocus(from, "ArrowRight", false), { x: 51, y: 50 });
+  assert.deepEqual(nudgeFocus(from, "ArrowUp", false), { x: 50, y: 49 });
+  assert.deepEqual(nudgeFocus(from, "ArrowDown", false), { x: 50, y: 51 });
+  assert.deepEqual(nudgeFocus(from, "ArrowLeft", true), { x: 40, y: 50 });
+  assert.deepEqual(nudgeFocus(from, "ArrowRight", true), { x: 60, y: 50 });
+  assert.deepEqual(nudgeFocus(from, "ArrowUp", true), { x: 50, y: 40 });
+  assert.deepEqual(nudgeFocus(from, "ArrowDown", true), { x: 50, y: 60 });
+});
+
+test("nudgeFocus: stays on the picture, lands on whole percentages and ignores other keys", () => {
+  assert.deepEqual(nudgeFocus({ x: 0, y: 100 }, "ArrowLeft", false), { x: 0, y: 100 });
+  assert.deepEqual(nudgeFocus({ x: 0, y: 100 }, "ArrowDown", true), { x: 0, y: 100 });
+  assert.deepEqual(nudgeFocus({ x: 95, y: 4 }, "ArrowRight", true), { x: 100, y: 4 });
+  assert.deepEqual(nudgeFocus({ x: 95, y: 4 }, "ArrowUp", true), { x: 95, y: 0 });
+  assert.deepEqual(nudgeFocus({ x: 33.4, y: 66.6 }, "ArrowRight", false), { x: 34, y: 67 });
+  assert.equal(nudgeFocus({ x: 50, y: 50 }, "Enter", false), null);
+  assert.equal(nudgeFocus({ x: 50, y: 50 }, "a", true), null);
+});
+
+test("nudgePosition: the Position view's picture moves by the same step of the focus point", () => {
+  // A 2:1 picture in a square frame: half of it shows, so the focus point runs from 25 to 75 across.
+  const centre = { x: 50, y: 50 };
+  const right = nudgePosition(centre, "ArrowRight", false, 2, 1)!;
+  near(positionToFocus(right, 2, 1).x, 51);
+  near(right.x, 52);
+  assert.equal(right.y, 50);
+  near(positionToFocus(nudgePosition(centre, "ArrowLeft", true, 2, 1)!, 2, 1).x, 40);
+  // Ten presses are ten steps: nothing is lost to rounding on the way.
+  let p = centre;
+  for (let k = 0; k < 10; k++) p = nudgePosition(p, "ArrowRight", false, 2, 1)!;
+  near(positionToFocus(p, 2, 1).x, 60, 1e-6);
+});
+
+test("nudgePosition: stops at the picture's edge, and does nothing along an axis that is not cropped", () => {
+  assert.deepEqual(nudgePosition({ x: 100, y: 50 }, "ArrowRight", true, 2, 1), { x: 100, y: 50 });
+  assert.deepEqual(nudgePosition({ x: 4, y: 50 }, "ArrowLeft", true, 2, 1), { x: 0, y: 50 });
+  assert.deepEqual(nudgePosition({ x: 50, y: 50 }, "ArrowDown", true, 2, 1), { x: 50, y: 50 });
+  assert.deepEqual(nudgePosition({ x: 50, y: 50 }, "ArrowRight", true, 0.5, 1), { x: 50, y: 50 });
+  near(positionToFocus(nudgePosition({ x: 50, y: 50 }, "ArrowDown", false, 0.5, 1)!, 0.5, 1).y, 51);
+  // A key along the other axis leaves the cropped one exactly where a drag put it.
+  assert.deepEqual(nudgePosition({ x: 33.3, y: 50 }, "ArrowDown", false, 2, 1), { x: 33.3, y: 50 });
+  assert.equal(nudgePosition({ x: 50, y: 50 }, "Tab", false, 2, 1), null);
+});
+
+test("nudgePosition: a picture whose shape is not known yet stays where it is, never NaN", () => {
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+    assert.deepEqual(nudgePosition({ x: 50, y: 50 }, key, true, NaN, 1), { x: 50, y: 50 });
+  }
+});
+
+test("the focus point is described in one way", () => {
+  assert.equal(focusWhere({ x: 33.4, y: 66.6 }), "33% across, 67% down");
+  assert.equal(focusReadout({ x: 33.4, y: 66.6 }), "Focus point: 33% across, 67% down");
+  assert.equal(focusReadout({ x: 0, y: 100 }), "Focus point: 0% across, 100% down");
 });

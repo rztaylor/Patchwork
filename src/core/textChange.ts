@@ -15,6 +15,9 @@ export function textChange(before: string, after: string): { from: number; to: n
 /** The editor's name (CodeMirror user event) for a change Patchwork makes at the user's request, from a dialog, popover or menu. */
 export const OWN_EDIT = "input.patchwork";
 
+/** The editor's name for a change made by dropping a dragged picture, in the note or into a collage: the one CodeMirror gives its own drags. */
+export const PICTURE_DROP = "move.drop";
+
 /** Whether a change with this user event is the user typing, pasting or deleting in the note, not an edit of Patchwork's own. */
 export function isTyping(userEvent: string | undefined): boolean {
   return userEvent !== undefined && userEvent !== OWN_EDIT && /^(input|delete)(\.|$)/.test(userEvent);

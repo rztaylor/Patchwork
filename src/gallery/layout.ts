@@ -4,10 +4,12 @@ import { focusToPosition, type Point } from "../core/focus";
 import { planGallery } from "../core/galleryPlan";
 import { layoutLoop } from "../core/layoutLoop";
 import { frameValues } from "../core/frame";
-import type { GalleryCaptions, PatchworkSettings } from "../core/settings";
+import type { GalleryCaptions, GalleryRowSettings } from "../core/settings";
+import { divIn, followWindow, windowOf } from "../dom";
 
 export interface MountOptions {
-  settings: PatchworkSettings;
+  /** Only a gallery's own settings: a caller that redraws by a key can then key on all of them. */
+  settings: GalleryRowSettings;
   /** One element per image; each already contains its image (or embed). */
   cells: HTMLElement[];
   /** Aspect ratio of image i, or NaN while unknown. */
@@ -20,6 +22,11 @@ export interface MountOptions {
   keep?: HTMLElement[];
   /** Focal point of image i (`pw:focus`), if it has one. Applied per cell once the cell's shape is known. */
   getFocus?: (i: number) => Point | undefined;
+  /**
+   * The element to follow to another window (`followWindow`); the wrapper by default. Give one when the
+   * wrapper can have an outline, which would flash: following animates the element's outline colour.
+   */
+  follow?: HTMLElement;
   /** Hide the wrapper until the first real layout (avoids a flash of full-size images). */
   hideUntilLaidOut?: boolean;
   onLayout?: (totalHeight: number, width: number) => void;
@@ -52,7 +59,8 @@ export interface Mounted { relayout: () => void; dispose: () => void }
 
 /**
  * Let a picture's cell be reached with Tab and opened with Enter or Space (the lightbox listens), named
- * by `name`. Reading view only: in the editor, focusable cells would take focus away from the text.
+ * by `name`. Reading view only: in the editor, focusable cells would take focus away from the text. Obsidian
+ * draws an editor's callouts and embeds before putting them there, so ask only once the cell is in the page.
  */
 export function makeOpenable(cell: HTMLElement, name: string): void {
   // Named by a hidden label, not aria-label: Obsidian shows any aria-label as a tooltip on hover.
@@ -64,26 +72,9 @@ export function makeOpenable(cell: HTMLElement, name: string): void {
   cell.tabIndex = 0;
   cell.setAttribute("role", "button");
   cell.setAttribute("aria-labelledby", label.id);
-  // Live Preview renders a collage's content before attaching it to the editor, so whether a cell is in
-  // the editor is only known once it is attached. There it must not take focus from the text.
-  whenAttached(cell, () => {
-    if (!cell.closest(".cm-editor")) return;
-    label.remove();
-    cell.removeAttribute("tabindex");
-    cell.removeAttribute("role");
-    cell.removeAttribute("aria-labelledby");
-  });
 }
 
 let pictureLabels = 0;
-
-/** Run `fn` once `el` is in a document, checking each frame for a short while (it is usually at once). */
-function whenAttached(el: HTMLElement, fn: () => void, frames = 30): void {
-  if (el.isConnected) { fn(); return; }
-  if (frames <= 0) return;
-  const win = el.ownerDocument.defaultView ?? window;
-  win.requestAnimationFrame(() => whenAttached(el, fn, frames - 1));
-}
 
 export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   const s = o.settings;
@@ -120,7 +111,7 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     wrap.style.setProperty("--patchwork-gallery-h", nBands ? `calc(${total}px + ${nBands} * var(--patchwork-under-h))` : `${total}px`);
     wrap.replaceChildren(
       ...plan.rows.map((r, ri) => {
-        const rowEl = createDiv();
+        const rowEl = divIn(wrap);
         rowEl.className = "patchwork-row";
         rowEl.style.setProperty("--patchwork-row-h", r.band ? `calc(${r.height}px + var(--patchwork-under-h))` : `${r.height}px`);
         rowEl.style.setProperty("--patchwork-band", r.band ? "var(--patchwork-under-h)" : "0px");
@@ -155,13 +146,16 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
     return true;
   };
 
-  const ro = new ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
+  // Frames and size reports come from the window the gallery is in. Reading view makes a gallery in the main
+  // window and puts it in a popout's page afterwards, and a pane can be moved from one window to another.
+  let win = windowOf(wrap);
+  let ro: ResizeObserver | null = null;
   const loop = layoutLoop({
-    requestFrame: (run) => window.requestAnimationFrame(run),
-    cancelFrame: (id) => window.cancelAnimationFrame(id),
+    requestFrame: (run) => win.requestAnimationFrame(run),
+    cancelFrame: (id) => win.cancelAnimationFrame(id),
     measure: () => wrap.clientWidth,
     layout,
-    rearm: () => { ro.unobserve(wrap); ro.observe(wrap); },
+    rearm: () => { ro?.unobserve(wrap); ro?.observe(wrap); },
   });
   const relayout = loop.request;
 
@@ -172,8 +166,13 @@ export function mountRows(wrap: HTMLElement, o: MountOptions): Mounted {
   if (o.initialWidth && o.initialWidth > 0) layout(Math.floor(o.initialWidth));
   else wrap.replaceChildren(...o.cells, ...(o.keep ?? []));
 
-  ro.observe(wrap);
-  relayout();
+  const unfollow = followWindow(o.follow ?? wrap, (now) => {
+    win = now;
+    ro = new win.ResizeObserver((entries) => loop.sized(entries[entries.length - 1]?.contentRect.width ?? 0));
+    ro.observe(wrap);
+    relayout();
+    return () => { ro?.disconnect(); loop.leave(); };
+  });
 
-  return { relayout, dispose: () => { ro.disconnect(); loop.dispose(); } };
+  return { relayout, dispose: () => { unfollow(); loop.dispose(); } };
 }

@@ -1,6 +1,7 @@
-// Pure helpers for naming images that arrive from the clipboard, a drop or the file picker.
+// Pure helpers for image files: telling them by path, naming ones that arrive from the clipboard, a drop or
+// the file picker, whether a text mentions a file, and listing the vault's pictures for the image tray, in order.
 // No DOM, no Obsidian imports.
-import { isImageTarget } from "./params.ts";
+import { isImageTarget } from "./embed.ts";
 
 const MIME_EXT: Record<string, string> = {
   "image/png": "png",
@@ -33,9 +34,18 @@ export function cleanFileName(name: string): string {
   return base.replace(/[:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * True when the file at a vault path (or with this name on disk) is an image, by its extension. A path is
+ * not link text: a `#` in it is part of a name, so only the extension is put to `isImageTarget`.
+ */
+export function isImagePath(path: string): boolean {
+  const ext = /\.[a-z0-9]+$/i.exec(path);
+  return ext !== null && isImageTarget(ext[0]);
+}
+
 /** True for an image by MIME type, or failing that by file extension. */
 export function isImageFile(f: { name: string; type: string }): boolean {
-  return f.type.toLowerCase().startsWith("image/") || isImageTarget(f.name);
+  return f.type.toLowerCase().startsWith("image/") || isImagePath(f.name);
 }
 
 /**
@@ -49,6 +59,31 @@ export function nameForNewImage(f: { name: string; type: string }, now: Date): s
   const generic = cleaned === "" || /^image(\.[A-Za-z0-9]+)?$/i.test(cleaned) || /^blob$/i.test(cleaned);
   if (generic) return pastedImageName(now, ext);
   return extMatch ? cleaned : `${cleaned}.${ext}`;
+}
+
+/**
+ * Whether `text`, a note's or a canvas's, has the file name anywhere in it. Links are written in several
+ * ways, so both are first put in one form. It leans towards yes: a name inside a longer one, or in plain
+ * words, counts too.
+ */
+export function mentionsFile(text: string, name: string): boolean {
+  return linkForm(text).includes(linkForm(name));
+}
+
+/** One character as links encode it, in UTF-8. */
+const ENCODED = /%[0-7][\da-f]|%[c-f][\da-f](?:%[89ab][\da-f])+/gi;
+
+/** `s` without JSON and Markdown escapes or link encoding, in one case (links ignore it), accent form and kind of space. */
+function linkForm(s: string): string {
+  return s
+    .replace(/\\u([\da-f]{4})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\/g, "")
+    // A name may have a percent code of its own, which a link encodes once more ("%20" as "%2520").
+    .replace(/%(?:25)+/g, "%")
+    .replace(ENCODED, (code) => { try { return decodeURIComponent(code); } catch { return code; } })
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .normalize("NFC");
 }
 
 /** Which pictures the editor's image tray shows: every one, those this note links to, or those in its folder. */
@@ -96,6 +131,7 @@ export function trayPictures<F extends TrayCandidate>(
   files: readonly F[],
   o: { filter: TrayFilter; order: TrayOrder; sourcePath: string; linked: (path: string) => boolean; query: string; score: (query: string) => (path: string) => number | null },
 ): F[] {
+  // Not `isImagePath`: a picture with # in its path is left out, as a link ends there and would not load.
   let list = files.filter((f) => isImageTarget(f.path));
   if (o.filter === "note") list = list.filter((f) => o.linked(f.path));
   else if (o.filter === "folder") list = list.filter((f) => folderOf(f.path) === folderOf(o.sourcePath));

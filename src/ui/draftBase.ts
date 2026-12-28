@@ -3,9 +3,9 @@
 // history, and images from outside the vault wait in memory (pendingImages.ts) until the draft is written.
 import type { App, TFile } from "obsidian";
 import { newHistory, record, redo, undo, type History } from "../core/draft";
-import type { EmbedSpan } from "../core/params";
+import type { EmbedSpan } from "../core/embed";
 import { PendingImages } from "./pendingImages";
-import { resolveImage } from "../obsidian";
+import { pictureSrc, resolveImage } from "../obsidian";
 
 export abstract class DraftBase {
   protected draft: History = newHistory("");
@@ -26,10 +26,7 @@ export abstract class DraftBase {
   }
 
   imageSrc(span: EmbedSpan): string | null {
-    const waiting = this.pending.url(span.embed.target);
-    if (waiting) return waiting;
-    const file = this.fileFor(span);
-    return file ? this.app.vault.getResourcePath(file) : null;
+    return this.pending.url(span.embed.target) ?? pictureSrc(this.app, span.embed, this.sourcePath());
   }
 
   /** Held in memory; they are saved only when the draft is written, so Cancel leaves the vault as it was. */

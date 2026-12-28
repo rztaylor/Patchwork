@@ -6,11 +6,14 @@ import { type App, Notice, type TFile } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addEmbeds, type TemplateCount } from "../core/arrange";
 import { describeBlock } from "../core/block";
+import { removeStrayCollageHeaders } from "../core/convert";
 import { newHistory } from "../core/draft";
 import { embedForCollage } from "../core/embedEdit";
 import { moveIntoCollage, type CollageTarget } from "../core/drop";
-import { textChange } from "../core/textChange";
+import { PICTURE_DROP, textChange } from "../core/textChange";
+import type { NoteIndex } from "../core/noteIndex";
 import { type Galleries, type PictureRef } from "../core/noteLines";
+import { docIndex } from "../livePreview/docLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
 import { markdownViewFor } from "../obsidian";
@@ -34,22 +37,24 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
   readonly askBeforeDiscard = false;
   readonly initialSelected: number;
   readonly cover: HTMLElement | null;
-  readonly doc: Document;
-  /** The note as it was when the picture was dropped: Add writes only into that. */
+  readonly page: HTMLElement;
+  /** The note as it was when the picture was dropped, as text and as read: Add writes only into that. */
   private before: string;
+  private note: NoteIndex;
   /** The picture's embed as it goes into the collage. */
   private embed: string;
 
   constructor(app: App, private drop: CollageDrop, countOf: TemplateCount) {
     super(app, markdownViewFor(app, drop.view)?.file ?? null);
     const { view, at, collage } = drop;
-    this.doc = view.dom.ownerDocument;
+    this.page = view.scrollDOM;
     this.cover = view.dom.closest<HTMLElement>(".workspace-leaf-content");
     this.before = view.state.doc.toString();
-    const lines = this.before.split("\n");
+    this.note = docIndex(view.state.doc);
+    const { lines } = this.note;
     const span = describeBlock("collage", lines[at.line]).spans[at.index];
     this.embed = embedForCollage(span.text);
-    const text = lines.slice(collage.startLine, collage.endLine + 1).join("\n");
+    const text = removeStrayCollageHeaders(lines.slice(collage.startLine, collage.endLine + 1).join("\n"));
     // Added last; a layout picked by hand that no longer fits the count switches to Auto.
     this.draft = newHistory(addEmbeds(text, [this.embed], null, countOf, null));
     this.initialSelected = this.read().spans.length - 1;
@@ -88,9 +93,9 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
       return null;
     });
     if (collage === null) return changedMeanwhile;
-    const after = moveIntoCollage(this.before.split("\n"), this.drop.at, this.drop.galleries, this.drop.collage, collage, this.embed);
+    const after = moveIntoCollage(this.note, this.drop.at, this.drop.galleries, this.drop.collage, collage, this.embed);
     const change = after && textChange(this.before, after.join("\n"));
-    if (change) view.dispatch({ changes: change, userEvent: "move.drop" });
+    if (change) view.dispatch({ changes: change, userEvent: PICTURE_DROP });
     return true;
   }
 

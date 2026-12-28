@@ -2,9 +2,11 @@
 // and focus point, read from its embed, and each change written back to the embed as plain markdown.
 // Pure: the dialog (src/ui/pictureDialog.ts) only draws this and passes the rewritten embed to the note.
 import { setEmbedAlign, setEmbedCaption, setEmbedFloatWidth, setEmbedParam, replaceKeepingLayout } from "./embedEdit.ts";
-import { floatWidth, FLOAT_WIDTH_PRESETS, type Align } from "./float.ts";
+import { alignOf, floatWidth, type Align } from "./float.ts";
 import { focusToPosition, focusToWrite, visibleFraction, type Point } from "./focus.ts";
-import { cropAspect, cropChoice, findEmbedSpans, type EmbedParams } from "./params.ts";
+import { cropAspect, cropChoice } from "./crop.ts";
+import { findEmbedSpans } from "./embed.ts";
+import type { EmbedParams } from "./params.ts";
 
 /** Single pictures do not open in the lightbox, so a caption shows only when `pw:captions` asks for it. */
 
@@ -37,20 +39,13 @@ export function pictureState(embed: string, defaultWidth: number): PictureState 
     target: span.embed.target,
     caption: p.caption ?? "",
     showCaption: p.captions === true,
-    align: p.float ?? (p.center ? "center" : null),
+    align: alignOf(p),
     width: p.float ? floatWidth(p, defaultWidth) : null,
     shape: shape.value,
     customShape: shape.custom,
     shapeAspect: cropAspect(p.crop),
     focus: p.focus ?? { x: 50, y: 50 },
   };
-}
-
-/** The widths offered for a floated picture: the presets, plus its own when it is not one of them. */
-export function widthChoices(width: number | null): number[] {
-  const all: number[] = [...FLOAT_WIDTH_PRESETS];
-  if (width !== null && !all.includes(width)) all.push(width);
-  return all.sort((a, b) => a - b);
 }
 
 export type PictureChange =

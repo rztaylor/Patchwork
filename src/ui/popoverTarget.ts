@@ -2,19 +2,21 @@
 //  - one collage: its own overrides of the plugin defaults, written to its callout header;
 //  - every gallery in one note: values written to the note's properties.
 // Each target lists its fields once. The popover draws and saves every field the same way through its
-// target, so adding a setting is one line in a field list (plus the target's own storage, if new).
+// target, so adding a setting is one line in a field list (plus the target's own storage, if new). A field
+// names the plugin setting it falls back to, so that one comes first. A new collage slider also needs a row in
+// `PREVIEW_VAR`, or its own case in `preview`: without it, its value shows on the page only once saved.
 import type { App, TFile } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import {
   applyNoteGalleryChange, CLEAR_NOTE_GALLERY, noteGalleryOverrides, withNoteGalleryChange,
   type NoteGalleryChange, type NoteGalleryKey, type NoteGalleryOverrides,
 } from "../core/noteSettings";
-import type { ChoiceKey, CollageOverrides, OverrideKey } from "../core/overrides";
+import { isOverrideKey, OVERRIDE_KEYS, type ChoiceKey, type CollageOverrides, type OverrideKey } from "../core/overrides";
 import { SETTING_RANGES, type PatchworkSettings } from "../core/settings";
 import { scaledAspect } from "../core/templates";
 import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blockOverrides";
 import { COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES, type Choice } from "./choiceField";
-import { refFromCollage } from "./editBridge";
+import { drawnAt } from "../livePreview/drawnPlace";
 import { followUpdate } from "./panelSource";
 
 export type FieldValue = number | string;
@@ -94,15 +96,16 @@ const NOTE_FIELDS: readonly PopoverField<NoteGalleryKey>[] = [
   { kind: "choice", key: "galleryCaptions", label: "Captions", setting: "galleryCaptions", choices: GALLERY_CAPTION_CHOICES },
 ];
 
-const isOverrideKey = (key: CollageKey): key is OverrideKey => key === "gap" || key === "radius" || key === "height";
 /** The grid's CSS variable a slider previews through. */
 const PREVIEW_VAR: Partial<Record<CollageKey, string>> = { gap: "--patchwork-collage-gap", radius: "--patchwork-collage-radius" };
 
 /**
- * One collage's own overrides, in its header line (each save is one undo step). `pos` is a position in
+ * One collage's own overrides, in its header line (each save is one undo step). `at` is a position in
  * the collage; `blockEl` the grid it was opened from, used when it cannot be found again by position.
  */
-export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElement | undefined, settings: () => PatchworkSettings): PopoverTarget<CollageKey> {
+export function collageTarget(view: EditorView, at: number, blockEl: HTMLElement | undefined, settings: () => PatchworkSettings): PopoverTarget<CollageKey> {
+  /** Null once an Undo or Redo took the collage away: then nothing is written. */
+  let pos: number | null = at;
   let own: CollageOverrides = readOverrides(view, pos);
   /**
    * The collage's grid as it is on screen now. Saving a change redraws the block, which replaces the
@@ -111,7 +114,7 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
   const liveGrid = (): HTMLElement | undefined => {
     for (const g of Array.from(view.dom.querySelectorAll<HTMLElement>(".patchwork-collage"))) {
       const callout = g.closest<HTMLElement>(".callout");
-      if (callout && refFromCollage(callout)?.pos === pos) return g;
+      if (callout && drawnAt(callout)?.pos === pos) return g;
     }
     return blockEl?.isConnected ? blockEl : undefined;
   };
@@ -141,12 +144,12 @@ export function collageTarget(view: EditorView, pos: number, blockEl: HTMLElemen
     },
     clear() {
       clearOverrides(view, pos);
-      for (const key of ["gap", "radius", "height"] as const) preview(key, null);
+      for (const key of OVERRIDE_KEYS) preview(key, null);
     },
     preview,
     reload() { own = readOverrides(view, pos); },
     follow(u) {
-      if (u.view === view) pos = followUpdate(u, pos, settings().sameLine);
+      if (u.view === view && pos !== null) pos = followUpdate(u, pos, settings().sameLine);
     },
   };
 }

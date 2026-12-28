@@ -34,7 +34,7 @@ export const BLOCK_KINDS: Record<BlockKind, BlockKindInfo> = {
     noun: "collage",
     convertsTo: "gallery",
     convertHint: {
-      note: "Turn this collage into an auto-gallery (the callout title, if any, is dropped)",
+      note: "Turn this collage into an auto-gallery (words in the callout title, if any, are dropped)",
       draft: "Make this a gallery instead",
     },
     dragHint: "Drag one onto another to swap them.",

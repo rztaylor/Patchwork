@@ -2,11 +2,11 @@
 
 ![Patchwork in Obsidian, in six short clips: pictures dragged into a gallery, a collage built from pictures picked in the editor, a picture cropped with text wrapped round it, a collage restyled, a picture opened full size, and the note shown as plain markdown](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.webp)
 
+🎉 **Fresh in 1.3.** Adding pictures to a note just got quicker. The new **Insert images** command shows thumbnails of the pictures already in your vault: type part of a file name to find one and click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
+
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
-
-✨ **New in 1.2** ✨ The editor's image list now holds every image in your vault, not just the most recent ones. Scroll to browse them all, and sort them by file name, modified time or created time to find the one you're after.
 
 To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 

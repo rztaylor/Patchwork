@@ -51,7 +51,6 @@ export class PatchworkSettingTab extends PluginSettingTab {
   /** A section's description and the caption preview. */
   private sectionIntro(el: HTMLElement, section: SettingSection): void {
     el.empty();
-    el.addClass("patchwork-section-intro");
     if (section.desc) el.createDiv({ cls: "setting-item-description", text: section.desc });
     if (section.captionPreview) captionPreview(el);
   }
@@ -127,10 +126,11 @@ export class PatchworkSettingTab extends PluginSettingTab {
       case "frameColour": {
         // A row of buttons (frame style, frame colour swatches), redrawn on each change to show the choice.
         const list = (row.kind === "frameStyle" ? FRAME_STYLE_CHOICES : FRAME_COLOR_CHOICES) as Choice<string>[];
+        setting.nameEl.id = `patchwork-setting-${key}`;
         const host = setting.controlEl.createDiv({ cls: "patchwork-choices-host" });
         const draw = (v: unknown) => {
           host.empty();
-          choiceButtons(host, { label: row.name, choices: list, value: v as string, onPick: (p) => { change(p); draw(p); } });
+          choiceButtons(host, { labelledBy: setting.nameEl.id, choices: list, value: v as string, onPick: (p) => { change(p); draw(p); } });
         };
         draw(s[key]);
         set = draw;

@@ -1,13 +1,15 @@
 // Reading view auto-gallery. A Markdown post-processor finds paragraphs that contain nothing but
 // two or more images, and re-wraps the existing rendered image elements into justified rows.
 // Images are moved, never cloned, so Obsidian's resolved URLs and lazy loading are kept.
-import { cropAspect, planParagraph, sharesLine, standsAlone, type parseAlt } from "../core/params";
+import { cropAspect } from "../core/crop";
+import { planParagraph, sharesLine } from "../core/galleryRuns";
+import { standsAlone, type parseAlt } from "../core/params";
 import { shownCaption } from "../core/caption";
 import type { PatchworkSettings } from "../core/settings";
-import { COLLAGE_CALLOUT, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
+import { COLLAGE_CALLOUT, EDITOR, embedCaption, embedName, embedParams, imageIn, isImageEmbed, naturalAspect } from "./embeds";
 import { makeOpenable, mountRows } from "./layout";
 import { BoundedCache } from "../core/boundedCache";
-import { isHTMLElement } from "../dom";
+import { divIn, isHTMLElement, watchChildren } from "../dom";
 
 // Image src -> aspect ratio, kept for the pictures most recently seen.
 const aspectCache = new BoundedCache<string, number>(2000);
@@ -83,10 +85,10 @@ export function processGalleries(el: HTMLElement, ctx: ReadingContext): void {
 }
 
 function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
-  const wrap = createDiv();
+  const wrap = divIn(units[0].host);
   wrap.className = "patchwork-gallery";
 
-  const watchers: MutationObserver[] = [];
+  const watchers: (() => void)[] = [];
   const mountedRef: { relayout?: () => void } = {};
   const imgFor = (u: Unit) => imageIn(u.host);
   const aspectOf = (u: Unit): number => {
@@ -101,11 +103,9 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
   };
 
   const cells = units.map((u) => {
-    const cell = createDiv();
+    const cell = divIn(wrap);
     cell.className = "patchwork-cell";
     cell.appendChild(u.host);
-    // Focusable only while the lightbox is on: with it off, Enter would do nothing.
-    if (ctx.settings.lightbox) makeOpenable(cell, embedName(u.host));
     const wire = (img: HTMLImageElement) => {
       const caption = shownCaption(u.params.caption);
       if (caption) img.dataset.patchworkCaption = caption;
@@ -115,16 +115,17 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     if (img) wire(img);
     else {
       // Obsidian adds the <img> to an embed after rendering; wait for it.
-      const mo = new MutationObserver(() => {
+      const stop = watchChildren(u.host, true, () => {
         const late = imgFor(u);
-        if (late) { mo.disconnect(); wire(late); mountedRef.relayout?.(); }
+        if (late) { stop(); wire(late); mountedRef.relayout?.(); }
       });
-      mo.observe(u.host, { childList: true, subtree: true });
-      watchers.push(mo);
+      watchers.push(stop);
     }
     return cell;
   });
 
+  // Focusable only while the lightbox is on: with it off, Enter would do nothing.
+  let named = !ctx.settings.lightbox;
   const mounted = mountRows(wrap, {
     settings: ctx.settings,
     cells,
@@ -133,8 +134,14 @@ function buildGallery(units: Unit[], ctx: ReadingContext): HTMLElement {
     getFocus: (i) => units[i].params.focus,
     getCaption: (i) => embedCaption(units[i].host),
     hideUntilLaidOut: true,
+    // Laid out only once it has a width, so it is in the page and known to be in an editor or not.
+    onLayout: () => {
+      if (named) return;
+      named = true;
+      if (!wrap.closest(EDITOR)) cells.forEach((cell, i) => makeOpenable(cell, embedName(units[i].host)));
+    },
   });
   mountedRef.relayout = mounted.relayout;
-  ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((w) => w.disconnect()); });
+  ctx.addCleanup(wrap, () => { mounted.dispose(); watchers.forEach((stop) => stop()); });
   return wrap;
 }

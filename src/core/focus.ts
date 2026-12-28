@@ -2,7 +2,8 @@
 // that should stay in view when a cell crops the image. CSS `object-position` instead aligns a
 // percentage of the image with the same percentage of the box, so for each cell we convert the
 // focal point into the object-position that centres it as far as the crop allows. Only the image
-// and cell shapes (width / height) are needed. Pure; no DOM.
+// and cell shapes (width / height) are needed. Also the arrow-key steps of a focus point and how it is read out,
+// the same in both dialogs, and the shared `clamp` and `Point`. Pure; no DOM.
 
 export interface Point { x: number; y: number }
 
@@ -66,13 +67,46 @@ export function overflowPx(imageAspect: number, cellAspect: number, frameWidth: 
   return { x: 0, y: frameWidth / imageAspect - frameHeight };
 }
 
-/** The `object-position` after an arrow-key nudge: it moves only along an axis that overflows, within 0 to 100. */
-export function nudgePosition(position: Point, dx: number, dy: number, overflow: Point): Point {
-  return {
-    x: overflow.x > 0 ? clamp(position.x + dx, 0, 100) : position.x,
-    y: overflow.y > 0 ? clamp(position.y + dy, 0, 100) : position.y,
-  };
+/** How far an arrow key moves the focus point, in percent of the picture, and how far with Shift. */
+export const FOCUS_STEP = 1;
+export const FOCUS_STEP_SHIFT = 10;
+
+const ARROWS = new Map<string, Point>([
+  ["ArrowLeft", { x: -1, y: 0 }], ["ArrowRight", { x: 1, y: 0 }], ["ArrowUp", { x: 0, y: -1 }], ["ArrowDown", { x: 0, y: 1 }],
+]);
+
+const stepFocus = (focus: Point, dir: Point, shift: boolean): Point => {
+  const step = shift ? FOCUS_STEP_SHIFT : FOCUS_STEP;
+  const whole = (n: number) => clamp(Math.round(n), 0, 100);
+  return { x: whole(focus.x + dir.x * step), y: whole(focus.y + dir.y * step) };
+};
+
+/**
+ * The focus point after an arrow key (`key` as the key event names it): one step along that axis, kept on
+ * the picture and on whole percentages, which is what `pw:focus` stores. Null for any other key.
+ */
+export function nudgeFocus(focus: Point, key: string, shift: boolean): Point | null {
+  const dir = ARROWS.get(key);
+  return dir ? stepFocus(focus, dir, shift) : null;
 }
+
+/**
+ * The `object-position` after an arrow key in a frame of `cellAspect`: the focus point at its centre
+ * moves as `nudgeFocus` says, as far as the crop allows. Only the key's own axis changes, so the other
+ * stays exactly where a drag left it. Null for any other key.
+ */
+export function nudgePosition(position: Point, key: string, shift: boolean, imageAspect: number, cellAspect: number): Point | null {
+  const dir = ARROWS.get(key);
+  if (!dir) return null;
+  const next = focusToPosition(stepFocus(positionToFocus(position, imageAspect, cellAspect), dir, shift), imageAspect, cellAspect);
+  return dir.x ? { x: next.x, y: position.y } : { x: position.x, y: next.y };
+}
+
+/** Where a focus point is, in words: "40% across, 60% down". */
+export const focusWhere = (f: Point): string => `${Math.round(f.x)}% across, ${Math.round(f.y)}% down`;
+
+/** The line both dialogs show for a focus point. */
+export const focusReadout = (f: Point): string => `Focus point: ${focusWhere(f)}`;
 
 /**
  * What to write as a picture's `pw:focus` after the Position view: `undefined` when nothing changed

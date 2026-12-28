@@ -1,10 +1,11 @@
 // The picture panel: one picture's settings as labelled sections, one under another: Caption, Show caption, Alignment,
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
-import { widthChoices, type PictureChange, type PictureState } from "../core/picture";
-import type { Align } from "../core/float";
+import { widthChoices } from "../core/float";
+import type { PictureChange, PictureState } from "../core/picture";
 import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
+import { ALIGN_ACTIONS, alignValue, type AlignValue } from "./pictureActions";
 
 export interface PicturePanelOptions {
   state: PictureState;
@@ -15,12 +16,9 @@ export interface PicturePanelOptions {
   replace: () => void;
 }
 
-const ALIGN_CHOICES: Choice<string>[] = [
-  { value: "none", label: "None", title: "In line with the text, as Obsidian shows it" },
-  { value: "left", label: "Left", title: "Float left: the text wraps on its right" },
-  { value: "center", label: "Centre", title: "Centred in the column" },
-  { value: "right", label: "Right", title: "Float right: the text wraps on its left" },
-];
+/** The Alignment row's buttons, in the order it shows them. */
+const ALIGN_ORDER: readonly AlignValue[] = ["none", "left", "center", "right"];
+const ALIGN_CHOICES: Choice<AlignValue>[] = ALIGN_ORDER.map((value) => ({ value, ...ALIGN_ACTIONS[value].choice }));
 
 /** The shapes offered, as two rows (Original goes first in the top one). Every one is a crop preset. */
 const SHAPE_ROWS = [["1:1", "16:9"], ["3:2", "4:3", "3:4", "2:3"]] as const;
@@ -46,8 +44,8 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     const { s, labelId } = section("Alignment", "align");
     choiceButtons(s, {
-      label: "Alignment", labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: o.state.align ?? "none",
-      onPick: (v) => o.change({ kind: "align", value: v === "none" ? null : (v as Align) }),
+      labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: alignValue(o.state.align),
+      onPick: (v) => o.change({ kind: "align", value: v === "none" ? null : v }),
     }).addClass("patchwork-segmented");
   }
 
@@ -58,7 +56,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const { s, labelId } = section("Width", "width");
     s.toggleClass("is-disabled", !floated);
     const row = choiceButtons(s, {
-      label: "Width", labelledBy: labelId, key: "width", value: floated ? String(o.state.width) : "",
+      labelledBy: labelId, key: "width", value: floated ? String(o.state.width) : "",
       choices: widthChoices(o.state.width).map((w) => ({
         value: String(w), label: `${w}%`,
         title: floated ? `${w}% of the column${w === o.defaultWidth ? " (the default)" : ""}` : "Float the picture left or right to set its width",
@@ -81,7 +79,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const stack = s.createDiv({ cls: "patchwork-picture-shapes" });
     for (const choices of rows) {
       choiceButtons(stack, {
-        label: "Shape", labelledBy: labelId, key: "shape", choices, value: o.state.shape,
+        labelledBy: labelId, key: "shape", choices, value: o.state.shape,
         onPick: (v) => o.change({ kind: "shape", value: v || null }),
       }).addClass("patchwork-segmented");
     }
@@ -99,7 +97,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const { s, labelId } = section("Show caption", "captions");
     s.toggleClass("is-disabled", !has);
     const row = choiceButtons(s, {
-      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
+      labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
       choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
       onPick: (v) => o.change({ kind: "showCaption", value: v === "on" }),
     });
@@ -110,6 +108,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     // Set apart: it swaps the picture itself, not how it shows.
     const s = panel.createDiv({ cls: "patchwork-picture-section patchwork-picture-replace-row" });
+    // The class has no style: a redraw finds the button again by it, to give it back the focus (focusTrap.ts).
     const btn = s.createEl("button", { text: "Replace…", cls: "patchwork-picture-replace" });
     btn.type = "button";
     btn.title = "Pick an image from your computer or phone to show here instead. Its place, alignment and shape stay.";

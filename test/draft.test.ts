@@ -4,7 +4,7 @@ import { appendEmbed, removeEmbed, replaceEmbed, swapEmbeds } from "../src/core/
 import { fitTemplateToCount, withTemplateId } from "../src/core/layoutEdit.ts";
 import { setCaptionOnEmbed, setParamOnEmbed } from "../src/core/embedEdit.ts";
 import { EMPTY_COLLAGE, newHistory, pendingTarget, record, redo, resolvePending, undo, usedSources } from "../src/core/draft.ts";
-import { findEmbedSpans } from "../src/core/params.ts";
+import { findEmbedSpans } from "../src/core/embed.ts";
 
 test("a draft block is built up from zero images with the text helpers, and taken down again", () => {
   assert.deepEqual(findEmbedSpans(EMPTY_COLLAGE), []);

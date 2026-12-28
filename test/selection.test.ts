@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { placeCollage, selectedEmbeds, widenToCollages } from "../src/core/selection.ts";
+import { lineKinds } from "../src/core/noteStructure.ts";
+import * as core from "../src/core/selection.ts";
+import { widenToCollages } from "../src/core/selection.ts";
+import { readNote } from "./read-note.ts";
+
+/** The selection as a note of its own, unless the test says what its lines are in their note. */
+const own = (selection: string) => lineKinds(selection.split("\n"), 0);
+const selectedEmbeds = (selection: string, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) => core.selectedEmbeds(selection, kinds);
+const placeCollage = (selection: string, block: string, used: Set<number>, kinds: Parameters<typeof core.selectedEmbeds>[1] = own(selection)) =>
+  core.placeCollage(selection, block, used, kinds);
 
 const B = "> [!collage]\n> ![[x.jpg]]\n> ![[y.jpg]]";
 
@@ -49,9 +58,9 @@ test("every fully used collage loses its header", () => {
 
 test("a partly selected collage is taken whole", () => {
   const lines = ["text", "> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]", "> ![[c.jpg]]", "after"];
-  assert.deepEqual(widenToCollages(lines, 2, 3), { from: 1, to: 4 });
-  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 4 });
-  assert.deepEqual(widenToCollages(["> [!note]", "> x"], 1, 1), { from: 1, to: 1 });
+  assert.deepEqual(widenToCollages(readNote(lines), 2, 3), { from: 1, to: 4 });
+  assert.deepEqual(widenToCollages(readNote(lines), 0, 2), { from: 0, to: 4 });
+  assert.deepEqual(widenToCollages(readNote(["> [!note]", "> x"]), 1, 1), { from: 1, to: 1 });
 });
 
 test("the block goes where the first used image was, even when that is the first line", () => {
@@ -106,8 +115,8 @@ test("of two collages, one fully and one partly used, only the fully used one lo
 
 test("widening stops at the start and end of the note", () => {
   const lines = ["> [!collage]", "> ![[a.jpg]]", "> ![[b.jpg]]"];
-  assert.deepEqual(widenToCollages(lines, 1, 1), { from: 0, to: 2 });
-  assert.deepEqual(widenToCollages(lines, 0, 2), { from: 0, to: 2 });
+  assert.deepEqual(widenToCollages(readNote(lines), 1, 1), { from: 0, to: 2 });
+  assert.deepEqual(widenToCollages(readNote(lines), 0, 2), { from: 0, to: 2 });
 });
 
 test("images in a plain quote stay where they are (PAT-125)", () => {
@@ -132,4 +141,16 @@ test("a collage placed over a selection mixing a plain quote and a collage takes
   assert.deepEqual(selectedEmbeds(sel).map((e) => e.text), ["![[a.jpg]]", "![[b.jpg]]"]);
   const block = "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]\n> ![[c.jpg]]";
   assert.equal(placeCollage(sel, block, new Set([0, 1])), `> A quote with ![[q.jpg]]\n> ![[r.jpg]]\n\n${block}`);
+});
+
+test("with the kinds of its lines in the note, a selection skips code and removes the right pictures (PAT-222)", () => {
+  const sel = "![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n![[b.jpg]]\n![[z.jpg]]";
+  const kinds = ["code", "text", "code", "text", "properties"] as const;
+  assert.deepEqual(selectedEmbeds(sel, kinds).map((e) => e.target), ["a.jpg", "b.jpg"]);
+  assert.equal(placeCollage(sel, B, new Set([0, 1]), kinds), `![[x.jpg]]\n\n${B}\n\n![[y.jpg]]\n![[z.jpg]]`);
+  assert.equal(placeCollage(sel, B, new Set([1]), kinds), `![[x.jpg]]\n![[a.jpg]]\n![[y.jpg]]\n\n${B}\n\n![[z.jpg]]`);
+});
+
+test("a code fence in a quote ends with the quote", () => {
+  assert.deepEqual(selectedEmbeds("> [!collage]\n> ```\n> ![[x.jpg]]\n\n![[a.jpg]]").map((e) => e.target), ["a.jpg"]);
 });

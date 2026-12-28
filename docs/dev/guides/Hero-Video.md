@@ -78,21 +78,23 @@ End on: the collage in the note, between the two paragraphs.
 
 ### Clip 3: Crop, align and float
 
-Note: **Havana by taxi**
+Note: **The bronze tortoise**
 
-You should see: the title and a large photo of a blue taxi, with text starting under it.
+You should see: the title and a large photo of a bronze tortoise, with a signpost and a visitor's back at its right edge, and text starting under it.
+
+The photo was chosen so that the crop has a reason: it takes the signpost and the visitor out of the picture (PAT-267).
 
 Before recording, click in the text of the first paragraph, then scroll back to the top. The note opens with the cursor on the photo's own line, and that line keeps its height while the cursor is on it, which would leave a gap above the text.
 
 1. Move the pointer onto the photo. In the bar in its top-right corner, click the Patchwork button (one tall panel beside two small ones), then **Edit picture…**.
-2. Under **Shape**, click **1:1**. A square frame appears on the photo.
-3. Drag on the photo until the front of the car sits inside the frame.
+2. Under **Shape**, click **3:4**. An upright frame appears on the photo, and cuts into the tortoise's shell.
+3. Drag on the photo a little to the right, until the whole tortoise sits inside the frame and the signpost is outside it. The line at the bottom should say about 55% across.
 4. Under **Alignment**, click **Right**. Behind the dialog, the text moves up beside the photo.
 5. Under **Width**, click **40%**.
-6. Click **Done**. The square photo sits on the right with the text wrapping beside it.
-7. Click at the end of the second paragraph, after "every second car we passed.", and type ` Half of them waved back.` The new words wrap beside the photo too.
+6. Click **Done**. The upright photo sits on the right with the text wrapping beside it.
+7. Click at the end of the second paragraph, after "a signpost that was not going anywhere.", and type ` Cropped, nobody would know.` The new words wrap beside the photo too.
 
-End on: the editor, with the text beside the square photo and the cursor after the new sentence. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
+End on: the editor, with the text beside the cropped photo and the cursor after the new sentence. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
 
 ### Clip 4: Make it yours
 

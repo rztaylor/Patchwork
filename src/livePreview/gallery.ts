@@ -1,7 +1,7 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows. It stays drawn while the cursor is in it, outlined, and shows its
 // lines only when asked (PAT-142). Source mode shows the note as text, so it gets no galleries.
-import { App, editorInfoField, editorLivePreviewField } from "obsidian";
+import { App, editorLivePreviewField } from "obsidian";
 import { EditorSelection, EditorState, Facet, Prec, StateEffect, StateField, Range, Transaction, type Extension, type TransactionSpec } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType, keymap } from "@codemirror/view";
 import { stepOntoBlock, touches, type DrawnBlock } from "../core/block";
@@ -19,7 +19,7 @@ import { galleryRowSettings, type GalleryRowSettings, type PatchworkSettings } f
 import { mountRows, type Mounted } from "../gallery/layout";
 import { divIn } from "../dom";
 import { requestEdit, requestSettings } from "../ui/editBridge";
-import { markInverted, pictureSrc, resolveImage } from "../obsidian";
+import { markInverted, noteIn, pictureSrc, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
 import { isTyping } from "../core/textChange";
@@ -213,7 +213,7 @@ interface Scan {
 }
 
 /** Path of the note an editor shows, or "" while it shows none. */
-const notePath = (state: EditorState): string => state.field(editorInfoField, false)?.file?.path ?? "";
+const notePath = (state: EditorState): string => noteIn(state)?.file?.path ?? "";
 
 interface GalleryState {
   /** Null when nothing is drawn: Patchwork is off, the note turns it off, or the editor is in Source mode. */

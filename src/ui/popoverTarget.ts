@@ -18,6 +18,7 @@ import { clearOverrides, readOverrides, writeChoice, writeOverride } from "./blo
 import { COLLAGE_CAPTION_CHOICES, FRAME_COLOR_CHOICES, FRAME_STYLE_CHOICES, GALLERY_CAPTION_CHOICES, type Choice } from "./choiceField";
 import { drawnAt } from "../livePreview/drawnPlace";
 import { followUpdate } from "./panelSource";
+import { writeProperties } from "../properties";
 
 export type FieldValue = number | string;
 
@@ -58,10 +59,10 @@ export interface PopoverTarget<K extends string = string> {
   own(key: K): FieldValue | undefined;
   /** Whether any setting has a value of its own (enables "Reset to plugin defaults"). */
   hasOwn(): boolean;
-  /** Save a value, or with null return the setting to the plugin default. */
-  write(key: K, value: FieldValue | null): void;
-  /** Return every setting to the plugin defaults. */
-  clear(): void;
+  /** Save a value, or with null return the setting to the plugin default. Where that takes a moment, whether it was saved. */
+  write(key: K, value: FieldValue | null): Promise<boolean> | void;
+  /** Return every setting to the plugin defaults. Answers as `write` does. */
+  clear(): Promise<boolean> | void;
   /** Show a slider's value on the page while it is dragged, before it is saved (null: the default). */
   preview?(key: K, value: number | null): void;
   /** Read the saved values again (after a write). */
@@ -159,10 +160,17 @@ export function collageTarget(view: EditorView, at: number, blockEl: HTMLElement
  * metadata cache catches up with a write only later.
  */
 export function noteTarget(app: App, file: TFile): PopoverTarget<NoteGalleryKey> {
-  let own: NoteGalleryOverrides = noteGalleryOverrides(app.metadataCache.getFileCache(file)?.frontmatter);
-  const save = (change: NoteGalleryChange) => {
+  /** What the note holds, and what the popover shows: ahead of it while a write is under way. */
+  let saved: NoteGalleryOverrides = noteGalleryOverrides(app.metadataCache.getFileCache(file)?.frontmatter);
+  let own = saved;
+  let writing = 0;
+  const save = async (change: NoteGalleryChange): Promise<boolean> => {
     own = withNoteGalleryChange(own, change);
-    void app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => applyNoteGalleryChange(fm, change));
+    writing++;
+    const done = await writeProperties(app, file, (fm) => applyNoteGalleryChange(fm, change));
+    if (done) saved = withNoteGalleryChange(saved, change);
+    if (!--writing) own = saved;
+    return done;
   };
   return {
     title: "Galleries in this note",

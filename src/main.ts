@@ -9,7 +9,7 @@ import { parseTemplateList, type Template } from "./core/templates";
 import { Collages } from "./collage/render";
 import { closeLightbox, configureLightbox, handleImageClick, handleImageKey } from "./lightbox/lightbox";
 import { cursorBesidePicture } from "./livePreview/lightboxCursor";
-import { cleanupWith, markdownViewFor, refreshCanvasCards, rerenderReadingViews, strictLineBreaks, whenStyled } from "./obsidian";
+import { cleanupWith, noteIn, rerenderReadingViews, strictLineBreaks, updateCardEditors, whenStyled } from "./obsidian";
 import { COLLAGE_CALLOUT } from "./gallery/embeds";
 import { DEFAULT_SETTINGS, sanitizeSettings, type PatchworkSettings } from "./core/settings";
 import type { TrayOrder } from "./core/files";
@@ -78,13 +78,16 @@ export default class PatchworkPlugin extends Plugin {
 
   /** Push the current settings to the editors, Reading view, collages and lightbox. */
   applySettings(): void {
-    for (const doc of this.documents()) this.applyVariables(doc);
+    const docs = this.documents();
     for (const view of this.editors) {
       if (!view.dom.isConnected) { this.editors.delete(view); continue; }
-      view.dispatch({ effects: refreshGalleries.of(null) });
+      // A canvas card being edited is in a frame of its own, which has the variables only as they were when it opened.
+      docs.add(view.dom.ownerDocument);
     }
+    for (const doc of docs) this.applyVariables(doc);
+    for (const view of this.editors) view.dispatch({ effects: refreshGalleries.of(null) });
     rerenderReadingViews(this.app);
-    for (const doc of this.documents()) this.collages.redrawIn(doc);
+    for (const doc of docs) this.collages.redrawIn(doc);
   }
 
   /** The main window's document and any popout windows'. */
@@ -106,8 +109,8 @@ export default class PatchworkPlugin extends Plugin {
     for (const name of Object.keys(pageClasses(this.settings))) doc.body.removeClass(name);
   }
 
-  /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. */
-  setNoteEnabled(file: TFile, enabled: boolean): Promise<void> { return setNoteEnabled(this.app, file, enabled); }
+  /** Turn Patchwork off or on for one note by writing `patchwork: false` to its frontmatter. False if that failed. */
+  setNoteEnabled(file: TFile, enabled: boolean): Promise<boolean> { return setNoteEnabled(this.app, file, enabled); }
 
   noteEnabled(file: TFile | null): boolean { return noteEnabled(this.app, file); }
 
@@ -145,7 +148,7 @@ export default class PatchworkPlugin extends Plugin {
       destroy() { registry.delete(this.view); }
     }));
     setSettingsHandler((req) => {
-      const file = req.view ? markdownViewFor(this.app, req.view)?.file ?? null : null;
+      const file = (req.view && noteIn(req.view.state)?.file) ?? null;
       openSettingsPopover(this, { ...req, file });
     });
     this.register(() => { setSettingsHandler(null); closeSettingsPopover(); });
@@ -242,6 +245,6 @@ export default class PatchworkPlugin extends Plugin {
     // Last, because it runs at once when Patchwork is turned on or updated in an open window, and it draws:
     // that needs the templates above, and the mark on the editors of notes that are off.
     // Obsidian tells editors and new cards of a plugin, but not the cards a canvas already holds.
-    this.app.workspace.onLayoutReady(() => whenStyled(this, () => { refreshCanvasCards(this.app); this.applySettings(); }));
+    this.app.workspace.onLayoutReady(() => whenStyled(this, () => { updateCardEditors(this.app); this.applySettings(); }));
   }
 }

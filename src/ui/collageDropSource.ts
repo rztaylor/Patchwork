@@ -16,7 +16,7 @@ import { type Galleries, type PictureRef } from "../core/noteLines";
 import { docIndex } from "../livePreview/docLines";
 import { DraftBase } from "./draftBase";
 import { fileLink, type Block, type DraftPanelSource } from "./panelSource";
-import { markdownViewFor } from "../obsidian";
+import { noteIn } from "../obsidian";
 
 const NOTE_CHANGED = "The note changed while the collage was open, so the picture was not moved.";
 
@@ -45,7 +45,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
   private embed: string;
 
   constructor(app: App, private drop: CollageDrop, countOf: TemplateCount) {
-    super(app, markdownViewFor(app, drop.view)?.file ?? null);
+    super(app, noteIn(drop.view.state)?.file ?? null);
     const { view, at, collage } = drop;
     this.page = view.scrollDOM;
     this.cover = view.dom.closest<HTMLElement>(".workspace-leaf-content");
@@ -70,7 +70,7 @@ export class CollageDropSource extends DraftBase implements DraftPanelSource {
 
   stillShown(): boolean {
     const dom = this.drop.view.dom;
-    return dom.isConnected && dom.offsetParent !== null && (markdownViewFor(this.app, this.drop.view)?.file ?? null) === this.file;
+    return dom.isConnected && dom.offsetParent !== null && (noteIn(this.drop.view.state)?.file ?? null) === this.file;
   }
 
   discardedNotice(): string | null { return "The picture was not added to the collage: its note was closed."; }

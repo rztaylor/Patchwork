@@ -18,7 +18,7 @@ The community directory's listing page opens with an icon, the short description
 
 ## 2. Capturing screenshots
 
-- Use `test-vault` with the default theme, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting.
+- Use `test-vault` with the default theme, Reading view (Live Preview for the editor and popover), and the plugin's default settings unless a shot shows a setting. A shot about writing is taken in Live Preview with the cursor in the text, so it cannot be mistaken for Reading view.
 - Most shots are in dark mode, where photos stand out best; a few are in light mode, so readers see both. The table below gives each file's theme. A composite (markdown, an arrow, the result) is drawn on the same theme's page colour, with the markdown on a slightly lighter panel.
 - Zoom Obsidian in (View, Zoom in, four steps) so the note lays out as a narrower pane at higher pixel density: text stays readable when an image is shown at about 400 px wide. For a collage taller than the window, open the right sidebar to narrow the pane instead.
 - Crop each image to the content: no sidebars, tab bar or status bar. One theme per image.
@@ -37,10 +37,10 @@ The community directory's listing page opens with an icon, the short description
 | `markdown-to-gallery.jpg` | Three embed lines, an arrow, the gallery they make with captions overlaid on a band | China, Source (galleries off) then Reading, gallery captions Overlaid, background Band | Dark |
 | `gallery.jpg` | Two justified rows of wildlife photos | Highlights reel, Animals | Dark |
 | `markdown-to-collage.jpg` | A `[!collage]` callout, an arrow, the collage (5g) | Highlights reel, Wide views, right sidebar open | Dark |
-| `editor.jpg` | The editor on a collage with one picture selected, images filtered to `sa-` | Highlights reel, Wide views, Live Preview, left sidebar hidden so the dialog has two columns | Dark |
+| `editor.jpg` | The editor on a collage with one picture selected, images filtered to `sa-`, with the Sort button and the count (retaken in PAT-267) | Highlights reel, Wide views, Live Preview, left sidebar hidden so the dialog has two columns | Dark |
 | `drag.jpg` | A single picture dragged over a gallery, the upright line in a gap (PAT-179) | A temporary note of Kruger pictures, Live Preview; the mouse button is held while the capture is taken | Dark |
 | `picture-dialog.jpg` | The Picture dialog with the 1:1 shape chosen, so the crop frame shows (PAT-179) | China, Day 2's moon gate, Live Preview; restore the note afterwards | Light |
-| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate | China, Day 2 | Light |
+| `text-beside-picture.jpg` | Text wrapping beside a floated moon gate while a sentence is typed, with the cursor and the bold marks showing (PAT-267) | China, Day 2, Live Preview; the last sentence retyped with `**even better**` | Light |
 | `settings-popover.jpg` | A collage's popover with a thick frame | Highlights reel, Live Preview | Light |
 | `captions.jpg` | A gallery row with captions underneath | Highlights reel, captions set to Underneath | Dark |
 | `lightbox.jpg` | A portrait photo in the lightbox with its caption on a band, arrows and counter | Highlights reel, Animals (the hornbill), caption background Band | Dark |

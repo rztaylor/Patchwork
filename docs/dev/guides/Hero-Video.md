@@ -82,15 +82,17 @@ Note: **Havana by taxi**
 
 You should see: the title and a large photo of a blue taxi, with text starting under it.
 
+Before recording, click in the text of the first paragraph, then scroll back to the top. The note opens with the cursor on the photo's own line, and that line keeps its height while the cursor is on it, which would leave a gap above the text.
+
 1. Move the pointer onto the photo. In the bar in its top-right corner, click the Patchwork button (one tall panel beside two small ones), then **Edit picture…**.
 2. Under **Shape**, click **1:1**. A square frame appears on the photo.
 3. Drag on the photo until the front of the car sits inside the frame.
-4. Under **Alignment**, click **Right**.
+4. Under **Alignment**, click **Right**. Behind the dialog, the text moves up beside the photo.
 5. Under **Width**, click **40%**.
-6. Click **Done**. The photo now sits on the right, with a dashed box beside it.
-7. Press Cmd+E for Reading view. The text wraps beside the photo.
+6. Click **Done**. The square photo sits on the right with the text wrapping beside it.
+7. Click at the end of the second paragraph, after "every second car we passed.", and type ` Half of them waved back.` The new words wrap beside the photo too.
 
-End on: Reading view, with the text beside the square photo. Press Cmd+E again once the recording has stopped.
+End on: the editor, with the text beside the square photo and the cursor after the new sentence. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
 
 ### Clip 4: Make it yours
 

@@ -61,7 +61,7 @@ In Live Preview every picture has a four-way arrow. Drag by it to move a picture
 
 A picture on its own can float left or right, with your text wrapping beside it as in a magazine, while you write as well as when you read. On a narrow screen it settles back into an ordinary picture.
 
-![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
+![A travel note being written in the editor: the text wraps beside a photo of a round moon gate, and the cursor stands after the last words typed, still showing their bold marks](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
 A picture can also sit centred at its own size, be cropped to a shape such as a square, and show its caption under or over it. **Edit picture…** in the picture's menu opens it in a dialog, where you drag a frame to choose the part that stays in view and set its alignment, width and caption.
 

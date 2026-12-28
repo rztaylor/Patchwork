@@ -4,6 +4,8 @@
 
 🎉 **Fresh in 1.3.** Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: the new **Insert images** command shows thumbnails of the pictures in your vault, so you can type part of a file name, click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
 
+---
+
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 
 Put pictures on consecutive lines and they become a tidy gallery; wrap them in a callout and they become a collage. A picture on its own can float beside your text, sit centred at its own size, be cropped to a shape, or be kept from towering over the page. Drag a picture to move it, into a gallery or onto a collage. Click a picture in a gallery or collage to see it full size, open the visual editor to arrange a block, and print or export to PDF without a picture split across two pages.
@@ -135,19 +137,19 @@ The [user guide](https://github.com/rztaylor/Patchwork/blob/main/docs/user/Guide
 
 Captions and parameters go after a pipe in an image link, like this: `![[harbour.jpg|The harbour at dawn|pw:float=right,40]]`.
 
-| Write | To |
-| --- | --- |
-| Images on consecutive lines | Make a gallery |
-| `> [!collage]` above images | Make a collage with the best layout |
-| `> [!collage-3b]` | Choose layout `3b` |
-| Text after the pipe in an embed | Add a caption |
-| `pw:focus=30,20` | Keep that point in view when the picture is cropped |
-| `pw:crop=16:9` | Give a picture a fixed shape |
-| `pw:solo` | Keep a picture out of a gallery |
-| `pw:float=right,40` | Float a picture left or right, at a width of 20 to 60 percent |
-| `pw:captions` | Show a single picture's caption in the note |
-| `pw:center` | Centre a picture at its own size |
-| `patchwork: false` in a note's properties | Turn Patchwork off in that note |
+| Write                                     | To                                                            |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| Images on consecutive lines               | Make a gallery                                                |
+| `> [!collage]` above images               | Make a collage with the best layout                           |
+| `> [!collage-3b]`                         | Choose layout `3b`                                            |
+| Text after the pipe in an embed           | Add a caption                                                 |
+| `pw:focus=30,20`                          | Keep that point in view when the picture is cropped           |
+| `pw:crop=16:9`                            | Give a picture a fixed shape                                  |
+| `pw:solo`                                 | Keep a picture out of a gallery                               |
+| `pw:float=right,40`                       | Float a picture left or right, at a width of 20 to 60 percent |
+| `pw:captions`                             | Show a single picture's caption in the note                   |
+| `pw:center`                               | Centre a picture at its own size                              |
+| `patchwork: false` in a note's properties | Turn Patchwork off in that note                               |
 
 ## Known limits
 

@@ -2,9 +2,9 @@
 // losing anything else, and where a new block may go without cutting something in two. No DOM, no
 // Obsidian imports.
 import { frontmatterClose } from "./frontmatter.ts";
-import { calloutTypeOf, isQuoted, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
+import { calloutTypeOf, collageTitle, hasEmbedMark, isCollageHeader, isEmptyCollage, isQuoted, mapHeader, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
-import { fenceTracker, isCode, itemEnd, type LineKind } from "./noteStructure.ts";
+import { fenceTracker, isCode, itemEnd, type LineKind, listItems } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 export interface SelectedEmbed {
@@ -55,6 +55,8 @@ export function selectedEmbeds(selection: string, kinds: readonly LineKind[]): S
  * them was, or after the selection if none was used. `kinds` must be what selectedEmbeds() was given.
  * From under a list item, the block goes after the item: below the block, the rest of the item would no
  * longer belong to it, and deep enough in would turn into code.
+ * A collage left with only its title gives it to the new block, if that is a collage; otherwise its header
+ * stays, so no words go (PAT-271).
  */
 export function placeCollage(selection: string, block: string, used: Set<number>, kinds: readonly LineKind[]): string {
   const lines = scan(selection, kinds);
@@ -69,13 +71,22 @@ export function placeCollage(selection: string, block: string, used: Set<number>
     return quote + left.map((e) => e.text).join(" ");
   });
   // A collage whose images all moved into the new block leaves no empty header behind.
+  const titled: number[] = [];
   lines.forEach((line, i) => {
     if (line.header !== i) return;
-    const mine = (j: number) => lines[j].header === i;
-    const taken = lines.some((l, j) => mine(j) && l.embeds.length && kept[j] !== l.raw);
-    const rest = lines.some((_, j) => j !== i && mine(j) && kept[j] !== null && unquote(kept[j]).trim());
-    if (taken && !rest) lines.forEach((_, j) => { if (mine(j)) kept[j] = null; });
+    const mine = lines.flatMap((l, j) => (l.header === i ? [j] : []));
+    if (!mine.some((j) => lines[j].embeds.length && kept[j] !== lines[j].raw)) return;
+    const left = mine.flatMap((j) => kept[j] ?? []);
+    if (isEmptyCollage(left)) for (const j of mine) kept[j] = null;
+    else if (isEmptyCollage(left.slice(1))) titled.push(i);
   });
+  // One title, and a new collage without one: it is that collage's title now.
+  const title = titled.length === 1 ? collageTitle(lines[titled[0]].raw) : "";
+  const header = block.split("\n")[0];
+  if (title && !hasEmbedMark(title) && isCollageHeader(header) && !collageTitle(header)) {
+    block = mapHeader(block, (h) => `${h.trimEnd()} ${title}`);
+    lines.forEach((line, j) => { if (line.header === titled[0]) kept[j] = null; });
+  }
   const join = (part: (string | null)[]) => part.filter((l): l is string => l !== null).join("\n").replace(/^\n+|\n+$/g, "");
   const split = at < 0 ? lines.length : kinds[at] === "under" ? itemEnd(lines.map((line) => line.raw), kinds, at) + 1 : at;
   return [join(kept.slice(0, split)), block, join(kept.slice(split))].filter(Boolean).join("\n\n");
@@ -102,11 +113,22 @@ export function isTableStart(lines: readonly string[], kinds: readonly LineKind[
 export interface Position { line: number; ch: number }
 
 /**
- * Where to put a new block asked for at `pos`. A position that would cut something in two (a collage
- * or other quote block, a table, an image link, a code block, the frontmatter) moves to just after it, or
- * before a code block that never closes. Any other position is returned unchanged.
+ * Where to put a new block asked for at `pos`. A position that would cut something in two (a list item with
+ * all that is under it, a collage or other quote block, a table, an image link, a code block, the frontmatter)
+ * moves to just after it, or before a code block that never closes. Any other position is returned unchanged.
  */
 export function safeInsertPosition(index: NoteIndex, pos: Position): Position {
+  const { lines } = index;
+  const at = outsideBlocks(index, pos);
+  const item = listItems(lines, index.writingKinds).find(({ start, end }) => start <= at.line && at.line <= end);
+  if (!item) return at;
+  // At the very start of the item the block goes above it, not into its indentation.
+  if (at.line === item.start && !lines[at.line].slice(0, at.ch).trim()) return { line: at.line, ch: 0 };
+  return { line: item.end, ch: lines[item.end].length };
+}
+
+/** `safeInsertPosition` but for lists: it may be inside a list item. */
+function outsideBlocks(index: NoteIndex, pos: Position): Position {
   const { lines } = index;
   const endOf = (line: number): Position => ({ line, ch: lines[line].length });
   const { line, ch } = pos;

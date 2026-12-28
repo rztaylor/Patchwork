@@ -102,6 +102,14 @@ export function collageTitle(line: string): string {
   return parseCollageHeader(line)?.rest.replace(/^\][+-]?/, "").trim() ?? "";
 }
 
+/**
+ * Whether lines of a collage hold nothing anyone wrote: no title, on its header or on one left inside by joining,
+ * and no other text or picture. Only then may an edit that takes the collage's pictures take the callout too.
+ */
+export function isEmptyCollage(lines: readonly string[]): boolean {
+  return lines.every((line) => !(isCollageHeader(line) ? collageTitle(line) : unquote(line).trim()));
+}
+
 /** True if text has the start of an embed, of anything: a picture, a video, a note, a web address. */
 export function hasEmbedMark(text: string): boolean {
   return text.includes("![");

@@ -101,6 +101,7 @@ What you insert goes at the cursor, with blank lines around it so it never joins
 | If the cursor is in | It goes |
 | --- | --- |
 | a collage, callout or quote | after the whole block (before it, if the cursor is at its very start) |
+| a list | after the whole top-level item, with everything under it (before it, if the cursor is at its very start) |
 | a table | after the table (before it, if the cursor is at its very start) |
 | an image link | at the end of that line |
 | a code block | after it (before it, if it is never closed) |

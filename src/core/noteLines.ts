@@ -4,7 +4,7 @@
 import { editorBodyStart } from "./frontmatter.ts";
 import { isQuoted } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
-import { isParagraphLine } from "./noteStructure.ts";
+import { isParagraphLine, lineKinds } from "./noteStructure.ts";
 import { findEmbedSpans, isImageTarget, parseImageLine, targetFile } from "./embed.ts";
 import type { ImageRun } from "./galleryRuns.ts";
 
@@ -148,6 +148,9 @@ export function liftLine(lines: readonly string[], at: PictureRef, g: Galleries)
   if ((above === undefined || blank(above)) && (below === undefined || blank(below))) {
     if (below !== undefined) { rest.splice(at.line, 1); shift = 1; }
     else if (above !== undefined) rest.splice(at.line - 1, 1);
+  } else if ((above === undefined || blank(above)) && lineKinds(["", below])[1] === "code" && lineKinds([below.trimStart()])[0] === "text") {
+    // Text far in under the picture goes on with its paragraph; first in its own, it would be code.
+    rest[at.line] = below.trimStart();
   } else if (g && above !== undefined && below !== undefined && !blank(above) && !blank(below)) {
     const after = runAt(new NoteIndex(rest), at.line - 1, g);
     if (after && after.endLine >= at.line) { rest.splice(at.line, 0, ""); shift = -1; }

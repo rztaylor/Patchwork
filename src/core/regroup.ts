@@ -5,7 +5,7 @@
 import { removePicture, type TemplateCount } from "./arrange.ts";
 import { type BlockKind, type BlockLines, readBlockLines } from "./block.ts";
 import { blankAfter, convertPadding, splitCollage } from "./convert.ts";
-import { collageBody, collageTitle } from "./header.ts";
+import { collageBody, isEmptyCollage } from "./header.ts";
 import { blank, cutOut, cutRun, type Galleries, indexInBlock, movable, moveLine, ownBlock, pictureInBlock, type PictureRef, replaceLines, runAt } from "./noteLines.ts";
 import { NoteIndex } from "./noteIndex.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
@@ -106,7 +106,7 @@ export function movePicture(index: NoteIndex, at: PictureRef, g: Galleries, dir:
 function onlyPicture(collage: string): string | null {
   const body = collageBody(collage);
   if (body?.length !== 1 || !parseImageLine(body[0].line)) return null;
-  return collage.split("\n").some((line) => collageTitle(line)) ? null : body[0].line.trim();
+  return isEmptyCollage(collage.split("\n").filter((line) => line !== body[0].raw)) ? body[0].line.trim() : null;
 }
 
 /**

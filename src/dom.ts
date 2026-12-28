@@ -20,6 +20,15 @@ export function windowOf(node: Node): Window & typeof globalThis {
   return (node.ownerDocument ?? node as Document).defaultView ?? window;
 }
 
+/**
+ * Say the mouse has left `el`, so that Obsidian hides the tooltip it shows for it, or is about to show. The
+ * browser itself says nothing when an element is removed, or while a drag holds the pointer.
+ */
+export function pointerLeft(el: Element): void {
+  const Pointer = windowOf(el).PointerEvent;
+  el.dispatchEvent(new Pointer("pointerout", { bubbles: true, pointerType: "mouse", isPrimary: true }));
+}
+
 /** Run once, on the next frame of the window `near` is in. Returns what cancels it, in that same window. */
 export function nextFrame(near: Node, run: () => void): () => void {
   const win = windowOf(near);

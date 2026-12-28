@@ -21,7 +21,6 @@ export function renderTemplateGrid(parent: HTMLElement, templates: Template[], o
     b.className = "patchwork-tile" + (selected ? " is-selected" : "");
     b.setAttribute("aria-pressed", String(selected));
     b.setAttribute("aria-label", title ?? label);
-    b.title = title ?? label;
     b.append(thumb);
     b.addEventListener("click", onClick);
     return b;

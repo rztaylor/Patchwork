@@ -14,7 +14,7 @@ import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
 import { markInverted } from "../obsidian";
-import { nextFrame } from "../dom";
+import { nextFrame, pointerLeft } from "../dom";
 import { targetFile } from "../core/embed";
 
 export class PictureDialog {
@@ -210,6 +210,8 @@ export class PictureDialog {
       e.preventDefault();
       this.dragPointer = e.pointerId;
       this.picture.setPointerCapture(e.pointerId);
+      // No tooltip while choosing the focus point: it would stay up until the release.
+      pointerLeft(this.picture);
       this.picture.addClass("is-dragging");
       this.picture.focus({ preventScroll: true });
       this.moveFocus(at(e), "hold");

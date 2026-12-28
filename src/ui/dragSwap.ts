@@ -4,7 +4,7 @@
 // `between`, into the gap before or after a target, shown by a marker in that gap.
 import { dropSide, GAP_REACH, markerX, probePoints, sameRow, type Side } from "../core/arrange";
 import { startGesture, type Gesture } from "./dragGesture";
-import { isHTMLElement } from "../dom";
+import { isHTMLElement, pointerLeft } from "../dom";
 export type { Side };
 
 export interface DragOptions {
@@ -132,6 +132,8 @@ export function enableDrag(o: DragOptions): () => void {
       threshold: THRESHOLD,
       cancelOnLostCapture: true,
       onStart: () => {
+        // No tooltip during the drag: it would stay over the item's old place until the drop.
+        pointerLeft(item);
         const r = item.getBoundingClientRect();
         // Copied before the item is dimmed, so the preview is not dimmed with it.
         const ghost = item.cloneNode(true) as HTMLElement;

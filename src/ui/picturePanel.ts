@@ -44,7 +44,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   {
     const { s, labelId } = section("Alignment", "align");
     choiceButtons(s, {
-      label: "Alignment", labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: alignValue(o.state.align),
+      labelledBy: labelId, key: "align", choices: ALIGN_CHOICES, value: alignValue(o.state.align),
       onPick: (v) => o.change({ kind: "align", value: v === "none" ? null : v }),
     }).addClass("patchwork-segmented");
   }
@@ -56,7 +56,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const { s, labelId } = section("Width", "width");
     s.toggleClass("is-disabled", !floated);
     const row = choiceButtons(s, {
-      label: "Width", labelledBy: labelId, key: "width", value: floated ? String(o.state.width) : "",
+      labelledBy: labelId, key: "width", value: floated ? String(o.state.width) : "",
       choices: widthChoices(o.state.width).map((w) => ({
         value: String(w), label: `${w}%`,
         title: floated ? `${w}% of the column${w === o.defaultWidth ? " (the default)" : ""}` : "Float the picture left or right to set its width",
@@ -79,7 +79,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const stack = s.createDiv({ cls: "patchwork-picture-shapes" });
     for (const choices of rows) {
       choiceButtons(stack, {
-        label: "Shape", labelledBy: labelId, key: "shape", choices, value: o.state.shape,
+        labelledBy: labelId, key: "shape", choices, value: o.state.shape,
         onPick: (v) => o.change({ kind: "shape", value: v || null }),
       }).addClass("patchwork-segmented");
     }
@@ -97,7 +97,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
     const { s, labelId } = section("Show caption", "captions");
     s.toggleClass("is-disabled", !has);
     const row = choiceButtons(s, {
-      label: "Show caption", labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
+      labelledBy: labelId, key: "captions", value: o.state.showCaption ? "on" : "off",
       choices: CAPTION_CHOICES.map((c) => ({ ...c, title: has ? c.title : "Write a caption first" })),
       onPick: (v) => o.change({ kind: "showCaption", value: v === "on" }),
     });

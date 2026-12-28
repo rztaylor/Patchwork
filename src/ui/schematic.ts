@@ -93,8 +93,7 @@ function slot(ctx: PanelContext, b: Block, i: number, o: SlotOptions, cellAspect
   place();
   s.append(img);
   s.createSpan({ cls: "patchwork-slot-num", text: String(i + 1) });
-  iconButton(s, "x", `Remove image ${i + 1}`, (e) => { e.stopPropagation(); o.remove(i); },
-    { cls: "patchwork-slot-x", title: ctx.isDraft ? "Remove this image" : "Remove from this note" });
+  iconButton(s, "x", `Remove image ${i + 1}${ctx.isDraft ? "" : " from this note"}`, (e) => { e.stopPropagation(); o.remove(i); }, { cls: "patchwork-slot-x" });
   return s;
 }
 

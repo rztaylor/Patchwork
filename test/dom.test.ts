@@ -1,7 +1,7 @@
 // The window helpers of dom.ts, on stand-ins for windows and elements: the rest of dom.ts needs a page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { followWindow, nextFrame, watchChildren, whenFound, windowOf } from "../src/dom.ts";
+import { followWindow, nextFrame, pointerLeft, watchChildren, whenFound, windowOf } from "../src/dom.ts";
 
 /** A window that notes its frames and mutation observers, and an element that can be moved to another one. */
 function fakeWindow(name: string) {
@@ -128,4 +128,21 @@ test("watchChildren: watches from one window at a time", () => {
   assert.deepEqual([main.watched.size, popout.watched.size], [0, 1]);
   stop();
   assert.equal(popout.watched.size, 0);
+});
+
+test("pointerLeft: says the mouse left, with an event of the window the element is in", () => {
+  const main = fakeWindow("main"), popout = fakeWindow("popout");
+  const { el, moveTo } = fakeElement(main);
+  const sent: { from: string; type: string; init: PointerEventInit }[] = [];
+  for (const win of [main, popout]) {
+    Object.assign(win, { PointerEvent: class { constructor(type: string, init: PointerEventInit) { Object.assign(this, { from: win.name, type, init }); } } });
+  }
+  el.dispatchEvent = (e) => { sent.push(e as unknown as typeof sent[number]); return true; };
+  moveTo(popout);
+  pointerLeft(el);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, "popout");
+  assert.equal(sent[0].type, "pointerout");
+  // It must reach Obsidian's listener on the body, which passes over touch and a move to inside the element.
+  assert.deepEqual(sent[0].init, { bubbles: true, pointerType: "mouse", isPrimary: true });
 });

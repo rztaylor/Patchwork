@@ -1,6 +1,6 @@
 # Patchwork: hero video
 
-The README opens with a looping video of about 85 seconds, `docs/media/hero.webp`, built from six short screen recordings joined with title cards (PAT-200). This guide is the screenplay for those recordings, how to set up for them, and how the video is built from them.
+The README opens with a looping video of about 90 seconds, `docs/media/hero.webp`, built from six short screen recordings joined with title cards (PAT-200). This guide is the screenplay for those recordings, how to set up for them, and how the video is built from them.
 
 The video must be an animated image (WebP) in an ordinary image link: that is the only form that plays by itself on GitHub, on the community site and in Obsidian's plugin browser.
 
@@ -89,12 +89,12 @@ Before recording, click in the text of the first paragraph, then scroll back to 
 1. Move the pointer onto the photo. In the bar in its top-right corner, click the Patchwork button (one tall panel beside two small ones), then **Edit picture…**.
 2. Under **Shape**, click **3:4**. An upright frame appears on the photo, and cuts into the tortoise's shell.
 3. Drag on the photo a little to the right, until the whole tortoise sits inside the frame and the signpost is outside it. The line at the bottom should say about 55% across.
-4. Under **Alignment**, click **Right**. Behind the dialog, the text moves up beside the photo.
-5. Under **Width**, click **40%**.
-6. Click **Done**. The upright photo sits on the right with the text wrapping beside it.
-7. Click at the end of the second paragraph, after "a signpost that was not going anywhere.", and type ` Cropped, nobody would know.` The new words wrap beside the photo too.
+4. Click **Done**. The cropped photo fills the width of the note.
+5. Click the Patchwork button on the photo again, then **Float right**. The photo shrinks to the right and the text wraps beside it.
+6. Click the Patchwork button once more, then **Float left**. The photo moves to the left and the text wraps on its other side.
+7. Move the pointer into the empty space under the text.
 
-End on: the editor, with the text beside the cropped photo and the cursor after the new sentence. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
+End on: the editor, with the text beside the cropped photo. Don't switch to Reading view: the point of the clip is that the text wraps while you write.
 
 ### Clip 4: Make it yours
 

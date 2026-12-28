@@ -4,6 +4,11 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
+### Changed
+- **The directory should no longer say that Patchwork makes network calls.** Obsidian's community directory listed four for 1.3.0. Patchwork makes none: the most likely cause is a piece of its own drawing code that had the same name as one of Obsidian's network functions. It now has another name. Nothing changes in how Patchwork works.
+
 ## [1.3.0] - 2026-12-28
 
 Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: a new command lets you choose them from thumbnails or bring in new ones from your device, and you can type a file name the moment it opens.

@@ -63,6 +63,8 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **A button's tooltip no longer stays behind.** Closing the editor, the Picture dialog, a settings popover or, in a separate window, the lightbox with Escape while the mouse was on one of its buttons left the button's tooltip on the page.
 - **The lightbox follows its note to another window.** If you moved a tab to another window with the lightbox open, it stayed behind in the old one. It now moves with the note and shows the same picture.
 - **Move out in the editor keeps the picture apart from the text below.** With a heading, list or quote right under the gallery, it left no blank line between them.
+- **Floated pictures have the same corners while you edit as when you read.** Live Preview ignored the gallery corner radius on them.
+- **A caption shown on a single picture sits on the picture's edge in Live Preview.** It hung a few pixels below.
 
 ## [1.2.1] - 2026-12-24
 

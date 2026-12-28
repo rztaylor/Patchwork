@@ -66,5 +66,11 @@ export class Dialogs {
   /** Close an open dialog whose note is no longer shown. */
   closeIfLeft(): void { this.panel.closeIfLeft(); this.pictures.closeIfLeft(); }
 
+  /**
+   * Obsidian is about to quit: write what waits in an open dialog. Not if the note has changes in another tab that
+   * are not in the dialog's yet: Obsidian then saves both, and one would undo the other.
+   */
+  beforeQuit(): void { this.panel.beforeQuit(); this.pictures.beforeQuit(); }
+
   close(): void { this.panel.close(); this.pictures.close(); }
 }

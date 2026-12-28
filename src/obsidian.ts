@@ -1,7 +1,7 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, requireApiVersion } from "obsidian";
+import { type App, Component, type Editor, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
 
@@ -86,6 +86,53 @@ export function markdownViewFor(app: App, view: EditorView): MarkdownView | null
     if (v instanceof MarkdownView && v.containerEl.contains(view.dom)) return v;
   }
   return null;
+}
+
+/**
+ * The view of the tab that shows the editor `view`: a note, or a canvas with the note in one of its cards, whose
+ * editor is in a frame of its own. Null once the tab has closed.
+ */
+export function tabViewFor(app: App, view: EditorView): View | null {
+  let el: Element = view.dom;
+  for (let frame; (frame = el.ownerDocument.defaultView?.frameElement);) el = frame;
+  let found: View | null = null;
+  app.workspace.iterateAllLeaves((leaf) => { if (leaf.view.containerEl.contains(el)) found = leaf.view; });
+  return found;
+}
+
+/**
+ * Run `fn` once, when the tab of `view` closes or goes on to another file, while the editor in it can still be
+ * changed: Obsidian writes the note to its file right after (PAT-261). Its events for this come too late, so this
+ * takes part in the closing itself, as a child of the view (unloaded before the view's own parts), and goes ahead
+ * of `onUnloadFile`, which a view that stays for another file calls. Returns what stops it.
+ */
+export function beforeTabLeaves(view: View, fn: () => void): () => void {
+  let on = true;
+  const leaving = () => {
+    if (!on) return;
+    on = false;
+    // Whatever goes wrong here must not keep Obsidian from closing and saving the note.
+    try { fn(); } catch (err) { console.error("Patchwork: the last change was not saved", err); }
+  };
+  const child = new Component();
+  child.onunload = leaving;
+  view.addChild(child);
+  let restore = () => {};
+  if (view instanceof FileView) {
+    const unload = view.onUnloadFile.bind(view);
+    const first = (file: TFile) => { leaving(); return unload(file); };
+    view.onUnloadFile = first;
+    // Another plugin may have put its own in front since: ours then stays behind it, and only passes on.
+    restore = () => { if (view.onUnloadFile === first) view.onUnloadFile = unload; };
+  }
+  return () => { on = false; view.removeChild(child); restore(); };
+}
+
+/** Whether another tab has the note of `view` open with changes that have not reached `view` yet. */
+export function changedInOtherTab(app: App, view: MarkdownView): boolean {
+  const text = view.getViewData();
+  return app.workspace.getLeavesOfType("markdown").some(({ view: other }) =>
+    other !== view && other instanceof MarkdownView && other.file === view.file && other.getViewData() !== text);
 }
 
 /** Draw every open Reading view again (or only those of the note at `path`), so they pick up a change. */

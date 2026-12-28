@@ -49,6 +49,9 @@ export class PictureSource {
   history(kind: "undo" | "redo"): void { this.note.history(kind); }
   sameNote(): boolean { return this.note.sameNote(); }
   stillShown(): boolean { return this.note.stillShown(); }
+  beforeLeaving(fn: () => void): void { this.note.beforeLeaving(fn); }
+  changedElsewhere(): boolean { return this.note.changedElsewhere(); }
+  dispose(): void { this.note.dispose(); }
   fileFor(span: EmbedSpan): TFile | null { return this.note.fileFor(span); }
   imageSrc(span: EmbedSpan): string | null { return this.note.imageSrc(span); }
   takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> { return this.note.takeFiles(images, cancel); }

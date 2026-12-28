@@ -23,7 +23,7 @@ const observers = new WeakMap<Window, ResizeObserver>();
 /** The observer watching each column: that of the window the column was in when a picture was last floated in it. */
 const watching = new WeakMap<HTMLElement, ResizeObserver>();
 
-function observerFor(win: Window & typeof globalThis): ResizeObserver {
+function observerFor(win: typeof window): ResizeObserver {
   let ro = observers.get(win);
   if (!ro) {
     ro = new win.ResizeObserver((records) => {

@@ -74,7 +74,7 @@ export class DialogShell {
   readonly overlay: HTMLElement;
   readonly el: HTMLElement;
   /** The window the dialog is shown in. */
-  private win: Window & typeof globalThis;
+  private win: typeof window;
   /**
    * What the dialog shows but has not written yet: a focus point, or a caption being typed. Undo and
    * Redo write it first. The dialog writes it before its other changes and before closing (or says that it

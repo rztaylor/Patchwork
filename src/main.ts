@@ -43,11 +43,11 @@ export default class PatchworkPlugin extends Plugin {
   private saveTimer = 0;
 
   /** Write a pending settings save now. */
-  private flushSave(): void {
+  private async flushSave(): Promise<void> {
     if (!this.saveTimer) return;
     window.clearTimeout(this.saveTimer);
     this.saveTimer = 0;
-    void this.saveData(this.settings);
+    await this.saveData(this.settings);
   }
 
   /** Change settings: validate, store, save shortly after, and update everything on screen. */
@@ -116,8 +116,9 @@ export default class PatchworkPlugin extends Plugin {
     this.addSettingTab(new PatchworkSettingTab(this.app, this));
     configureLightbox(() => this.settings.lightbox, (block, y) => cursorBesidePicture(block, y, this.settings.sameLine));
     this.register(() => configureLightbox(() => true));
-    // A change saved shortly after it is made is written now if the plugin unloads first.
-    this.register(() => this.flushSave());
+    // A change saved shortly after it is made is written now if the plugin unloads, or Obsidian quits, first.
+    this.register(() => { void this.flushSave(); });
+    this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => this.flushSave())));
     // A drag in progress ends with the plugin: its listeners, preview and drop line go with it.
     this.register(cancelDrags);
     // Registry of editors, kept by a view plugin so it is filled even before the first update.
@@ -233,6 +234,8 @@ export default class PatchworkPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("file-open", closeIfLeft));
     this.registerEvent(this.app.workspace.on("layout-change", closeIfLeft));
     this.registerEvent(this.app.workspace.on("active-leaf-change", closeIfLeft));
+    // Closing the main window quits Obsidian, which saves the open notes in its own handler. Capturing goes first.
+    this.registerDomEvent(window, "beforeunload", () => dialogs.beforeQuit(), true);
     registerCommands(this, dialogs);
     // Last, because it runs at once when Patchwork is turned on or updated in an open window, and it draws:
     // that needs the templates above, and the mark on the editors of notes that are off.

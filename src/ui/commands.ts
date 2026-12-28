@@ -61,7 +61,7 @@ function viewBlock(plugin: PatchworkPlugin, editor: Editor, b: CursorBlock): voi
     return { src: srcs[i]!, caption, name: caption ?? pictureName(null, target), invert: invertsInDark(target) };
   });
   if (!entries.length) { new Notice("None of these images were found in the vault."); return; }
-  openLightbox(b.view.containerEl.ownerDocument, entries, start);
+  openLightbox(b.view.containerEl, entries, start);
 }
 
 export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): void {

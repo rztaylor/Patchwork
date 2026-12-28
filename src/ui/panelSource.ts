@@ -1,6 +1,6 @@
 // What the editor dialog is editing: a block in the open note (here), or a draft that is not in the note yet
 // (draftSource.ts, collageDropSource.ts). The dialog reads and rewrites the note only through this.
-import { App, MarkdownView, TFile } from "obsidian";
+import { App, MarkdownView, TFile, type View } from "obsidian";
 import { EditorState } from "@codemirror/state";
 import { EditorView, ViewUpdate } from "@codemirror/view";
 import { blockAt, describeBlock, followChange, followHistory, startAfterReplace, type BlockInfo, type BlockLines } from "../core/block";
@@ -15,7 +15,7 @@ import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
 import { docIndex } from "../livePreview/docLines";
 import { discardImages, saveNewImage, type SavedImage } from "./attachments";
-import { markdownViewFor, pictureSrc, resolveImage } from "../obsidian";
+import { beforeNoteLeaves, changedInOtherTab, pictureSrc, resolveImage, tabViewFor } from "../obsidian";
 
 /** The block the dialog edits, as core reads it. */
 export type Block = BlockInfo;
@@ -62,6 +62,10 @@ export interface NotePanelSource extends PanelSource {
   readonly view: EditorView;
   /** Whether our editor still shows the same note (writing is only safe then). */
   sameNote(): boolean;
+  /** Run `fn` when the note's tab is about to close, show another note or go to Reading view: writing is still safe then. Until `dispose`. */
+  beforeLeaving(fn: () => void): void;
+  /** Whether the note was changed in another tab and that is not here yet. */
+  changedElsewhere(): boolean;
   /**
    * Keep to the block as the note changes. Returns where each of the block's pictures is now, null for one
    * that cannot be told for certain (followPictures).
@@ -126,6 +130,9 @@ export class NoteSource implements NotePanelSource {
   readonly page: HTMLElement;
   /** The note being edited. The same editor view is reused when its tab opens another note. */
   private file: TFile | null;
+  /** The tab's view, held on to because a tab that is closing is no longer found among the open ones. */
+  private tab: View | null;
+  private stopWaiting: (() => void) | null = null;
 
   constructor(
     private app: App,
@@ -136,14 +143,25 @@ export class NoteSource implements NotePanelSource {
   ) {
     this.page = view.scrollDOM;
     this.cover = view.dom.closest<HTMLElement>(".workspace-leaf-content");
+    this.tab = tabViewFor(app, view);
     this.file = this.noteFile();
   }
 
-  private noteView(): MarkdownView | null { return markdownViewFor(this.app, this.view); }
+  private noteView(): MarkdownView | null { return this.tab instanceof MarkdownView ? this.tab : null; }
 
   private noteFile(): TFile | null { return this.noteView()?.file ?? null; }
 
-  sameNote(): boolean { return this.noteFile() === this.file; }
+  /** Not either once the note is deleted: what is written into its editor then goes nowhere. */
+  sameNote(): boolean {
+    return this.noteFile() === this.file && (!this.file || this.app.vault.getFileByPath(this.file.path) === this.file);
+  }
+
+  beforeLeaving(fn: () => void): void { if (this.tab) this.stopWaiting = beforeNoteLeaves(this.tab, this.view, fn); }
+
+  changedElsewhere(): boolean {
+    const v = this.noteView();
+    return !!v && changedInOtherTab(this.app, v);
+  }
 
   stillShown(): boolean {
     return this.view.dom.isConnected && this.view.dom.offsetParent !== null && this.sameNote();
@@ -232,5 +250,5 @@ export class NoteSource implements NotePanelSource {
     return created.map(({ file }) => this.linkFor(file));
   }
 
-  dispose(): void {}
+  dispose(): void { this.stopWaiting?.(); }
 }

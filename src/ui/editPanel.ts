@@ -18,7 +18,7 @@ import { followPictures, selectedAfterUndo } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
-import { followWindow, nextFrame } from "../dom";
+import { followWindow, hoverEnds, nextFrame } from "../dom";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
@@ -129,6 +129,7 @@ export class EditPanel {
     this.stopWatchingTray = watchTray(app, this.tray, () => source.sourcePath());
     this.el.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
     this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
+    this.note?.beforeLeaving(() => this.close());
     this.shell.show();
     this.render();
     // A new block starts with picking images, so typing searches for one straight away.
@@ -195,6 +196,9 @@ export class EditPanel {
     if (this.draft?.stillShown()) this.draft.focusNote();
     this.onClosed();
   }
+
+  /** Obsidian is about to quit, and will save the note as it is then. */
+  beforeQuit(): void { if (this.note && !this.note.changedElsewhere()) this.shell.saveWaiting(); }
 
   private async insert(): Promise<void> {
     const draft = this.draft;
@@ -599,6 +603,7 @@ export class EditPanel {
         block: b, index: i, cellAspect: cellAspectFor(this.ctx, b, i),
         leave: () => this.leavePosition(),
       });
+      hoverEnds(this.body);
       this.showView(...view.nodes);
       if (this.hasFocus()) (this.saving ? this.el : view.focus).focus({ preventScroll: true });
       return;
@@ -776,5 +781,6 @@ export class EditPanelController {
 
   onUpdate(u: ViewUpdate): void { this.panel?.onUpdate(u); }
   closeIfLeft(): void { this.panel?.closeIfLeft(); }
+  beforeQuit(): void { this.panel?.beforeQuit(); }
   close(): void { this.panel?.close(); }
 }

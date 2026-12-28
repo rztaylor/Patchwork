@@ -1,8 +1,8 @@
 // Slim lightbox for images inside our galleries and collages. Plain DOM, no dependencies.
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
 // buttons; zoom with the wheel, pinch, double-click or double-tap; Escape, the close button or a tap on
-// the background closes it.
-import { pointerLeft } from "../dom";
+// the background closes it. When its note moves to another window, it goes along (PAT-263).
+import { followWindow, hoverEnds, windowOf } from "../dom";
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { EDITOR, embedCaption, embedHost, isOwn, notePlace } from "../gallery/embeds";
@@ -74,14 +74,15 @@ function groupOf(img: HTMLImageElement): { block: HTMLElement; entries: Lightbox
 }
 
 /**
- * Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor).
+ * Open the lightbox on `entries`, starting at `index` (used by the command for the block at the cursor), in the
+ * window of `note`, the element of the page it is opened from. It follows the tab that element is in to another window.
  * `origin` is the picture it opens from, if any: the note is kept scrolled where it is around it.
  * `returnFocus`, if given, gets focus when the viewer closes, instead of what had it before.
  */
-export function openLightbox(doc: Document, entries: LightboxEntry[], index: number, origin?: Element, returnFocus?: HTMLElement | null): void {
+export function openLightbox(note: Element, entries: LightboxEntry[], index: number, origin?: Element, returnFocus?: HTMLElement | null): void {
   if (!entries.length) return;
   open?.close();
-  open = new Lightbox(doc, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin, returnFocus ?? undefined);
+  open = new Lightbox(note, entries, Math.min(Math.max(index, 0), entries.length - 1), () => { open = null; }, origin, returnFocus ?? undefined);
 }
 
 /**
@@ -107,7 +108,7 @@ export function handleImageClick(e: MouseEvent): void {
     e.stopPropagation(); // keeps Obsidian's own in-place zoom from also firing
     e.stopImmediatePropagation();
     const returnFocus = openFromBlock(found.block, e.clientY);
-    openLightbox(img.ownerDocument, found.entries, found.index, img, returnFocus);
+    openLightbox(img, found.entries, found.index, img, returnFocus);
   } catch (err) {
     console.warn("Patchwork: lightbox failed, leaving default behaviour", err);
   }
@@ -124,7 +125,7 @@ export function handleImageKey(e: KeyboardEvent): void {
     if (!found) return;
     e.preventDefault();
     e.stopPropagation();
-    openLightbox(cell.ownerDocument, found.entries, found.index, cell);
+    openLightbox(cell, found.entries, found.index, cell);
   } catch (err) {
     console.warn("Patchwork: lightbox failed", err);
   }
@@ -145,6 +146,14 @@ class Lightbox {
   /** Where the note (and anything else scrolled around the picture) was when the viewer opened. */
   private scrollMarks: ScrollMark<Element>[];
 
+  /** The window it is shown in now. */
+  private doc: Document;
+  /** The tab of the note it was opened from; null outside one (a hover preview, or a canvas card in a frame of its own). */
+  private tab: HTMLElement | null;
+  /** Stops following the note, and listening in the window it is shown in. */
+  private leave: () => void;
+  private closed = false;
+
   private i: number;
   private scale = 1;
   private t: Point = { x: 0, y: 0 };
@@ -159,11 +168,13 @@ class Lightbox {
   private lastTap: Tap | null = null;
 
   constructor(
-    private doc: Document, private entries: LightboxEntry[], index: number, private onClose: () => void,
-    origin?: Element, private returnFocus?: HTMLElement,
+    note: Element, private entries: LightboxEntry[], index: number, private onClose: () => void,
+    private origin?: Element, private returnFocus?: HTMLElement,
   ) {
     this.i = index;
-    this.previousFocus = doc.activeElement;
+    this.doc = note.ownerDocument;
+    this.tab = note.closest<HTMLElement>(".workspace-leaf-content");
+    this.previousFocus = this.doc.activeElement;
     this.scrollMarks = markScroll<Element>([origin, this.previousFocus]);
 
     const el = (tag: keyof HTMLElementTagNameMap, cls: string): HTMLElement => createEl(tag, { cls });
@@ -209,20 +220,40 @@ class Lightbox {
     this.stage.addEventListener("pointermove", this.onPointerMove);
     this.stage.addEventListener("pointerup", this.onPointerUp);
     this.stage.addEventListener("pointercancel", this.onPointerUp);
-    doc.addEventListener("keydown", this.onKey, true);
     this.img.addEventListener("load", () => this.apply());
-    doc.defaultView?.addEventListener("resize", this.onResize);
 
-    doc.body.appendChild(this.root);
-    this.root.focus({ preventScroll: true });
+    this.leave = this.tab ? followWindow(this.tab, (win) => this.showIn(win)) : this.showIn(windowOf(note));
     this.render();
   }
 
+  /** Put it on screen in `win`, over the whole window, with the keyboard. Returns what stops listening there. */
+  private showIn(win: Window): () => void {
+    const doc = win.document;
+    if (doc !== this.doc) this.changeWindow(doc);
+    doc.addEventListener("keydown", this.onKey, true);
+    win.addEventListener("resize", this.onResize);
+    doc.body.appendChild(this.root);
+    this.root.focus({ preventScroll: true });
+    return () => {
+      doc.removeEventListener("keydown", this.onKey, true);
+      win.removeEventListener("resize", this.onResize);
+    };
+  }
+
+  /** What was going on in the window left ends there: a tooltip, a drag, and the focus and scrolling to go back to. */
+  private changeWindow(doc: Document): void {
+    hoverEnds(this.root);
+    this.pointers.clear();
+    this.dragStart = this.pinch = null;
+    this.doc = doc;
+    if (this.previousFocus?.ownerDocument !== doc) this.previousFocus = doc.activeElement;
+  }
+
   close(): void {
-    if (!this.root.isConnected) return;
-    this.doc.removeEventListener("keydown", this.onKey, true);
-    this.doc.defaultView?.removeEventListener("resize", this.onResize);
-    this.leaveHover();
+    if (this.closed) return;
+    this.closed = true;
+    this.leave();
+    hoverEnds(this.root);
     this.root.remove();
     this.restoreFocus();
     // Focus done with preventScroll, but the editor can still move (opening re-measured it): put it back.
@@ -241,16 +272,6 @@ class Lightbox {
     const prev = this.previousFocus as HTMLElement | null;
     const text = prev?.closest?.(EDITOR)?.querySelector<HTMLElement>(".cm-content");
     (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });
-  }
-
-  /**
-   * A removed element gets no pointerout, so a tooltip Obsidian is showing for a button under the
-   * pointer (Close, say, when Escape closes the viewer) would stay on screen. Say the pointer left.
-   */
-  private leaveHover(): void {
-    const hovered = this.root.querySelectorAll(":hover");
-    const under = hovered[hovered.length - 1];
-    if (under) pointerLeft(under);
   }
 
   // --- navigation -------------------------------------------------------------------------

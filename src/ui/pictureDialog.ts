@@ -77,6 +77,7 @@ export class PictureDialog {
     this.el.append(this.fileInput);
 
     this.wirePicture();
+    source.beforeLeaving(() => this.close());
     this.shell.show([this.picture]);
     this.render();
     this.el.focus({ preventScroll: true });
@@ -95,12 +96,16 @@ export class PictureDialog {
 
   close(): void {
     if (this.closed) return;
-    this.shell.pending.flush();
+    this.shell.saveWaiting();
     this.closed = true;
     this.cancelRedraw?.();
     this.shell.close();
+    this.source.dispose();
     this.onClosed();
   }
+
+  /** Obsidian is about to quit, and will save the note as it is then. */
+  beforeQuit(): void { if (!this.source.changedElsewhere()) this.shell.saveWaiting(); }
 
   private change(c: PictureChange): void {
     this.shell.pending.flush(); // a waiting focus point is its own undo step, before this one
@@ -251,5 +256,6 @@ export class PictureDialogController {
 
   onUpdate(u: ViewUpdate): void { this.dialog?.onUpdate(u); }
   closeIfLeft(): void { this.dialog?.closeIfLeft(); }
+  beforeQuit(): void { this.dialog?.beforeQuit(); }
   close(): void { this.dialog?.close(); }
 }

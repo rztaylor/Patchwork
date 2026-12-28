@@ -1,9 +1,10 @@
 // Every lookup Patchwork makes in Obsidian beyond its plain public API, in one place. The ones marked
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
-import { type App, type Editor, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, requireApiVersion } from "obsidian";
+import { type App, Component, type Editor, editorInfoField, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
+import { goFirst } from "./core/goFirst";
 
 /** The CodeMirror view inside an Obsidian editor, or null. Not public: Obsidian's `Editor` wraps it as `cm`. */
 export function editorView(editor: Editor): EditorView | null {
@@ -86,6 +87,58 @@ export function markdownViewFor(app: App, view: EditorView): MarkdownView | null
     if (v instanceof MarkdownView && v.containerEl.contains(view.dom)) return v;
   }
   return null;
+}
+
+/**
+ * The view of the tab that shows the editor `view`: a note, or a canvas with the note in one of its cards, whose
+ * editor is in a frame of its own. Null once the tab has closed.
+ */
+export function tabViewFor(app: App, view: EditorView): View | null {
+  let el: Element = view.dom;
+  for (let frame; (frame = el.ownerDocument.defaultView?.frameElement);) el = frame;
+  let found: View | null = null;
+  app.workspace.iterateAllLeaves((leaf) => { if (leaf.view.containerEl.contains(el)) found = leaf.view; });
+  return found;
+}
+
+/**
+ * Run `fn` once, when the note in `editor` is about to leave it, while that can still be changed: the tab, whose view
+ * is `tab`, closes, goes on to another file or changes to Reading view. Obsidian writes the note to its file right
+ * after, and shows that text (PAT-261). Its events for this come too late, so this takes part in it: as a child of
+ * the view (unloaded before the view's own parts when it closes), and in front of what it calls for the other two.
+ * Returns what stops it.
+ */
+export function beforeNoteLeaves(tab: View, editor: EditorView, fn: () => void): () => void {
+  let on = true;
+  const leaving = () => {
+    if (!on) return;
+    on = false;
+    // Whatever goes wrong here must not keep Obsidian from closing and saving the note.
+    try { fn(); } catch (err) { console.error("Patchwork: the last change was not saved", err); }
+  };
+  const child = new Component();
+  child.onunload = leaving;
+  tab.addChild(child);
+  const undo: (() => void)[] = [];
+  if (tab instanceof FileView) undo.push(goFirst(tab, "onUnloadFile", leaving));
+  if (tab instanceof MarkdownView) {
+    // Also for a tab that goes back to a note it showed in Reading view: that changes over before it unloads the file.
+    undo.push(goFirst(tab, "setState", (state: unknown) => {
+      if ((state as { mode?: unknown } | null)?.mode === "preview") leaving();
+    }));
+  } else {
+    // A canvas card has a preview of its own (not public).
+    const card = editor.state.field(editorInfoField, false) as { showPreview?: (...args: unknown[]) => unknown } | undefined;
+    if (typeof card?.showPreview === "function") undo.push(goFirst(card as Required<typeof card>, "showPreview", leaving));
+  }
+  return () => { on = false; tab.removeChild(child); undo.forEach((fn) => fn()); };
+}
+
+/** Whether another tab has the note of `view` open with changes that have not reached `view` yet. */
+export function changedInOtherTab(app: App, view: MarkdownView): boolean {
+  const text = view.getViewData();
+  return app.workspace.getLeavesOfType("markdown").some(({ view: other }) =>
+    other !== view && other instanceof MarkdownView && other.file === view.file && other.getViewData() !== text);
 }
 
 /** Draw every open Reading view again (or only those of the note at `path`), so they pick up a change. */

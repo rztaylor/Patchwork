@@ -2,6 +2,7 @@
 // keeping focus where it was when a dialog or the settings popover redraws, by the names in `core/focusKey.ts`.
 import { focusKey, focusKeySetting } from "../core/focusKey";
 import { tabTarget } from "../core/keyboard";
+import { hoverEnds } from "../dom";
 
 /** The controls Tab can reach inside `root`, in document order: shown, not switched off and not taken out of the order. */
 export function tabStops(root: HTMLElement): HTMLElement[] {
@@ -39,6 +40,7 @@ export function findByFocusKey(area: HTMLElement, key: string): HTMLElement | nu
 export function redrawKeepingFocus(area: HTMLElement, fallback: HTMLElement, redraw: () => void, findAgain?: (was: HTMLElement) => HTMLElement | null): void {
   const was = area.ownerDocument.activeElement as HTMLElement | null;
   const inside = !!was && area.contains(was);
+  hoverEnds(area);
   redraw();
   if (!inside || !was) return;
   /** Focus `n`; false if it cannot take it (switched off, say). */

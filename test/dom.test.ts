@@ -1,7 +1,7 @@
 // The window helpers of dom.ts, on stand-ins for windows and elements: the rest of dom.ts needs a page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { followWindow, nextFrame, pointerLeft, watchChildren, whenFound, windowOf } from "../src/dom.ts";
+import { followWindow, hoverEnds, nextFrame, pointerLeft, watchChildren, whenFound, windowOf } from "../src/dom.ts";
 
 /** A window that notes its frames and mutation observers, and an element that can be moved to another one. */
 function fakeWindow(name: string) {
@@ -145,4 +145,22 @@ test("pointerLeft: says the mouse left, with an event of the window the element 
   assert.equal(sent[0].type, "pointerout");
   // It must reach Obsidian's listener on the body, which passes over touch and a move to inside the element.
   assert.deepEqual(sent[0].init, { bubbles: true, pointerType: "mouse", isPrimary: true });
+});
+
+test("hoverEnds: the innermost labelled control under the mouse hears that it left, and nothing does without one", () => {
+  const win = Object.assign(fakeWindow("main"), { PointerEvent: class { type: string; constructor(type: string) { this.type = type; } } });
+  const heard: string[] = [];
+  const control = (name: string) => {
+    const { el } = fakeElement(win);
+    el.dispatchEvent = (e) => { heard.push(`${name} ${e.type}`); return true; };
+    return el;
+  };
+  let under: Element[] = [control("toolbar"), control("button")];
+  // A bare :hover finds only links in a popout, so the search must name the label.
+  const root = { querySelectorAll: (sel: string) => sel === "[aria-label]:hover" ? under : [] } as unknown as Element;
+  hoverEnds(root);
+  assert.deepEqual(heard, ["button pointerout"]);
+  under = [];
+  hoverEnds(root);
+  assert.equal(heard.length, 1);
 });

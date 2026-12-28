@@ -154,3 +154,21 @@ test("with the kinds of its lines in the note, a selection skips code and remove
 test("a code fence in a quote ends with the quote", () => {
   assert.deepEqual(selectedEmbeds("> [!collage]\n> ```\n> ![[x.jpg]]\n\n![[a.jpg]]").map((e) => e.target), ["a.jpg"]);
 });
+
+test("a collage left with only its title gives it to the new collage, or keeps it (PAT-271)", () => {
+  const rome = "> [!collage-2a|pw:gap=4]+ Our week in Rome\n> ![[a.jpg]]\n> ![[b.jpg]]";
+  const all = new Set([0, 1]);
+  assert.equal(placeCollage(rome, "> [!collage]\n> ![[a.jpg]]\n> ![[b.jpg]]", all), "> [!collage] Our week in Rome\n> ![[a.jpg]]\n> ![[b.jpg]]");
+  assert.equal(placeCollage(`Before\n\n${rome}\n\nAfter`, "> [!collage-2b|pw:gap=8]\n> ![[a.jpg]]", all), "Before\n\n> [!collage-2b|pw:gap=8] Our week in Rome\n> ![[a.jpg]]\n\nAfter");
+  // Blank quoted lines are not worth keeping the old callout for.
+  assert.equal(placeCollage("> [!collage] Rome\n> ![[a.jpg]]\n>\n> ![[b.jpg]]", "> [!collage]\n> ![[a.jpg]]", all), "> [!collage] Rome\n> ![[a.jpg]]");
+  // A gallery has no title, and a new collage's own title stays: the old header is left with its title.
+  assert.equal(placeCollage(rome, "![[a.jpg]]\n![[b.jpg]]", all), "![[a.jpg]]\n![[b.jpg]]\n\n> [!collage-2a|pw:gap=4]+ Our week in Rome");
+  assert.equal(placeCollage(rome, "> [!collage] New\n> ![[a.jpg]]", all), "> [!collage] New\n> ![[a.jpg]]\n\n> [!collage-2a|pw:gap=4]+ Our week in Rome");
+  // Two titles cannot both be the new collage's, and a picture in a title is not text to move.
+  assert.equal(placeCollage("> [!collage] One\n> ![[a.jpg]]\n\n> [!collage] Two\n> ![[b.jpg]]", "> [!collage]\n> ![[a.jpg]]", all), "> [!collage]\n> ![[a.jpg]]\n\n> [!collage] One\n\n> [!collage] Two");
+  assert.equal(placeCollage("> [!collage] ![[t.jpg]]\n> ![[a.jpg]]\n> ![[b.jpg]]", "> [!collage]\n> ![[a.jpg]]", all), "> [!collage]\n> ![[a.jpg]]\n\n> [!collage] ![[t.jpg]]");
+  // A picture or other text left in the collage keeps it whole, title and all.
+  assert.equal(placeCollage(rome, "> [!collage]\n> ![[a.jpg]]", new Set([0])), "> [!collage]\n> ![[a.jpg]]\n\n> [!collage-2a|pw:gap=4]+ Our week in Rome\n> ![[b.jpg]]");
+  assert.equal(placeCollage(`${rome}\n> A note`, "> [!collage]\n> ![[a.jpg]]", all), "> [!collage]\n> ![[a.jpg]]\n\n> [!collage-2a|pw:gap=4]+ Our week in Rome\n> A note");
+});

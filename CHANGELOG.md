@@ -24,6 +24,7 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 
 ### Fixed
 - **Removing a picture from a collage keeps your words.** Taking a picture out of a collage of two also deleted the collage's title and any text written inside it. A collage with a title or text now stays a collage, with one picture.
+- **A new collage made from an old one keeps its title.** If you selected a collage with a title and inserted a new one from all its pictures, the title was deleted. The new collage now takes it over. A gallery has no title, so there the title stays behind in the note.
 - **A collage's picture menu acts on the picture you right-clicked.** If a picture file was missing, or the collage had more than nine pictures, Remove and the other actions could change a different picture.
 - **A collage inside an embedded note no longer changes the note around it.** In Live Preview, its menu and toolbar acted on the outer note. Such a collage now has no Patchwork menu or toolbar: open its own note to change it.
 - **An open canvas keeps working when Patchwork is updated or turned on.** Collages in some of its cards stayed plain, no longer followed the card's width, or had buttons that did nothing, until you opened the canvas again.

@@ -1,4 +1,4 @@
-*Floated pictures (pw:float), written as trip-journal snippets. Reading view wraps the text; Live Preview shows the picture at its width and side with the text below.*
+*Floated pictures (pw:float), written as trip-journal snippets. The text wraps beside them in Reading view and in Live Preview.*
 
 ## Right, default width (40%)
 ![[sa-giraffes.jpg|Giraffes at Satara|pw:float=right]]
@@ -22,6 +22,26 @@ The first picture floats left, and this short paragraph sits beside it.
 
 ![[sa-hornbill.jpg|pw:float=right,25]]
 The second picture floats right. It starts below the first one, never beside it, so the text between them is never squeezed into a thin strip.
+
+## A list beside a picture
+![[sa-hornbill.jpg|pw:float=left,30]]
+The bullets and indents stay clear of the picture.
+
+- One item that is long enough to wrap onto a second line beside the picture
+- Two
+	- Nested under two
+1. Numbered
+
+## Text on the picture's own line
+![[sa-zebra.jpg|pw:float=right,25]] This text follows the picture on the same line, and wraps beside it.
+
+## Wrap ends at an underlined heading
+![[china-pagoda.jpg|pw:float=left,30]]
+A short paragraph beside the pagoda.
+
+An underlined heading
+---
+It starts below the picture.
 
 ## Wrap ends at a table
 ![[china-moon-gate.jpg|pw:float=right,30]]

@@ -1,15 +1,11 @@
-// Live Preview pieces on a single picture that can float or be centred (pw:float, pw:center): a
-// Patchwork button in Obsidian's own hover bar on the picture, which opens the picture menu (alignment,
-// width, moving), and a hint in the space beside a floated picture.
+// The Patchwork button on a single picture that can float or be centred (pw:float, pw:center) in Live
+// Preview: in Obsidian's own hover bar on the picture, it opens the picture menu (alignment, width, moving).
 // Obsidian's bar (div.embed-actions holding div.embed-action buttons) is not public API. Where it is
 // missing, a bar with the same classes is made, so the button still sits in that corner and Obsidian's
 // styles still apply.
 import { setIcon } from "obsidian";
 
-import { floatHintWidth } from "../core/float";
 import { PATCHWORK_ICON } from "./icons";
-
-export type FloatSide = "left" | "right";
 
 /**
  * Obsidian hides its bar on a picture narrower than this. It decides once, when it builds the picture,
@@ -50,26 +46,4 @@ export function removePictureButton(embed: HTMLElement): void {
   if (bar?.hasClass("patchwork-own-actions") && bar.childElementCount === 0) bar.remove();
   embed.removeClass("patchwork-bar-room");
   handlers.delete(embed);
-}
-
-/**
- * Show the hint in the space beside a floated picture: in Live Preview the text stays below the
- * picture, and wraps there only in Reading view and print. `width` is the picture's share of the
- * column in percent. Shown only while the picture is floated (styles.css).
- */
-export function setFloatHint(embed: HTMLElement, side: FloatSide, width: number): void {
-  let hint = embed.querySelector<HTMLElement>(":scope > .patchwork-float-hint");
-  if (!hint) {
-    hint = embed.createDiv({ cls: "patchwork-float-hint", attr: { "aria-hidden": "true" } });
-    hint.createDiv({ cls: "patchwork-float-hint-text", text: "Text wraps here in Reading view and print" });
-    // At the foot of the box: the text below the picture moves up into this space.
-    setIcon(hint.createDiv({ cls: "patchwork-float-hint-arrow" }), "arrow-up-from-line");
-  }
-  hint.dataset.side = side;
-  // The hint is placed inside the picture, so its width is given as a share of the picture's width.
-  hint.style.setProperty("--patchwork-hint-width", `calc(${floatHintWidth(width)}% - 1em)`);
-}
-
-export function removeFloatHint(embed: HTMLElement): void {
-  embed.querySelector(":scope > .patchwork-float-hint")?.remove();
 }

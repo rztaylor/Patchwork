@@ -9,6 +9,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 - **Type to find a picture as soon as the editor opens.** Insert images, Insert gallery and Insert collage start with the cursor in the search box.
 
 ### Changed
+- **Text wraps beside a floated picture while you write.** Live Preview used to keep the text below the picture, with a dashed box where it would wrap in Reading view. It now wraps there too, ending at the same headings, pictures and blocks, and you can click, select and type beside the picture as usual. Nothing in your notes changes.
 - **Insert gallery accepts a single picture.** It used to need two. The editor's title, hint and Insert button now say what will go into the note: an image, a gallery or a collage. A collage still needs two pictures.
 
 ### Fixed

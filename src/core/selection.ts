@@ -82,6 +82,13 @@ export function widenToCollages(lines: string[], from: number, to: number): { fr
 }
 
 const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+/** A line with a pipe that may be a table row: not a code fence, whose label may hold a pipe too. */
+const piped = (line: string | undefined) => line !== undefined && line.includes("|") && !FENCE_LINE.test(line);
+
+/** True when a table starts at line `i`: its header, with the delimiter row under it. */
+export function isTableStart(lines: readonly string[], i: number): boolean {
+  return piped(lines[i]) && piped(lines[i + 1]) && TABLE_DELIMITER.test(lines[i + 1]);
+}
 
 export interface Position { line: number; ch: number }
 
@@ -112,14 +119,12 @@ export function safeInsertPosition(lines: string[], pos: Position): Position {
   const quote = quoteBlockAround(lines, line);
   if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);
 
-  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
-  // (whose label may hold a pipe: it starts a code block, not another row).
-  const piped = (i: number) => (lines[i] ?? "").includes("|") && !FENCE_LINE.test(lines[i]);
+  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence.
   for (let i = body + 1; i < lines.length; i++) {
-    if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;
+    if (!isTableStart(lines, start)) continue;
     let end = i;
-    while (piped(end + 1)) end++;
+    while (piped(lines[end + 1])) end++;
     if (line >= start && line <= end) return line === start && ch === 0 ? pos : endOf(end);
     i = end;
   }

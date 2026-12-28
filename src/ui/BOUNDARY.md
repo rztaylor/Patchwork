@@ -10,7 +10,7 @@ User controls: commands, the toolbar and picture menu, the editor dialog and the
 Entry points:
 - `commands.ts`: the plugin's commands, most acting on the picture, gallery or collage at the cursor.
 - `editBridge.ts`: where renderers ask for the editor dialog, the Picture dialog, the settings popover or a collage drop without importing them. `toolbar.ts`: the Edit, Source and Settings toolbar on each block.
-- `floatControls.ts`: the Patchwork button and hint on a picture that can float or be centred. `pictureMenu.ts`: the picture menu, on right-click and from that button.
+- `floatControls.ts`: the Patchwork button on a picture that can float or be centred. `pictureMenu.ts`: the picture menu, on right-click and from that button.
 - `icons.ts`: Patchwork's own icons. `typeIcons.ts`: the collage and gallery icons in the dialog.
 
 Dialogs:

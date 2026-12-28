@@ -38,12 +38,6 @@
   {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !FENCE_LINE.test(lines[i]);",
-    "reason": "an empty line gives an empty string either way"
-  },
-  {
-    "file": "selection.ts",
-    "op": "?? → ||",
     "text": "return findEmbedSpans(lines[line] ?? \"\").some((s) => ch > s.from && ch < s.to) ? endOf(line) : pos;",
     "reason": "an empty line gives an empty string either way"
   },

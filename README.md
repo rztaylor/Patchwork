@@ -59,7 +59,7 @@ In Live Preview every picture has a four-way arrow. Drag by it to move a picture
 
 ## Single pictures
 
-A picture on its own can float left or right, with your text wrapping beside it as in a magazine. On a narrow screen it settles back into an ordinary picture.
+A picture on its own can float left or right, with your text wrapping beside it as in a magazine, while you write as well as when you read. On a narrow screen it settles back into an ordinary picture.
 
 ![A paragraph of travel writing wrapping beside a photo of a round moon gate](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/text-beside-picture.jpg)
 
@@ -151,7 +151,7 @@ Captions and parameters go after a pipe in an image link, like this: `![[harbour
 
 - Desktop only for now. Phones and tablets follow in a later release, once Patchwork has been checked on real devices.
 - Galleries aren't laid out inside tables.
-- In Live Preview, only top-level paragraphs become galleries, and text doesn't wrap beside a floated picture. It does wrap in Reading view and in print.
+- In Live Preview, only top-level paragraphs become galleries.
 - Images wrapped in links are left as they are.
 
 ## Manual install

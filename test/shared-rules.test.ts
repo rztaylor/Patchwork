@@ -5,7 +5,7 @@ import { dropSide, gapMarks, markerX, sameRow, type Box } from "../src/core/arra
 import { stepOntoBlock, touches } from "../src/core/block.ts";
 import { shownCaption } from "../src/core/caption.ts";
 import { folderOf, TRAY_BATCH, TRAY_ORDERS, trayCount, trayPictures, type TrayFilter, type TrayOrder } from "../src/core/files.ts";
-import { floatHintWidth, galleriesWhenOn } from "../src/core/float.ts";
+import { galleriesWhenOn } from "../src/core/float.ts";
 import { lightboxPicks, tabTarget } from "../src/core/keyboard.ts";
 import {
   applyNoteGalleryChange, CLEAR_NOTE_GALLERY, NOTE_GALLERY_KEYS, NOTE_KEYS, noteGalleryOverrides, withNoteGalleryChange,
@@ -52,14 +52,6 @@ test("pictures in a gallery cannot float only while galleries are on", () => {
   assert.deepEqual(galleriesWhenOn({ enabled: true, sameLine: false }), { sameLine: false });
   assert.deepEqual(galleriesWhenOn({ enabled: true, sameLine: true }), { sameLine: true });
   assert.equal(galleriesWhenOn({ enabled: false, sameLine: true }), null);
-});
-
-test("the float hint fills the rest of the column, as a share of the picture's width", () => {
-  assert.equal(floatHintWidth(50), 100);
-  assert.equal(floatHintWidth(40), 150);
-  assert.equal(floatHintWidth(20), 400);
-  assert.equal(floatHintWidth(60), 66.667);
-  assert.equal(floatHintWidth(30), 233.333);
 });
 
 test("a collage's height scales its shape the same way on the page and in both previews", () => {

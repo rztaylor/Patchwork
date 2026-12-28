@@ -232,3 +232,12 @@ test("hasInvertFlag: Obsidian inverts a file marked #invert, not a picture from 
   assert.equal(hasInvertFlag("img/a.jpg#invert"), true);
   assert.equal(hasInvertFlag("https://example.com/a.jpg#invert"), false);
 });
+
+test("an embed never goes on past the end of its line: a whole block has the pictures its lines have (PAT-272)", () => {
+  const pieces = ["![[a.jpg]]", "![[", "![[ here", "![c](", "![", "![[b.jpg|", "words", "|cap]]", "](a.jpg)", "![x](a.jpg \"t", "\")", "![x](<a", "b.jpg>)", "![x](", "a.jpg)", "", "> ![[d.jpg|One]] ![e](f.png)", "[x"];
+  for (const a of pieces) for (const b of pieces) for (const c of pieces) {
+    const block = `${a}\n${b}\n${c}\n![[z.jpg]]`;
+    const byLine = block.split("\n").flatMap((line) => findEmbedSpans(line).map((s) => s.text));
+    assert.deepEqual(findEmbedSpans(block).map((s) => s.text), byLine, JSON.stringify(block));
+  }
+});

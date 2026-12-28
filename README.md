@@ -2,7 +2,7 @@
 
 ![Patchwork in Obsidian, in six short clips: pictures dragged into a gallery, a collage built from pictures picked in the editor, a picture cropped with text wrapped round it, a collage restyled, a picture opened full size, and the note shown as plain markdown](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/hero.webp)
 
-🎉 **Fresh in 1.3.** Adding pictures to a note just got quicker. The new **Insert images** command shows thumbnails of the pictures already in your vault: type part of a file name to find one and click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
+🎉 **Fresh in 1.3.** Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: the new **Insert images** command shows thumbnails of the pictures in your vault, so you can type part of a file name, click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
 
 Patchwork arranges the pictures in your notes into galleries and collages that fit each picture's shape and crop as little as possible. It's made for notes full of pictures: travel journals, recipes, project logs, how-to guides thick with screenshots.
 

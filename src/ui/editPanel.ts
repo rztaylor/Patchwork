@@ -22,7 +22,7 @@ import { followWindow, hoverEnds, nextFrame } from "../dom";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
-import { DialogShell, LEAVE, NOTE_LEFT } from "./dialogShell";
+import { DialogShell, LEAVE, NOTE_LEFT, SAVING } from "./dialogShell";
 import { imageActions } from "./imageActions";
 import { buildTray, newTrayState, SEARCH_BOX, watchTray, type TrayState } from "./imageTray";
 import { layoutControls } from "./layoutControls";
@@ -242,9 +242,7 @@ export class EditPanel {
    * still be closed meanwhile; a draft being inserted cannot.
    */
   private lock(): void {
-    this.el.setAttribute("aria-busy", String(this.saving));
-    const controls = ".patchwork-panel-main, .patchwork-panel-head button, .patchwork-panel-footer :is(button, input, select)";
-    this.body.querySelectorAll<HTMLElement>(controls).forEach((n) => { n.inert = this.saving && (this.draft !== null || !n.hasClass(LEAVE)); });
+    this.shell.setBusy(this.saving, this.draft !== null);
   }
 
   /** Redraw on the next frame (once, however many images report in), or when the dialog is no longer in use. */
@@ -738,7 +736,6 @@ export class EditPanel {
 }
 
 const LOST = "The note changed, and it is no longer certain which picture this was, so your change was not saved.";
-const SAVING = "Your images are still being saved. Try again in a moment.";
 const DIALOG_GONE = "its gallery or collage was no longer open in the editor";
 const notAdded = (why: string): string => `The image was not added: ${why}.`;
 const GALLERIES_OFF = 'Galleries are turned off, so these images would not show as one. Turn on "Lay out consecutive images" in Patchwork\'s settings.';

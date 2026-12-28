@@ -2,7 +2,7 @@
 // that is certain, so a waiting change is never written to another picture.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { followPictures, selectedAfterUndo } from "../src/core/followPictures.ts";
+import { followPicture, followPictures, selectedAfterUndo } from "../src/core/followPictures.ts";
 import { findEmbedSpans } from "../src/core/embed.ts";
 import { setParamOnEmbed } from "../src/core/embedEdit.ts";
 
@@ -119,4 +119,42 @@ test("after Undo the selected picture stays selected where it went, or in its pl
   assert.equal(after(1, null, gallery(a, b, c), gallery(c, x, a)), null);
   assert.equal(after(1, null, gallery(a, b), gallery(a)), null);
   assert.equal(after(0, null, gallery(a, b), gallery(x, a, b)), null);
+});
+
+/** Where the picture `picture` (its first copy) of `before` is in `after`: the text from there on, or null if it cannot be told. */
+function followOne(before: string, picture: string, after: string, undone = false): string | null {
+  const from = before.indexOf(picture);
+  const now = followPicture(before, { from, to: from + picture.length }, after, undone);
+  return now && after.slice(now.from, now.to);
+}
+
+test("the Picture dialog's picture is followed itself, never what comes to stand where it was (PAT-269)", () => {
+  const note = `Text\n\n${a}\n\nEnd`;
+  // A picture or text put just above or below, or on the same place, by a sync.
+  assert.equal(followOne(note, a, `Text\n\n${b}\n\n${a}\n\nEnd`), a);
+  assert.equal(followOne(note, a, `Text\n\n${a}\n\n${b}\n\nEnd`), a);
+  assert.equal(followOne(note, a, `Text\n\nA new line.\n\n${a}\n\nEnd`), a);
+  assert.equal(followOne(note, a, `New top\n\n${a}\n\nNew end`), a);
+  // Swapped with the one below, or moved to the end.
+  assert.equal(followOne(`${a}\n\n${b}`, a, `${b}\n\n${a}`), a);
+  assert.equal(followOne(`${a}\n\n${b}\n\nEnd`, a, `${b}\n\nEnd\n\n${a}`), a);
+  // Its caption or settings changed elsewhere: still that picture.
+  assert.equal(followOne(note, a, `${b}\n\n![[a.jpg|Dusk]]`), "![[a.jpg|Dusk]]");
+  // Gone, or replaced by another: none, and not the one in its place.
+  assert.equal(followOne(note, a, "Text\n\nEnd"), null);
+  assert.equal(followOne(note, a, `Text\n\n${b}\n\nEnd`), null);
+  // One of two copies: only while everything between them is as it was.
+  assert.equal(followPicture(`${a}\n\n${b}\n\n${a}`, { from: 24, to: 34 }, `x\n\n${a}\n\n${b}\n\n${a}`, false)?.from, 27);
+  assert.equal(followOne(`${a}\n\n${a}`, a, `${a}\n\n${a}\n\n${a}`), null);
+  // Not told where no picture is.
+  assert.equal(followPicture(note, { from: 0, to: 4 }, note, false), null);
+});
+
+test("after Undo the Picture dialog's picture may have another file, but only where every other picture stayed (PAT-269)", () => {
+  // Undoing a Replace, and undoing a move past another picture.
+  assert.equal(followOne(`${b}\n\n${x}\n\n${c}`, x, `${b}\n\n${a}\n\n${c}`, true), a);
+  assert.equal(followOne(`${b}\n\n${x}`, x, `${b}\n\n${a}`), null);
+  assert.equal(followOne(`${a}\n\n${b}\n\nText`, a, `${b}\n\nText\n\n${a}`, true), a);
+  // Undoing what put it there: gone.
+  assert.equal(followOne(`${b}\n\n${a}`, a, b, true), null);
 });

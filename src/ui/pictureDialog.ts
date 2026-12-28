@@ -2,19 +2,21 @@
 // a shape chosen, a frame marks the part the page shows, and dragging on the picture (or the arrow keys)
 // moves the focus point that frame keeps in view. The picture panel on the right holds its caption,
 // alignment, width, shape and Replace. Every change is written to the embed at once, as one undo step,
-// so Undo and Redo here are the note's own, and Done or closing just leaves the note as it is. The
+// so Undo and Redo here are the note's own, and Done or closing just leaves the note as it is. When the note
+// changes from outside, the dialog stays on its picture, or closes if it cannot tell which one that is (PAT-269). The
 // overlay, title row and shared keys come from dialogShell.ts.
 import { type App, Notice } from "obsidian";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import { changePicture, cropFrame, focusAt, pictureState, type PictureChange, type PictureState } from "../core/picture";
 import { focusReadout, focusWhere, nudgeFocus, type Point } from "../core/focus";
 import type { PatchworkSettings } from "../core/settings";
-import { DialogShell, NOTE_LEFT, pictureIcon } from "./dialogShell";
+import { DialogShell, LEAVE, NOTE_LEFT, pictureIcon, SAVING } from "./dialogShell";
 import { redrawKeepingFocus } from "./focusTrap";
 import { picturePanel } from "./picturePanel";
 import { PictureSource } from "./pictureSource";
+import { watchPresses, type PressWatch } from "./pressWatch";
 import { markInverted } from "../obsidian";
-import { nextFrame, pointerLeft } from "../dom";
+import { followWindow, nextFrame, pointerLeft } from "../dom";
 import { targetFile } from "../core/embed";
 
 export class PictureDialog {
@@ -37,6 +39,16 @@ export class PictureDialog {
   private dragPointer: number | null = null;
   /** Cancels the redraw asked for, while one is. */
   private cancelRedraw: (() => void) | null = null;
+  /** Whether the dialog must be redrawn: at once, or when it is no longer in use. */
+  private redrawDue = false;
+  /** A press in the dialog: a redraw would lose its click. */
+  private press!: PressWatch;
+  /** Stops listening in the window the dialog is shown in. */
+  private stopListening: () => void;
+  /** The new image of a Replace is being saved: nothing may change the picture until it is. */
+  private saving = false;
+  /** It can no longer be told which picture is ours: the next redraw closes the dialog. */
+  private lost = false;
   private closed = false;
 
   constructor(readonly source: PictureSource, private getSettings: () => PatchworkSettings, private onClosed: () => void) {
@@ -44,7 +56,11 @@ export class PictureDialog {
       page: source.page, cover: source.cover, cls: "patchwork-picture-dialog", nameId: "patchwork-picture-dialog",
       onOutside: () => this.close(),
       onEscape: () => this.close(),
-      history: (kind) => { this.endDrag(); this.source.history(kind); },
+      history: (kind) => {
+        if (this.saving) { new Notice(SAVING); return; }
+        this.endDrag();
+        this.source.history(kind);
+      },
       onResize: () => this.showFrame(),
       // A redraw asked for in the window left may never come.
       onMoved: () => { this.endDrag(); this.cancelRedraw?.(); this.cancelRedraw = null; this.render(); },
@@ -70,26 +86,60 @@ export class PictureDialog {
     const footer = this.el.createDiv({ cls: "patchwork-panel-footer" });
     // What to do with the picture, and where the focus point is: in the footer, so the picture gets the room.
     this.hint = footer.createDiv({ cls: "patchwork-panel-hint patchwork-picture-hint" });
-    const done = footer.createEl("button", { text: "Done", cls: "mod-cta" });
+    const done = footer.createEl("button", { text: "Done", cls: `mod-cta ${LEAVE}` });
     done.addEventListener("click", () => this.close());
 
     this.fileInput = this.shell.fileInput(false, ([file]) => { if (file) void this.replaceWith(file); });
     this.el.append(this.fileInput);
 
     this.wirePicture();
+    // A redraw that waited runs when a press ends, a key is let go or a field is left.
+    const settle = () => { if (this.redrawDue) this.scheduleRender(); };
+    this.stopListening = followWindow(source.page, ({ document: doc }) => {
+      const press = this.press = watchPresses(this.el, doc, settle);
+      return () => press.stop();
+    });
+    this.el.addEventListener("focusout", settle);
+    this.el.addEventListener("keyup", settle);
     source.beforeLeaving(() => this.close());
     this.shell.show([this.picture]);
     this.render();
     this.el.focus({ preventScroll: true });
   }
 
-  isFor(view: EditorView): boolean { return this.source.view === view; }
   isClosed(): boolean { return this.closed; }
 
   onUpdate(u: ViewUpdate): void {
-    if (u.view !== this.source.view) return;
-    this.source.onUpdate(u);
-    if (u.docChanged) this.cancelRedraw ??= nextFrame(this.el, () => { this.cancelRedraw = null; this.closeIfLeft(); this.render(); });
+    if (this.closed || u.view !== this.source.view || !u.docChanged) return;
+    // With another note in the editor there is no picture to follow: the redraw closes the dialog.
+    if (this.source.sameNote() && !this.source.onUpdate(u)) this.letGo();
+    this.scheduleRender();
+  }
+
+  /** It cannot be told any more which picture is ours: what was waiting for it is dropped, so it goes to no other. */
+  private letGo(): void {
+    if (this.lost) return;
+    this.lost = true;
+    const dropped = this.shell.pending.pending;
+    this.shell.pending.cancel();
+    this.pending = null;
+    this.endDrag();
+    new Notice(`The note changed, and this picture can no longer be found for certain${dropped ? ", so your last change was not saved" : ""}.`);
+  }
+
+  /** Redraw on the next frame, or when the dialog is no longer in use. */
+  private scheduleRender(): void {
+    this.redrawDue = true;
+    this.cancelRedraw ??= nextFrame(this.el, () => { this.cancelRedraw = null; this.redraw(); });
+  }
+
+  /** Whether a redraw would take something out of the user's hands: a press, or a caption being typed. */
+  private inUse(): boolean { return this.press.down || (this.shell.pending.pending && this.pending === null); }
+
+  private redraw(): void {
+    this.closeIfLeft();
+    if (!this.lost && this.inUse()) return;
+    this.render();
   }
 
   closeIfLeft(): void { if (!this.closed && !this.source.stillShown()) this.close(); }
@@ -99,6 +149,7 @@ export class PictureDialog {
     this.shell.saveWaiting();
     this.closed = true;
     this.cancelRedraw?.();
+    this.stopListening();
     this.shell.close();
     this.source.dispose();
     this.onClosed();
@@ -109,7 +160,9 @@ export class PictureDialog {
 
   private change(c: PictureChange): void {
     this.shell.pending.flush(); // a waiting focus point is its own undo step, before this one
-    if (!this.source.sameNote()) { new Notice(NOTE_LEFT); return; }
+    if (this.lost) return; // said already, and about to close
+    const refusal = this.saving ? SAVING : this.source.sameNote() ? null : NOTE_LEFT;
+    if (refusal) { new Notice(refusal); return; }
     const width = this.getSettings().floatWidth;
     this.source.edit((embed) => changePicture(embed, c, width));
   }
@@ -141,11 +194,30 @@ export class PictureDialog {
     if (p) this.change({ kind: "focus", value: p });
   };
 
+  /** Save a new image and put it in the picture's place, wherever the picture is by then. */
   private async replaceWith(file: File): Promise<void> {
-    const embeds = await this.source.takeFiles([file], () =>
-      !this.source.stillShown() ? "The image was not added: its note was closed." : this.closed ? "The image was not added: the Picture dialog was closed." : null);
-    if (!embeds?.length || this.closed) return;
+    if (this.saving || this.lost) return;
     this.endDrag();
+    this.shell.pending.flush();
+    const was = this.el.ownerDocument.activeElement as HTMLElement | null;
+    this.saving = true;
+    this.shell.setBusy(true);
+    // Focus stays in the dialog, so its keys (Escape) still work.
+    if (was?.closest("[inert]")) this.el.focus({ preventScroll: true });
+    let embeds: string[] | null;
+    try {
+      embeds = await this.source.takeFiles([file], () =>
+        !this.source.stillShown() ? "The image was not added: its note was closed."
+          : this.lost ? "The image was not added: its place could not be found."
+            : this.closed ? "The image was not added: the Picture dialog was closed." : null);
+    } finally {
+      this.saving = false;
+      if (!this.closed) {
+        this.shell.setBusy(false);
+        if (was && this.el.contains(was) && this.el.contains(this.el.ownerDocument.activeElement)) was.focus({ preventScroll: true });
+      }
+    }
+    if (!embeds?.length || this.closed) return;
     this.change({ kind: "replace", embed: embeds[0] });
   }
 
@@ -153,9 +225,14 @@ export class PictureDialog {
 
   private render(): void {
     if (this.closed) return;
+    this.redrawDue = false;
     const at = this.source.read();
     const state = at ? pictureState(at.span.text, this.getSettings().floatWidth) : null;
-    if (!at || !state) { new Notice("The picture is no longer in the note."); this.close(); return; }
+    if (!at || !state) {
+      if (!this.lost) new Notice("The picture is no longer in the note.");
+      this.close();
+      return;
+    }
     this.state = state;
     const name = targetFile(state.target).split("/").pop() ?? state.target;
     this.shell.setName(`Picture ${name}`);
@@ -175,6 +252,7 @@ export class PictureDialog {
       picturePanel(this.panelHost, {
         state, defaultWidth: this.getSettings().floatWidth,
         change: (c) => this.change(c),
+        pending: this.shell.pending,
         replace: () => this.fileInput.click(),
       });
     });

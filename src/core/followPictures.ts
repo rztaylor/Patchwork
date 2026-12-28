@@ -1,5 +1,5 @@
-// Where the pictures of a block open in the editor dialog are after the note changed from outside the
-// dialog (a sync, another pane): what the dialog shows was drawn from the note as it was, and a change
+// Where the pictures of a block open in the editor dialog, or the one in the Picture dialog, are after the note
+// changed from outside the dialog (a sync, another pane): what the dialog shows was drawn from the note as it was, and a change
 // waiting in it must go to the same picture or to none. Also what stays selected after the dialog's own Undo.
 // No DOM, no Obsidian imports.
 import { type EmbedSpan, findEmbedSpans, targetFile } from "./embed.ts";
@@ -45,6 +45,20 @@ export function selectedAfterUndo(i: number, sure: number | null, before: EmbedS
   if (sure !== null) return sure;
   const same = (s: EmbedSpan, j: number) => j === i || targetFile(s.embed.target) === targetFile(after[j].embed.target);
   return before.length === after.length && before.every(same) ? i : null;
+}
+
+/**
+ * Where the one picture at `was` in the note `before` is in `after`, or null when it cannot be told for certain.
+ * `undone`: the change was an Undo or Redo, after which it may also be the picture whose file alone changed
+ * (selectedAfterUndo).
+ */
+export function followPicture(before: string, was: TextRange, after: string, undone: boolean): TextRange | null {
+  const old = findEmbedSpans(before), next = findEmbedSpans(after);
+  const i = old.findIndex((s) => s.from === was.from && s.to === was.to);
+  if (i < 0) return null;
+  const sure = followPictures(before, was, after, { from: 0, to: after.length })[0];
+  const at = undone ? selectedAfterUndo(i, sure, old, next) : sure;
+  return at === null ? null : { from: next[at].from, to: next[at].to };
 }
 
 /** A link's file name alone, in lower case: links that differ in the rest may lead to the same file. */

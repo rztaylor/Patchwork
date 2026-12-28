@@ -2,6 +2,7 @@
 // Width (only while floated), Shape and Replace. Each choice is a row of buttons with the current one
 // pressed. It knows nothing about notes: it draws a PictureState and reports each change.
 import { widthChoices } from "../core/float";
+import type { PendingSave } from "../core/pendingSave";
 import type { PictureChange, PictureState } from "../core/picture";
 import { captionField } from "./captionField";
 import { choiceButtons, type Choice } from "./choiceField";
@@ -12,6 +13,8 @@ export interface PicturePanelOptions {
   /** The float width a new float gets, marked "(default)". */
   defaultWidth: number;
   change: (c: PictureChange) => void;
+  /** The dialog's waiting save, for the caption being typed. */
+  pending: PendingSave;
   /** Open the file picker behind Replace. */
   replace: () => void;
 }
@@ -88,7 +91,7 @@ export function picturePanel(parent: HTMLElement, o: PicturePanelOptions): HTMLE
   // Caption: saved when you press Enter or leave the field; Escape puts back what was there.
   {
     const { s, labelId } = section("Caption", "caption");
-    captionField(s, { value: o.state.caption, placeholder: "Add a caption", labelledBy: labelId, save: (next) => o.change({ kind: "caption", value: next }) });
+    captionField(s, { value: o.state.caption, placeholder: "Add a caption", labelledBy: labelId, pending: o.pending, save: (next) => o.change({ kind: "caption", value: next }) });
   }
 
   // Where the caption shows. It is the caption's own choice, so it is off until there is a caption.

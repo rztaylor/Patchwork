@@ -9,8 +9,8 @@
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
 // When its note moves to another window, the dialog goes with it (PAT-245). When its note's tab closes or goes to
 // Reading view, the dialog writes what is waiting first (PAT-261), and no tooltip of its buttons outlives them (PAT-262).
-// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
-// editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
+// It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or a
+// caption being typed), which Undo and Redo write first, so they undo that and not the
 // change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
@@ -57,6 +57,9 @@ export interface HeadOptions {
 
 /** What either dialog says when a change comes too late: its tab shows another note by then. */
 export const NOTE_LEFT = "The note was closed before your last change was saved.";
+
+/** What either dialog says to a change asked for while its images are being saved. */
+export const SAVING = "Your images are still being saved. Try again in a moment.";
 
 /** Marks a button that leaves the view or the dialog and changes nothing. */
 export const LEAVE = "patchwork-leave";
@@ -131,6 +134,16 @@ export class DialogShell {
     if (!focused || !this.el.contains(focused)) return null;
     focused.blur();
     return focused;
+  }
+
+  /**
+   * Switch everything in the dialog that changes the note off while images are being saved, and on again after;
+   * with `all`, also what only leaves the dialog.
+   */
+  setBusy(busy: boolean, all = false): void {
+    this.el.setAttribute("aria-busy", String(busy));
+    const controls = ".patchwork-panel-main, .patchwork-panel-head button, .patchwork-panel-footer :is(button, input, select)";
+    this.el.querySelectorAll<HTMLElement>(controls).forEach((n) => { n.inert = busy && (all || !n.hasClass(LEAVE)); });
   }
 
   /** The dialog's name, as assistive technology announces it. */

@@ -627,6 +627,8 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
   margin-top: .25em; margin-bottom: 1em; break-inside: avoid;
 }
 .patchwork-float img { display: block; width: 100% !important; height: auto !important; max-width: 100%; border-radius: var(--patchwork-float-radius, 4px); }
+/* As specific as Obsidian's own radius for pictures in the editor, which would win over the rule above. */
+.markdown-source-view .cm-content .patchwork-float img { border-radius: var(--patchwork-float-radius, 4px); }
 /* The line break after the picture would leave an empty line beside it. */
 .patchwork-float + br { display: none; }
 /* Reading view and print: the picture floats and the text after it wraps. A second floated picture,
@@ -784,6 +786,9 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 .patchwork-captioned { position: relative; }
 .patchwork-captioned:not(.patchwork-float, .patchwork-center) { display: inline-block; vertical-align: top; }
 .patchwork-captioned img { display: block; }
+/* In the editor Obsidian draws the picture in an inline box, which leaves room for letter tails below it: the caption would
+   sit below the picture's edge instead of on it. */
+.patchwork-captioned > .image-wrapper { vertical-align: top; }
 .patchwork-single-caption { pointer-events: none; }
 .patchwork-single-caption.patchwork-cell-caption { border-radius: 0 0 var(--patchwork-float-radius, 4px) var(--patchwork-float-radius, 4px); }
 .patchwork-single-caption.is-under {

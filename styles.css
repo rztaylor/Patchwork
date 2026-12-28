@@ -642,14 +642,22 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 .markdown-preview-view.patchwork-has-float :is(.el-table, .table-wrapper, .patchwork-table-box, .patchwork-picture-para) { clear: both; }
 /* A list beside a floated picture moves over as a whole, so its bullets are not drawn over the picture. */
 .markdown-preview-view.patchwork-has-float :is(ul, ol) { display: flow-root; }
-/* Live Preview: no wrapping. The picture sits at its width against its side, the text below it.
-   Obsidian draws the picture inline-flex inside its line; a block is needed for the side margin. While
-   Obsidian highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
-   picture may sit one level down (PAT-153). Position is set here too: the hint and the hover bar are placed
-   from the picture, and Obsidian's own rule for that stops matching inside the wrapper. */
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; position: relative; }
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { margin-right: auto; }
-.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { margin-left: auto; }
+/* Live Preview: the text wraps too (src/livePreview/floatWrap.ts). Obsidian draws the picture inside its
+   line; while it highlights a line it has jumped to, it wraps the line's content in span.is-flashing, so the
+   picture may sit one level down (PAT-153). Position is set here too: the hover bar is placed from the
+   picture, and Obsidian's own rule for that stops matching inside the wrapper. The z-index keeps the
+   lines after the picture, which are positioned, from covering it and taking its clicks. */
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float { display: block; position: relative; z-index: 1; clear: both; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-left { float: left; margin-right: 1em; }
+.markdown-source-view :is(.cm-line, .cm-line > .is-flashing) > .patchwork-float-right { float: right; margin-left: 1em; }
+/* A line holding only floated pictures takes no height, so the text starts level with the picture's top. The
+   line has this class only while its picture floats. */
+.markdown-source-view .cm-content > .cm-line.patchwork-float-line { height: 0; padding-top: 0; padding-bottom: 0; }
+/* A list line moves over as a whole, as lists do in Reading view. */
+.markdown-source-view .cm-content > .cm-line.patchwork-float-list { display: flow-root; }
+/* Where a wrap ends: as tall as the rest of the picture. It must start where the text ends, beside the
+   picture, so Obsidian's containment of blocks in the editor is off: contained, it would move below. */
+.markdown-source-view .cm-content > .patchwork-float-end { height: var(--patchwork-float-room, 0); margin: 0 !important; padding: 0; contain: none !important; overflow: visible; }
 /* Centred pictures (pw:center): Obsidian's picture element becomes a block as wide as the picture, centred
    in the column, in Reading view, Live Preview and print. Text after it in the same paragraph starts
    below it. A bare <img> (a Markdown link) keeps its own width. */
@@ -669,21 +677,6 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
   object-fit: cover; object-position: var(--patchwork-crop-position, 50% 50%);
 }
 
-/* Live Preview: a hint in the space the text wraps into in Reading view and print. It sits inside the
-   picture's element, so it is placed from the picture's edge and sized as a share of its width. */
-.patchwork-float-hint { display: none; }
-.markdown-source-view .patchwork-float > .patchwork-float-hint {
-  position: absolute; top: 0; bottom: 0; width: var(--patchwork-hint-width, 150%); box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--size-4-2, 8px);
-  padding: var(--size-4-3, 12px); border: 1px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m, 8px);
-  color: var(--text-faint); font-size: var(--font-ui-small); line-height: var(--line-height-tight, 1.3); text-align: center;
-  pointer-events: none; user-select: none;
-}
-.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="right"] { right: calc(100% + 1em); }
-.markdown-source-view .patchwork-float > .patchwork-float-hint[data-side="left"] { left: calc(100% + 1em); }
-.patchwork-float-hint-text { margin-block: auto; }
-.patchwork-float-hint-arrow { display: flex; opacity: 0.7; }
-.patchwork-float-hint-arrow .svg-icon { width: 20px; height: 20px; }
 /* Obsidian's resize corner writes a pixel width, which a floated picture ignores. */
 .markdown-source-view [data-patchwork-float] .image-resize-corner { display: none; }
 /* The Patchwork button, first in Obsidian's hover bar on the picture (src/ui/floatControls.ts). */
@@ -700,7 +693,7 @@ body { --patchwork-under-h: calc(var(--patchwork-note-caption-size) * 1.35 + 6px
 
 /* Print and PDF export (Reading view). A page may break between the rows of a gallery and between the
    bands of a collage, never through a picture, and the lines introducing a block stay with it. No control has
-   to be hidden: the toolbar, buttons, grips and hints show only in the editor, and an export has none in it. */
+   to be hidden: the toolbar, buttons and grips show only in the editor, and an export has none in it. */
 @media print {
   /* The layout pins a gallery's height; let it grow by the space a row moved to the next page leaves. */
   .patchwork-gallery { height: auto; overflow: visible; container-type: inline-size; }

@@ -17,6 +17,7 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **Start typing to find a picture.** Insert images, Insert gallery and Insert collage open with the cursor in the search box, so you can type part of a file name straight away.
 
 ### Changed
+- **Text wraps beside a floated picture while you write.** Live Preview used to keep the text below the picture, with a dashed box where it would wrap in Reading view. It now wraps there too, ending at the same headings, pictures and blocks, and you can click, select and type beside the picture as usual. Nothing in your notes changes.
 - **Insert gallery works with a single picture.** It used to need at least two. A single picture now goes into the note on its own. The editor's title and its Insert button tell you what you are about to add: an image, a gallery or a collage. A collage still needs at least two pictures.
 - **Arrow keys move a picture's position in even steps.** In the editor's Position view, each press now moves it by 1% of the picture, or by 10% with Shift, as in the Picture dialog.
 - **The height limit applies only to notes open in a tab and to printing.** Hover previews and canvas cards no longer follow it.

@@ -2,6 +2,7 @@
 // "not public" read parts of Obsidian it does not document; each is guarded, so if Obsidian changes
 // them the feature that uses it falls back quietly instead of throwing.
 import { type App, Component, type Editor, editorInfoField, FileView, MarkdownRenderChild, type MarkdownPostProcessorContext, MarkdownView, type Menu, Platform, type Plugin, TFile, type View, requireApiVersion } from "obsidian";
+import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { addressOutsideVault, hasInvertFlag, type ImageEmbed, targetFile } from "./core/embed";
 import { goFirst } from "./core/goFirst";
@@ -13,6 +14,40 @@ export function editorView(editor: Editor): EditorView | null {
     return cm && typeof cm === "object" && "contentDOM" in cm ? cm : null;
   } catch {
     return null;
+  }
+}
+
+interface ViewportParts {
+  state: EditorState;
+  getViewport(bias: number, target: unknown): { from: number; to: number };
+  lineBlockAt(pos: number): { top: number };
+}
+
+/**
+ * Make an editor draw from an earlier line than it would. The editor draws only the lines near the part on
+ * screen; `earlier` gets the position it means to draw from and gives the one to draw from instead. Not
+ * public: CodeMirror's own view state works this out. Does nothing if CodeMirror changes it. Returns the undo.
+ */
+export function drawFrom(view: EditorView, earlier: (from: number, state: EditorState, topOf: (pos: number) => number) => number): () => void {
+  const nothing = () => { /* nothing to undo */ };
+  try {
+    const parts = (view as unknown as { viewState?: ViewportParts }).viewState;
+    if (typeof parts?.getViewport !== "function" || typeof parts.lineBlockAt !== "function") return nothing;
+    const own = parts.getViewport.bind(parts);
+    const ours: ViewportParts["getViewport"] = (bias, target) => {
+      const drawn = own(bias, target);
+      try {
+        const from = earlier(drawn.from, parts.state, (pos) => parts.lineBlockAt(pos).top);
+        // The same kind of object, so its own methods still work.
+        return from < drawn.from ? Object.assign(Object.create(Object.getPrototypeOf(drawn) as object), drawn, { from }) as typeof drawn : drawn;
+      } catch {
+        return drawn;
+      }
+    };
+    parts.getViewport = ours;
+    return () => { if (parts.getViewport === ours) parts.getViewport = own; };
+  } catch {
+    return nothing;
   }
 }
 

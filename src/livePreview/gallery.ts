@@ -323,14 +323,18 @@ function keepDrawn(tr: Transaction, drawn: readonly DrawnBlock[]): Transaction |
     if (g) return { effects: revealGallery.of(g.from), selection: before, scrollIntoView: true };
     return tr;
   }
-  if (!tr.docChanged && tr.selection && tr.annotation(Transaction.userEvent) === "select") {
-    const after = tr.newSelection;
-    if (before.ranges.length !== 1 || after.ranges.length !== 1 || !before.main.empty || !after.main.empty) return tr;
-    const doc = tr.startState.doc;
-    const to = stepOntoBlock(doc.lineAt(before.main.head).number - 1, doc.lineAt(after.main.head).number - 1, drawn);
-    if (to !== null) return { selection: { anchor: to }, scrollIntoView: true, userEvent: "select" };
-  }
-  return tr;
+  return stepOnto(tr, drawn);
+}
+
+/** Up or Down over one of `blocks`, which the editor would jump past, stops on it instead. */
+export function stepOnto(tr: Transaction, blocks: readonly DrawnBlock[]): Transaction | TransactionSpec {
+  if (tr.docChanged || !tr.selection || tr.annotation(Transaction.userEvent) !== "select") return tr;
+  const before = tr.startState.selection;
+  const after = tr.newSelection;
+  if (before.ranges.length !== 1 || after.ranges.length !== 1 || !before.main.empty || !after.main.empty) return tr;
+  const doc = tr.startState.doc;
+  const to = stepOntoBlock(doc.lineAt(before.main.head).number - 1, doc.lineAt(after.main.head).number - 1, blocks);
+  return to === null ? tr : { selection: { anchor: to }, scrollIntoView: true, userEvent: "select" };
 }
 
 /** Enter on a selected gallery opens the editor dialog for it. */

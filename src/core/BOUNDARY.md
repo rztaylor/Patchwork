@@ -13,7 +13,7 @@ Files. The header of each says what it owns:
 - Reading a note: `frontmatter.ts`, `header.ts`, `noteStructure.ts`, `noteIndex.ts`, `embed.ts`, `embedSegments.ts`, `params.ts`, `galleryRuns.ts`, `block.ts`, `selection.ts`.
 - Rewriting a note's text: `edit.ts`, `embedEdit.ts`, `layoutEdit.ts`, `convert.ts`, `noteLines.ts`, `regroup.ts`, `drop.ts`, `dropAim.ts`, `collage.ts`, `insertPlan.ts`, `textChange.ts`.
 - The dialogs: `arrange.ts`, `dialogState.ts`, `draft.ts`, `drawnPictures.ts`, `followPictures.ts`, `pendingSave.ts`, `picture.ts`.
-- Layout and styling: `rows.ts`, `galleryPlan.ts`, `layoutLoop.ts`, `templates.ts`, `crop.ts`, `collageInputs.ts`, `float.ts`, `focus.ts`, `frame.ts`, `caption.ts`, `pageStyle.ts`.
+- Layout and styling: `rows.ts`, `galleryPlan.ts`, `layoutLoop.ts`, `templates.ts`, `crop.ts`, `collageInputs.ts`, `float.ts`, `floatWrap.ts`, `focus.ts`, `frame.ts`, `caption.ts`, `pageStyle.ts`.
 - The lightbox: `zoom.ts`, `scroll.ts`.
 - Settings: `settings.ts`, `settingsCatalog.ts`, `noteSettings.ts`, `overrides.ts`.
 - Shared: `files.ts`, `goFirst.ts`, `keyboard.ts`, `focusKey.ts`, `boundedCache.ts`.

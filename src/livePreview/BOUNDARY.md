@@ -4,6 +4,7 @@ Patchwork's part of Obsidian's Live Preview editor, built on CodeMirror:
 
 - galleries drawn in place of their lines, and the keys that work in them (`gallery.ts`). A gallery stays drawn, outlined, while the cursor is in it; its lines show only on request or when typed in;
 - finding the single pictures Obsidian draws, to style them and add the Patchwork button and drag grip where they belong (`float.ts`);
+- wrapping text beside floated pictures (`floatWrap.ts`): the measured space where a wrap ends, and Up and Down on a picture's line. It holds the note's pictures that may float, for `float.ts` too;
 - dragging a picture through the note (`pictureDrag.ts`): measuring, painting and applying the drop;
 - saying which place in the note something drawn stands for (`drawnPlace.ts`): the one owner of the way from an element to its block and picture, or to nothing when it belongs to an embedded note, canvas or base. Nothing else calls `posAtDOM`;
 - marking the editor of a note that is off (`noteSwitch.ts`), and moving the cursor beside a block opened in the lightbox (`lightboxCursor.ts`).

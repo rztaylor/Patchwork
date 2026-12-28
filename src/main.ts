@@ -26,6 +26,7 @@ import { isImagePath } from "./core/files";
 import { processGalleries } from "./gallery/reading";
 import { processFloats } from "./float/reading";
 import { floatPlugin } from "./livePreview/float";
+import { floatWrapField, floatWrapKeys, floatWrapMeasure } from "./livePreview/floatWrap";
 import { noteSwitchAttributes, noteSwitchWatcher } from "./livePreview/noteSwitch";
 import { NOTE_OFF_CLASS } from "./core/noteSettings";
 import { isOffNote, noteEnabled, setNoteEnabled, watchNoteSwitches } from "./noteOff";
@@ -189,7 +190,8 @@ export default class PatchworkPlugin extends Plugin {
       if (isOffNote(ctx.frontmatter)) return;
       processFloats(el, { settings: this.settings, addCleanup: cleanupWith(ctx) });
     });
-    this.registerEditorExtension(floatPlugin(() => this.settings));
+    const floats = floatWrapField(() => this.settings);
+    this.registerEditorExtension([floats, floatPlugin(() => this.settings, floats), floatWrapMeasure(floats), floatWrapKeys(floats)]);
     // Lightbox: capture phase, so it runs before Obsidian's own in-place image zoom.
     // Popout windows have their own document: wire up each one, now and as they open.
     // Picture menu: Patchwork's items in Obsidian's own menu on a picture in the editor. The window

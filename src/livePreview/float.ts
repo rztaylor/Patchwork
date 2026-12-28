@@ -1,22 +1,21 @@
-// Live Preview: a floated picture is shown at its width, against its side, with the text below it and a
-// hint in the space beside it. A centred, cropped or captioned picture is shown as such. Text never wraps in
-// the editor: a floated line has no height there, so the lines after it would paint over the picture. While the
-// Patchwork button is on in settings, a picture that can float also gets that button in its hover bar, which
-// opens the picture menu, and a drag grip if it can move. The hint, caption, button and grip go in the box
-// Obsidian draws around a picture, so a bare <img>, as a web picture is, gets none of them. Obsidian draws the
-// picture itself; this finds it, matches it to its place in the note and styles it.
-import type { Text } from "@codemirror/state";
+// Live Preview: a floated picture is shown at its width, against its side; the text after it wraps beside it
+// (floatWrap.ts, which also reads the note's pictures). A centred, cropped or captioned picture is shown as
+// such. While the Patchwork button is on in settings, a picture that can float also gets that button in its
+// hover bar, which opens the picture menu, and a drag grip if it can move. The caption, button and grip go in
+// the box Obsidian draws around a picture, so a bare <img>, as a web picture is, gets none of them. Obsidian
+// draws the picture itself; this finds it, matches it to its place in the note and styles it.
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { findFloatablePictures, floatableAt, galleriesWhenOn, noFloatSelector, type FloatablePicture } from "../core/float";
+import { floatableAt, galleriesWhenOn, noFloatSelector, type FloatablePicture } from "../core/float";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import type { PatchworkSettings } from "../core/settings";
 import { clearCenter, clearCrop, clearFloat, clearSingleCaption, pruneFloats, releaseFloats, setCenter, setCrop, setFloat, setSingleCaption } from "../float/apply";
-import { removeFloatHint, removePictureButton, setFloatHint, setPictureButton } from "../ui/floatControls";
+import { removePictureButton, setPictureButton } from "../ui/floatControls";
 import { openPictureMenu } from "../ui/pictureMenu";
-import { canDragPicture, draggableLines } from "../core/drop";
+import { canDragPicture } from "../core/drop";
 import { removeDragGrip, setDragGrip } from "./pictureDrag";
 import { docIndex } from "./docLines";
 import { drawnAt, singlePicture } from "./drawnPlace";
+import type { FloatWrapField } from "./floatWrap";
 import { EMBED, IMAGE_EMBED } from "../gallery/embeds";
 import { followWindow, nextFrame } from "../dom";
 import { refreshGalleries } from "./gallery";
@@ -36,13 +35,8 @@ const PICTURES = `${IMAGE_EMBED}:not(:is(${SKIP}) *), img:not(.cm-widgetBuffer, 
 /** The grips of single pictures; a gallery picture's is the gallery widget's own. */
 const GRIPS = `${IMAGE_EMBED} .patchwork-drag-grip`;
 
-export function floatPlugin(getSettings: () => PatchworkSettings) {
+export function floatPlugin(getSettings: () => PatchworkSettings, field: FloatWrapField) {
   return ViewPlugin.fromClass(class {
-    private pictures: FloatablePicture[] = [];
-    /** Lines whose picture gets a drag grip. */
-    private draggable: ReadonlySet<number> = new Set();
-    private doc: Text | null = null;
-    private key = "";
     private mo: MutationObserver | null = null;
     private cancel: (() => void) | null = null;
     private unfollow: () => void;
@@ -87,17 +81,8 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
       let changed = false;
       try {
         const { view } = this;
-        const doc = view.state.doc;
         const settings = getSettings();
-        const key = JSON.stringify([settings.floatWidth, galleriesWhenOn(settings), settings.singleCaptions]);
-        if (doc !== this.doc || key !== this.key) {
-          const index = docIndex(doc);
-          const galleries = galleriesWhenOn(settings);
-          this.pictures = isDisabledByFrontmatter(index.lines) ? [] : findFloatablePictures(index, settings.floatWidth, galleries);
-          this.draggable = draggableLines(index, this.pictures, galleries);
-          this.doc = doc;
-          this.key = key;
-        }
+        const draggable = view.state.field(field, false)?.draggable;
         const floated = new Set<HTMLElement>();
         const centred = new Set<HTMLElement>();
         const cropped = new Set<HTMLElement>();
@@ -107,11 +92,10 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         for (const el of Array.from(view.contentDOM.querySelectorAll<HTMLElement>(PICTURES))) {
           const match = this.pictureFor(el);
           if (!match) continue;
-          // Obsidian's own picture element; a bare <img> (no box around it) can float but holds no buttons or hint.
+          // Obsidian's own picture element; a bare <img> (no box around it) can float but holds no buttons.
           const box = el.matches(IMAGE_EMBED) ? el : null;
           if (match.side) {
             if (setFloat(el, { side: match.side, width: match.width, radius: settings.radius }, view.contentDOM)) changed = true;
-            if (box) setFloatHint(box, match.side, match.width);
             floated.add(el);
           } else if (match.center) {
             if (setCenter(el)) changed = true;
@@ -128,7 +112,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
           if (box && settings.pictureButton) {
             setPictureButton(box, (button) => this.openMenu(box, button));
             controlled.add(box);
-            if (this.draggable.has(match.line)) {
+            if (draggable?.has(match.line)) {
               setDragGrip(box, () => this.dragSource(box));
               dragged.add(box);
             }
@@ -136,7 +120,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         }
         // A picture whose pw:float was removed keeps its element when Obsidian reuses it.
         view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-float]").forEach((el) => {
-          if (!floated.has(el)) { clearFloat(el); removeFloatHint(el); changed = true; }
+          if (!floated.has(el)) { clearFloat(el); changed = true; }
         });
         view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach((el) => {
           if (!centred.has(el)) { clearCenter(el); changed = true; }
@@ -156,7 +140,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
           if (box && !dragged.has(box)) removeDragGrip(box);
         });
         pruneFloats(view.contentDOM);
-        // The button, grip, hint and captions just added need no pass of their own. Nothing of Obsidian's is
+        // The button, grip and captions just added need no pass of their own. Nothing of Obsidian's is
         // dropped with them: a pass runs in one go, and what changed before it began is in the page it read.
         this.mo?.takeRecords();
       } catch (e) {
@@ -168,7 +152,7 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
     /** The picture that can float which this element shows, by its position in the note. */
     private pictureFor(el: HTMLElement): FloatablePicture | undefined {
       const place = drawnAt(el);
-      return place ? floatableAt(this.pictures, place.line, place.ch) : undefined;
+      return place ? floatableAt(this.view.state.field(field, false)?.pictures ?? [], place.line, place.ch) : undefined;
     }
 
     /** The picture this element shows as a drag of it starts, if it can still be dragged to another place in the note (PAT-150). */
@@ -197,7 +181,6 @@ export function floatPlugin(getSettings: () => PatchworkSettings) {
         const box = grip.closest<HTMLElement>(IMAGE_EMBED);
         if (box) removeDragGrip(box);
       });
-      this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-float-hint").forEach((hint) => hint.remove());
       this.view.contentDOM.querySelectorAll<HTMLElement>("[data-patchwork-center]").forEach(clearCenter);
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-crop").forEach(clearCrop);
       this.view.contentDOM.querySelectorAll<HTMLElement>(".patchwork-captioned").forEach(clearSingleCaption);

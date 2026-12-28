@@ -91,6 +91,13 @@ export function widenToCollages(index: NoteIndex, from: number, to: number): { f
 }
 
 const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+/** A line with a pipe that may be a table row: not a code fence, whose label may hold a pipe too. */
+const piped = (lines: readonly string[], kinds: readonly LineKind[], i: number) => (lines[i] ?? "").includes("|") && !isCode(kinds[i]);
+
+/** Whether a table starts at line `i`: its header, with the delimiter row under it. `kinds` is what the note's lines are. */
+export function isTableStart(lines: readonly string[], kinds: readonly LineKind[], i: number): boolean {
+  return piped(lines, kinds, i) && piped(lines, kinds, i + 1) && TABLE_DELIMITER.test(lines[i + 1]);
+}
 
 export interface Position { line: number; ch: number }
 
@@ -128,14 +135,12 @@ export function safeInsertPosition(index: NoteIndex, pos: Position): Position {
   const quote = quoteBlockAround(lines, line);
   if (quote) return line === quote.start && ch === 0 ? pos : endOf(quote.end);
 
-  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence
-  // (whose label may hold a pipe: it starts a code block, not another row).
-  const piped = (i: number) => (lines[i] ?? "").includes("|") && !isCode(kinds[i]);
+  // A table is a delimiter row under a header, then every following line with a pipe, up to a code fence.
   for (let i = 1; i < lines.length; i++) {
-    if (!piped(i) || !TABLE_DELIMITER.test(lines[i]) || !piped(i - 1)) continue;
     const start = i - 1;
+    if (!isTableStart(lines, kinds, start)) continue;
     let end = i;
-    while (piped(end + 1)) end++;
+    while (piped(lines, kinds, end + 1)) end++;
     if (line >= start && line <= end) return line === start && ch === 0 ? pos : endOf(end);
     i = end;
   }

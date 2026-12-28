@@ -50,7 +50,7 @@
   {
     "file": "selection.ts",
     "op": "?? → ||",
-    "text": "const piped = (i: number) => (lines[i] ?? \"\").includes(\"|\") && !isCode(kinds[i]);",
+    "text": "const piped = (lines: readonly string[], kinds: readonly LineKind[], i: number) => (lines[i] ?? \"\").includes(\"|\") && !isCode(kinds[i]);",
     "reason": "an empty line gives an empty string either way"
   },
   {

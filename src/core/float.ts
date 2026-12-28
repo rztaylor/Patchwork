@@ -223,11 +223,3 @@ export function alignChoicesAt(
 export function galleriesWhenOn(s: { enabled: boolean; sameLine: boolean }): { sameLine: boolean } | null {
   return s.enabled ? { sameLine: s.sameLine } : null;
 }
-
-/**
- * The width of the space beside a floated picture, as a percentage of the picture's own width (the hint
- * that shows where text wraps sits inside the picture): a picture `width`% of the column leaves the rest.
- */
-export function floatHintWidth(width: number): number {
-  return Math.round(((100 - width) / width) * 100000) / 1000;
-}

@@ -17,7 +17,7 @@ Single pictures with `pw:crop` are shown at that shape, covering it, with `pw:fo
 ## Floated right, cropped 3:4
 
 ![[china-pagoda.jpg|The pagoda|pw:float=right,40|pw:crop=3:4|pw:focus=50,40]]
-We climbed the pagoda in the late afternoon. The text of this paragraph wraps beside the picture in Reading view and print, and sits below it in Live Preview. The picture keeps its float width and takes the shape of its crop.
+We climbed the pagoda in the late afternoon. The text of this paragraph wraps beside the picture in Live Preview, Reading view and print. The picture keeps its float width and takes the shape of its crop.
 
 ## Centred, with a width, cropped 16:9
 

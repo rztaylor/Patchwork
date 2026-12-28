@@ -60,6 +60,7 @@ Patchwork has also been updated for Obsidian 1.16. Those fixes arrived in 1.2.1 
 - **The editor follows its note to another window.** If you moved a tab to another window while the editor or the Picture dialog was open, the dialog stayed behind, and closing that window hid it while it was still open. It now moves with the note, and keeps what you were doing.
 - **A change you just made is saved when its tab closes.** A caption you were typing in the editor or the Picture dialog, or a position you had just moved with the arrow keys, was lost if you closed the tab or its window straight away, opened another note in the tab, or quit Obsidian. It now goes into the note. If it can't be saved, Patchwork still says so, except while quitting.
 - **A button's tooltip no longer stays behind.** Closing the editor, the Picture dialog, a settings popover or, in a separate window, the lightbox with Escape while the mouse was on one of its buttons left the button's tooltip on the page.
+- **The lightbox follows its note to another window.** If you moved a tab to another window with the lightbox open, it stayed behind in the old one. It now moves with the note and shows the same picture.
 - **Move out in the editor keeps the picture apart from the text below.** With a heading, list or quote right under the gallery, it left no blank line between them.
 
 ## [1.2.1] - 2026-12-24

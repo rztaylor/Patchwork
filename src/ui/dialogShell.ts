@@ -8,13 +8,13 @@
 // - Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z and Cmd/Ctrl+Y are the dialog's Undo and Redo, as its buttons, except in a
 //   text field, which keeps its own typing history. Focus stays where it was in the dialog.
 // When its note moves to another window, the dialog goes with it (PAT-245). When its note's tab closes, the dialog
-// writes what is waiting first (PAT-261).
+// writes what is waiting first (PAT-261), and no tooltip of its buttons outlives them (PAT-262).
 // It also holds the dialog's one waiting save (a focus point moved by the arrow keys or mid-drag, or the
 // editor dialog's caption being typed), which Undo and Redo write first, so they undo that and not the
 // change before it.
 import { setIcon } from "obsidian";
 import { pendingSave, type PendingSave } from "../core/pendingSave";
-import { divIn, followWindow, windowOf } from "../dom";
+import { divIn, followWindow, hoverEnds, windowOf } from "../dom";
 import { moveTab, tabStops } from "./focusTrap";
 import { iconButton } from "./iconButton";
 
@@ -106,6 +106,7 @@ export class DialogShell {
       const moved = win !== this.win;
       // What is waiting is written before the dialog leaves its window, which may be closing and its timers with it.
       const focused = moved ? this.saveWaiting() : null;
+      if (moved) hoverEnds(this.overlay);
       this.win = win;
       win.document.body.appendChild(this.overlay);
       this.place();
@@ -204,6 +205,7 @@ export class DialogShell {
     this.closed = true;
     this.pending.cancel();
     this.unfollow?.();
+    hoverEnds(this.overlay);
     this.overlay.remove();
   }
 }

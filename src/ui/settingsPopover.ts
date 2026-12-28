@@ -26,7 +26,7 @@ import { settingSlider } from "./settingSlider";
 import { settingsButton } from "./toolbar";
 import { drawnAt } from "../livePreview/drawnPlace";
 import { openPluginSettings } from "../obsidian";
-import { nextFrame, whenFound, windowOf } from "../dom";
+import { hoverEnds, nextFrame, whenFound, windowOf } from "../dom";
 
 /** How long the keyboard command waits for a collage to be drawn, in ms: it usually takes three or four frames. */
 const DRAW_WAIT = 500;
@@ -201,6 +201,7 @@ export function openSettingsPopover(plugin: PatchworkPlugin, o: PopoverOptions):
     doc.removeEventListener("mousedown", onDown, true);
     doc.removeEventListener("keydown", onKey, true);
     unfollow?.();
+    hoverEnds(el);
     el.remove();
     if (current === popover) current = null;
   }

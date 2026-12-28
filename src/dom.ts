@@ -29,6 +29,18 @@ export function pointerLeft(el: Element): void {
   el.dispatchEvent(new Pointer("pointerout", { bubbles: true, pointerType: "mouse", isPrimary: true }));
 }
 
+/**
+ * Say the mouse has left what it is over in `root`, so that no tooltip stays up for it: for just before `root`, or
+ * what is in it, is taken off the page.
+ */
+export function hoverEnds(root: Element): void {
+  // Not `:hover` alone: a popout's page is in quirks mode, where that finds only links.
+  const labelled = root.querySelectorAll("[aria-label]:hover");
+  // In page order, so the last is the innermost.
+  const under = labelled[labelled.length - 1];
+  if (under) pointerLeft(under);
+}
+
 /** Run once, on the next frame of the window `near` is in. Returns what cancels it, in that same window. */
 export function nextFrame(near: Node, run: () => void): () => void {
   const win = windowOf(near);

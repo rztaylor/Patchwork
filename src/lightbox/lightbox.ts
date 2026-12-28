@@ -2,7 +2,7 @@
 // Click or tap an image to see it alone, fit to the screen; step with arrows, swipe or the
 // buttons; zoom with the wheel, pinch, double-click or double-tap; Escape, the close button or a tap on
 // the background closes it.
-import { pointerLeft } from "../dom";
+import { hoverEnds } from "../dom";
 import { captionBox, shownCaption } from "../core/caption";
 import { pictureName, tabTarget } from "../core/keyboard";
 import { EDITOR, embedCaption, embedHost, isOwn, notePlace } from "../gallery/embeds";
@@ -222,7 +222,7 @@ class Lightbox {
     if (!this.root.isConnected) return;
     this.doc.removeEventListener("keydown", this.onKey, true);
     this.doc.defaultView?.removeEventListener("resize", this.onResize);
-    this.leaveHover();
+    hoverEnds(this.root);
     this.root.remove();
     this.restoreFocus();
     // Focus done with preventScroll, but the editor can still move (opening re-measured it): put it back.
@@ -241,16 +241,6 @@ class Lightbox {
     const prev = this.previousFocus as HTMLElement | null;
     const text = prev?.closest?.(EDITOR)?.querySelector<HTMLElement>(".cm-content");
     (text && prev !== text ? text : prev)?.focus?.({ preventScroll: true });
-  }
-
-  /**
-   * A removed element gets no pointerout, so a tooltip Obsidian is showing for a button under the
-   * pointer (Close, say, when Escape closes the viewer) would stay on screen. Say the pointer left.
-   */
-  private leaveHover(): void {
-    const hovered = this.root.querySelectorAll(":hover");
-    const under = hovered[hovered.length - 1];
-    if (under) pointerLeft(under);
   }
 
   // --- navigation -------------------------------------------------------------------------

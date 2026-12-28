@@ -18,7 +18,7 @@ import { followPictures, selectedAfterUndo } from "../core/followPictures";
 import { groupAfterAnchor } from "../core/keyboard";
 import { collageGeometry, type CollageGeometry, type Template } from "../core/templates";
 import type { PatchworkSettings } from "../core/settings";
-import { followWindow, nextFrame } from "../dom";
+import { followWindow, hoverEnds, nextFrame } from "../dom";
 import { DraftSource, type NewBlock } from "./draftSource";
 import { dropTargetAt, enableDrag, type DragOptions, type Side } from "./dragSwap";
 import { moveTab, redrawKeepingFocus, tabStops } from "./focusTrap";
@@ -603,6 +603,7 @@ export class EditPanel {
         block: b, index: i, cellAspect: cellAspectFor(this.ctx, b, i),
         leave: () => this.leavePosition(),
       });
+      hoverEnds(this.body);
       this.showView(...view.nodes);
       if (this.hasFocus()) (this.saving ? this.el : view.focus).focus({ preventScroll: true });
       return;

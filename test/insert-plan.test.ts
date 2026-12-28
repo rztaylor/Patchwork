@@ -216,9 +216,9 @@ test("pictures under a list item are taken, and the block goes after the item so
   assert.equal(insert("- item\n  te«xt\n  ![[a.jpg]]\n  ![[b.jpg]]»\n  more", AB), `- item\n  text\n  more\n\n${AB}`);
   // Text straight after the last picture on its line: the pictures are still the ones taken.
   assert.equal(insert("- item\n«  ![[a.jpg]]\n  ![[b.jpg]]» tail", AB), `- item\n\n${AB}\n\n tail`);
-  assert.equal(insert("- item\n  te^xt\n  more", AB), `- item\n  te\n\n${AB}\n\nxt\n  more`);
-  // None of them used: the item is left alone.
-  assert.equal(insert("- item\n«  ![[a.jpg]]»\n\n  more", "![[x.jpg]]"), "- item\n  ![[a.jpg]]\n\n![[x.jpg]]\n\n  more");
+  // A cursor in the item, or none of its pictures used: the block goes after the item, which is left alone (PAT-270).
+  assert.equal(insert("- item\n  te^xt\n  more", AB), `- item\n  text\n  more\n\n${AB}`);
+  assert.equal(insert("- item\n«  ![[a.jpg]]»\n\n  more", "![[x.jpg]]"), "- item\n  ![[a.jpg]]\n\n  more\n\n![[x.jpg]]");
   // Nested items belong to the outermost item, and the block goes after all of it; items beside it do not, however far in.
   assert.equal(insert("- a\n  - b\n«    ![[a.jpg]]\n    ![[b.jpg]]»\n  - c\n    more\n- d", AB), `- a\n  - b\n  - c\n    more\n\n${AB}\n\n- d`);
   assert.equal(insert(" - a\n«   ![[a.jpg]]\n   ![[b.jpg]]»\n - b\n - c\n\nEnd", AB), ` - a\n\n${AB}\n\n - b\n - c\n\nEnd`);

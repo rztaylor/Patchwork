@@ -4,7 +4,7 @@
 import { frontmatterClose } from "./frontmatter.ts";
 import { calloutTypeOf, collageTitle, hasEmbedMark, isCollageHeader, isEmptyCollage, isQuoted, mapHeader, parseCalloutType, quoteBlockAround, quoteMarker, unquote } from "./header.ts";
 import { NoteIndex } from "./noteIndex.ts";
-import { fenceTracker, isCode, itemEnd, type LineKind } from "./noteStructure.ts";
+import { fenceTracker, isCode, itemEnd, type LineKind, listItems } from "./noteStructure.ts";
 import { findEmbedSpans, parseImageLine } from "./embed.ts";
 
 export interface SelectedEmbed {
@@ -113,11 +113,22 @@ export function isTableStart(lines: readonly string[], kinds: readonly LineKind[
 export interface Position { line: number; ch: number }
 
 /**
- * Where to put a new block asked for at `pos`. A position that would cut something in two (a collage
- * or other quote block, a table, an image link, a code block, the frontmatter) moves to just after it, or
- * before a code block that never closes. Any other position is returned unchanged.
+ * Where to put a new block asked for at `pos`. A position that would cut something in two (a list item with
+ * all that is under it, a collage or other quote block, a table, an image link, a code block, the frontmatter)
+ * moves to just after it, or before a code block that never closes. Any other position is returned unchanged.
  */
 export function safeInsertPosition(index: NoteIndex, pos: Position): Position {
+  const { lines } = index;
+  const at = outsideBlocks(index, pos);
+  const item = listItems(lines, index.writingKinds).find(({ start, end }) => start <= at.line && at.line <= end);
+  if (!item) return at;
+  // At the very start of the item the block goes above it, not into its indentation.
+  if (at.line === item.start && !lines[at.line].slice(0, at.ch).trim()) return { line: at.line, ch: 0 };
+  return { line: item.end, ch: lines[item.end].length };
+}
+
+/** `safeInsertPosition` but for lists: it may be inside a list item. */
+function outsideBlocks(index: NoteIndex, pos: Position): Position {
   const { lines } = index;
   const endOf = (line: number): Position => ({ line, ch: lines[line].length });
   const { line, ch } = pos;

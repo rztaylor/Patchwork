@@ -4,7 +4,7 @@
 // note it has changed. Not here: what may be done with a picture or block. No DOM, no Obsidian imports.
 import { editorBodyStart, frontmatterClose } from "./frontmatter.ts";
 import { type CollageHeader, isQuoted, parseCollageHeader, quoteBlockAround } from "./header.ts";
-import { isCode, type LineKind, lineKinds, writingKinds } from "./noteStructure.ts";
+import { isCode, type LineKind, lineKinds, listItems, writingKinds } from "./noteStructure.ts";
 import { findImageRuns, type ImageRun } from "./galleryRuns.ts";
 
 /** A collage callout: its first and last line (0-based, inclusive) and its header. */
@@ -43,7 +43,10 @@ export class NoteIndex {
     return this.writing ??= frontmatterClose(this.lines) + 1 === this.bodyStart ? this.editorKinds : writingKinds(this.lines);
   }
 
-  /** The first and last line of each block of the note's body: lines with no blank line between them, or a whole code fence. */
+  /**
+   * The first and last line of each block of the note's body: lines with no blank line between them, a whole code
+   * fence, or a whole list item with the blank lines in it. A picture may be set down between any two.
+   */
   get chunks(): readonly { start: number; end: number }[] {
     if (this.blocks) return this.blocks;
     const out: { start: number; end: number }[] = [];
@@ -56,7 +59,16 @@ export class NoteIndex {
       } else if (start < 0) start = i;
     });
     if (start >= 0) out.push({ start, end: this.lines.length - 1 });
-    return this.blocks = out;
+    const items = listItems(this.lines, this.editorKinds);
+    const whole: { start: number; end: number }[] = [];
+    let n = 0;
+    for (const chunk of out) {
+      while (n < items.length && items[n].end < chunk.start) n++;
+      // Starting below an item's first line, it is more of the block that item is in.
+      if (whole.length && n < items.length && items[n].start < chunk.start) whole[whole.length - 1].end = chunk.end;
+      else whole.push(chunk);
+    }
+    return this.blocks = whole;
   }
 
   /** The note's galleries; `sameLine` as for `findImageRuns`. */

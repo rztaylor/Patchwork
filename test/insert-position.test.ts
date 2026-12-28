@@ -175,7 +175,8 @@ test("a cursor in a code block that never closes, on the note's first line, goes
 test("safeInsertPosition: a line is not cut where its first part would open a code fence (PAT-222)", () => {
   const at = (text: string, line: number, ch: number) => safeInsertPosition(readNote(text), { line, ch });
   assert.deepEqual(at("```npm i``` now\nmore", 0, 6), { line: 0, ch: 15 });
-  assert.deepEqual(at("- ```npm i``` now\n  more", 0, 8), { line: 0, ch: 17 });
+  // In a list item, after all of it (PAT-270).
+  assert.deepEqual(at("- ```npm i``` now\n  more", 0, 8), { line: 1, ch: 6 });
   assert.deepEqual(at("```npm i``` now", 0, 11), { line: 0, ch: 11 });
   assert.deepEqual(at("```npm i``` now", 0, 0), { line: 0, ch: 0 });
   assert.deepEqual(at("Text ```npm i``` now", 0, 10), { line: 0, ch: 10 });
@@ -184,8 +185,8 @@ test("safeInsertPosition: a line is not cut where its first part would open a co
 test("safeInsertPosition: in the indentation of indented code, the block goes above the line (PAT-222)", () => {
   assert.deepEqual(safeInsertPosition(readNote(["", "\t```", "\tx"]), { line: 1, ch: 1 }), { line: 1, ch: 0 });
   assert.deepEqual(safeInsertPosition(readNote(["a", "", "    code"]), { line: 2, ch: 3 }), { line: 2, ch: 0 });
-  // Not where the line is no code.
-  assert.deepEqual(safeInsertPosition(readNote(["- a", "  b"]), { line: 1, ch: 2 }), { line: 1, ch: 2 });
+  // Not where the line is no code: that one is in a list item, which it goes after (PAT-270).
+  assert.deepEqual(safeInsertPosition(readNote(["- a", "  b"]), { line: 1, ch: 2 }), { line: 1, ch: 3 });
 });
 
 test("a cursor in code that starts on a list marker's own line goes below it, or above the item if it never closes (PAT-222)", () => {

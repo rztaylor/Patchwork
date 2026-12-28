@@ -186,3 +186,24 @@ export function itemEnd(lines: readonly string[], kinds: readonly LineKind[], at
   }
   return end;
 }
+
+/**
+ * The outermost list items of the note, each with everything that belongs to it: its first and last line. A
+ * block of its own cannot go inside one: what comes after it would leave the item, and deep enough in turn into
+ * code (PAT-270). An item ends before code under it that never closes; code it starts with itself is all its own.
+ */
+export function listItems(lines: readonly string[], kinds: readonly LineKind[]): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (kinds[i] !== "item" && kinds[i] !== "itemFence") continue;
+    const start = i;
+    if (kinds[i] === "itemFence") {
+      let close = i + 1;
+      while (kinds[close] === "code") close++;
+      if (kinds[close] === "fenceClose") i = close;
+    }
+    i = itemEnd(lines, kinds, i);
+    out.push({ start, end: i });
+  }
+  return out;
+}

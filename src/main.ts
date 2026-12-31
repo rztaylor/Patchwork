@@ -21,6 +21,7 @@ import { closeSettingsPopover, openSettingsPopover, updateSettingsPopover } from
 import { registerCommands } from "./ui/commands";
 import { registerIcons } from "./ui/icons";
 import { registerPictureMenu } from "./ui/pictureMenu";
+import { collageField } from "./livePreview/collage";
 import { galleryField, refreshGalleries, rereadGalleries } from "./livePreview/gallery";
 import { isImagePath } from "./core/files";
 import { processGalleries } from "./gallery/reading";
@@ -216,6 +217,7 @@ export default class PatchworkPlugin extends Plugin {
     this.register(() => watched.forEach((doc) => this.removeVariables(doc)));
     this.register(closeLightbox);
     this.registerEditorExtension(galleryField(this.app, () => this.settings));
+    this.registerEditorExtension(collageField(this.app));
     // A gallery holds the file each picture's link points at, which can change while the note does not:
     // a picture arrives after the note (sync) or is created, moved or deleted, after which Obsidian
     // matches links to files anew ("resolved"), or its file is replaced ("modify", with no "resolved").

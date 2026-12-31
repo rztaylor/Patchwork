@@ -4,6 +4,12 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+- **A collage stays drawn when the cursor reaches it.** In Live Preview, moving into a collage used to replace it with its text. Like a gallery, it now shows an outline instead: press Enter to edit it, or Up or Down to move on. To see its text, use **Edit source** on its toolbar, or start typing. The command **Show the lines of the gallery at the cursor** now works on collages too, and its name says so.
+
+### Fixed
+- **You can write on after a gallery at the end of a note.** When a gallery or collage was the last thing in a note, the cursor could not get past it. Down now adds a line below it for you to write on.
+
 ## [1.3.1] - 2026-12-28
 
 ### Changed

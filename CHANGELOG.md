@@ -4,6 +4,8 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-31
+
 ### Changed
 - **A collage stays drawn when the cursor reaches it.** In Live Preview, moving into a collage used to replace it with its text. Like a gallery, it now shows an outline instead: press Enter to edit it, or Up or Down to move on. To see its text, use **Edit source** on its toolbar, or start typing. The command **Show the lines of the gallery at the cursor** now works on collages too, and its name says so.
 

@@ -9,6 +9,7 @@ All notable changes are recorded here. Format follows Keep a Changelog.
 
 ### Fixed
 - **You can write on after a gallery at the end of a note.** When a gallery or collage was the last thing in a note, the cursor could not get past it. Down now adds a line below it for you to write on.
+- **The keyboard works again after you close the editor.** Closing the editor or the Picture dialog left the arrow keys and typing doing nothing until you clicked in the note. The cursor is now back where it was.
 
 ## [1.3.1] - 2026-12-28
 

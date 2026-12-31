@@ -10,6 +10,7 @@ import { followPictures } from "../core/followPictures";
 import { nameForNewImage } from "../core/files";
 import type { DraftNoun } from "../core/draft";
 import type { NoteIndex } from "../core/noteIndex";
+import { markScroll, restoreScroll } from "../core/scroll";
 import { drawableEmbed, type EmbedSpan } from "../core/embed";
 import type { PatchworkSettings } from "../core/settings";
 import { OWN_EDIT, textChange } from "../core/textChange";
@@ -53,6 +54,8 @@ export interface PanelSource {
   takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null>;
   /** Whether the note this belongs to is still the one on screen. */
   stillShown(): boolean;
+  /** Give the note the keyboard, with its cursor where it was, once the dialog has closed. */
+  focusNote(): void;
   dispose(): void;
 }
 
@@ -102,7 +105,6 @@ export interface DraftPanelSource extends PanelSource {
   discardedNotice(): string | null;
   /** Write the draft into the note. False leaves the dialog open, with the note as it was. */
   commit(stillOpen: () => boolean): Promise<boolean>;
-  focusNote(): void;
 }
 
 /** What the editor dialog can be opened on; its `kind` says which. */
@@ -242,6 +244,13 @@ export class NoteSource implements NotePanelSource {
       return null;
     }
     return created.map(({ file }) => this.linkFor(file));
+  }
+
+  /** The note stays scrolled where it is: the cursor may be far from a block opened with the mouse. */
+  focusNote(): void {
+    const marks = markScroll<Element>([this.view.scrollDOM]);
+    this.view.focus();
+    restoreScroll(marks);
   }
 
   dispose(): void { this.stopWaiting?.(); }

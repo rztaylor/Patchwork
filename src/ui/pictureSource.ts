@@ -66,6 +66,7 @@ export class PictureSource {
   stillShown(): boolean { return this.note.stillShown(); }
   beforeLeaving(fn: () => void): void { this.note.beforeLeaving(fn); }
   changedElsewhere(): boolean { return this.note.changedElsewhere(); }
+  focusNote(): void { this.note.focusNote(); }
   dispose(): void { this.note.dispose(); }
   imageSrc(span: EmbedSpan): string | null { return this.note.imageSrc(span); }
   takeFiles(images: File[], cancel: () => string | null): Promise<string[] | null> { return this.note.takeFiles(images, cancel); }

@@ -102,7 +102,7 @@ export class PictureDialog {
     });
     this.el.addEventListener("focusout", settle);
     this.el.addEventListener("keyup", settle);
-    source.beforeLeaving(() => this.close());
+    source.beforeLeaving(() => this.close(true));
     this.shell.show([this.picture]);
     this.render();
     this.el.focus({ preventScroll: true });
@@ -145,14 +145,17 @@ export class PictureDialog {
 
   closeIfLeft(): void { if (!this.closed && !this.source.stillShown()) this.close(); }
 
-  close(): void {
+  /** Close, and give the keyboard back to the note, unless its tab is `leaving` it. */
+  close(leaving = false): void {
     if (this.closed) return;
+    const back = !leaving && this.shell.hasFocus();
     this.shell.saveWaiting();
     this.closed = true;
     this.cancelRedraw?.();
     this.stopListening();
     this.shell.close();
     this.source.dispose();
+    if (back && this.source.stillShown()) this.source.focusNote();
     this.onClosed();
   }
 

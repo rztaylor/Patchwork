@@ -7,7 +7,7 @@ import { shownCaption } from "../core/caption";
 import { alignChoicesAt, alignEditAt, galleriesWhenOn } from "../core/float";
 import { lightboxPicks, pictureName, spanIndexAt } from "../core/keyboard";
 import { editorIndex } from "../livePreview/docLines";
-import { showGalleryLines } from "../livePreview/gallery";
+import { showLines } from "../livePreview/selectedBlock";
 import { findEmbedSpans } from "../core/embed";
 import { applyPictureAction, movePicture, type PictureAction } from "../core/regroup";
 import type { NoteIndex } from "../core/noteIndex";
@@ -159,12 +159,12 @@ export function registerCommands(plugin: PatchworkPlugin, dialogs: Dialogs): voi
   });
   plugin.addCommand({
     id: "lines-at-cursor",
-    name: "Show the lines of the gallery at the cursor",
+    name: "Show the lines of the gallery or collage at the cursor",
     editorCheckCallback: (checking, editor, view) => {
       const cm = editorView(editor);
       const b = cm ? blockAtCursor(plugin, editor, view) : null;
-      if (!b || !cm || b.kind !== "gallery") return false;
-      if (!checking) showGalleryLines(cm, b.from);
+      if (!b || !cm) return false;
+      if (!checking) showLines(cm, b.from);
       return true;
     },
   });

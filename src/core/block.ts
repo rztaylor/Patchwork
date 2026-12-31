@@ -34,8 +34,7 @@ export function readBlockLines(index: NoteIndex, lineIndex: number, sameLine = f
 
 /**
  * Where to put the cursor when a picture in the block on lines `startLine` to `endLine` is opened in the
- * lightbox (PAT-191): outside the block, never in it (a collage would show its lines), on the side nearer
- * the picture. Above, the end of the nearest line with text; below, the start of the nearest line with
+ * lightbox (PAT-191): outside the block, never in it, on the side nearer the picture. Above, the end of the nearest line with text; below, the start of the nearest line with
  * text. Blank lines are passed over, because text typed on the blank line next to a gallery would join its
  * paragraph and stop it being a gallery. A side that is frontmatter, past the note's ends or part of
  * another block is skipped; null when neither side will do.
@@ -221,9 +220,9 @@ export function followBlock(before: NoteIndex, pos: number, after: NoteIndex, ma
 }
 
 /**
- * Whether a cursor or selection is in a gallery, its ends included. The lines next to it do not count
- * (PAT-135). In Live Preview a gallery with the cursor in it stays drawn and is outlined; its lines show
- * only when asked for (PAT-142).
+ * Whether a cursor or selection is in a block, its ends included. The lines next to it do not count
+ * (PAT-135). In Live Preview a block with the cursor in it stays drawn and is outlined; its lines show
+ * only when asked for (PAT-142, PAT-284).
  */
 export function touches(ranges: readonly { from: number; to: number }[], from: number, to: number): boolean {
   return ranges.some((r) => r.from <= to && r.to >= from);
@@ -243,4 +242,13 @@ export function stepOntoBlock(fromLine: number, toLine: number, blocks: readonly
     if (fromLine === b.endLine + 1 && toLine === b.startLine - 1) return b.to;
   }
   return null;
+}
+
+/**
+ * What to add at the end of the note so that there is a line to write on below a block, from the text `after`
+ * the block (PAT-283); null when the note goes on. A blank line is left between, because text on the line
+ * straight after a block's lines joins it: a gallery would stop being one.
+ */
+export function lineBelow(after: string): string | null {
+  return after === "" ? "\n\n" : after === "\n" ? "\n" : null;
 }

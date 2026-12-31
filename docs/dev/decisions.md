@@ -60,7 +60,7 @@ Product and design decisions, newest first. Each records what was decided, why, 
 - Decision: the cursor on the line next to a gallery, or in it, no longer shows its lines. A gallery with the cursor in it stays drawn and outlined; its lines show from the toolbar's Source button, a command, or a keystroke that would change it (which then changes nothing). Up and Down stop on a gallery.
 - Why: in Live Preview a gallery's "source" is not text but a column of full-size pictures, which jumps the page and throws the writer out of the layout. Everything done there has a better route: the picture menu, the editor, or Source mode. The old one-line margin existed only so the arrow keys could reach a block widget (PAT-135).
 - Rules out: showing the lines whenever the cursor is inside (option B), and keeping the margin.
-- Not changed: collages, which follow Obsidian's own callout rule; changing that is a separate question.
+- Not changed: collages, which follow Obsidian's own callout rule; changing that is a separate question. (Superseded 2026-12-31 by PAT-284: collages now do the same.)
 - Also decided: no stepping between a gallery's pictures with Left and Right, and Backspace or Delete on an outlined gallery only show its lines. The right-click menu, the editor and the lines view already reach each picture, and a key that silently removes a picture is too easy to hit; removing one is a menu item (PAT-141).
 
 ## 2026-12-11: Single pictures are aligned and sized from the picture menu, opened by one Patchwork button (PAT-137)

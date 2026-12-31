@@ -1,6 +1,6 @@
 // Where what draws on the page (the gallery widget, a collage, the picture menu, a drag) asks for the editor
 // dialog, the Picture dialog, the settings popover or a drop onto a collage without importing them: `main.ts`
-// sets who answers. Also shows a block's source.
+// sets who answers.
 import type { BlockKind } from "../core/block";
 import type { EditorView } from "@codemirror/view";
 import type { CollageDrop } from "./collageDropSource";
@@ -27,12 +27,6 @@ export interface CollageDropHandler {
 let collageDropHandler: CollageDropHandler | null = null;
 export function setCollageDropHandler(h: CollageDropHandler | null): void { collageDropHandler = h; }
 export function collageDrops(): CollageDropHandler | null { return collageDropHandler; }
-
-/** Put the cursor at the block so Live Preview shows its plain markdown. */
-export function revealSource(ref: BlockRef): void {
-  ref.view.dispatch({ selection: { anchor: ref.pos } });
-  ref.view.focus();
-}
 
 export interface SettingsRequest {
   anchor: HTMLElement;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockAt, cursorBesideBlock, describeBlock, readBlockLines, shownPictures } from "../src/core/block.ts";
+import { blockAt, cursorBesideBlock, describeBlock, lineBelow, readBlockLines, shownPictures } from "../src/core/block.ts";
 import { readNote } from "./read-note.ts";
 
 const doc = [
@@ -181,4 +181,20 @@ test("shownPictures: every picture of a block but those in a collage's title, wh
   const eleven = Array.from({ length: 11 }, (_, i) => `![[p${i}.jpg]]`);
   assert.deepEqual(shown("collage", ["> [!collage] ![[t.jpg]]", ...eleven.map((e) => `> ${e}`)].join("\n")), eleven);
   assert.deepEqual(shown("gallery", "![[a.jpg]] ![[b.jpg]]\n![[c.jpg]]"), ["![[a.jpg]]", "![[b.jpg]]", "![[c.jpg]]"]);
+});
+
+test("lineBelow makes a line to write on after a block that ends the note, with a blank line between", () => {
+  const block = ["![[d.jpg]]", "![[e.jpg]]"];
+  for (const after of ["", "\n"]) {
+    const added = lineBelow(after);
+    const lines = (block.join("\n") + after + added + "More words").split("\n");
+    assert.deepEqual(lines, [...block, "", "More words"]);
+    assert.equal(readBlockLines(readNote(lines), 0)?.kind, "gallery");
+  }
+  for (const after of ["\n\n", "\nText", "\n\nText"]) assert.equal(lineBelow(after), null);
+});
+
+test("collageList has every collage once, in order, and none in code", () => {
+  const list = readNote([...doc, "", "```", "> [!collage]", "> ![[g.jpg]]", "```"]).collageList;
+  assert.deepEqual(list.map((c) => [c.start, c.end]), [[2, 5], [14, 15]]);
 });

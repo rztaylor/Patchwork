@@ -1,10 +1,10 @@
 // Live Preview auto-gallery: a StateField block widget that replaces a run of consecutive
 // image lines with justified rows. It stays drawn while the cursor is in it, outlined, and shows its
 // lines only when asked (PAT-142). Source mode shows the note as text, so it gets no galleries.
-import { App, editorLivePreviewField } from "obsidian";
-import { EditorSelection, EditorState, Facet, Prec, StateEffect, StateField, Range, Transaction, type Extension, type TransactionSpec } from "@codemirror/state";
-import { Decoration, DecorationSet, EditorView, WidgetType, keymap } from "@codemirror/view";
-import { stepOntoBlock, touches, type DrawnBlock } from "../core/block";
+import type { App } from "obsidian";
+import { EditorState, Facet, StateEffect, StateField, Range, type Extension } from "@codemirror/state";
+import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
+import { touches, type DrawnBlock } from "../core/block";
 import { isDisabledByFrontmatter } from "../core/noteSettings";
 import { cropAspect } from "../core/crop";
 import type { ImageEmbed } from "../core/embed";
@@ -22,9 +22,9 @@ import { requestEdit, requestSettings } from "../ui/editBridge";
 import { markInverted, noteIn, pictureSrc, resolveImage } from "../obsidian";
 import { createToolbar } from "../ui/toolbar";
 import { galleriesWhenOn } from "../core/float";
-import { isTyping } from "../core/textChange";
 import { drawnAt } from "./drawnPlace";
 import { addCellGrip } from "./pictureDrag";
+import { isLivePreview, revealLines, SELECTED, selectedBlockKeys, showLines } from "./selectedBlock";
 
 /** Dispatched to every editor when the settings change, so galleries are rebuilt with the new values. */
 export const refreshGalleries = StateEffect.define<null>();
@@ -41,15 +41,6 @@ export function rereadGalleries(view: EditorView): void {
   if (view.state.facet(drawsGalleries)) view.dispatch({ effects: refreshGalleries.of(null) });
 }
 
-/** Show the lines of the gallery at this position, until the cursor leaves it (PAT-142). */
-export const revealGallery = StateEffect.define<number>({ map: (pos, changes) => changes.mapPos(pos) });
-
-/** The gallery's lines in the editor: put the cursor there and show them. */
-export function showGalleryLines(view: EditorView, pos: number): void {
-  view.dispatch({ selection: { anchor: pos }, effects: revealGallery.of(pos), scrollIntoView: true });
-  view.focus();
-}
-
 // Caches so a widget that is destroyed and recreated while scrolling comes back at exactly the right
 // size. Without them the editor measures a wrong height on every recreation and keeps correcting its
 // scroll position. Bounded, as they would otherwise grow for as long as Obsidian is open.
@@ -61,7 +52,6 @@ const widthByView = new WeakMap<EditorView, number>();
 // Keyed by DOM, because an unchanged gallery keeps its element while the widget object is replaced.
 const mountedByDom = new WeakMap<HTMLElement, Mounted>();
 const keyByDom = new WeakMap<HTMLElement, string>();
-const SELECTED = "is-patchwork-selected";
 
 /** One picture of a gallery, as it is drawn. */
 interface PictureInputs {
@@ -165,7 +155,7 @@ class GalleryWidget extends WidgetType {
     // the plain source. It is shown on hover, and always on touch devices.
     const toolbar = createToolbar({
       onEdit: () => { const at = drawnAt(wrap); if (at) requestEdit(at); },
-      onSource: () => { const at = drawnAt(wrap); if (at) showGalleryLines(view, at.pos); },
+      onSource: () => { const at = drawnAt(wrap); if (at) showLines(view, at.pos); },
       onSettings: (anchor) => requestSettings({ anchor, kind: "gallery", view }),
     });
 
@@ -195,9 +185,6 @@ class GalleryWidget extends WidgetType {
   destroy(dom: HTMLElement) { mountedByDom.get(dom)?.dispose(); }
   ignoreEvent() { return true; }
 }
-
-/** Obsidian's Live Preview switch for this editor; Source mode is the editor with it off. */
-const isLivePreview = (state: EditorState) => state.field(editorLivePreviewField, false) ?? true;
 
 const stackedLine = Decoration.line({ class: "patchwork-stacked" });
 
@@ -284,7 +271,7 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
     create: (state) => build(state, scan(state), null),
     update(value, tr) {
       let revealed = value.revealed === null ? null : tr.changes.mapPos(value.revealed);
-      for (const e of tr.effects) if (e.is(revealGallery)) revealed = e.value;
+      for (const e of tr.effects) if (e.is(revealLines)) revealed = e.value;
       const modeChanged = isLivePreview(tr.startState) !== isLivePreview(tr.state);
       // The note was renamed or moved: its links may point at other files from there.
       const moved = value.scan !== null && value.scan.sourcePath !== notePath(tr.state);
@@ -298,49 +285,6 @@ export function galleryField(app: App, getSettings: () => PatchworkSettings): Ex
   return [
     field,
     drawsGalleries.from(field, (v) => (v.scan?.galleries.length ?? 0) > 0),
-    EditorState.transactionFilter.of((tr) => keepDrawn(tr, tr.startState.field(field, false)?.drawn ?? [])),
-    Prec.high(keymap.of([{ key: "Enter", run: (view) => editSelected(view, view.state.field(field, false)?.drawn ?? []) }])),
+    selectedBlockKeys((state) => state.field(field, false)?.drawn ?? []),
   ];
-}
-
-/** The drawn gallery holding the whole selection, if any. */
-function selectedGallery(sel: EditorSelection, drawn: readonly DrawnBlock[]): DrawnBlock | undefined {
-  if (sel.ranges.length !== 1) return undefined;
-  return drawn.find((b) => sel.main.from >= b.from && sel.main.to <= b.to);
-}
-
-/**
- * Keeps the keyboard working with drawn galleries (PAT-142). Up and Down stop on a gallery instead of
- * jumping over it, so it is selected. Typing or deleting in a selected gallery shows its lines instead
- * of changing text the user cannot see. A selection reaching beyond the gallery edits as usual, and so do
- * Patchwork's own edits, whose result shows in the drawn gallery (PAT-204).
- */
-function keepDrawn(tr: Transaction, drawn: readonly DrawnBlock[]): Transaction | TransactionSpec {
-  if (!drawn.length) return tr;
-  const before = tr.startState.selection;
-  if (tr.docChanged && isTyping(tr.annotation(Transaction.userEvent))) {
-    const g = selectedGallery(before, drawn);
-    if (g) return { effects: revealGallery.of(g.from), selection: before, scrollIntoView: true };
-    return tr;
-  }
-  return stepOnto(tr, drawn);
-}
-
-/** Up or Down over one of `blocks`, which the editor would jump past, stops on it instead. */
-export function stepOnto(tr: Transaction, blocks: readonly DrawnBlock[]): Transaction | TransactionSpec {
-  if (tr.docChanged || !tr.selection || tr.annotation(Transaction.userEvent) !== "select") return tr;
-  const before = tr.startState.selection;
-  const after = tr.newSelection;
-  if (before.ranges.length !== 1 || after.ranges.length !== 1 || !before.main.empty || !after.main.empty) return tr;
-  const doc = tr.startState.doc;
-  const to = stepOntoBlock(doc.lineAt(before.main.head).number - 1, doc.lineAt(after.main.head).number - 1, blocks);
-  return to === null ? tr : { selection: { anchor: to }, scrollIntoView: true, userEvent: "select" };
-}
-
-/** Enter on a selected gallery opens the editor dialog for it. */
-function editSelected(view: EditorView, drawn: readonly DrawnBlock[]): boolean {
-  const g = selectedGallery(view.state.selection, drawn);
-  if (!g) return false;
-  requestEdit({ view, pos: g.from });
-  return true;
 }

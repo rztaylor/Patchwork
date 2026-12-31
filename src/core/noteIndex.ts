@@ -25,6 +25,7 @@ export class NoteIndex {
   private writing?: readonly LineKind[];
   private blocks?: readonly { start: number; end: number }[];
   private collages?: readonly (CollageLines | undefined)[];
+  private allCollages?: readonly CollageLines[];
   private readonly galleriesBy = new Map<boolean, NoteGalleries & { at: readonly (ImageRun | undefined)[] }>();
 
   constructor(lines: readonly string[]) {
@@ -102,6 +103,11 @@ export class NoteIndex {
   collageAt(line: number): CollageLines | undefined {
     this.collages ??= this.findCollages();
     return isCode(this.editorKinds[line]) ? undefined : this.collages[line];
+  }
+
+  /** The note's collages, in order. */
+  get collageList(): readonly CollageLines[] {
+    return this.allCollages ??= [...new Set(this.lines.map((_, i) => this.collageAt(i)))].filter((c) => c !== undefined);
   }
 
   /** The collage each line is in by its quote markers alone, code or not. */

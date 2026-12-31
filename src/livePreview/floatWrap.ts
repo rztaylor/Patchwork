@@ -4,7 +4,6 @@
 // block as tall as the rest of the picture is put in instead: the editor measures it like any other block.
 import { EditorState, type Extension, Prec, StateEffect, StateField, type Range, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
-import { editorLivePreviewField } from "obsidian";
 import { touches } from "../core/block";
 import { findFloatablePictures, galleriesWhenOn, type FloatablePicture } from "../core/float";
 import { draggableLines } from "../core/drop";
@@ -14,7 +13,8 @@ import type { PatchworkSettings } from "../core/settings";
 import { divIn, followWindow } from "../dom";
 import { drawFrom } from "../obsidian";
 import { docIndex } from "./docLines";
-import { refreshGalleries, stepOnto } from "./gallery";
+import { refreshGalleries } from "./gallery";
+import { isLivePreview, stepOnto } from "./selectedBlock";
 
 /** The space left below a wrap that ends before its picture does. Kept while the note around it changes. */
 interface Room {
@@ -68,8 +68,6 @@ class SpacerWidget extends WidgetType {
 
 const aloneLine = Decoration.line({ class: "patchwork-float-line" });
 const listLine = Decoration.line({ class: "patchwork-float-list" });
-
-const isLivePreview = (state: EditorState) => state.field(editorLivePreviewField, false) ?? true;
 
 function draw(state: EditorState, wraps: readonly Wrap[]): DecorationSet {
   const { doc } = state;

@@ -9,9 +9,10 @@ import { frameValues } from "../core/frame";
 import { parseCollageMetadata } from "../core/overrides";
 import { collageInputs, collageKey, type CollageInputs, type CollageRead } from "../core/collageInputs";
 import { bandCells, cellArea, gridAreas, templateBands, type Template } from "../core/templates";
-import { requestEdit, requestSettings, revealSource } from "../ui/editBridge";
+import { requestEdit, requestSettings } from "../ui/editBridge";
 import { createToolbar } from "../ui/toolbar";
 import { drawnAt } from "../livePreview/drawnPlace";
+import { showLines } from "../livePreview/selectedBlock";
 import type { PatchworkSettings } from "../core/settings";
 import { addCellCaption, makeOpenable, mountRows, type Mounted } from "../gallery/layout";
 import { COLLAGE_CALLOUT, EDITOR, EMBED, embedCaption, embedHost, embedName, embedParams, imageIn, isOwn, MEDIA_EMBEDS, naturalAspect, ownEmbeds } from "../gallery/embeds";
@@ -192,7 +193,7 @@ function drawCollage(callout: HTMLElement, content: HTMLElement, items: Item[], 
   // Toolbar: always built, shown by CSS only inside the editor (Reading view stays read-only).
   grid.appendChild(createToolbar({
     onEdit: () => { const ref = drawnAt(callout); if (ref) requestEdit(ref); },
-    onSource: () => { const ref = drawnAt(callout); if (ref) revealSource(ref); },
+    onSource: () => { const ref = drawnAt(callout); if (ref) showLines(ref.view, ref.pos); },
     onSettings: (anchor) => { const ref = drawnAt(callout); requestSettings({ anchor, kind: "collage", view: ref?.view, pos: ref?.pos, blockEl: grid }); },
   }));
 

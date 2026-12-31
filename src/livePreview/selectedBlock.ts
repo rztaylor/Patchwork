@@ -3,13 +3,16 @@
 // What is drawn, and how, is up to `gallery.ts` and `collage.ts`.
 import { editorLivePreviewField } from "obsidian";
 import { type EditorSelection, EditorState, type Extension, Prec, StateEffect, Transaction, type TransactionSpec } from "@codemirror/state";
-import { type EditorView, keymap } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { type DrawnBlock, lineBelow, stepOntoBlock } from "../core/block";
 import { isTyping, OWN_EDIT } from "../core/textChange";
 import { requestEdit } from "../ui/editBridge";
 
 /** On a drawn block with the cursor in it. */
 export const SELECTED = "is-patchwork-selected";
+
+/** On an editor whose cursor is in a drawn block: styles.css hides the text cursor, which would show below the block. */
+const CURSOR_IN_BLOCK = "patchwork-cursor-in-block";
 
 /** Obsidian's Live Preview switch for this editor; Source mode is the editor with it off. */
 export const isLivePreview = (state: EditorState): boolean => state.field(editorLivePreviewField, false) ?? true;
@@ -60,6 +63,7 @@ export function selectedBlockKeys(drawnIn: (state: EditorState) => readonly Draw
   };
   return [
     EditorState.transactionFilter.of(keepDrawn),
+    EditorView.editorAttributes.of((view) => (selected(view.state) ? { class: CURSOR_IN_BLOCK } : null)),
     Prec.high(keymap.of([{ key: "Enter", run: edit }])),
     // Before Obsidian's own arrow keys, which stay on a block that ends the note.
     Prec.highest(keymap.of([{ key: "ArrowDown", run: down }, { key: "ArrowRight", run: right }])),

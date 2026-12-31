@@ -129,7 +129,7 @@ export class EditPanel {
     this.stopWatchingTray = watchTray(app, this.tray, () => source.sourcePath());
     this.el.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
     this.el.addEventListener("drop", (e) => this.handleFileDrop(e));
-    this.note?.beforeLeaving(() => this.close());
+    this.note?.beforeLeaving(() => this.close(true));
     this.shell.show();
     this.render();
     // A new block starts with picking images, so typing searches for one straight away.
@@ -180,8 +180,10 @@ export class EditPanel {
     modal.open();
   }
 
-  close(): void {
+  /** Close, and give the keyboard back to the note, unless its tab is `leaving` it. */
+  close(leaving = false): void {
     if (this.closed) return;
+    const back = !leaving && (this.draft !== null || this.shell.hasFocus());
     this.move({ type: "close" });
     this.confirm?.close();
     this.shell.pending.flush();
@@ -193,7 +195,7 @@ export class EditPanel {
     if (this.scope) this.app.keymap.popScope(this.scope);
     this.cancelRedraw?.();
     this.source.dispose();
-    if (this.draft?.stillShown()) this.draft.focusNote();
+    if (back && this.source.stillShown()) this.source.focusNote();
     this.onClosed();
   }
 
@@ -213,12 +215,6 @@ export class EditPanel {
 
   private canInsert(b: Block): boolean { return canInsertDraft(b.kind, b.spans.length); }
 
-  /** Whether focus is the dialog's to place: in it, or nowhere. The user may be typing in another pane. */
-  private hasFocus(): boolean {
-    const { activeElement, body } = this.el.ownerDocument;
-    return !activeElement || activeElement === body || this.el.contains(activeElement);
-  }
-
   /** Do `work`, which saves images, with everything that changes the block switched off; null if the dialog is busy. */
   private async whileSaving<T>(work: () => Promise<T>): Promise<T | null> {
     if (this.state.phase !== "open") return null;
@@ -233,7 +229,7 @@ export class EditPanel {
     } finally {
       this.move({ type: "saved" });
       this.lock();
-      if (was && this.el.contains(was) && this.hasFocus()) was.focus({ preventScroll: true });
+      if (was && this.el.contains(was) && this.shell.hasFocus()) was.focus({ preventScroll: true });
     }
   }
 
@@ -603,7 +599,7 @@ export class EditPanel {
       });
       hoverEnds(this.body);
       this.showView(...view.nodes);
-      if (this.hasFocus()) (this.saving ? this.el : view.focus).focus({ preventScroll: true });
+      if (this.shell.hasFocus()) (this.saving ? this.el : view.focus).focus({ preventScroll: true });
       return;
     }
 

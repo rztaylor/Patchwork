@@ -136,6 +136,12 @@ export class DialogShell {
     return focused;
   }
 
+  /** Whether focus is the dialog's to place: in it, or nowhere. The user may be typing in another pane. */
+  hasFocus(): boolean {
+    const { activeElement, body } = this.el.ownerDocument;
+    return !activeElement || activeElement === body || this.el.contains(activeElement);
+  }
+
   /**
    * Switch everything in the dialog that changes the note off while images are being saved, and on again after;
    * with `all`, also what only leaves the dialog.

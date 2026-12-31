@@ -1,4 +1,4 @@
-// Keeping a note where it was across the lightbox (PAT-191, PAT-192). When the viewer closes, focus
+// Keeping a note where it was across the lightbox (PAT-191, PAT-192) and the dialogs (PAT-285). When the viewer closes, focus
 // goes back to the editor, and CodeMirror (or Obsidian) may then scroll the text cursor into view,
 // which can be far from the picture that was opened. `preventScroll` only stops the browser's own
 // scrolling, so we note every scrolled box above the picture when the viewer opens and put them

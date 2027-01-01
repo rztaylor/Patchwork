@@ -10,6 +10,8 @@ Put pictures on consecutive lines and they become a tidy gallery; wrap them in a
 
 To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 
+[![Add to Obsidian](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/add-to-obsidian.svg)](https://community.obsidian.md/plugins/patchwork)
+
 ## No syntax to learn
 
 Put images on consecutive lines and they become a gallery. Write some text after the pipe and it becomes the caption. That's all there is to it.

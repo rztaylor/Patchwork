@@ -8,9 +8,11 @@ Put pictures on consecutive lines and they become a tidy gallery; wrap them in a
 
 > 🎉 **Fresh in 1.3.** Text now wraps beside a floated picture while you write, not only when you read. Adding pictures is quicker too: the new **Insert images** command shows thumbnails of the pictures in your vault, so you can type part of a file name, click the ones you want, or bring in new ones from your device. Patchwork has also been updated for Obsidian 1.16.
 
-To install it, open Settings, Community plugins, search for **Patchwork**, then install and enable it. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
+To install Patchwork, click the button below, then **Add to Obsidian** on the page it opens. Obsidian shows the plugin, ready to install and enable.
 
 [![Add to Obsidian](https://raw.githubusercontent.com/rztaylor/Patchwork/main/docs/media/add-to-obsidian.svg)](https://community.obsidian.md/plugins/patchwork)
+
+You can also find it from inside Obsidian: open *Settings*, *Community plugins*, and search for **Patchwork**. To install by hand instead, see [Manual install](https://github.com/rztaylor/Patchwork#manual-install) near the end.
 
 ## No syntax to learn
 
